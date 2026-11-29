@@ -9,6 +9,7 @@ rows:
     amount: 0.4
     duration: 2s
     window: 1s
+    text: 闪避后 {window} 秒内的攻击，让敌人减速 {amount}，持续 {duration} 秒
   - id: hourglass_shard
     name: 沙漏碎片
     rarity: common
@@ -16,6 +17,7 @@ rows:
     initial: true
     effect: slowed_attack_interval
     amount: 0.2
+    text: 减速中的敌人，攻击间隔延长 {amount}
   - id: dust_bag
     name: 扬沙袋
     rarity: common
@@ -24,6 +26,8 @@ rows:
     effect: skill_dust_slow
     amount: 0.3
     duration: 2s
+    radius: 200
+    text: 技能命中处扬起沙尘，范围内的敌人减速 {amount}，持续 {duration} 秒
     placeholder: true
   - id: sandpaper_gloves
     name: 砂纸手套
@@ -32,6 +36,7 @@ rows:
     initial: true
     effect: crit_vs_slowed
     amount: 0.15
+    text: 对减速中的敌人，暴击率 +{amount}
   - id: dried_fruit
     name: 风干果
     rarity: common
@@ -39,6 +44,7 @@ rows:
     initial: true
     effect: heal_on_slowed_kill
     amount: 2
+    text: 击败减速中的敌人，回复 {amount} 点生命
   - id: sand_trap
     name: 埋沙陷阱
     rarity: common
@@ -46,6 +52,7 @@ rows:
     effect: room_sand_traps
     count: 2
     duration: 1.5s
+    text: 每个房间开始时随机埋下 {count} 个沙坑，踩中的敌人被定住 {duration} 秒
   - id: sand_heart
     name: 沙之心
     rarity: rare
@@ -53,6 +60,7 @@ rows:
     effect: slow_stacks
     limit: 3
     duration: 1s
+    text: 减速最多叠 {limit} 层，叠满时定身 {duration} 秒
   - id: stasis_vial
     name: 停滞沙瓶
     rarity: rare
@@ -60,6 +68,7 @@ rows:
     effect: skill_slow
     amount: 0.7
     duration: 3s
+    text: 技能命中的敌人减速 {amount}，持续 {duration} 秒
   - id: rust_nail
     name: 锈钉
     rarity: common
@@ -68,6 +77,7 @@ rows:
     effect: attack_rust_chance
     chance: 0.3
     count: 1
+    text: 普攻有 {chance} 几率额外叠 {count} 层锈蚀
   - id: corrosive_oil
     name: 腐蚀油
     rarity: common
@@ -75,6 +85,7 @@ rows:
     initial: true
     effect: rust_damage
     amount: 0.3
+    text: 锈蚀每秒伤害 +{amount}
   - id: old_gear
     name: 旧齿轮
     rarity: common
@@ -82,6 +93,7 @@ rows:
     initial: true
     effect: damage_vs_machines
     amount: 0.15
+    text: 对机械敌人伤害 +{amount}
   - id: rusted_edge
     name: 锈蚀刃口
     rarity: common
@@ -89,6 +101,7 @@ rows:
     initial: true
     effect: rust_vs_shielded
     count: 1
+    text: 攻击有盾的敌人时，额外叠 {count} 层锈蚀
   - id: iron_filings
     name: 铁屑袋
     rarity: common
@@ -96,12 +109,16 @@ rows:
     initial: true
     effect: dodge_rust_burst
     count: 2
+    radius: 220
+    text: 闪避时向周围撒铁屑，给附近的敌人叠 {count} 层锈蚀
+    placeholder: true
   - id: salvage_manual
     name: 拆解手册
     rarity: common
     tags: [rust]
     effect: parts_on_machine_kill
     count: 3
+    text: 击败机械敌人时，额外掉落 {count} 个零件
     placeholder: true
   - id: rust_core
     name: 锈蚀核心
@@ -109,6 +126,7 @@ rows:
     tags: [rust]
     effect: rust_cap
     limit: 8
+    text: 锈蚀层数上限提高到 {limit}
   - id: acid_rain_can
     name: 酸雨罐
     rarity: rare
@@ -116,6 +134,7 @@ rows:
     effect: rust_pulse
     count: 2
     interval: 10s
+    text: 每 {interval} 秒，给场上所有带锈蚀的敌人再叠 {count} 层
   - id: feather_boots
     name: 羽毛靴
     rarity: common
@@ -123,18 +142,26 @@ rows:
     initial: true
     effect: jump_height
     amount: 0.15
+    text: 跳跃高度 +{amount}
   - id: kite_string
     name: 风筝线
     rarity: common
     tags: [wind]
     initial: true
     effect: glide
+    speed: 180
+    text: 空中按住跳跃可以滑翔
+    placeholder: true
   - id: whirlwind_blade
     name: 旋风刃
     rarity: common
     tags: [wind]
     initial: true
     effect: air_attack_whirlwind
+    radius: 160
+    speed: 600
+    text: 空中普攻附带小范围旋风，击退敌人
+    placeholder: true
   - id: wind_chime
     name: 风铃
     rarity: common
@@ -142,18 +169,25 @@ rows:
     initial: true
     effect: dodge_cooldown
     amount: 0.15
+    text: 闪避冷却 -{amount}
   - id: falling_stone
     name: 坠石
     rarity: common
     tags: [wind]
     initial: true
     effect: landing_impact
+    damage: 12
+    radius: 180
+    speed: 1100
+    text: 从高处落地时，对落点周围造成 {damage} 点冲击伤害
+    placeholder: true
   - id: swift_sash
     name: 疾行带
     rarity: common
     tags: [wind]
     effect: move_speed
     amount: 0.1
+    text: 移动速度 +{amount}
   - id: wind_eye
     name: 风之眼
     rarity: rare
@@ -161,11 +195,13 @@ rows:
     effect: damage_after_dodge
     amount: 0.25
     window: 2s
+    text: 闪避后 {window} 秒内伤害 +{amount}
   - id: chaser_feather
     name: 追风羽
     rarity: rare
     tags: [wind]
     effect: air_kill_refresh
+    text: 在空中击败敌人时，恢复一次空中跳跃和闪避
   - id: salt_charm
     name: 盐晶护符
     rarity: common
@@ -173,6 +209,7 @@ rows:
     initial: true
     effect: max_health
     amount: 15
+    text: 最大生命 +{amount}
   - id: salt_pauldron
     name: 盐壳肩甲
     rarity: common
@@ -180,6 +217,7 @@ rows:
     initial: true
     effect: damage_taken
     amount: 0.08
+    text: 受到的伤害 -{amount}
   - id: mirror_flake
     name: 镜面盐片
     rarity: common
@@ -187,6 +225,7 @@ rows:
     initial: true
     effect: perfect_dodge_window
     amount: 0.5
+    text: 完美闪避的判定时间延长 {amount}
   - id: crystal_cluster
     name: 晶簇
     rarity: common
@@ -194,6 +233,7 @@ rows:
     initial: true
     effect: heal_on_shell_break
     amount: 5
+    text: 盐壳碎裂时，回复 {amount} 点生命
   - id: salt_pillar
     name: 盐柱
     rarity: common
@@ -202,24 +242,28 @@ rows:
     effect: still_damage_taken
     amount: 0.2
     window: 1s
+    text: 站着不动 {window} 秒后减伤 {amount}，一移动就消失
   - id: reflecting_slab
     name: 反光盐板
     rarity: common
     tags: [salt]
     effect: reflect_projectiles
     chance: 0.3
+    text: 被远程攻击命中时，有 {chance} 几率把弹体反弹回去
   - id: salt_wall
     name: 盐之壁
     rarity: rare
     tags: [salt]
     effect: shell_cap
     limit: 2
+    text: 盐壳最多叠 {limit} 层
   - id: white_salt
     name: 白盐结晶
     rarity: rare
     tags: [salt]
     effect: damage_with_shell
     amount: 0.2
+    text: 有盐壳时，攻击伤害 +{amount}
   - id: gnomon_pendant
     name: 晷针吊坠
     rarity: common
@@ -227,6 +271,7 @@ rows:
     initial: true
     effect: skill_cooldown
     amount: 0.1
+    text: 技能冷却 -{amount}
   - id: old_pocket_watch
     name: 旧怀表
     rarity: common
@@ -234,6 +279,7 @@ rows:
     initial: true
     effect: attack_skill_cooldown
     duration: 200ms
+    text: 普攻命中时，技能冷却缩短 {duration} 秒
   - id: dawn_shard
     name: 晨光片
     rarity: common
@@ -241,6 +287,7 @@ rows:
     initial: true
     effect: first_skill_damage
     amount: 0.5
+    text: 每个房间的第一次技能，伤害 +{amount}
   - id: rewind_gear
     name: 回拨齿轮
     rarity: common
@@ -249,6 +296,7 @@ rows:
     effect: damage_taken_after_skill
     amount: 0.3
     window: 2s
+    text: 释放技能后 {window} 秒内，受到的伤害 -{amount}
   - id: scale_stone
     name: 刻度石
     rarity: common
@@ -257,18 +305,21 @@ rows:
     effect: skill_multi_hit_refund
     amount: 0.3
     count: 3
+    text: 技能命中至少 {count} 个敌人时，返还 {amount} 冷却
   - id: slow_clock
     name: 慢钟
     rarity: common
     tags: [gnomon]
     effect: perfect_dodge_slow_time
     duration: 1s
+    text: 完美闪避时，周围的时间变慢 {duration} 秒
   - id: double_scale
     name: 双刻度
     rarity: rare
     tags: [gnomon]
     effect: skill_charges
     limit: 2
+    text: 技能可以储存 {limit} 次
   - id: stopped_clock
     name: 停摆时钟
     rarity: rare
@@ -276,6 +327,7 @@ rows:
     effect: low_health_skill_cooldown
     amount: 0.5
     threshold: 0.3
+    text: 生命低于 {threshold} 时，技能冷却 -{amount}
   - id: scavenger_bag
     name: 拾荒袋
     rarity: common
@@ -283,6 +335,7 @@ rows:
     initial: true
     effect: parts_gain
     amount: 0.15
+    text: 零件掉落 +{amount}
   - id: haggling
     name: 讨价还价
     rarity: common
@@ -290,12 +343,14 @@ rows:
     initial: true
     effect: reroll_cost
     amount: 0.5
+    text: 商店刷新货架的费用 -{amount}
   - id: treasure_compass
     name: 寻宝罗盘
     rarity: common
     tags: [scavenge]
     initial: true
     effect: reveal_branches
+    text: 提前显示支线岔口通往的房间类型
   - id: piggy_bank
     name: 储钱罐
     rarity: common
@@ -304,6 +359,7 @@ rows:
     effect: zone_interest
     amount: 0.1
     limit: 50
+    text: 每进入一个新区域，获得当前零件的 {amount}（最多 {limit}）
   - id: old_map
     name: 旧地图
     rarity: common
@@ -311,6 +367,7 @@ rows:
     initial: true
     effect: extra_branches
     count: 1
+    text: 每个区域多出 {count} 个支线岔口
   - id: collector_badge
     name: 收藏家徽章
     rarity: common
@@ -318,6 +375,7 @@ rows:
     effect: damage_per_relics
     amount: 0.03
     count: 5
+    text: 每持有 {count} 个遗物，伤害 +{amount}
   - id: lucky_coin
     name: 幸运硬币
     rarity: rare
@@ -325,12 +383,14 @@ rows:
     effect: chest_extra_choice
     chance: 0.3
     count: 1
+    text: 宝箱有 {chance} 几率多给 {count} 个选项
   - id: memory_page
     name: 回忆之页
     rarity: rare
     tags: [scavenge]
     effect: run_end_memories
     count: 2
+    text: 这一局结束时，额外获得 {count} 点回忆
   - id: rust_sandstorm
     name: 锈沙暴
     rarity: rare
@@ -338,53 +398,62 @@ rows:
     effect: slowed_rust
     count: 1
     interval: 1s
+    text: 减速中的敌人，每 {interval} 秒叠 {count} 层锈蚀
   - id: sands_of_time
     name: 时之沙
     rarity: rare
     tags: [sand, gnomon]
     effect: skill_sandstorm
     duration: 3s
+    text: 技能命中后，在命中处留下 {duration} 秒的沙暴
   - id: salt_sand_guard
     name: 盐沙护壁
     rarity: rare
     tags: [sand, salt]
     effect: slow_attackers
     duration: 3s
+    text: 受到攻击时，攻击者减速 {duration} 秒
   - id: dust_rider
     name: 沙尘骑手
     rarity: rare
     tags: [sand, wind]
     effect: dust_trail
+    text: 移动时身后留下沙尘带，经过的敌人减速
   - id: rust_wing
     name: 锈翼
     rarity: rare
     tags: [wind, rust]
     effect: air_attack_rust
     count: 2
+    text: 空中攻击叠 {count} 层锈蚀
   - id: salt_wind
     name: 盐风
     rarity: rare
     tags: [wind, salt]
     effect: air_dodge_shell
     count: 1
+    text: 空中闪避时长出一层盐壳，每个房间限 {count} 次
   - id: wind_mark
     name: 风之刻
     rarity: rare
     tags: [wind, gnomon]
     effect: dodge_skill_cooldown
     duration: 500ms
+    text: 闪避时，技能冷却减少 {duration} 秒
   - id: still_salt
     name: 静止盐晶
     rarity: rare
     tags: [salt, gnomon]
     effect: shell_break_skill_cooldown
     duration: 3s
+    text: 盐壳碎裂时，技能冷却立刻减少 {duration} 秒
   - id: scrap_recycling
     name: 废铁回收
     rarity: rare
     tags: [rust, scavenge]
     effect: parts_on_rusted_kill
     count: 3
+    text: 带锈蚀的敌人死亡时，掉落 {count} 个额外零件
     placeholder: true
   - id: salt_merchant_pact
     name: 盐商契约
@@ -392,13 +461,16 @@ rows:
     tags: [salt, scavenge]
     effect: shop_shell
     amount: 0.5
+    text: 进入商店时获得一层盐壳；商店的回复道具价格 -{amount}
   - id: dusk_sand
     name: 黄昏之砂
     rarity: legendary
     tags: [sand, gnomon]
     effect: merge_tags
+    text: 沙和晷按两者中件数较多的那个计算，同时激活对应的套装档位
   - id: rusted_wind
     name: 锈蚀之风
     rarity: legendary
     tags: [rust, wind]
     effect: merge_tags
+    text: 锈和风按两者中件数较多的那个计算，同时激活对应的套装档位

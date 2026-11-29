@@ -69,6 +69,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	if run.Location().Kind == sim.RoomCamp {
 		drawCampfire(d, run)
 	}
+	drawQuicksand(d, run)
 	signals := run.Signals()
 	for _, sg := range signals {
 		drawDangerZone(d, sg)
@@ -78,16 +79,22 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	}
 	for _, e := range run.Enemies() {
 		drawEnemy(d, e, signalOf(signals, e.Box))
+		drawStatuses(d, e)
 	}
 	drawHero(d, run.Hero())
-	if b, ok := run.Blade(); ok {
+	for _, b := range run.Blades() {
 		drawBlade(d, b)
 	}
 	d.Restore()
 	drawHealth(d, run.Hero())
 	drawSkill(d, run.Hero())
+	drawShells(d, run.Hero())
+	drawTags(d, run.Tags(), run.Content().Sets)
 	drawRoute(d, run, vw)
 	drawNotice(d, run, vw, vh)
+	if ch, ok := run.Choice(); ok {
+		drawChoice(d, ch, run.Content().Tags, vw, vh)
+	}
 }
 
 // hudFont is the font of the HUD's text.
@@ -258,7 +265,9 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 			d.MoveTo(x*w, -h*0.25).LineTo(x*w*1.2, 0)
 		}
 		d.Stroke()
-		d.SetFillColor(fill(colRust)).BeginPath().RoundRect(f*w*0.42-w*0.09, -h*1.05, w*0.18, h*0.9, w*0.05).Fill().Stroke()
+		if e.Shielded {
+			d.SetFillColor(fill(colRust)).BeginPath().RoundRect(f*w*0.42-w*0.09, -h*1.05, w*0.18, h*0.9, w*0.05).Fill().Stroke()
+		}
 	case content.BehaviorDive:
 		// A ragged bird, wings swept back while it dives.
 		up := float32(-0.6)
@@ -345,11 +354,14 @@ func drawSlash(d *core.Drawing, h sim.Hero) {
 	d.Restore()
 }
 
-// drawBlade draws the thrown boomerang blade as a spinning two-armed blade.
+// drawBlade draws the thrown boomerang blade as a spinning two-armed blade, faded when an afterimage threw it.
 func drawBlade(d *core.Drawing, bl sim.Blade) {
 	cx, cy := bl.Box.Center()
 	s := bl.Box.W / 2
 	d.Save()
+	if bl.Echo {
+		d.SetAlpha(0.55)
+	}
 	d.Translate(cx, cy)
 	d.Rotate(float32(bl.Age) * 0.55)
 	d.SetFillColor(colSteel).SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().

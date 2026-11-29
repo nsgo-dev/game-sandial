@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"io/fs"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -403,7 +405,7 @@ func TestEachSkillBindingThrowsTheBoomerang(t *testing.T) {
 			app, a := startGame(t)
 			tc.dev.hold(app, a)
 			app.Advance(2 * frame)
-			if _, flying := a.run.Blade(); !flying || a.run.Hero().SkillReady {
+			if flying := len(a.run.Blades()) > 0; !flying || a.run.Hero().SkillReady {
 				t.Fatalf("pressing %s left the blade flying %v and the skill ready %v, want it thrown", tc.name, flying, a.run.Hero().SkillReady)
 			}
 			tc.dev.release(app, a)
@@ -562,5 +564,39 @@ func TestWatchingARecordingReplaysTheRun(t *testing.T) {
 	app.Advance((replayPause + 2) * frame)
 	if a.run.State() != sim.Playing || a.run.Steps() > 4 {
 		t.Fatalf("after the pause the watched run is %v at step %d, want it playing again from the start", a.run.State(), a.run.Steps())
+	}
+}
+
+// drawnText returns the text d fills, in order.
+func drawnText(d *core.Drawing) []string {
+	var out []string
+	for _, op := range d.Ops {
+		if op.Kind == core.DrawFillText {
+			out = append(out, op.Text)
+		}
+	}
+	return out
+}
+
+func TestTheHUDShowsEachTagsProgressTowardItsNextTier(t *testing.T) {
+	c := content.Default()
+	tags := []sim.TagProgress{{Tag: &c.Tags[0], Count: 3, Next: 4}, {Tag: &c.Tags[3], Count: 1, Next: 2}}
+	d := &core.Drawing{}
+	drawTags(d, tags, c.Sets)
+	if got := drawnText(d); !slices.Equal(got, []string{"沙 3/4", "盐 1/2"}) {
+		t.Fatalf("the HUD shows %q, want each tag's count and next tier", got)
+	}
+}
+
+func TestTheChoiceShowsEachRelicsNameTagsAndEffect(t *testing.T) {
+	c := content.Default()
+	ch := sim.Choice{Options: []sim.Option{{Kind: sim.OptionRelic, Relic: c.Relic("quicksand_bell")}, {Kind: sim.OptionParts, Amount: 30}}, Ready: true}
+	d := &core.Drawing{}
+	drawChoice(d, ch, c.Tags, 1920, 1080)
+	text := strings.Join(drawnText(d), "|")
+	for _, want := range []string{"流沙铃", "普通 · 沙", "获得 30 个零件", "左右选择"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the choice shows %q, want %q in it", text, want)
+		}
 	}
 }

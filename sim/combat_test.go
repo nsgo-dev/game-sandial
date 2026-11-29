@@ -213,9 +213,9 @@ func TestTheBoomerangFliesOutAndBackHittingOnBothLegs(t *testing.T) {
 		if !h.Grounded {
 			hopped = true
 		}
-		if b, ok := r.Blade(); ok {
+		if bs := r.Blades(); len(bs) > 0 {
 			flew = true
-			returned = returned || b.Returning
+			returned = returned || bs[0].Returning
 		} else if flew {
 			break
 		}
@@ -223,7 +223,7 @@ func TestTheBoomerangFliesOutAndBackHittingOnBothLegs(t *testing.T) {
 	if !flew || !returned {
 		t.Fatalf("the blade flew %v and returned %v", flew, returned)
 	}
-	if _, ok := r.Blade(); ok {
+	if len(r.Blades()) > 0 {
 		t.Fatal("the blade never came back")
 	}
 	if !hopped || r.Hero().Box.X >= start {

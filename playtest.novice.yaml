@@ -82,6 +82,33 @@ metrics:
       kind: event
       key: defeat
       aggregate: mean
+  - name: relics
+    label: Relics taken
+    measure:
+      kind: event
+      key: relic
+      aggregate: mean
+  - name: tier_2
+    label: Time to the first 2-piece set
+    unit: s
+    measure:
+      kind: timer
+      key: tier_2
+      aggregate: median
+  - name: tier_4
+    label: Time to the first 4-piece set
+    unit: s
+    measure:
+      kind: timer
+      key: tier_4
+      aggregate: median
+  - name: tier_6
+    label: Time to the first 6-piece set
+    unit: s
+    measure:
+      kind: timer
+      key: tier_6
+      aggregate: median
   - name: frame_time
     label: Frame time
     unit: ms

@@ -13,12 +13,14 @@ rows:
   - tag: sand
     pieces: 6
     effect: dodge_quicksand
+    duration: 1.5s
+    window: 3s
+    radius: 120
+    placeholder: true
   - tag: rust
     pieces: 2
     effect: attack_rust
-    amount: 2
     count: 1
-    placeholder: true
   - tag: rust
     pieces: 4
     effect: rust_break_armor
@@ -26,6 +28,8 @@ rows:
   - tag: rust
     pieces: 6
     effect: rust_death_spread
+    radius: 240
+    placeholder: true
   - tag: wind
     pieces: 2
     effect: air_dodges
@@ -37,6 +41,8 @@ rows:
   - tag: wind
     pieces: 6
     effect: dodge_through_damage
+    damage: 15
+    placeholder: true
   - tag: salt
     pieces: 2
     effect: room_shell
@@ -44,6 +50,9 @@ rows:
   - tag: salt
     pieces: 4
     effect: shell_shards
+    damage: 15
+    radius: 220
+    placeholder: true
   - tag: salt
     pieces: 6
     effect: perfect_dodge_shell
@@ -54,9 +63,15 @@ rows:
   - tag: gnomon
     pieces: 4
     effect: skill_slow_nearby
+    amount: 0.4
+    duration: 1.5s
+    radius: 360
+    placeholder: true
   - tag: gnomon
     pieces: 6
     effect: skill_echo
+    interval: 500ms
+    placeholder: true
   - tag: scavenge
     pieces: 2
     effect: parts_gain

@@ -6,6 +6,7 @@ rows:
     bossParts: 50
     eventPartsMax: 40
     relicChoices: 3
+    choiceDelay: 400ms
     supplyHeal: 0.15
     campHeal: 0.35
     commonRelicPrice: 100

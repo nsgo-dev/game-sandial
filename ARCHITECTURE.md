@@ -8,7 +8,7 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 | --- | --- |
 | `sim/` | One run: player, weapons, enemies, bosses, relic and set effects, rooms and routes, economy, run saves. Steps at a fixed rate from a seed and an input state |
 | `content/` | Loads the tables in `data/` into typed content and checks rules that span rows and tables |
-| `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, enemies, training dummies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, the touch layout, and under `rooms/` the room layouts routes are built of |
+| `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, the statuses relics put on, enemies, training dummies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, the touch layout, and under `rooms/` the room layouts routes are built of |
 | root package | The NSGo app: drawing, camera, time-of-day palette, input and touch controls, HUD and screens |
 | `bots/` | Bot profiles that play `sim/` through inputs, and the playtest adapter that reports run metrics |
 | `art/` | Source art at 4K and the atlases built from it |

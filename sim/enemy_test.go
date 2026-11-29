@@ -171,10 +171,10 @@ func TestAHitFromAboveTheCrabGetsPastItsShield(t *testing.T) {
 	e := newEnemy(row, 300, 600, 0)
 	b := e.box()
 	inFront := b.X - 40
-	if blocked, _ := e.hurt(1, 0, 1, inFront, b.Y+10); !blocked {
+	if !e.blocks(inFront, b.Y+10) {
 		t.Fatal("a hit from in front was not blocked")
 	}
-	if blocked, _ := e.hurt(1, 0, 1, inFront, b.Y-10); blocked {
+	if e.blocks(inFront, b.Y-10) {
 		t.Fatal("a hit from above the shield was blocked")
 	}
 }

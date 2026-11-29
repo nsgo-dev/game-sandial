@@ -3,6 +3,7 @@ package bots
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/replay"
@@ -24,7 +25,12 @@ const (
 	SeriesDeathsByRoom  = "deaths_by_room"
 	// SeriesEndsByRoom counts where runs ended, by zone and room, so rooms where runs stall until they time out stand out.
 	SeriesEndsByRoom = "ends_by_room"
+	// SeriesTiers counts the set tiers runs switched on, by tag and pieces such as "sand/2".
+	SeriesTiers = "tiers"
 )
+
+// tierTimer names the timer of when a run first filled a set tier of pieces, whichever tag it was: tier_2, tier_4 or tier_6.
+func tierTimer(pieces string) string { return "tier_" + pieces }
 
 // NewSim is the playtest.SimFactory for the playtest files: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
 func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
@@ -40,6 +46,7 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 	metrics.ConfigureSeries(SeriesDeathsByMove, "Deaths by enemy move", "deaths", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesDeathsByRoom, "Deaths by zone and room", "deaths", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesEndsByRoom, "Run ends by zone and room", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesTiers, "Set tiers switched on by tag", "runs", playtest.AggSum, nil)
 	at := place(run.Location())
 	metrics.SetSeries(SeriesEndsByRoom, at, 1)
 
@@ -69,8 +76,15 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 				tag = e.Target
 			}
 			metrics.Event(e.Kind.String(), float64(x), float64(y), tag)
-			if e.Kind == sim.EventHurt && e.Source != "" {
+			switch {
+			case e.Kind == sim.EventHurt && e.Source != "":
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
+			case e.Kind == sim.EventTier:
+				metrics.AddSeries(SeriesTiers, e.Target, 1)
+				name := tierTimer(e.Target[strings.LastIndexByte(e.Target, '/')+1:])
+				if _, done := metrics.Timer(name); !done {
+					metrics.RecordTimer(name, metrics.Elapsed())
+				}
 			}
 		}
 		for _, sg := range run.Signals() {

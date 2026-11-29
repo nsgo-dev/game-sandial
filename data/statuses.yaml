@@ -1,0 +1,8 @@
+version: 1
+rows:
+  - rustDamage: 2
+    rustTick: 1s
+    rustCap: 5
+    shellCap: 1
+    critDamage: 1.5
+    placeholder: true
