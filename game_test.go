@@ -197,12 +197,14 @@ func TestTouchPlaythroughClearsTheRoom(t *testing.T) {
 	}
 }
 
-func TestClearingTheRoomStartsItOver(t *testing.T) {
+func TestLeavingTheRoomEntersTheNextOnTheRoute(t *testing.T) {
 	app, a := startGame(t)
-	start := a.run.Hero().Box
 	play(app, a, keyboard{app}, 30*time.Second)
-	if a.run.State() != sim.Playing || a.run.Hero().Box.X > start.X+start.W {
-		t.Fatalf("after clearing, the run is %v with the hero at %+v, want playing from the start %+v", a.run.State(), a.run.Hero().Box, start)
+	loc := a.run.Location()
+	sx, _, _ := a.run.Room().Find(content.GlyphStart)
+	start := float32((sx + 2) * a.run.Room().TileSize)
+	if a.run.State() != sim.Playing || loc.Room != 1 || a.run.Hero().Box.X > start {
+		t.Fatalf("after the first room, the run is %v in room %d with the hero at %+v, want playing from the start of room 1", a.run.State(), loc.Room, a.run.Hero().Box)
 	}
 }
 

@@ -21,9 +21,11 @@ type app struct {
 	viewport screen.Viewport
 	env      *core.Env
 	viewSize core.Size
-	// cleared and died count the rooms cleared and the deaths since launch; until rooms chain, either starts the room over.
+	// cleared and died count the rooms left and the deaths since launch; a death or the end of the route starts a new run.
 	cleared, died int
-	frame         *core.Signal[uint64]
+	// seed is the seed of the next run.
+	seed  uint64
+	frame *core.Signal[uint64]
 }
 
 // Root is the game's root NSGo component: the run drawn on a full-window Canvas by a fixed-step game.Loop, with the touch controls over it.
@@ -42,6 +44,8 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		viewport: viewport,
 		env:      cx.Env(),
 		frame:    core.NewSignal(cx, uint64(0)),
+		// Presentation may read the clock; sim only ever sees the seed it draws.
+		seed: uint64(time.Now().UnixNano()),
 	}
 	a.newRun()
 
@@ -67,9 +71,10 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 	return a.view()
 }
 
-// newRun starts a run of the content.
+// newRun starts a run of the content along the route of the next seed.
 func (a *app) newRun() {
-	r, err := sim.New(a.content)
+	r, err := sim.Start(a.content, a.seed)
+	a.seed++
 	if err != nil {
 		// The tests build the embedded content, so this only happens after an edit they would have caught.
 		panic(err)
@@ -77,11 +82,16 @@ func (a *app) newRun() {
 	a.run = r
 }
 
-// update runs one fixed step: it samples the input and steps the run, starting it over once the room is cleared or the hero dies.
+// update runs one fixed step: it samples the input and steps the run, starting a new one once the route is cleared or the hero dies.
 func (a *app) update(dt time.Duration) {
 	a.actions.Step()
 	a.touch.Update(dt)
 	a.run.Step(sim.ReadInput(a.actions))
+	for _, e := range a.run.Events() {
+		if e.Kind == sim.EventEnter {
+			a.cleared++
+		}
+	}
 	switch a.run.State() {
 	case sim.Cleared:
 		a.cleared++

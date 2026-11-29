@@ -39,6 +39,14 @@ const (
 	EventBlocked
 	// EventDefeat is a hit beating Target, an enemy, which drops Parts.
 	EventDefeat
+	// EventEnter is the hero entering a room of the route; Target is its kind.
+	EventEnter
+	// EventWave is a combat room sending a wave; Target is its encounter.
+	EventWave
+	// EventClear is a combat room's last wave beaten, which opens its exit; Target is its encounter.
+	EventClear
+	// EventHeal is health restored, such as by a camp; Heal is how much.
+	EventHeal
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -64,6 +72,14 @@ func (k EventKind) String() string {
 		return "blocked"
 	case EventDefeat:
 		return "defeat"
+	case EventEnter:
+		return "enter"
+	case EventWave:
+		return "wave"
+	case EventClear:
+		return "clear"
+	case EventHeal:
+		return "heal"
 	}
 	return "unknown"
 }
@@ -72,8 +88,8 @@ func (k EventKind) String() string {
 type Event struct {
 	Kind   EventKind
 	Damage int
-	// Parts is what a beaten enemy drops.
-	Parts int
+	// Parts is what a beaten enemy drops, and Heal the health restored.
+	Parts, Heal int
 	// Source names what struck: an enemy and its move, such as "sand_flea/leap", or the hero's weapon.
 	Source string
 	// Target names what the hero struck, empty for what happened to the hero.

@@ -33,7 +33,11 @@ func (c *Content) check(l *loader) error {
 	if _, err := index(l, RelicsFile, c.Relics, (*Relic).id); err != nil {
 		return err
 	}
-	if _, err := index(l, ZonesFile, c.Zones, (*Zone).id); err != nil {
+	zones, err := index(l, ZonesFile, c.Zones, (*Zone).id)
+	if err != nil {
+		return err
+	}
+	if _, err := index(l, EncountersFile, c.Encounters, (*Encounter).id); err != nil {
 		return err
 	}
 	if _, ok := weapons[c.Player.StartWeapon]; !ok {
@@ -71,6 +75,12 @@ func (c *Content) check(l *loader) error {
 		return err
 	}
 	if err := c.checkZones(l, enemies); err != nil {
+		return err
+	}
+	if err := c.checkLayouts(); err != nil {
+		return err
+	}
+	if err := c.checkEncounters(l, zones, enemies); err != nil {
 		return err
 	}
 	return c.checkRewards(l)
@@ -215,6 +225,55 @@ func (c *Content) checkZones(l *loader, enemies map[string]int) error {
 	for e, ok := range used {
 		if !ok {
 			return l.locate(EnemiesFile, e, cellf("id", "add the enemy to a zone of zones.yaml, or remove it", "no zone sends %s", c.Enemies[e].ID))
+		}
+	}
+	return nil
+}
+
+// checkLayouts refuses a route without the layouts of its shop, camp and boss rooms, and a layout on another tile size than the room a run sets out from, which the hero is checked to fit.
+func (c *Content) checkLayouts() error {
+	for _, name := range []string{LayoutShop, LayoutCamp, LayoutBoss} {
+		if c.Layouts[name] == nil {
+			return &loaderr.Error{File: dataPath(LayoutsDir + "/" + name + ".yaml"), Problem: "missing", Expected: "the layout of every " + name + " room", Fix: "add the room table"}
+		}
+	}
+	for name, r := range c.Layouts {
+		if r.TileSize != c.Room.TileSize {
+			return &loaderr.Error{File: dataPath(LayoutsDir + "/" + name + ".yaml"), Field: "tileSize", Problem: fmt.Sprintf("tileSize %d differs from %d of %s", r.TileSize, c.Room.TileSize, dataPath(RoomFile)), Fix: "use the same tile size in every room"}
+		}
+	}
+	return nil
+}
+
+// checkEncounters refuses an encounter of an unknown zone, on a layout without spawn points, or sending an enemy its zone does not send or that cannot be placed yet.
+func (c *Content) checkEncounters(l *loader, zones, enemies map[string]int) error {
+	for i := range c.Encounters {
+		e := &c.Encounters[i]
+		bad := func(field, fix, format string, args ...any) error {
+			return l.locate(EncountersFile, i, cellf(field, fix, format, args...))
+		}
+		z, ok := zones[e.Zone]
+		if !ok {
+			return bad("zone", "name a zone of zones.yaml", "no zone %q", e.Zone)
+		}
+		if r := c.Layouts[e.Layout]; r == nil {
+			return bad("layout", "name a room of data/rooms/ without its extension", "no layout %q", e.Layout)
+		} else if cols, _ := r.FindAll(GlyphSpawn); len(cols) == 0 {
+			return bad("layout", "mark where waves arrive with x in the layout", "layout %q has no spawn point", e.Layout)
+		}
+		for w, wave := range e.Waves() {
+			field := fmt.Sprintf("wave%d", w+1)
+			for _, id := range wave {
+				j, ok := enemies[id]
+				switch {
+				case !ok:
+					return bad(field, "name enemies of enemies.yaml", "no enemy %q", id)
+				case !slices.Contains(c.Zones[z].Enemies, id) && !slices.Contains(c.Zones[z].Elites, id):
+					return bad(field, "send only enemies the zone lists in zones.yaml", "%s does not send %s", e.Zone, id)
+				case c.Enemies[j].Behavior == "":
+					return bad(field, "give the enemy a behavior in enemies.yaml first", "%s has no behavior", id)
+				}
+			}
 		}
 	}
 	return nil

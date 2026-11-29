@@ -1,0 +1,214 @@
+package sim
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/oneo-me/game-test-02/content"
+)
+
+func roomKinds(route []Stop) []RoomKind {
+	out := make([]RoomKind, len(route))
+	for i, s := range route {
+		out[i] = s.Kind
+	}
+	return out
+}
+
+func TestTheRouteCrossesZoneOneMainPathToCampAndBoss(t *testing.T) {
+	c := content.Default()
+	z := c.Zones[0]
+	for seed := range uint64(20) {
+		route, err := Route(c, seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		k := roomKinds(route)
+		n := len(k)
+		if k[0] != RoomStart || k[n-2] != RoomCamp || k[n-1] != RoomBoss {
+			t.Fatalf("seed %d: route %v, want start first, then camp and boss last", seed, k)
+		}
+		path := k[1 : n-2]
+		combat, shop := 0, 0
+		for _, kind := range path {
+			switch kind {
+			case RoomCombat:
+				combat++
+			case RoomShop:
+				shop++
+			}
+		}
+		if combat != z.CombatRooms || shop != z.ShopRooms || len(path) != combat+shop {
+			t.Fatalf("seed %d: main path %v, want %d combat and %d shop rooms of zones.yaml", seed, path, z.CombatRooms, z.ShopRooms)
+		}
+		seen := map[string]bool{}
+		for _, s := range route {
+			if s.Layout == nil {
+				t.Fatalf("seed %d: a %v room has no layout", seed, s.Kind)
+			}
+			if s.Kind == RoomCombat {
+				if seen[s.Encounter.ID] {
+					t.Errorf("seed %d: encounter %s repeats while others are left", seed, s.Encounter.ID)
+				}
+				seen[s.Encounter.ID] = true
+			}
+		}
+	}
+}
+
+func describe(route []Stop) string {
+	s := ""
+	for _, st := range route {
+		s += st.Kind.String()
+		if st.Encounter != nil {
+			s += ":" + st.Encounter.ID
+		}
+		s += " "
+	}
+	return s
+}
+
+func TestTheSameSeedGivesTheSameRoute(t *testing.T) {
+	c := content.Default()
+	orders := map[string]bool{}
+	for seed := range uint64(20) {
+		a, _ := Route(c, seed)
+		b, _ := Route(c, seed)
+		if describe(a) != describe(b) {
+			t.Fatalf("seed %d gave %s and %s", seed, describe(a), describe(b))
+		}
+		orders[describe(a)] = true
+	}
+	if len(orders) < 5 {
+		t.Errorf("20 seeds gave %d routes, want the order to vary with the seed", len(orders))
+	}
+}
+
+// beatWaves steps r, beating every enemy as it arrives, until the room's exit opens.
+func beatWaves(t *testing.T, r *Run) {
+	t.Helper()
+	stepUntil(t, r, Input{}, 60*StepRate, func() bool {
+		for _, e := range r.enemies {
+			e.dead = true
+		}
+		return r.ExitOpen()
+	})
+}
+
+// leave puts the hero on the exit and steps once.
+func leave(r *Run) {
+	b, x := r.body.Bounds(), r.exit
+	r.body.Translate(x.X-b.X, x.Bottom()-b.Bottom())
+	r.Step(Input{})
+}
+
+func TestACombatRoomSendsItsWavesInTurnAndOpensItsExitAfterTheLast(t *testing.T) {
+	c := content.Default()
+	r, err := Start(c, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for r.Location().Kind != RoomCombat {
+		leave(r)
+	}
+	enc := r.Route()[r.Location().Room].Encounter
+	if w, n := r.Wave(); w != 1 || n != len(enc.Waves()) || r.ExitOpen() || len(r.Enemies()) == 0 {
+		t.Fatalf("entering %s: wave %d of %d, exit open %v, %d enemies; want wave 1 of %d fighting behind a closed exit", enc.ID, w, n, r.ExitOpen(), len(r.Enemies()), len(enc.Waves()))
+	}
+	room := r.Location().Room
+	leave(r)
+	if r.Location().Room != room {
+		t.Fatal("the hero left a combat room through its closed exit")
+	}
+	r.body.Translate(-4*r.tile, 0)
+	var sent []int
+	for !r.ExitOpen() {
+		for _, e := range r.enemies {
+			e.dead = true
+		}
+		r.Step(Input{})
+		for _, e := range r.Events() {
+			if e.Kind == EventWave {
+				w, _ := r.Wave()
+				sent = append(sent, w)
+			}
+		}
+		if r.Steps() > 60*StepRate {
+			t.Fatal("the exit never opened")
+		}
+	}
+	want := []int{}
+	for i := 2; i <= len(enc.Waves()); i++ {
+		want = append(want, i)
+	}
+	if fmt.Sprint(sent) != fmt.Sprint(want) {
+		t.Errorf("waves sent after the first: %v, want %v", sent, want)
+	}
+	leave(r)
+	if r.Location().Room != room+1 {
+		t.Errorf("the open exit led to room %d, want %d", r.Location().Room, room+1)
+	}
+}
+
+func TestTheCampRestoresHealthAndTheBossRoomEndsTheZone(t *testing.T) {
+	c := content.Default()
+	r, err := Start(c, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entered []RoomKind
+	for r.State() == Playing {
+		if r.Location().Kind == RoomCombat {
+			beatWaves(t, r)
+		}
+		if r.Location().Kind == RoomShop {
+			// A hit taken before the camp shows what it restores.
+			r.vitals.health = 50
+		}
+		leave(r)
+		for _, e := range r.Events() {
+			if e.Kind == EventEnter {
+				entered = append(entered, r.Location().Kind)
+			}
+			if e.Kind == EventHeal {
+				want := int(c.Economy.CampHeal * float64(r.vitals.maxHealth))
+				if e.Heal != want || r.Hero().Health != 50+want {
+					t.Errorf("the camp restored %d to %d health, want %d to %d", e.Heal, r.Hero().Health, want, 50+want)
+				}
+			}
+		}
+		if r.Location().Kind == RoomCamp && r.Zone().BossHint == "" {
+			t.Error("the camp has no boss hint")
+		}
+	}
+	if r.State() != Cleared {
+		t.Fatalf("the run ended %v", r.State())
+	}
+	if want := roomKinds(r.Route())[1:]; !slices.Equal(entered, want) {
+		t.Errorf("entered %v, want %v", entered, want)
+	}
+}
+
+func TestTheCampHealsNoMoreThanFull(t *testing.T) {
+	v := vitals{health: 90, maxHealth: 100}
+	if n := v.heal(0.35); n != 10 || v.health != 100 {
+		t.Errorf("heal at 90 of 100 restored %d to %d, want 10 to 100", n, v.health)
+	}
+}
+
+func TestARouteRunReplaysExactly(t *testing.T) {
+	play := func() string {
+		r, err := Start(content.Default(), 11)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range 20 * StepRate {
+			r.Step(Input{MoveX: 1, Jump: i%40 < 20, Attack: i%10 == 0})
+		}
+		return fmt.Sprint(r.Hero(), r.Location(), r.Enemies(), r.Steps())
+	}
+	if a, b := play(), play(); a != b {
+		t.Fatalf("two runs of one seed and input differ:\n%s\n%s", a, b)
+	}
+}

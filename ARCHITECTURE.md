@@ -8,14 +8,14 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 | --- | --- |
 | `sim/` | One run: player, weapons, enemies, bosses, relic and set effects, rooms and routes, economy, run saves. Steps at a fixed rate from a seed and an input state |
 | `content/` | Loads the tables in `data/` into typed content and checks rules that span rows and tables |
-| `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, enemies, training dummies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, and the touch layout |
+| `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, enemies, training dummies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, the touch layout, and under `rooms/` the room layouts routes are built of |
 | root package | The NSGo app: drawing, camera, time-of-day palette, input and touch controls, HUD and screens |
 | `bots/` | Bot profiles that play `sim/` through inputs, and the playtest adapter that reports run metrics |
 | `art/` | Source art at 4K and the atlases built from it |
 
 ## Boundaries
 
-- `sim/` never imports drawing, sound, devices or the NSGo UI; of the engine it and `content/` use only the simulation packages `physics` and `platformer` and the table packages `datatable`, `loot` and `loaderr`, which a test enforces. Presentation reads its state and events; it never changes the simulation.
+- `sim/` never imports drawing, sound, devices or the NSGo UI; of the engine it and `content/` use only the simulation packages `physics`, `platformer` and `random` and the table packages `datatable`, `loot` and `loaderr`, which a test enforces. Presentation reads its state and events; it never changes the simulation.
 - Every attack aimed at the hero reports its windup and danger zone as one attack signal from `sim/`, which presentation draws the same way for every attacker, so the player learns to read it once.
 - `sim/` is deterministic: all randomness comes from seeded streams, all timers count fixed steps, and no wall clock is read. A seed plus recorded inputs replays a run exactly.
 - Every tunable number lives in `data/`. Code holds the logic of each relic, set, weapon skill and boss move as a kind; the tables name the kind and hold its parameters. Changing balance never needs a code change. Rows marked `placeholder` hold numbers design.md leaves open until bots tune them.

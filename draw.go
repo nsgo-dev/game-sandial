@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/oneo-me/game-test-02/content"
@@ -63,7 +65,10 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	d.Save()
 	d.Translate(-camX, -camY)
 	drawTiles(d, run, camX, camY, vw, vh)
-	drawExit(d, run.Exit())
+	drawExit(d, run.Exit(), run.ExitOpen())
+	if run.Location().Kind == sim.RoomCamp {
+		drawCampfire(d, run)
+	}
 	signals := run.Signals()
 	for _, sg := range signals {
 		drawDangerZone(d, sg)
@@ -81,6 +86,65 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	d.Restore()
 	drawHealth(d, run.Hero())
 	drawSkill(d, run.Hero())
+	drawRoute(d, run, vw)
+	drawNotice(d, run, vw, vh)
+}
+
+// hudFont is the font of the HUD's text.
+var hudFont = core.Font{Size: 32, Weight: core.FontWeightSemibold, Language: "zh-CN"}
+
+// drawRoute draws the zone, the hero's place on the route and the wave of a combat room in the top right corner.
+func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
+	loc := run.Location()
+	text := fmt.Sprintf("%s  %d/%d", run.Zone().Name, loc.Room+1, loc.Rooms)
+	if w, n := run.Wave(); n > 0 {
+		text += fmt.Sprintf("  第 %d/%d 波", w, n)
+	}
+	d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle)
+	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)
+}
+
+// drawNotice draws what a room that is not a fight tells the player across the top of the screen: the camp's hint about the zone's boss, and the stubs of the shop and the boss.
+func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
+	z := run.Zone()
+	var lines []string
+	switch run.Location().Kind {
+	case sim.RoomCamp:
+		lines = []string{"营地：生命已回复", "下一个 Boss：" + z.Boss, z.BossHint}
+	case sim.RoomShop:
+		lines = []string{"商店（尚未开张）"}
+	case sim.RoomBoss:
+		lines = []string{z.Boss + "（尚未到来）"}
+	default:
+		return
+	}
+	const lineH = 48
+	w := float32(0)
+	for _, l := range lines {
+		w = max(w, d.MeasureText(l, hudFont))
+	}
+	w += 64
+	h := float32(len(lines))*lineH + 32
+	x, y := (vw-w)/2, vh*0.16
+	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().Rect(x, y, w, h).Fill().Stroke()
+	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
+	for i, l := range lines {
+		d.FillText(l, vw/2, y+16+lineH*(float32(i)+0.5), hudFont)
+	}
+}
+
+// drawCampfire draws the camp's fire in the middle of the room: crossed logs under an outlined flame.
+func drawCampfire(d *core.Drawing, run *sim.Run) {
+	t := float32(run.Room().TileSize)
+	rw, _ := run.Size()
+	_, row, _ := run.Room().Find(content.GlyphStart)
+	x, ground := rw/2, float32(row+1)*t
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetFillColor(colWood).BeginPath().Rect(x-t*0.7, ground-t*0.25, t*1.4, t*0.25).Fill().Stroke()
+	d.SetFillColor(colHealth).BeginPath().MoveTo(x-t*0.45, ground-t*0.25).
+		QuadTo(x-t*0.5, ground-t, x, ground-t*1.4).QuadTo(x+t*0.5, ground-t, x+t*0.45, ground-t*0.25).
+		ClosePath().Fill().Stroke()
 }
 
 // signalOf returns the signal of the attacker at box, if it winds up.
@@ -404,13 +468,22 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	}
 }
 
-// drawExit draws the exit as a dark doorway with an outlined arch.
-func drawExit(d *core.Drawing, b physics.Box) {
+// drawExit draws the exit as a dark doorway with an outlined arch, barred while it is closed.
+func drawExit(d *core.Drawing, b physics.Box, open bool) {
 	r := b.W / 2
 	d.SetFillColor(colDoor).SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().
 		MoveTo(b.X, b.Bottom()).LineTo(b.X, b.Y+r).
 		QuadTo(b.X, b.Y, b.X+r, b.Y).QuadTo(b.Right(), b.Y, b.Right(), b.Y+r).
 		LineTo(b.Right(), b.Bottom()).ClosePath().Fill().Stroke()
+	if open {
+		return
+	}
+	d.SetStrokeColor(colSteel).SetLineWidth(outline * 2).BeginPath()
+	for i := 1; i <= 3; i++ {
+		x := b.X + b.W*float32(i)/4
+		d.MoveTo(x, b.Y+r/2).LineTo(x, b.Bottom())
+	}
+	d.Stroke()
 }
 
 // drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it, faded while a dodge makes it invulnerable.
