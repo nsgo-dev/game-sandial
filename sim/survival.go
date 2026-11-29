@@ -53,13 +53,19 @@ const (
 	EventRelic
 	// EventTier is a set tier switched on; Target is its tag and pieces, such as "sand/2".
 	EventTier
-	// EventParts is parts gained other than from a beaten enemy, such as from supplies; Parts is how many.
+	// EventParts is parts gained other than from a beaten enemy, such as from a cleared room or supplies; Parts is how many.
 	EventParts
 	// EventShell is a salt shell grown, and EventShellBreak one broken by a hit it stopped, whose Source struck it.
 	EventShell
 	EventShellBreak
 	// EventShieldBreak is Target's shield broken by rust.
 	EventShieldBreak
+	// EventShop is a shop opening.
+	EventShop
+	// EventBuy is a shelf bought for Parts; Target is the relic's id, or heal.
+	EventBuy
+	// EventReroll is a shop's shelves rerolled for Parts.
+	EventReroll
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -107,6 +113,12 @@ func (k EventKind) String() string {
 		return "shell_break"
 	case EventShieldBreak:
 		return "shield_break"
+	case EventShop:
+		return "shop"
+	case EventBuy:
+		return "buy"
+	case EventReroll:
+		return "reroll"
 	}
 	return "unknown"
 }
@@ -115,7 +127,7 @@ func (k EventKind) String() string {
 type Event struct {
 	Kind   EventKind
 	Damage int
-	// Parts is what a beaten enemy drops, and Heal the health restored.
+	// Parts is what a beaten enemy drops or a room gives, what a purchase costs, and Heal the health restored.
 	Parts, Heal int
 	// Crit reports a hit that struck critically.
 	Crit bool

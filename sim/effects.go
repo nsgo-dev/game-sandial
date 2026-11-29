@@ -182,10 +182,7 @@ func (r *Run) harm(e *enemy, dmg int, source string) {
 // defeat drops e's parts, after the relics that raise them, and fires what the relics held do when an enemy falls.
 func (r *Run) defeat(e *enemy, source string) {
 	b := &r.build
-	before := int(r.partsExact)
-	r.partsExact += float64(e.row.Parts) * (1 + b.sum("parts_gain"))
-	parts := int(r.partsExact) - before
-	r.parts += parts
+	parts := r.gain(float64(e.row.Parts))
 	r.events = append(r.events, Event{Kind: EventDefeat, Parts: parts, Source: source, Target: e.row.ID})
 	if e.slowed() {
 		for _, f := range b.all("heal_on_slowed_kill") {

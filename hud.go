@@ -96,7 +96,11 @@ func optionText(tagRows []content.Tag, o sim.Option) (title, sub, body string) {
 	case sim.OptionHeal:
 		return "回复", "补给", fmt.Sprintf("回复 %d 点生命", o.Amount)
 	}
-	r := o.Relic
+	return relicText(tagRows, o.Relic)
+}
+
+// relicText returns a relic's name, its rarity and tags, and what it does.
+func relicText(tagRows []content.Tag, r *content.Relic) (title, sub, body string) {
 	var tags []string
 	for _, id := range r.Tags {
 		for _, t := range tagRows {
@@ -106,6 +110,76 @@ func optionText(tagRows []content.Tag, o sim.Option) (title, sub, body string) {
 		}
 	}
 	return r.Name, rarityNames[r.Rarity] + " · " + strings.Join(tags, " + "), r.Describe()
+}
+
+// drawParts draws the parts held under the route in the top right corner.
+func drawParts(d *core.Drawing, parts int, vw float32) {
+	d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle)
+	d.SetFillColor(colInk).FillText(fmt.Sprintf("零件 %d", parts), vw-48, 104, hudFont)
+}
+
+// drawShop draws the open shop as a card for each shelf across the middle of the screen, with the reroll and leave buttons under them and the parts held above; the shelf or button under the cursor is raised and outlined in the scarf color, and a price the parts held do not cover shows in the health color.
+func drawShop(d *core.Drawing, s sim.Shop, parts int, tags []content.Tag, vw, vh float32) {
+	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
+	const cw, chh, gap, bw, bh = 320, 380, 28, 240, 72
+	n := float32(len(s.Shelves))
+	x0 := (vw - n*cw - (n-1)*gap) / 2
+	y0 := (vh-chh)/2 - 40
+	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
+	d.FillText(fmt.Sprintf("商店 · 零件 %d", parts), vw/2, y0-56, titleFont)
+	priceColor := func(p int) core.Color {
+		if p > parts {
+			return colHealth
+		}
+		return colInk
+	}
+	for i, sh := range s.Shelves {
+		x, y := x0+float32(i)*(cw+gap), y0
+		line := colInk
+		if i == s.Cursor {
+			y -= 16
+			line = colScarf
+		}
+		d.SetFillColor(colCloak).SetStrokeColor(line).SetLineWidth(outline * 1.5)
+		d.BeginPath().RoundRect(x, y, cw, chh, 12).Fill().Stroke()
+		title, sub, body := "空", "", ""
+		switch {
+		case sh.Kind == content.ShelfHeal:
+			title, sub, body = "回复", "补给", fmt.Sprintf("回复 %d 点生命", sh.Heal)
+		case sh.Relic != nil:
+			title, sub, body = relicText(tags, sh.Relic)
+		}
+		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
+		d.FillText(title, x+cw/2, y+56, titleFont)
+		d.SetFillColor(colScarf).FillText(sub, x+cw/2, y+104, smallFont)
+		d.SetFillColor(colInk)
+		for k, l := range wrap(d, body, cw-48, smallFont) {
+			d.FillText(l, x+cw/2, y+160+float32(k)*38, smallFont)
+		}
+		switch {
+		case sh.Sold:
+			d.SetFillColor(colScarf).FillText("已售出", x+cw/2, y+chh-40, hudFont)
+		case sh.Kind == content.ShelfHeal || sh.Relic != nil:
+			d.SetFillColor(priceColor(sh.Price)).FillText(fmt.Sprintf("%d 零件", sh.Price), x+cw/2, y+chh-40, hudFont)
+		}
+	}
+	by := y0 + chh + 40
+	for i, b := range []struct {
+		text  string
+		price int
+	}{{fmt.Sprintf("刷新 %d 零件", s.RerollPrice), s.RerollPrice}, {"离开", 0}} {
+		x := vw/2 - bw - gap/2 + float32(i)*(bw+gap)
+		line := colInk
+		if s.Cursor == s.Reroll()+i {
+			line = colScarf
+		}
+		d.SetFillColor(colCloak).SetStrokeColor(line).SetLineWidth(outline * 1.5)
+		d.BeginPath().RoundRect(x, by, bw, bh, 12).Fill().Stroke()
+		d.SetFillColor(priceColor(b.price)).FillText(b.text, x+bw/2, by+bh/2, hudFont)
+	}
+	if s.Ready {
+		d.SetFillColor(colCloak).FillText("左右选择 · 攻击购买", vw/2, by+bh+56, hudFont)
+	}
 }
 
 // wrap breaks text into lines no wider than width, between any two characters, as Chinese text breaks.

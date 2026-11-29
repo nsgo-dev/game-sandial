@@ -22,8 +22,11 @@ type Observation struct {
 	Dummies []sim.Dummy
 	Enemies []sim.Enemy
 	Signals []sim.Signal
-	// Choice is the reward on screen to pick from, or nil while none is.
+	// Choice is the reward on screen to pick from, or nil while none is; Shop is the shop on screen, or nil while none is open.
 	Choice *sim.Choice
+	Shop   *sim.Shop
+	// Parts is the parts the HUD shows held.
+	Parts int
 }
 
 // observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
@@ -31,6 +34,7 @@ type observer struct {
 	run    *sim.Run
 	obs    Observation
 	choice sim.Choice
+	shop   sim.Shop
 }
 
 func (o *observer) observe() *Observation {
@@ -43,6 +47,11 @@ func (o *observer) observe() *Observation {
 	if ch, ok := r.Choice(); ok {
 		o.choice = ch
 		ob.Choice = &o.choice
+	}
+	ob.Shop, ob.Parts = nil, r.Parts()
+	if s, ok := r.Shop(); ok {
+		o.shop = s
+		ob.Shop = &o.shop
 	}
 	ob.Dummies, ob.Enemies, ob.Signals = ob.Dummies[:0], ob.Enemies[:0], ob.Signals[:0]
 	for _, d := range r.Dummies() {

@@ -122,17 +122,19 @@ type Run struct {
 	dummyViews []Dummy
 	enemies    []*enemy
 	enemyViews []Enemy
-	// killedBy is the source of the hit that ended the run, and parts the parts it has gathered; partsExact keeps the fractions relics add to drops.
+	// killedBy is the source of the hit that ended the run, and parts the parts held; partsExact keeps the fractions relics add to what drops.
 	killedBy   string
 	parts      int
 	partsExact float64
 
-	// build is the relics held and what they switch on, and choice the reward on offer, which holds the run until the player picks.
+	// build is the relics held and what they switch on, choice the reward on offer, which holds the run until the player picks, and shop the shop open, which holds it until the player leaves.
 	build  build
 	choice *choice
-	// rewards rolls the rewards of beaten rooms, relicRNG draws the relics a choice offers, and procs the chances of relics.
+	shop   *shop
+	// rewards rolls the rewards of beaten rooms, relicRNG draws the relics a choice offers, shopRNG those shops stock, and procs the chances of relics.
 	rewards  *loot.Roller
 	relicRNG *random.Stream
+	shopRNG  *random.Stream
 	procs    *random.Stream
 	// movement is the controller's config after the relics that change it.
 	movement platformer.Config
@@ -171,6 +173,7 @@ func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 		waveRNG:    rng.Fork("waves"),
 		rewards:    loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
 		relicRNG:   rng.Fork("relics"),
+		shopRNG:    rng.Fork("shop"),
 		procs:      rng.Fork("procs"),
 		build:      newBuild(c, nil),
 		movement:   c.Movement,
@@ -212,7 +215,7 @@ func (r *Run) enter(i int) error {
 	r.at, r.room = i, room
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
-	r.blades, r.echoes, r.pools, r.passed, r.choice = nil, nil, nil, nil, nil
+	r.blades, r.echoes, r.pools, r.passed, r.choice, r.shop = nil, nil, nil, nil, nil, nil
 	r.roomSkills = 0
 	r.hop, r.freeze = -1, 0
 	r.attacks, r.dummies, r.enemies = r.attacks[:0], nil, nil
@@ -260,8 +263,11 @@ func (r *Run) enter(i int) error {
 	r.ctrl = ctrl
 	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
 	r.enteredRoom(i > 0 && r.route[i-1].Zone != stop.Zone)
-	if stop.Kind == RoomCamp {
+	switch stop.Kind {
+	case RoomCamp:
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
+	case RoomShop:
+		r.openShop()
 	}
 	if stop.Encounter != nil {
 		return r.sendWave()
@@ -286,6 +292,11 @@ func (r *Run) Step(in Input) {
 	}
 	if r.choice != nil {
 		r.stepChoice(in, prev, press)
+		r.collectSignals()
+		return
+	}
+	if r.shop != nil {
+		r.stepShop(in, prev, press)
 		r.collectSignals()
 		return
 	}
@@ -389,16 +400,22 @@ func (r *Run) Step(in Input) {
 	r.collectSignals()
 	switch {
 	case r.vitals.health <= 0:
-		r.state = Dead
-	case r.exitOpen && r.choice == nil && overlaps(r.body.Bounds(), r.exit):
+		r.end(Dead)
+	case r.exitOpen && r.choice == nil && r.shop == nil && overlaps(r.body.Bounds(), r.exit):
 		if r.at+1 == len(r.route) {
-			r.state = Cleared
+			r.end(Cleared)
 			return
 		}
 		// The content was checked when the run started, so entering a room cannot fail.
 		_ = r.enter(r.at + 1)
 		r.collectSignals()
 	}
+}
+
+// end ends the run as s. Parts are spent within a run, so what is left of them is lost.
+func (r *Run) end(s State) {
+	r.state = s
+	r.parts, r.partsExact = 0, 0
 }
 
 // strike queues a to land on the hero during the next step, after that step's dodge input; enemies strike through it.
@@ -461,7 +478,7 @@ func (r *Run) Enemies() []Enemy {
 // KilledBy returns the enemy and move whose hit ended the run, such as "sand_flea/leap", or "" while the hero lives.
 func (r *Run) KilledBy() string { return r.killedBy }
 
-// Parts returns the parts the enemies beaten so far dropped.
+// Parts returns the parts held to spend in shops, which the end of the run takes away.
 func (r *Run) Parts() int { return r.parts }
 
 // Signals returns the attack signals of every attacker winding up a strike. The slice is reused by the next step.

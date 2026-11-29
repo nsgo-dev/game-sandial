@@ -96,11 +96,12 @@ func beatWaves(t *testing.T, r *Run) {
 	})
 }
 
-// leave takes the first option of a choice on offer, puts the hero on the exit and steps once.
+// leave takes the first option of a choice on offer, walks out of a shop, puts the hero on the exit and steps once.
 func leave(r *Run) {
 	if r.choice != nil {
 		r.pick(0)
 	}
+	r.shop = nil
 	b, x := r.body.Bounds(), r.exit
 	r.body.Translate(x.X-b.X, x.Bottom()-b.Bottom())
 	r.Step(Input{})

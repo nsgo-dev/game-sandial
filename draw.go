@@ -91,9 +91,13 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	drawShells(d, run.Hero())
 	drawTags(d, run.Tags(), run.Content().Sets)
 	drawRoute(d, run, vw)
+	drawParts(d, run.Parts(), vw)
 	drawNotice(d, run, vw, vh)
 	if ch, ok := run.Choice(); ok {
 		drawChoice(d, ch, run.Content().Tags, vw, vh)
+	}
+	if s, ok := run.Shop(); ok {
+		drawShop(d, s, run.Parts(), run.Content().Tags, vw, vh)
 	}
 }
 
@@ -111,15 +115,13 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)
 }
 
-// drawNotice draws what a room that is not a fight tells the player across the top of the screen: the camp's hint about the zone's boss, and the stubs of the shop and the boss.
+// drawNotice draws what a room that is not a fight tells the player across the top of the screen: the camp's hint about the zone's boss, and the stub of the boss.
 func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	z := run.Zone()
 	var lines []string
 	switch run.Location().Kind {
 	case sim.RoomCamp:
 		lines = []string{"营地：生命已回复", "下一个 Boss：" + z.Boss, z.BossHint}
-	case sim.RoomShop:
-		lines = []string{"商店（尚未开张）"}
 	case sim.RoomBoss:
 		lines = []string{z.Boss + "（尚未到来）"}
 	default:

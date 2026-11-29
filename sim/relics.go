@@ -322,16 +322,6 @@ func (r *Run) Choice() (Choice, bool) {
 	return Choice{Options: ch.options, Cursor: ch.cursor, Ready: ch.age >= stepsOrZero(r.content.Economy.ChoiceDelay)}, true
 }
 
-// RerollPrice returns what the first reroll of a shop's shelves costs, after the relics that cut it.
-func (r *Run) RerollPrice() int {
-	return int(math.Round(float64(r.content.Economy.RerollPrice) * max(0, 1-r.build.sum("reroll_cost"))))
-}
-
-// ShopDiscount returns the share shops take off their prices and how many shelves they add.
-func (r *Run) ShopDiscount() (discount float64, shelves int) {
-	return r.build.sum("shop_discount"), r.build.count("shop_discount")
-}
-
 // RevealBranches reports whether the route shows the kind of room each side branch leads to.
 func (r *Run) RevealBranches() bool { return r.build.first("reveal_branches") != nil }
 

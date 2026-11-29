@@ -88,6 +88,24 @@ metrics:
       kind: event
       key: relic
       aggregate: mean
+  - name: parts_earned
+    label: Parts earned
+    measure:
+      kind: counter
+      key: parts_earned
+      aggregate: mean
+  - name: parts_spent
+    label: Parts spent in shops
+    measure:
+      kind: counter
+      key: parts_spent
+      aggregate: mean
+  - name: purchases
+    label: Shelves bought
+    measure:
+      kind: event
+      key: buy
+      aggregate: mean
   - name: tier_2
     label: Time to the first 2-piece set
     unit: s
