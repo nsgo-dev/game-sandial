@@ -2,52 +2,86 @@
 version: 1
 scope:
   project: game-test-02
-  scene: placeholder_room
+  scene: coast
   template: platformer2d
 runs:
-  count: 20
+  count: 100
   seedStart: 1
   rate: 60
-  speed: 1
-  maxDuration: 1m0s
+  maxDuration: 10m0s
 bot:
-  profile: platformer-runner
-  strategy: Greedy route to the exit, jumps at ledges, steps and gaps, 60-140 ms reaction jitter
-  reactionMin: 60ms
-  reactionMax: 140ms
+  profile: ilo
+  strategy: Skilled player, fights what is in sight, dodges 90% of read windups on time
+  reactionMin: 180ms
+  reactionMax: 260ms
   params:
-    jumpHoldMs: 260
-    moveAxis: move
+    dodgeAccuracy: 0.9
+    dodgeLeadMs: 60
+    mistimeMs: 250
 metrics:
-  - name: cleared
-    label: Cleared
+  - name: clear_rate
+    label: Clear rate
+    unit: '%'
     measure:
       kind: outcome
       key: finished
+      aggregate: rate
+  - name: deaths
+    label: Deaths
+    measure:
+      kind: outcome
+      key: failed
       aggregate: count
-    goal:
-      summary: every run crosses the placeholder room
-      source: playtest.yaml
-      min: 20
-  - name: median_time
-    label: Median time
+  - name: timeouts
+    label: Timeouts
+    measure:
+      kind: outcome
+      key: timeout
+      aggregate: count
+  - name: rooms
+    label: Rooms entered
+    measure:
+      kind: event
+      key: enter
+      aggregate: mean
+  - name: survival_time
+    label: Survival time of deaths
     unit: s
     measure:
       kind: timer
-      key: clear_time
+      key: survival
       aggregate: median
-  - name: jumps
-    label: Jumps
+  - name: run_length
+    label: Run length of clears
+    unit: s
     measure:
-      kind: event
-      key: jump
-      aggregate: sum
+      kind: timer
+      key: run_length
+      aggregate: median
   - name: hurt
     label: Hits taken
     measure:
       kind: event
       key: hurt
-      aggregate: sum
+      aggregate: mean
+  - name: dodged
+    label: Hits dodged
+    measure:
+      kind: event
+      key: dodged
+      aggregate: mean
+  - name: perfect_dodges
+    label: Perfect dodges
+    measure:
+      kind: event
+      key: perfect_dodge
+      aggregate: mean
+  - name: defeated
+    label: Enemies beaten
+    measure:
+      kind: event
+      key: defeat
+      aggregate: mean
   - name: frame_time
     label: Frame time
     unit: ms

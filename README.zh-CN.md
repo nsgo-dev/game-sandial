@@ -51,7 +51,9 @@ go tool nsgo dev -target android
 
 ```sh
 go tool nsgo test ./...           # headless tests
-go tool game playtest             # bot playtest report
+go tool game playtest             # bot playtest report, skilled player
+go tool game playtest -config playtest.novice.yaml -out playtest.novice.report.yaml -recordings playtest-recordings/novice  # the same as a novice
+GAME_REPLAY=playtest-recordings/run_001_seed_1.replay.yaml go tool nsgo dev  # watch a recorded run
 ```
 
 游戏设计见 [design.md](design.md)，代码结构见 [ARCHITECTURE.md](ARCHITECTURE.md)，美术清单见 [docs/art-assets.md](docs/art-assets.md)。

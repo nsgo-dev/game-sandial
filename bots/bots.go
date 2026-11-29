@@ -2,6 +2,7 @@
 package bots
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/replay"
@@ -11,28 +12,43 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// NewSim is the playtest.SimFactory for playtest.yaml: one run of the embedded content, played by the bot through src, reporting to metrics.
-func NewSim(_ uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-	run, err := sim.New(content.Default())
+// The timers and series the adapter reports, which playtest files measure.
+const (
+	// TimerSurvival runs from the start until the hero dies; TimerRunLength until the run is cleared.
+	TimerSurvival  = "survival"
+	TimerRunLength = "run_length"
+	// SeriesAttacksByMove counts the attacks wound up at the hero by attacker and move; SeriesHitsByMove, SeriesDeathsByMove and SeriesDeathsByRoom count hits taken by enemy and move, and deaths by killer and by zone and room.
+	SeriesAttacksByMove = "attacks_by_move"
+	SeriesHitsByMove    = "hits_by_move"
+	SeriesDeathsByMove  = "deaths_by_move"
+	SeriesDeathsByRoom  = "deaths_by_room"
+	// SeriesEndsByRoom counts where runs ended, by zone and room, so rooms where runs stall until they time out stand out.
+	SeriesEndsByRoom = "ends_by_room"
+)
+
+// NewSim is the playtest.SimFactory for the playtest files: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
+func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
+	run, err := sim.Start(content.Default(), seed)
 	if err != nil {
 		return playtest.Sim{}, err
 	}
-	tile, _ := run.Grid().TileSize()
-	exitX, exitY := run.Exit().Center()
+	eyes := &observer{run: run}
 	stats := &gamedebug.FrameStats{}
 	started := false
-	metrics.ConfigureSeries("hits_by_move", "Hits taken by enemy move", "hits", "sum", nil)
+	metrics.ConfigureSeries(SeriesAttacksByMove, "Attacks by enemy move", "attacks", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesHitsByMove, "Hits taken by enemy move", "hits", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesDeathsByMove, "Deaths by enemy move", "deaths", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesDeathsByRoom, "Deaths by zone and room", "deaths", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesEndsByRoom, "Run ends by zone and room", "runs", playtest.AggSum, nil)
+	at := place(run.Location())
+	metrics.SetSeries(SeriesEndsByRoom, at, 1)
 
-	observe := func() any {
-		h := run.Hero()
-		// The bot sees only what is on screen: the room's tiles, the hero and the exit.
-		return playtest.ObservePlatformerGrid(run.Grid(), h.Box, h.VX, h.VY, h.Grounded, h.OnWall, exitX, exitY, nil, tile*1.5)
-	}
 	step := func(time.Duration) {
 		src.Step()
 		if !started {
 			started = true
-			metrics.StartTimer("clear_time")
+			metrics.StartTimer(TimerSurvival)
+			metrics.StartTimer(TimerRunLength)
 		}
 		wasGrounded := run.Hero().Grounded
 		run.Step(sim.ReadInput(src))
@@ -42,21 +58,45 @@ func NewSim(_ uint64, src replay.ActionSource, metrics *playtest.Collector) (pla
 		}
 		h := run.Hero()
 		x, y := h.Box.Center()
+		if now := place(run.Location()); now != at {
+			metrics.SetSeries(SeriesEndsByRoom, at, 0)
+			metrics.SetSeries(SeriesEndsByRoom, now, 1)
+			at = now
+		}
 		for _, e := range run.Events() {
-			metrics.Event(e.Kind.String(), float64(x), float64(y), e.Source)
+			tag := e.Source
+			if e.Target != "" {
+				tag = e.Target
+			}
+			metrics.Event(e.Kind.String(), float64(x), float64(y), tag)
 			if e.Kind == sim.EventHurt && e.Source != "" {
-				metrics.AddSeries("hits_by_move", e.Source, 1)
+				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
+			}
+		}
+		for _, sg := range run.Signals() {
+			if sg.Age == 0 {
+				metrics.AddSeries(SeriesAttacksByMove, sg.Source, 1)
+				metrics.Event("windup", float64(x), float64(y), sg.Source)
 			}
 		}
 		// A fixed frame-time readout keeps repeated headless runs byte-identical.
 		stats.Record(2400*time.Microsecond, 1800*time.Microsecond, 600*time.Microsecond)
 		switch run.State() {
 		case sim.Cleared:
-			metrics.StopTimer("clear_time")
+			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:
-			metrics.Fail("killed by " + run.KilledBy())
+			metrics.StopTimer(TimerSurvival)
+			room := place(run.Location())
+			metrics.AddSeries(SeriesDeathsByMove, run.KilledBy(), 1)
+			metrics.AddSeries(SeriesDeathsByRoom, room, 1)
+			metrics.Fail("killed by " + run.KilledBy() + " in " + room)
 		}
 	}
-	return playtest.Sim{Step: step, Observe: observe, FrameStats: stats}, nil
+	return playtest.Sim{Step: step, Observe: func() any { return eyes.observe() }, FrameStats: stats}, nil
+}
+
+// place names a zone and room of the route, such as "coast/3 combat" for the third room after the start.
+func place(l sim.Location) string {
+	return fmt.Sprintf("%s/%d %s", l.ZoneID, l.Room, l.Kind)
 }
