@@ -19,8 +19,8 @@ func TestDefaultContentLoads(t *testing.T) {
 	if c.Room == nil || c.Player.Width == 0 || c.Movement.RunSpeed == 0 || c.RewardLibrary == nil {
 		t.Fatalf("Default() = %+v, want every table loaded", c)
 	}
-	// design.md's first release: six weapons, sixty relics, twenty-one enemies and five zones.
-	if len(c.Weapons) != 6 || len(c.Relics) != 60 || len(c.Enemies) != 21 || len(c.Zones) != 5 {
+	// design.md's first release: six weapons, sixty relics, twenty-one enemies, five zones and their five bosses.
+	if len(c.Weapons) != 6 || len(c.Relics) != 60 || len(c.Enemies) != 21 || len(c.Zones) != 5 || len(c.Bosses) != 5 {
 		t.Errorf("%d weapons, %d relics, %d enemies, %d zones; want 6, 60, 21 and 5", len(c.Weapons), len(c.Relics), len(c.Enemies), len(c.Zones))
 	}
 	initial := 0
@@ -35,7 +35,7 @@ func TestDefaultContentLoads(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -137,6 +137,14 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"an encounter on an unknown layout", EncountersFile, "layout: combat_flat", "layout: arena", "rows[0].layout", `no layout "arena"`, ""},
 		{"an encounter sending another zone's enemy", EncountersFile, "wave1: [sand_ray]", "wave1: [salt_lizard]", "rows[2].wave1", "coast does not send salt_lizard", ""},
 		{"a zone without a boss hint", ZonesFile, "    bossHint: 冲击波", "    bossHnt: 冲击波", "rows[0].bossHnt", "unknown field", ""},
+		{"a zone with an unknown boss", ZonesFile, "boss: tide_bell", "boss: tide_gong", "rows[0].boss", `no boss "tide_gong"`, ""},
+		{"a boss no zone ends with", ZonesFile, "boss: surveyor", "boss: tide_bell", "rows[1].id", "no zone ends with surveyor", BossesFile},
+		{"an unknown boss behavior", BossesFile, "behavior: tide_bell", "behavior: gong", "rows[0].behavior", `unknown behavior "gong"`, ""},
+		{"an unknown boss move", BossesFile, "pattern: [strike, backflow, strike, echo]", "pattern: [strike, flood]", "rows[0].pattern", `unknown move "flood"`, ""},
+		{"a boss never open to hits", BossesFile, "pattern: [strike, backflow, strike, echo]", "pattern: [backflow, echo]", "rows[0].pattern", "never opens the bell", ""},
+		{"an echo whose gaps grow", BossesFile, "echoShrink: 0.75", "echoShrink: 1.2", "rows[0].echoShrink", "does not shrink", ""},
+		{"a shockwave too tall to jump", BossesFile, "waveHeight: 60", "waveHeight: 300", "rows[0].waveHeight", "not lower than the hero's", ""},
+		{"sand that falls before the hero can run out", BossesFile, "backflowWindup: 1200ms", "backflowWindup: 100ms", "rows[0].backflowWindup", "to run out of", ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -233,6 +241,7 @@ func TestLoadRefusesBadLayouts(t *testing.T) {
 	}{
 		{"a missing camp", LayoutsDir + "/camp.yaml", "", "", "camp.yaml: missing"},
 		{"a layout on another tile size", LayoutsDir + "/shop.yaml", "tileSize: 60", "tileSize: 50", "tileSize 50 differs"},
+		{"a boss room without the boss", LayoutsDir + "/boss.yaml", "B", ".", "0 boss places (B)"},
 		{"a combat layout without spawn points", LayoutsDir + "/combat_flat.yaml", "x", ".", `"combat_flat" has no spawn point`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

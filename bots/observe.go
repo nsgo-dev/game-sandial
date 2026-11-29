@@ -8,7 +8,7 @@ import (
 // viewW and viewH are the narrowest view of the world a player gets: the 1920 × 1080 canvas, which wider screens only widen.
 const viewW, viewH = 1920, 1080
 
-// Observation is what a player sees on screen during one step, and all a bot may decide from: the room's tiles and exit, the hero, and the dummies, enemies and attack signals inside the view. It holds no future spawns, rolls or timers a player cannot see.
+// Observation is what a player sees on screen during one step, and all a bot may decide from: the room's tiles and exit, the hero, and the dummies, enemies, attack signals and boss hazards inside the view. It holds no future spawns, rolls or timers a player cannot see.
 type Observation struct {
 	Grid physics.TileGrid
 	// Exit is the room's exit, which leads on once ExitOpen.
@@ -22,6 +22,8 @@ type Observation struct {
 	Dummies []sim.Dummy
 	Enemies []sim.Enemy
 	Signals []sim.Signal
+	// Hazards are the shockwaves and sand a boss has set loose in the view.
+	Hazards []sim.Hazard
 	// Choice is the reward on screen to pick from, or nil while none is; Shop is the shop on screen, or nil while none is open.
 	Choice *sim.Choice
 	Shop   *sim.Shop
@@ -67,6 +69,12 @@ func (o *observer) observe() *Observation {
 	for _, s := range r.Signals() {
 		if overlaps(s.Attacker, ob.View) || overlaps(s.Zone, ob.View) {
 			ob.Signals = append(ob.Signals, s)
+		}
+	}
+	ob.Hazards = ob.Hazards[:0]
+	for _, h := range r.Hazards() {
+		if overlaps(h.Box, ob.View) {
+			ob.Hazards = append(ob.Hazards, h)
 		}
 	}
 	return ob

@@ -83,7 +83,7 @@ func tally(rep *playtest.Report, kind string) int {
 	return n
 }
 
-// TestSkilledBotOutplaysTheNovice checks that the two skill levels play apart: the skilled bot fights through the room, dodges and takes fewer hits than the novice.
+// TestSkilledBotOutplaysTheNovice checks that the two skill levels play apart: the skilled bot fights through the rooms and the boss, dodges and takes fewer hits than the novice.
 func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 	var reps [2]*playtest.Report
 	for i, path := range []string{novicePath, skilledPath} {
@@ -100,6 +100,19 @@ func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 	}
 	if n := tally(skilled, sim.EventPerfectDodge.String()); n == 0 {
 		t.Fatal("the skilled bot made no perfect dodge")
+	}
+	// Every clear passes the boss, which the skilled bot beats more often than it dies to it.
+	clears, beaten := 0, 0
+	for _, r := range skilled.Runs {
+		if r.Outcome == playtest.OutcomeFinished {
+			clears++
+		}
+		if _, ok := r.Timers[TimerBossFight]; ok {
+			beaten++
+		}
+	}
+	if clears == 0 || beaten != clears || tally(skilled, EventBossDeath) >= beaten {
+		t.Fatalf("the skilled bot cleared %d runs, beat the boss in %d and died to it %d times; want it to beat the boss in every clear and more often than it dies to it", clears, beaten, tally(skilled, EventBossDeath))
 	}
 	nh, sh := tally(novice, sim.EventHurt.String()), tally(skilled, sim.EventHurt.String())
 	np, sp := tally(novice, sim.EventPerfectDodge.String()), tally(skilled, sim.EventPerfectDodge.String())

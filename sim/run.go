@@ -23,7 +23,7 @@ type State uint8
 const (
 	// Playing means the hero is still on the route.
 	Playing State = iota
-	// Cleared means the hero left the last room of the route.
+	// Cleared means the hero left the last room of the route, past its beaten boss.
 	Cleared
 	// Dead means the hero's health ran out, which ends the run.
 	Dead
@@ -149,6 +149,9 @@ type Run struct {
 	passRestored bool
 	pools        []pool
 	echoes       []echo
+	// boss is the boss of a boss room, and nil elsewhere; bossRNG draws where its moves land.
+	boss    *boss
+	bossRNG *random.Stream
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -175,6 +178,7 @@ func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 		relicRNG:   rng.Fork("relics"),
 		shopRNG:    rng.Fork("shop"),
 		procs:      rng.Fork("procs"),
+		bossRNG:    rng.Fork("boss"),
 		build:      newBuild(c, nil),
 		movement:   c.Movement,
 		sinceSkill: -1,
@@ -218,7 +222,7 @@ func (r *Run) enter(i int) error {
 	r.blades, r.echoes, r.pools, r.passed, r.choice, r.shop = nil, nil, nil, nil, nil, nil
 	r.roomSkills = 0
 	r.hop, r.freeze = -1, 0
-	r.attacks, r.dummies, r.enemies = r.attacks[:0], nil, nil
+	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
 		id, _ := content.DummyFor(g)
@@ -242,11 +246,16 @@ func (r *Run) enter(i int) error {
 			r.placeEnemies(row, cols[i], ys[i])
 		}
 	}
+	if row := c.Boss(c.Zones[stop.Zone].Boss); stop.Kind == RoomBoss && row != nil {
+		bx, by, _ := room.Find(content.GlyphBoss)
+		r.boss = newBoss(row, bx, by, r.tile, r.bossRNG)
+		r.enemies = append(r.enemies, r.boss.bell)
+	}
 	r.swing.struck = make([]bool, r.foes())
 
 	ex, ey, _ := room.Find(content.GlyphExit)
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
-	r.exitOpen = true
+	r.exitOpen = r.boss == nil
 	r.wave, r.waves, r.waveGap, r.nextWave = 0, nil, 0, -1
 	if e := stop.Encounter; e != nil {
 		r.waves, r.waveGap, r.exitOpen = e.Waves(), steps(e.WaveGap), false
@@ -385,6 +394,7 @@ func (r *Run) Step(in Input) {
 	r.stepBlades()
 	r.stepDummies()
 	r.stepEnemies()
+	r.stepBoss()
 	r.stepDodgeEffects()
 	r.freeze = r.strikeFoes()
 	for _, a := range r.attacks {
@@ -524,7 +534,7 @@ func (r *Run) Size() (w, h float32) { return float32(r.cols) * r.tile, float32(r
 // Exit returns the box the hero must touch to leave the room, once ExitOpen.
 func (r *Run) Exit() physics.Box { return r.exit }
 
-// ExitOpen reports that touching the exit leaves the room: always outside combat rooms, and in one once its last wave is beaten.
+// ExitOpen reports that touching the exit leaves the room: in a combat room once its last wave is beaten, in a boss room once its boss is, and always elsewhere.
 func (r *Run) ExitOpen() bool { return r.exitOpen }
 
 // Route returns the rooms of the run, in order. The slice is the run's own and must not be changed.

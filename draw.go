@@ -31,6 +31,8 @@ var (
 	colFlea    = core.RGB(0xb9a37e)
 	colFeather = core.RGB(0x5f5a55)
 	colRay     = core.RGB(0x8a8f7c)
+	colBell    = core.RGB(0xb08d57)
+	colTower   = core.RGB(0xcfc6b2)
 	// colSignal is the unified attack signal: the outline of an attacker winding up and the hatching of its danger zone; colFlash is the flash that starts it.
 	colSignal = core.RGB(0xd2462e)
 	colFlash  = core.RGB(0xfff6dc)
@@ -71,7 +73,14 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	}
 	drawQuicksand(d, run)
 	signals := run.Signals()
+	boss, fighting := run.Boss()
+	if fighting {
+		drawTower(d, boss, signalOf(signals, boss.Lamp))
+	}
 	for _, sg := range signals {
+		if fighting && sg.Attacker == boss.Lamp {
+			drawShadow(d, sg)
+		}
 		drawDangerZone(d, sg)
 	}
 	for _, dm := range run.Dummies() {
@@ -85,6 +94,9 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	for _, b := range run.Blades() {
 		drawBlade(d, b)
 	}
+	for _, h := range run.Hazards() {
+		drawHazard(d, h)
+	}
 	d.Restore()
 	drawHealth(d, run.Hero())
 	drawSkill(d, run.Hero())
@@ -93,6 +105,9 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	drawRoute(d, run, vw)
 	drawParts(d, run.Parts(), vw)
 	drawNotice(d, run, vw, vh)
+	if fighting && !boss.Beaten {
+		drawBossHealth(d, boss, vw)
+	}
 	if ch, ok := run.Choice(); ok {
 		drawChoice(d, ch, run.Content().Tags, vw, vh)
 	}
@@ -115,15 +130,17 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)
 }
 
-// drawNotice draws what a room that is not a fight tells the player across the top of the screen: the camp's hint about the zone's boss, and the stub of the boss.
+// drawNotice draws what a room that is not a fight tells the player across the top of the screen: the camp's hint about the zone's boss.
 func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	z := run.Zone()
 	var lines []string
 	switch run.Location().Kind {
 	case sim.RoomCamp:
-		lines = []string{"营地：生命已回复", "下一个 Boss：" + z.Boss, z.BossHint}
-	case sim.RoomBoss:
-		lines = []string{z.Boss + "（尚未到来）"}
+		name := z.Boss
+		if b := run.Content().Boss(z.Boss); b != nil {
+			name = b.Name
+		}
+		lines = []string{"营地：生命已回复", "下一个 Boss：" + name, z.BossHint}
 	default:
 		return
 	}
@@ -281,6 +298,16 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 		d.BeginPath().Ellipse(0, -h*0.5, w*0.35, h*0.3).Fill().Stroke()
 		d.SetFillColor(colSack).BeginPath().
 			MoveTo(f*w*0.3, -h*0.6).LineTo(f*w*0.55, -h*0.5).LineTo(f*w*0.3, -h*0.42).ClosePath().Fill().Stroke()
+	case content.BossTideBell:
+		// A bronze bell with a flared lip and a clapper, swinging while it winds up.
+		if sg != nil {
+			d.Rotate(0.08 * sway(sg.Age/2))
+		}
+		d.SetFillColor(fill(colBell)).BeginPath().
+			MoveTo(-w/2, 0).QuadTo(-w*0.42, -h*0.2, -w*0.36, -h*0.6).QuadTo(-w*0.3, -h, 0, -h).
+			QuadTo(w*0.3, -h, w*0.36, -h*0.6).QuadTo(w*0.42, -h*0.2, w/2, 0).ClosePath().Fill().Stroke()
+		d.BeginPath().MoveTo(-w*0.4, -h*0.22).LineTo(w*0.4, -h*0.22).Stroke()
+		d.SetFillColor(colInk).BeginPath().Ellipse(0, -h*0.04, w*0.07, w*0.07).Fill()
 	case content.BehaviorBurrow:
 		if e.Hidden {
 			// Under the sand only its bulge shows, rising through the windup.
@@ -297,7 +324,7 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
 		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
 	}
-	if e.MaxHealth > 0 && e.Health < e.MaxHealth {
+	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
 		bw := max(w, 60)
 		d.SetStrokeColor(colInk).SetLineWidth(outline)
 		d.SetFillColor(colCloak).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
@@ -544,4 +571,73 @@ func abs(v float32) float32 {
 		return -v
 	}
 	return v
+}
+
+// drawTower draws the boss's stranded lighthouse: a tapering tower with an arch the bell hangs in, under a lamp room outlined by the attack signal while it pours.
+func drawTower(d *core.Drawing, b sim.Boss, sg *sim.Signal) {
+	t, l := b.Tower, b.Lamp
+	cx := t.X + t.W/2
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetFillColor(colTower).BeginPath().
+		MoveTo(t.X, t.Bottom()).LineTo(t.X+t.W*0.18, l.Bottom()).LineTo(t.Right()-t.W*0.18, l.Bottom()).LineTo(t.Right(), t.Bottom()).
+		ClosePath().Fill().Stroke()
+	// The dark arch the bell hangs in while aloft.
+	arch := b.Bell.W * 0.7
+	top := t.Bottom() - (t.Bottom()-b.Bell.Y)*1.15
+	if b.Sunk {
+		top = t.Bottom() - b.Bell.H*3.6
+	}
+	d.SetFillColor(colDoor).BeginPath().
+		MoveTo(cx-arch, t.Bottom()).LineTo(cx-arch, top+arch).QuadTo(cx-arch, top, cx, top).
+		QuadTo(cx+arch, top, cx+arch, top+arch).LineTo(cx+arch, t.Bottom()).ClosePath().Fill().Stroke()
+	line, width := signalOutline(sg)
+	d.SetStrokeColor(line).SetLineWidth(width)
+	d.SetFillColor(colSand).BeginPath().RoundRect(l.X+l.W*0.12, l.Y+l.H*0.2, l.W*0.76, l.H*0.8, l.W*0.08).Fill().Stroke()
+	d.BeginPath().MoveTo(l.X, l.Y+l.H*0.2).LineTo(cx, l.Y-l.H*0.25).LineTo(l.Right(), l.Y+l.H*0.2).ClosePath().Fill().Stroke()
+}
+
+// drawShadow darkens the ground under a strike falling from above, growing as its windup runs out.
+func drawShadow(d *core.Drawing, sg sim.Signal) {
+	z := sg.Zone
+	k := 0.4 + 0.6*float32(sg.Age)/float32(max(sg.Windup, 1))
+	d.Save()
+	d.SetAlpha(0.45)
+	d.SetFillColor(colInk).BeginPath().Ellipse(z.X+z.W/2, z.Bottom(), z.W/2*k, 14*k).Fill()
+	d.Restore()
+}
+
+// drawHazard draws a boss's hazard: a crest of sand running along the ground, or a column of sand pouring down.
+func drawHazard(d *core.Drawing, h sim.Hazard) {
+	b := h.Box
+	d.SetFillColor(colSand).SetStrokeColor(colInk).SetLineWidth(outline)
+	if h.VX == 0 {
+		d.Save()
+		d.SetAlpha(0.85)
+		d.BeginPath().Rect(b.X+b.W*0.2, b.Y, b.W*0.6, b.H).Fill().Stroke()
+		d.BeginPath().Ellipse(b.X+b.W/2, b.Bottom()-10, b.W/2, 20).Fill().Stroke()
+		d.Restore()
+		return
+	}
+	// The crest leans the way it runs.
+	f := float32(1)
+	if h.VX < 0 {
+		f = -1
+	}
+	cx := b.X + b.W/2
+	d.BeginPath().MoveTo(cx-f*b.W*0.9, b.Bottom()).QuadTo(cx-f*b.W*0.3, b.Y+b.H*0.3, cx+f*b.W*0.35, b.Y).
+		QuadTo(cx+f*b.W*0.2, b.Y+b.H*0.5, cx+f*b.W*0.6, b.Bottom()).ClosePath().Fill().Stroke()
+}
+
+// drawBossHealth draws the boss's name and health bar across the top middle of the screen, under the hero's own.
+func drawBossHealth(d *core.Drawing, b sim.Boss, vw float32) {
+	const w, ht, y = 720, 24, 190
+	x := (vw - w) / 2
+	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle)
+	d.SetFillColor(colInk).FillText(b.Name, vw/2, y-34, hudFont)
+	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().Rect(x, y, w, ht).Fill()
+	if b.MaxHealth > 0 && b.Health > 0 {
+		d.SetFillColor(colHealth).FillRect(x, y, w*float32(b.Health)/float32(b.MaxHealth), ht)
+	}
+	d.BeginPath().Rect(x, y, w, ht).Stroke()
 }

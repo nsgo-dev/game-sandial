@@ -85,7 +85,7 @@ func TestTheSameSeedGivesTheSameRoute(t *testing.T) {
 	}
 }
 
-// beatWaves steps r, beating every enemy as it arrives, until the room's exit opens.
+// beatWaves steps r, beating every enemy and boss as it arrives, until the room's exit opens.
 func beatWaves(t *testing.T, r *Run) {
 	t.Helper()
 	stepUntil(t, r, Input{}, 60*StepRate, func() bool {
@@ -163,7 +163,7 @@ func TestTheCampRestoresHealthAndTheBossRoomEndsTheZone(t *testing.T) {
 	}
 	var entered []RoomKind
 	for r.State() == Playing {
-		if r.Location().Kind == RoomCombat {
+		if k := r.Location().Kind; k == RoomCombat || k == RoomBoss {
 			beatWaves(t, r)
 		}
 		if r.Location().Kind == RoomShop {

@@ -34,10 +34,16 @@ type Ilo struct {
 	jumpLeft, dodgeLock                        int
 	// pushed is that the stick was pushed on the last step, to step a shop's cursor once per push.
 	pushed bool
+	// fullJump holds the next jump to its full height, as over a shockwave.
+	fullJump bool
 	// dir is the way the bot last moved, and patrol the way it walks a closed room looking for what is left to fight.
 	dir, patrol int
 	lastX       float32
 	stuck       int
+	// waves and shadows are a boss's shockwaves and falling strikes in sight; warnedAt is the step the last windup of a boss's body started, which the bot noticed warnDelay steps later.
+	waves               []waveTrack
+	shadows             []shadowTrack
+	warnedAt, warnDelay int
 }
 
 // track follows one dummy or enemy in sight from step to step, so the bot can tell how it moves and when it started to threaten the hero.
@@ -69,6 +75,7 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 		invulnerable: 300 * time.Millisecond,
 		dir:          1,
 		patrol:       1,
+		warnedAt:     -1,
 	}
 	for name, v := range cfg.Params {
 		n, ok := number(v)
@@ -129,11 +136,31 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	}
 	b.follow(obs)
 	b.assess(obs, dt, rng)
+	b.watch(obs, dt, rng)
 
 	var move float32
 	var jump, attack, dodge, skill bool
 	dodge = b.wantDodge(obs, dt)
 	move, jump, attack, skill = b.fight(obs)
+	if m, ok := b.escape(obs); ok {
+		move, attack, skill = m, false, false
+	} else if move != 0 && b.shadowAhead(obs.Hero.Box, sign(move)) {
+		move = 0
+	}
+	if skill && b.waveComing(obs.Hero, dt) {
+		skill = false
+	}
+	if j, d := b.overWave(obs, dt); j {
+		jump, b.fullJump = true, true
+	} else if d {
+		dodge = dodge || b.canDodge(obs)
+	}
+	if !dodge && b.canDodge(obs) && b.shadowDodge(obs, dt) {
+		dodge = true
+	}
+	if dodge {
+		b.dodgeLock = max(b.dodgeLock, toSteps(b.invulnerable, dt))
+	}
 
 	if b.dodgeLock > 0 {
 		b.dodgeLock--
@@ -196,7 +223,7 @@ func press(held *bool, want bool) bool {
 	return *held
 }
 
-// holdJump starts a jump when asked and holds it for a full jump, then lets go for a step before the next.
+// holdJump starts a jump when asked and holds it, a short while or to its full height over a shockwave, then lets go for a step before the next.
 func (b *Ilo) holdJump(want bool) bool {
 	switch {
 	case b.jumpLeft > 0:
@@ -204,10 +231,14 @@ func (b *Ilo) holdJump(want bool) bool {
 		b.jumpHeld = true
 	case want && !b.jumpHeld:
 		b.jumpLeft = 15
+		if b.fullJump {
+			b.jumpLeft = 40
+		}
 		b.jumpHeld = true
 	default:
 		b.jumpHeld = false
 	}
+	b.fullJump = false
 	return b.jumpHeld
 }
 
@@ -275,7 +306,8 @@ func (b *Ilo) eta(t *track, obs *Observation) (steps int, threat bool) {
 		if !overlaps(hero, zone) {
 			return -1, false
 		}
-		if travels(s.Source) {
+		if travels(s.Source) || t.view.Boss {
+			// A boss's body strikes through the hazards it sets loose, which the bot answers on their own.
 			return -1, true
 		}
 		return max(0, s.Windup-s.Age), true
@@ -307,22 +339,33 @@ func (b *Ilo) assess(obs *Observation, dt time.Duration, rng *random.Stream) {
 		if t.alertAt >= 0 {
 			continue
 		}
-		t.alertAt = b.step + toSteps(b.reactionMin+time.Duration(rng.Float64()*float64(b.reactionMax-b.reactionMin)), dt)
-		t.offset = 0
-		if rng.Float64() >= b.accuracy {
-			// A badly timed dodge is off by a third of mistime up to all of it, early or late.
-			off := toSteps(b.mistime, dt)
-			t.offset = off/3 + rng.Intn(max(1, off-off/3+1))
-			if rng.Bool() {
-				t.offset = -t.offset
-			}
+		delay, offset := b.notice(dt, rng)
+		t.alertAt, t.offset = b.step+delay, offset
+	}
+}
+
+// notice draws how many steps the bot takes to notice a new threat, and how many steps early, or late when negative, it will time its answer.
+func (b *Ilo) notice(dt time.Duration, rng *random.Stream) (delay, offset int) {
+	delay = toSteps(b.reactionMin+time.Duration(rng.Float64()*float64(b.reactionMax-b.reactionMin)), dt)
+	if rng.Float64() >= b.accuracy {
+		// A badly timed answer is off by a third of mistime up to all of it, early or late.
+		off := toSteps(b.mistime, dt)
+		offset = off/3 + rng.Intn(max(1, off-off/3+1))
+		if rng.Bool() {
+			offset = -offset
 		}
 	}
+	return delay, offset
+}
+
+// canDodge reports whether a dodge would start now and the bot is not waiting out the last.
+func (b *Ilo) canDodge(obs *Observation) bool {
+	return b.dodgeLock == 0 && obs.Hero.DodgeReady && !obs.Hero.Invulnerable
 }
 
 // wantDodge reports whether to dodge now: when a noticed attack is about to land, early or late by its offset.
 func (b *Ilo) wantDodge(obs *Observation, dt time.Duration) bool {
-	if b.dodgeLock > 0 || !obs.Hero.DodgeReady || obs.Hero.Invulnerable {
+	if !b.canDodge(obs) {
 		return false
 	}
 	lead := toSteps(b.lead, dt)
@@ -346,14 +389,14 @@ func (b *Ilo) wantDodge(obs *Observation, dt time.Duration) bool {
 	return false
 }
 
-// fight picks movement, jump, attack and skill: chase and strike the nearest enemy it can reach, or else run for an open exit, or walk a closed room from wall to wall until its waves show up.
+// fight picks movement, jump, attack and skill: chase and strike the nearest enemy it can reach, or else wait by a boss out of reach, run for an open exit, or walk a closed room from wall to wall until its waves show up.
 func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 	h := obs.Hero
 	hx, hy := h.Box.Center()
 	var target *track
 	for i := range b.tracks {
 		t := &b.tracks[i]
-		if !t.enemy || t.view.Hidden || b.step < t.ignoreUntil {
+		if !t.enemy || t.view.Hidden || t.view.Aloft || b.step < t.ignoreUntil {
 			continue
 		}
 		// What flies higher than a jump carries the strike waits until it comes down.
@@ -366,7 +409,14 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 	}
 
 	dir := b.dir
+	boss := b.boss()
 	switch {
+	case target == nil && boss != nil && !obs.ExitOpen:
+		move, dir = b.waitFor(boss, h.Box)
+		if move == 0 {
+			b.dir = dir
+			return 0, false, false, false
+		}
 	case target == nil && obs.ExitOpen:
 		ex, _ := obs.Exit.Center()
 		dir = sign(ex - hx)
