@@ -1,0 +1,51 @@
+<h1 align="center">game-test-02</h1>
+
+<p align="center">
+  <a href="README.md">English</a> |
+  <strong>简体中文</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/oneo-me"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-oneo--me-181717?logo=github&logoColor=white"></a>
+  <a href="https://oneo.me"><img alt="博客" src="https://img.shields.io/badge/%E5%8D%9A%E5%AE%A2-oneo.me-0969da"></a>
+  <a href="https://x.com/oneo666"><img alt="X" src="https://img.shields.io/badge/X-%40oneo666-000000?logo=x&logoColor=white"></a>
+  <a href="https://github.com/sponsors/oneo-me"><img alt="GitHub 赞助" src="https://img.shields.io/badge/GitHub%20%E8%B5%9E%E5%8A%A9-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+</p>
+
+<p align="center">
+  横版肉鸽动作游戏：一名被时间残响困住的拾遗者，一遍遍横穿干涸的大陆，用古代武器和遗物构筑自己的打法。支持电脑和手机。
+</p>
+
+## 功能
+
+- 全手动战斗：移动、跳跃、攻击、闪避和武器技能。
+- 6 把武器，各带专属技能，同时只拿一把。
+- 60 个遗物分属 6 个标签，凑齐 2、4、6 件激活套装效果。
+- 5 个区域从清晨走到黄昏，每区尽头一个 Boss，一局 35 到 40 分钟。
+- 局外只解锁内容、不加数值；首次通关后开放 10 档回响难度。
+- 支持键盘、手柄和触屏，任意两个房间之间都能退出续玩。
+
+## 运行
+
+需要 Go 1.27+ 和 NSGo v0.4.0+。在存储库根目录执行：
+
+```sh
+go tool nsgo dev                  # desktop, with hot reload
+go tool nsgo dev -target web      # browser
+go tool nsgo dev -target android
+```
+
+## 开发
+
+在存储库根目录执行：
+
+```sh
+go tool nsgo test ./...           # headless tests
+go tool game playtest             # bot playtest report
+```
+
+游戏设计见 [design.md](design.md)，代码结构见 [ARCHITECTURE.md](ARCHITECTURE.md)，美术清单见 [docs/art-assets.md](docs/art-assets.md)。
+
+## 许可证
+
+采用 [Apache License 2.0](LICENSE) 许可。

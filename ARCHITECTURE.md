@@ -1,0 +1,54 @@
+# game-test-02 architecture
+
+A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-dev/game), starting from its `platformer2d` template. One Go codebase ships to macOS, Windows, Linux, iOS, Android and Web. The game splits into a deterministic simulation of a run, typed data tables that hold every tunable number, a presentation layer that draws and reads devices, and bots that play the simulation headless to check the numbers. The game design lives in [design.md](design.md).
+
+## Code map
+
+| Path | Responsibility |
+| --- | --- |
+| `sim/` | One run: player, weapons, enemies, bosses, relic and set effects, rooms and routes, economy, run saves. Steps at a fixed rate from a seed and an input state |
+| `content/` | Loads the tables in `data/` into typed content and checks rules that span rows and tables |
+| `data/` | YAML data tables: every number of weapons, relics, tags, enemies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events |
+| root package | The NSGo app: drawing, camera, time-of-day palette, input and touch controls, HUD and screens |
+| `bots/` | Bot profiles that play `sim/` through inputs, and the playtest adapter that reports run metrics |
+| `art/` | Source art at 4K and the atlases built from it |
+
+## Boundaries
+
+- `sim/` never imports drawing, sound, devices or the NSGo UI. Presentation reads its state and events; it never changes the simulation.
+- `sim/` is deterministic: all randomness comes from seeded streams, all timers count fixed steps, and no wall clock is read. A seed plus recorded inputs replays a run exactly.
+- Every tunable number lives in `data/`. Code holds the logic of each relic, set and boss move; the tables hold its parameters. Changing balance never needs a code change.
+- `content/` refuses tables that break design rules, such as a tag without six commons and two rares or a shop whose shelves do not match the design, so a bad edit fails tests instead of a run.
+- Bots play through the same input state a player produces. They never read hidden state that a player cannot see, such as future spawns or rolls.
+- Persistent progress holds only unlocks and memories, never permanent stat bonuses.
+
+## Core flows
+
+**A run.** A seed and the player's unlocks build the route of five zones: main-path rooms in random order, then camp and boss, with side branches. Each room runs waves from `encounters.yaml`, then rolls its reward from `rewards.yaml`. Between two rooms the run state is saved, so the player can quit and resume.
+
+**A build.** Each relic counts toward its tags, cross-tag relics toward both, and merge relics combine two tags. Set tiers at 2, 4 and 6 relics switch effects on. Relic choices lean toward tags the player already holds two of.
+
+**Headless playtest.** `go tool game playtest` runs `sim/` without drawing, faster than real time, for many seeds. A novice and a skilled bot profile, set apart by reaction time and decision quality, play full runs. The report gives survival time, the zone and room of each death, the enemy and move that killed, clear rate, run length, relic count and when each set tier filled. Every run is recorded as a replay that can be watched in the game.
+
+**Resolution.** The canvas is 1920 × 1080 game points in `expand` mode, so wider phone screens show more of the world instead of bars. Art is drawn for 3840 × 2160 and built into lower-resolution atlas tiers. The game loads the tier that matches the output size and the device's quality preset, so 4K screens stay sharp and phones save memory.
+
+**Time of day.** Art is drawn in neutral base colors. A full-screen palette from `palettes.yaml` shifts each zone from dawn to dusk as rooms are cleared, and holds between dusk and night in the continent's center.
+
+## Data and state
+
+| State | Where | Written by |
+| --- | --- | --- |
+| Balance and content | `data/*.yaml` in the repository | Designers and tuning tasks |
+| Run in progress | Device save slot | `sim/` between rooms |
+| Memories, unlocks, echo tiers, codex | Device save slot | `sim/` when a run ends or something is seen for the first time |
+| Settings, touch layout | Device settings | The settings screens |
+
+## Open questions
+
+- The look and gender of the protagonist, Ilo, which blocks the protagonist's art.
+- Sound effects and music, which the design does not cover yet.
+- The moves of the echo 10 night phase, the 30+ side events and the story text.
+
+## Verification
+
+Unit tests cover data validation, set counting, reward rolls and the economy. Playthrough tests drive `sim/` with keyboard, controller and touch inputs. The playtest bots check balance goals on every content change. Feel, readability on small screens and art quality need manual play on desktop and phone.

@@ -1,0 +1,68 @@
+# Art assets
+
+What the art team delivers for the first release, in the order development needs it. The world, zones, enemies and bosses are described in [design.md](../design.md). Development uses placeholder art drawn by code until each asset arrives, so no asset blocks code.
+
+## Style and format
+
+- Clean-line style: every object has a black outline of one uniform width, large flat color fills and almost no shading.
+- Draw in neutral base colors. The game tints the whole screen by time of day, so never paint dawn or dusk into an asset.
+- Draw for a 3840 × 2160 screen: the canvas is 1920 × 1080 game points, two pixels per point. Lower-resolution tiers are built from these sources, so the outline width must hold up when scaled down to a quarter.
+- Deliver transparent PNG, one file per animation frame or per part. Bosses come in separate parts so moves can be animated in code.
+- Every character's attack wind-up and every danger zone are signalled by code (outline color flash, hatched fill), not drawn into frames.
+
+## 1. Style sign-off
+
+| Asset | Notes |
+| --- | --- |
+| Outline width spec | One width for characters and props, shown at 4K and at a quarter size |
+| Base palette | The neutral colors all assets use |
+| Time-of-day color cards | Dawn to dusk for each of the five zones, dusk to night for the center |
+| Protagonist sample | Ilo idle, once the look is decided |
+| Scene sample | One wind-sand coast screen with all three parallax layers |
+
+## 2. Protagonist
+
+- Ilo: idle, run, jump (take-off, air, landing), dodge, hurt, death.
+- Attack and skill animations for each of the six weapons: salvage knife, survey pole, longbow, wreck hammer, hook chain, gnomon blade.
+
+## 3. Weapons and projectiles
+
+- Six weapon icons.
+- Boomerang knife, arrow, piercing arrow, shockwave, flying hook and chain, gnomon afterimage.
+
+## 4. Enemies
+
+- 21 enemies, each with move, wind-up, attack, hurt and death. The design lists them by zone.
+- Enhanced versions for the continent's center: recolor plus added parts.
+- Time-stalled figures and the gatekeeper elite.
+
+## 5. Bosses
+
+- Tide Bell, Surveyor, Gate, Canopy (including its split form), Great Sundial (dawn, noon and dusk phases).
+- Delivered in parts, with the wind-up pose of each move.
+
+## 6. Scenes, per zone
+
+- Far, middle and near parallax layers.
+- Tile set for ground, walls and one-way platforms.
+- Signature props: ship wrecks; salt pillars and water mirrors; rope bridges and baskets; wreck trees and vines; the ring city.
+- Hazards: collapsing ground, quicksand, spore fog.
+
+## 7. Rooms and characters
+
+- Shop, camp, chest, challenge gate, branch markers on the route.
+- Event characters and the faint figures of the old civilization.
+
+## 8. Status effects
+
+- Hit spark, slow, rust stacks, salt shell, quicksand, sandstorm, poison fog.
+
+## 9. Interface
+
+- Health bar, skill cooldown, six tag icons with progress, 60 relic icons, parts and memories icons.
+- Touch stick and four buttons (attack, jump, dodge, skill).
+- Relic choice cards, shop, route map, results and death review, codex, main menu, pause and settings.
+
+## 10. Store
+
+- App icon and store screenshots, made near release.

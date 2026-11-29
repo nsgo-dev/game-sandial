@@ -1,0 +1,34 @@
+# game-test-02
+
+A side-scrolling action roguelike built with NSGo Game. Read [ARCHITECTURE.md](ARCHITECTURE.md) before coding, and [design.md](design.md) for the game design.
+
+## Principles
+
+- Keep the simulation in `sim/` free of drawing and devices, and deterministic from its seed and inputs.
+- Put every tunable number in `data/`; never hard-code balance in Go.
+- Keep the headless bot playtest working with every change, and extend its metrics when a change adds content it should measure.
+- Treat every number in `design.md` as a draft that bots verify; do not change the design itself without the user.
+- Use code-drawn placeholder art until real art arrives; follow [docs/art-assets.md](docs/art-assets.md) for asset specs.
+
+## Working with the user
+
+- Confirm with the user before choosing an answer to any item under Open questions in ARCHITECTURE.md.
+- Planned work lives in GitHub Issues; a change that departs from an issue's acceptance criteria needs the user's confirmation.
+
+## Verification
+
+- Run checks through the toolchain from the repository root: `go tool nsgo check`, `go tool nsgo test ./...`, `go tool game check` and `go tool game playtest`. Do not substitute `go vet` or `go test`.
+- Feel and readability on small screens need manual play on desktop and phone.
+
+## Documentation
+
+- Update a document only when a fact its reader needs changes.
+- Avoid secondary labels and descriptions that restate a heading or value; let the layout explain.
+- Write only what code and comments cannot show: purpose, boundaries and reasons, not names, fields, defaults or step-by-step behavior.
+- Keep each document within its budget; check its size after editing it and trim it before handing off when it is over.
+- Record completed user-visible outcomes as one-clause bullets crediting each pull request's author, such as `(#12 by @alice)`, in a fragment under `changelog.d/`, never directly in `CHANGELOG.md`.
+- At release time, fold `changelog.d/` into `CHANGELOG.md`; remove the published section once its GitHub Release is live.
+- Do not write or maintain roadmap files in the repository; track planned work and gaps in GitHub Issues.
+- Repair documents you touch instead of only appending to them.
+- Keep `README.md` and `README.zh-CN.md` equivalent; everything else, including code comments, is English.
+- Keep documentation on the code branch and reconcile it during merges.

@@ -1,1 +1,51 @@
-# game-test-02
+<h1 align="center">game-test-02</h1>
+
+<p align="center">
+  <strong>English</strong> |
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/oneo-me"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-oneo--me-181717?logo=github&logoColor=white"></a>
+  <a href="https://oneo.me"><img alt="Blog" src="https://img.shields.io/badge/Blog-oneo.me-0969da"></a>
+  <a href="https://x.com/oneo666"><img alt="X" src="https://img.shields.io/badge/X-%40oneo666-000000?logo=x&logoColor=white"></a>
+  <a href="https://github.com/sponsors/oneo-me"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+</p>
+
+<p align="center">
+  A side-scrolling action roguelike: a salvager trapped in an echo of time crosses a dried-up continent again and again, building a play style from ancient weapons and relics. For desktop and phone.
+</p>
+
+## Features
+
+- Fully manual combat: move, jump, attack, dodge and a weapon skill.
+- Six weapons, each with its own skill; one carried at a time.
+- 60 relics across six tags, with set bonuses at 2, 4 and 6.
+- Five zones from dawn to dusk, each ending in a boss; a run takes 35 to 40 minutes.
+- Unlocks carry over between runs, but stats never do; ten echo tiers after the first clear.
+- Keyboard, controller and touch, with quit-and-resume between any two rooms.
+
+## Run
+
+Requires Go 1.27+ and NSGo v0.4.0+. From the repository root:
+
+```sh
+go tool nsgo dev                  # desktop, with hot reload
+go tool nsgo dev -target web      # browser
+go tool nsgo dev -target android
+```
+
+## Development
+
+From the repository root:
+
+```sh
+go tool nsgo test ./...           # headless tests
+go tool game playtest             # bot playtest report
+```
+
+The game design is in [design.md](design.md), the code layout in [ARCHITECTURE.md](ARCHITECTURE.md) and the art list in [docs/art-assets.md](docs/art-assets.md).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
