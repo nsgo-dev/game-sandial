@@ -3,7 +3,7 @@ package data
 
 import "embed"
 
-// FS holds the tables, by file name.
+// FS holds the tables, by file name, and the room layouts under rooms/.
 //
-//go:embed *.yaml
+//go:embed *.yaml rooms/*.yaml
 var FS embed.FS

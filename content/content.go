@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
+	"strings"
 
 	"github.com/nsgo-dev/game/pkg/datatable"
 	"github.com/nsgo-dev/game/pkg/loaderr"
@@ -18,21 +20,25 @@ import (
 
 // The table files Load reads.
 const (
-	RoomFile    = "room.yaml"
-	PlayerFile  = "player.yaml"
-	WeaponsFile = "weapons.yaml"
-	EnemiesFile = "enemies.yaml"
-	RelicsFile  = "relics.yaml"
-	TagsFile    = "tags.yaml"
-	SetsFile    = "sets.yaml"
-	EconomyFile = "economy.yaml"
-	ZonesFile   = "zones.yaml"
-	RewardsFile = "rewards.yaml"
-	DummiesFile = "dummies.yaml"
+	RoomFile       = "room.yaml"
+	PlayerFile     = "player.yaml"
+	WeaponsFile    = "weapons.yaml"
+	EnemiesFile    = "enemies.yaml"
+	RelicsFile     = "relics.yaml"
+	TagsFile       = "tags.yaml"
+	SetsFile       = "sets.yaml"
+	EconomyFile    = "economy.yaml"
+	ZonesFile      = "zones.yaml"
+	RewardsFile    = "rewards.yaml"
+	DummiesFile    = "dummies.yaml"
+	EncountersFile = "encounters.yaml"
+	// LayoutsDir holds the room tables a run's route is built of, each named by its file without the extension.
+	LayoutsDir = "rooms"
 )
 
 // Content is everything a run is built from.
 type Content struct {
+	// Room is the room a run sets out from, where the hero learns the moves on dummies and the zone's enemies.
 	Room     *Room
 	Player   Player
 	Movement platformer.Config
@@ -49,6 +55,9 @@ type Content struct {
 	// Rewards is the document of rewards.yaml, and RewardLibrary its compiled tables that a loot.Roller rolls.
 	Rewards       *loot.Document
 	RewardLibrary *loot.Library
+	Encounters    []Encounter
+	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
+	Layouts map[string]*Room
 }
 
 // Load reads and checks the tables in fsys. Every error names the file, and the line and field where the file has one.
@@ -98,6 +107,12 @@ func Load(fsys fs.FS) (*Content, error) {
 	if c.RewardLibrary, err = loot.New(c.Rewards); err != nil {
 		return nil, loaderr.WithFile(err, dataPath(RewardsFile))
 	}
+	if c.Encounters, err = loadRows[Encounter](l, EncountersFile); err != nil {
+		return nil, err
+	}
+	if c.Layouts, err = l.layouts(); err != nil {
+		return nil, err
+	}
 	if err := c.check(l); err != nil {
 		return nil, err
 	}
@@ -142,6 +157,37 @@ func (c *Content) Enemy(id string) *Enemy {
 		}
 	}
 	return nil
+}
+
+// Zone returns the zone of id, or nil.
+func (c *Content) Zone(id string) *Zone {
+	for i := range c.Zones {
+		if c.Zones[i].ID == id {
+			return &c.Zones[i]
+		}
+	}
+	return nil
+}
+
+// layouts reads every room table of LayoutsDir.
+func (l *loader) layouts() (map[string]*Room, error) {
+	names, err := fs.Glob(l.fsys, LayoutsDir+"/*.yaml")
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*Room, len(names))
+	for _, name := range names {
+		b, err := l.read(name)
+		if err != nil {
+			return nil, err
+		}
+		r, err := ParseRoom(b)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", dataPath(name), err)
+		}
+		out[strings.TrimSuffix(path.Base(name), ".yaml")] = r
+	}
+	return out, nil
 }
 
 // dataPath is how errors name a table: by its path from the repository root, where it is edited.

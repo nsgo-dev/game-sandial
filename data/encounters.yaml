@@ -1,0 +1,39 @@
+version: 1
+rows:
+  - id: coast_shore
+    zone: coast
+    layout: combat_flat
+    wave1: [sand_flea]
+    wave2: [sand_flea, scavenger_bird]
+    waveGap: 1s
+    placeholder: true
+  - id: coast_wreck
+    zone: coast
+    layout: combat_flat
+    wave1: [rust_crab_guard]
+    wave2: [sand_flea, rust_crab_guard]
+    wave3: [scavenger_bird]
+    waveGap: 1s
+    placeholder: true
+  - id: coast_dunes
+    zone: coast
+    layout: combat_ledges
+    wave1: [sand_ray]
+    wave2: [sand_flea, sand_ray]
+    waveGap: 1s
+    placeholder: true
+  - id: coast_gulls
+    zone: coast
+    layout: combat_ledges
+    wave1: [scavenger_bird, scavenger_bird]
+    wave2: [rust_crab_guard, sand_flea]
+    wave3: [sand_ray, scavenger_bird]
+    waveGap: 1s
+    placeholder: true
+  - id: coast_tideline
+    zone: coast
+    layout: combat_flat
+    wave1: [sand_flea, rust_crab_guard]
+    wave2: [sand_ray, scavenger_bird]
+    waveGap: 1s
+    placeholder: true

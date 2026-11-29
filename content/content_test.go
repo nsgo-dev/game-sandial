@@ -35,7 +35,7 @@ func TestDefaultContentLoads(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -127,6 +127,11 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a guard without a shield", EnemiesFile, "    shielded: true\n    health: 60\n", "    health: 60\n", "rows[1].shielded", "no shield", ""},
 		{"a placed enemy without a behavior", EnemiesFile, "    behavior: burrow\n", "", "rows[3].behavior", "has no behavior", ""},
 		{"no auto-face range", PlayerFile, "autoFaceRange: 640", "autoFaceRange: 0", "rows[0].autoFaceRange", "not positive", ""},
+		{"a combat room of one wave", EncountersFile, "    wave2: [sand_flea, scavenger_bird]\n", "", "rows[0].wave2", "wave2 is empty", ""},
+		{"an encounter of an unknown zone", EncountersFile, "zone: coast", "zone: moon", "rows[0].zone", `no zone "moon"`, ""},
+		{"an encounter on an unknown layout", EncountersFile, "layout: combat_flat", "layout: arena", "rows[0].layout", `no layout "arena"`, ""},
+		{"an encounter sending another zone's enemy", EncountersFile, "wave1: [sand_ray]", "wave1: [salt_lizard]", "rows[2].wave1", "coast does not send salt_lizard", ""},
+		{"a zone without a boss hint", ZonesFile, "    bossHint: 冲击波", "    bossHnt: 冲击波", "rows[0].bossHnt", "unknown field", ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,7 +158,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 }
 
 func TestLoadRefusesBadVersions(t *testing.T) {
-	for _, f := range []string{PlayerFile, WeaponsFile, DummiesFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile} {
+	for _, f := range []string{PlayerFile, WeaponsFile, DummiesFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, EncountersFile} {
 		_, err := Load(edited(t, f, "version: 1\n", "version: 2\n"))
 		if err == nil || !strings.Contains(err.Error(), dataPath(f)) {
 			t.Errorf("%s at version 2: Load = %v, want it refused", f, err)
@@ -179,6 +184,45 @@ func TestTablesRoundTrip(t *testing.T) {
 	roundTrip(t, c.Weapons)
 	roundTrip(t, c.Dummies)
 	roundTrip(t, c.Enemies)
+	roundTrip(t, c.Encounters)
+}
+
+func TestCombatRoomsSendTwoOrThreeWaves(t *testing.T) {
+	c := Default()
+	for _, z := range c.Zones {
+		encounters := c.ZoneEncounters(z.ID)
+		if z.ID == "coast" && len(encounters) < z.CombatRooms {
+			t.Errorf("%s has %d encounters for %d combat rooms", z.ID, len(encounters), z.CombatRooms)
+		}
+		for _, e := range encounters {
+			if n := len(e.Waves()); n < 2 || n > 3 {
+				t.Errorf("%s sends %d waves, want design.md's 2 to 3", e.ID, n)
+			}
+		}
+	}
+}
+
+func TestLoadRefusesBadLayouts(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, old, new, want string
+	}{
+		{"a missing camp", LayoutsDir + "/camp.yaml", "", "", "camp.yaml: missing"},
+		{"a layout on another tile size", LayoutsDir + "/shop.yaml", "tileSize: 60", "tileSize: 50", "tileSize 50 differs"},
+		{"a combat layout without spawn points", LayoutsDir + "/combat_flat.yaml", "x", ".", `"combat_flat" has no spawn point`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fsys := edited(t, tc.file, tc.old, tc.new).(fstest.MapFS)
+			if tc.old == "" {
+				delete(fsys, tc.file)
+			} else {
+				b := fsys[tc.file].Data
+				fsys[tc.file].Data = bytes.ReplaceAll(b, []byte(tc.old), []byte(tc.new))
+			}
+			if _, err := Load(fsys); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Load = %v, want %q", err, tc.want)
+			}
+		})
+	}
 }
 
 func TestTheRoomPlacesEveryZoneOneEnemy(t *testing.T) {
@@ -228,12 +272,16 @@ func edited(t *testing.T, file, old, new string) fs.FS {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range files {
+	layouts, err := fs.Glob(data.FS, LayoutsDir+"/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range append(files, layouts...) {
 		b, err := fs.ReadFile(data.FS, f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if f == file {
+		if f == file && old != "" {
 			if !bytes.Contains(b, []byte(old)) {
 				t.Fatalf("data/%s has no %q", f, old)
 			}

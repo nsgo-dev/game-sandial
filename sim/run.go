@@ -7,6 +7,7 @@ import (
 
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/platformer"
+	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/oneo-me/game-test-02/content"
 )
 
@@ -20,9 +21,9 @@ const StepDuration = time.Second / StepRate
 type State uint8
 
 const (
-	// Playing means the hero is still in the room.
+	// Playing means the hero is still on the route.
 	Playing State = iota
-	// Cleared means the hero reached the room's exit.
+	// Cleared means the hero left the last room of the route.
 	Cleared
 	// Dead means the hero's health ran out, which ends the run.
 	Dead
@@ -68,19 +69,32 @@ type Hero struct {
 	Hopping bool
 }
 
-// Run is one run: for now, the hero running, jumping, dodging and fighting dummies through one placeholder room to its exit.
+// Run is one run: the hero running, jumping, dodging and fighting from room to room along its route.
 type Run struct {
-	room   *content.Room
-	tile   float32
-	cols   int
-	rows   int
-	grid   *physics.Grid
-	body   *physics.Body
-	ctrl   *platformer.Controller
-	exit   physics.Box
-	facing int
-	steps  int
-	state  State
+	content *content.Content
+	route   []Stop
+	// at is the room of the route the hero is in.
+	at int
+	// exitOpen reports that touching the exit leaves the room; a combat room opens it once its waves are beaten.
+	exitOpen bool
+	// waves are what the room's encounter sends, wave the number sent so far, and nextWave counts down the steps until the next is sent, or is -1 while a wave fights. waveGap is the encounter's gap in steps.
+	waves          [][]string
+	wave, nextWave int
+	waveGap        int
+	spawnX, spawnY []int
+	// waveRNG draws which spawn points each wave arrives at.
+	waveRNG *random.Stream
+	room    *content.Room
+	tile    float32
+	cols    int
+	rows    int
+	grid    *physics.Grid
+	body    *physics.Body
+	ctrl    *platformer.Controller
+	exit    physics.Box
+	facing  int
+	steps   int
+	state   State
 	// held is the input of the step before, to tell a press from a hold, and buffered the presses made during hit stop, which act once it ends.
 	held, buffered Input
 	vitals         vitals
@@ -111,14 +125,25 @@ type Run struct {
 	parts    int
 }
 
-// New starts a run of c.
+// New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
 func New(c *content.Content) (*Run, error) {
-	rows := c.Room.Rows()
+	return newRun(c, 0, []Stop{{Kind: RoomStart, Layout: c.Room}})
+}
+
+// Start starts a run of seed along its Route, which ends once the hero leaves the last room.
+func Start(c *content.Content, seed uint64) (*Run, error) {
+	route, err := Route(c, seed)
+	if err != nil {
+		return nil, err
+	}
+	return newRun(c, seed, route)
+}
+
+func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 	r := &Run{
-		room:     c.Room,
-		tile:     float32(c.Room.TileSize),
-		cols:     len(rows[0]),
-		rows:     len(rows),
+		content:  c,
+		route:    route,
+		waveRNG:  random.New(seed).Fork("waves"),
 		facing:   1,
 		autoFace: c.Player.AutoFaceRange,
 		skillAge: -1,
@@ -135,6 +160,30 @@ func New(c *content.Content) (*Run, error) {
 			dodgeAge:     -1,
 		},
 	}
+	w := c.Weapon(c.Player.StartWeapon)
+	if w == nil {
+		return nil, fmt.Errorf("sim: no weapon %q", c.Player.StartWeapon)
+	}
+	r.weapon = newWeapon(w)
+	if err := r.enter(0); err != nil {
+		return nil, err
+	}
+	r.events = r.events[:0]
+	return r, nil
+}
+
+// enter puts the hero at the start of room i of the route, with the room's dummies, enemies and first wave in place. The hero keeps its health, weapon and cooldowns; what was under way in the room before is dropped.
+func (r *Run) enter(i int) error {
+	c := r.content
+	stop := r.route[i]
+	room := stop.Layout
+	rows := room.Rows()
+	r.at, r.room = i, room
+	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
+	r.swing.cancel()
+	r.blade = blade{}
+	r.hop, r.freeze = -1, 0
+	r.attacks, r.dummies, r.enemies = r.attacks[:0], nil, nil
 	r.grid = physics.NewGrid(r.cols, r.rows, r.tile, r.tile)
 	for y, row := range rows {
 		for x := 0; x < len(row); x++ {
@@ -146,18 +195,12 @@ func New(c *content.Content) (*Run, error) {
 			}
 		}
 	}
-	w := c.Weapon(c.Player.StartWeapon)
-	if w == nil {
-		return nil, fmt.Errorf("sim: no weapon %q", c.Player.StartWeapon)
-	}
-	r.weapon = newWeapon(w)
-	r.swing.cancel()
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
 		id, _ := content.DummyFor(g)
 		row := c.Dummy(id)
-		cols, ys := c.Room.FindAll(g)
+		cols, ys := room.FindAll(g)
 		if row == nil && len(cols) > 0 {
-			return nil, fmt.Errorf("sim: no dummy %q", id)
+			return fmt.Errorf("sim: no dummy %q", id)
 		}
 		for i := range cols {
 			r.dummies = append(r.dummies, newDummy(row, cols[i], ys[i], r.tile))
@@ -166,9 +209,9 @@ func New(c *content.Content) (*Run, error) {
 	for _, g := range content.EnemyGlyphs() {
 		id, _ := content.EnemyFor(g)
 		row := c.Enemy(id)
-		cols, ys := c.Room.FindAll(g)
+		cols, ys := room.FindAll(g)
 		if row == nil && len(cols) > 0 {
-			return nil, fmt.Errorf("sim: no enemy %q", id)
+			return fmt.Errorf("sim: no enemy %q", id)
 		}
 		for i := range cols {
 			r.placeEnemies(row, cols[i], ys[i])
@@ -178,18 +221,31 @@ func New(c *content.Content) (*Run, error) {
 	r.swing.struck = make([]bool, foes)
 	r.blade.struck = make([]bool, foes)
 
-	ex, ey, _ := c.Room.Find(content.GlyphExit)
+	ex, ey, _ := room.Find(content.GlyphExit)
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
+	r.exitOpen = true
+	r.wave, r.waves, r.waveGap, r.nextWave = 0, nil, 0, -1
+	if e := stop.Encounter; e != nil {
+		r.waves, r.waveGap, r.exitOpen = e.Waves(), steps(e.WaveGap), false
+		r.spawnX, r.spawnY = room.FindAll(content.GlyphSpawn)
+	}
 
-	sx, sy, _ := c.Room.Find(content.GlyphStart)
+	sx, sy, _ := room.Find(content.GlyphStart)
 	pw, ph := float32(c.Player.Width), float32(c.Player.Height)
 	r.body = physics.NewBoxBody(float32(sx)*r.tile+(r.tile-pw)/2, float32(sy+1)*r.tile-ph, pw, ph)
 	ctrl, err := platformer.NewController(physics.NewCharacterBody(r.body), c.Movement)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	r.ctrl = ctrl
-	return r, nil
+	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
+	if stop.Kind == RoomCamp {
+		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
+	}
+	if stop.Encounter != nil {
+		return r.sendWave()
+	}
+	return nil
 }
 
 // Step advances the run by one fixed step with in. A cleared or lost run no longer moves; during hit stop it holds still and keeps the presses for when it ends.
@@ -268,12 +324,19 @@ func (r *Run) Step(in Input) {
 			r.parts += e.Parts
 		}
 	}
+	r.stepWaves()
 	r.collectSignals()
 	switch {
 	case r.vitals.health <= 0:
 		r.state = Dead
-	case overlaps(r.body.Bounds(), r.exit):
-		r.state = Cleared
+	case r.exitOpen && overlaps(r.body.Bounds(), r.exit):
+		if r.at+1 == len(r.route) {
+			r.state = Cleared
+			return
+		}
+		// The content was checked when the run started, so entering a room cannot fail.
+		_ = r.enter(r.at + 1)
+		r.collectSignals()
 	}
 }
 
@@ -366,8 +429,27 @@ func (r *Run) Grid() physics.TileGrid { return r.grid }
 // Size returns the room's width and height in game points.
 func (r *Run) Size() (w, h float32) { return float32(r.cols) * r.tile, float32(r.rows) * r.tile }
 
-// Exit returns the box the hero must touch to clear the room.
+// Exit returns the box the hero must touch to leave the room, once ExitOpen.
 func (r *Run) Exit() physics.Box { return r.exit }
+
+// ExitOpen reports that touching the exit leaves the room: always outside combat rooms, and in one once its last wave is beaten.
+func (r *Run) ExitOpen() bool { return r.exitOpen }
+
+// Route returns the rooms of the run, in order. The slice is the run's own and must not be changed.
+func (r *Run) Route() []Stop { return r.route }
+
+// Location returns where on the route the hero is.
+func (r *Run) Location() Location {
+	s := r.route[r.at]
+	z := &r.content.Zones[s.Zone]
+	return Location{Zone: s.Zone, ZoneID: z.ID, Room: r.at, Rooms: len(r.route), Kind: s.Kind}
+}
+
+// Zone returns the zone the hero is in.
+func (r *Run) Zone() *content.Zone { return &r.content.Zones[r.route[r.at].Zone] }
+
+// Wave returns the wave of the room's encounter fighting or last beaten, counting from 1, and how many the room sends; both are 0 outside combat rooms.
+func (r *Run) Wave() (wave, waves int) { return r.wave, len(r.waves) }
 
 // State returns where the run stands.
 func (r *Run) State() State { return r.state }
