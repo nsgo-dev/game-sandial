@@ -1,0 +1,404 @@
+version: 1
+rows:
+  - id: quicksand_bell
+    name: 流沙铃
+    rarity: common
+    tags: [sand]
+    initial: true
+    effect: dodge_attack_slow
+    amount: 0.4
+    duration: 2s
+    window: 1s
+  - id: hourglass_shard
+    name: 沙漏碎片
+    rarity: common
+    tags: [sand]
+    initial: true
+    effect: slowed_attack_interval
+    amount: 0.2
+  - id: dust_bag
+    name: 扬沙袋
+    rarity: common
+    tags: [sand]
+    initial: true
+    effect: skill_dust_slow
+    amount: 0.3
+    duration: 2s
+    placeholder: true
+  - id: sandpaper_gloves
+    name: 砂纸手套
+    rarity: common
+    tags: [sand]
+    initial: true
+    effect: crit_vs_slowed
+    amount: 0.15
+  - id: dried_fruit
+    name: 风干果
+    rarity: common
+    tags: [sand]
+    initial: true
+    effect: heal_on_slowed_kill
+    amount: 2
+  - id: sand_trap
+    name: 埋沙陷阱
+    rarity: common
+    tags: [sand]
+    effect: room_sand_traps
+    count: 2
+    duration: 1.5s
+  - id: sand_heart
+    name: 沙之心
+    rarity: rare
+    tags: [sand]
+    effect: slow_stacks
+    limit: 3
+    duration: 1s
+  - id: stasis_vial
+    name: 停滞沙瓶
+    rarity: rare
+    tags: [sand]
+    effect: skill_slow
+    amount: 0.7
+    duration: 3s
+  - id: rust_nail
+    name: 锈钉
+    rarity: common
+    tags: [rust]
+    initial: true
+    effect: attack_rust_chance
+    chance: 0.3
+    count: 1
+  - id: corrosive_oil
+    name: 腐蚀油
+    rarity: common
+    tags: [rust]
+    initial: true
+    effect: rust_damage
+    amount: 0.3
+  - id: old_gear
+    name: 旧齿轮
+    rarity: common
+    tags: [rust]
+    initial: true
+    effect: damage_vs_machines
+    amount: 0.15
+  - id: rusted_edge
+    name: 锈蚀刃口
+    rarity: common
+    tags: [rust]
+    initial: true
+    effect: rust_vs_shielded
+    count: 1
+  - id: iron_filings
+    name: 铁屑袋
+    rarity: common
+    tags: [rust]
+    initial: true
+    effect: dodge_rust_burst
+    count: 2
+  - id: salvage_manual
+    name: 拆解手册
+    rarity: common
+    tags: [rust]
+    effect: parts_on_machine_kill
+    count: 3
+    placeholder: true
+  - id: rust_core
+    name: 锈蚀核心
+    rarity: rare
+    tags: [rust]
+    effect: rust_cap
+    limit: 8
+  - id: acid_rain_can
+    name: 酸雨罐
+    rarity: rare
+    tags: [rust]
+    effect: rust_pulse
+    count: 2
+    interval: 10s
+  - id: feather_boots
+    name: 羽毛靴
+    rarity: common
+    tags: [wind]
+    initial: true
+    effect: jump_height
+    amount: 0.15
+  - id: kite_string
+    name: 风筝线
+    rarity: common
+    tags: [wind]
+    initial: true
+    effect: glide
+  - id: whirlwind_blade
+    name: 旋风刃
+    rarity: common
+    tags: [wind]
+    initial: true
+    effect: air_attack_whirlwind
+  - id: wind_chime
+    name: 风铃
+    rarity: common
+    tags: [wind]
+    initial: true
+    effect: dodge_cooldown
+    amount: 0.15
+  - id: falling_stone
+    name: 坠石
+    rarity: common
+    tags: [wind]
+    initial: true
+    effect: landing_impact
+  - id: swift_sash
+    name: 疾行带
+    rarity: common
+    tags: [wind]
+    effect: move_speed
+    amount: 0.1
+  - id: wind_eye
+    name: 风之眼
+    rarity: rare
+    tags: [wind]
+    effect: damage_after_dodge
+    amount: 0.25
+    window: 2s
+  - id: chaser_feather
+    name: 追风羽
+    rarity: rare
+    tags: [wind]
+    effect: air_kill_refresh
+  - id: salt_charm
+    name: 盐晶护符
+    rarity: common
+    tags: [salt]
+    initial: true
+    effect: max_health
+    amount: 15
+  - id: salt_pauldron
+    name: 盐壳肩甲
+    rarity: common
+    tags: [salt]
+    initial: true
+    effect: damage_taken
+    amount: 0.08
+  - id: mirror_flake
+    name: 镜面盐片
+    rarity: common
+    tags: [salt]
+    initial: true
+    effect: perfect_dodge_window
+    amount: 0.5
+  - id: crystal_cluster
+    name: 晶簇
+    rarity: common
+    tags: [salt]
+    initial: true
+    effect: heal_on_shell_break
+    amount: 5
+  - id: salt_pillar
+    name: 盐柱
+    rarity: common
+    tags: [salt]
+    initial: true
+    effect: still_damage_taken
+    amount: 0.2
+    window: 1s
+  - id: reflecting_slab
+    name: 反光盐板
+    rarity: common
+    tags: [salt]
+    effect: reflect_projectiles
+    chance: 0.3
+  - id: salt_wall
+    name: 盐之壁
+    rarity: rare
+    tags: [salt]
+    effect: shell_cap
+    limit: 2
+  - id: white_salt
+    name: 白盐结晶
+    rarity: rare
+    tags: [salt]
+    effect: damage_with_shell
+    amount: 0.2
+  - id: gnomon_pendant
+    name: 晷针吊坠
+    rarity: common
+    tags: [gnomon]
+    initial: true
+    effect: skill_cooldown
+    amount: 0.1
+  - id: old_pocket_watch
+    name: 旧怀表
+    rarity: common
+    tags: [gnomon]
+    initial: true
+    effect: attack_skill_cooldown
+    duration: 200ms
+  - id: dawn_shard
+    name: 晨光片
+    rarity: common
+    tags: [gnomon]
+    initial: true
+    effect: first_skill_damage
+    amount: 0.5
+  - id: rewind_gear
+    name: 回拨齿轮
+    rarity: common
+    tags: [gnomon]
+    initial: true
+    effect: damage_taken_after_skill
+    amount: 0.3
+    window: 2s
+  - id: scale_stone
+    name: 刻度石
+    rarity: common
+    tags: [gnomon]
+    initial: true
+    effect: skill_multi_hit_refund
+    amount: 0.3
+    count: 3
+  - id: slow_clock
+    name: 慢钟
+    rarity: common
+    tags: [gnomon]
+    effect: perfect_dodge_slow_time
+    duration: 1s
+  - id: double_scale
+    name: 双刻度
+    rarity: rare
+    tags: [gnomon]
+    effect: skill_charges
+    limit: 2
+  - id: stopped_clock
+    name: 停摆时钟
+    rarity: rare
+    tags: [gnomon]
+    effect: low_health_skill_cooldown
+    amount: 0.5
+    threshold: 0.3
+  - id: scavenger_bag
+    name: 拾荒袋
+    rarity: common
+    tags: [scavenge]
+    initial: true
+    effect: parts_gain
+    amount: 0.15
+  - id: haggling
+    name: 讨价还价
+    rarity: common
+    tags: [scavenge]
+    initial: true
+    effect: reroll_cost
+    amount: 0.5
+  - id: treasure_compass
+    name: 寻宝罗盘
+    rarity: common
+    tags: [scavenge]
+    initial: true
+    effect: reveal_branches
+  - id: piggy_bank
+    name: 储钱罐
+    rarity: common
+    tags: [scavenge]
+    initial: true
+    effect: zone_interest
+    amount: 0.1
+    limit: 50
+  - id: old_map
+    name: 旧地图
+    rarity: common
+    tags: [scavenge]
+    initial: true
+    effect: extra_branches
+    count: 1
+  - id: collector_badge
+    name: 收藏家徽章
+    rarity: common
+    tags: [scavenge]
+    effect: damage_per_relics
+    amount: 0.03
+    count: 5
+  - id: lucky_coin
+    name: 幸运硬币
+    rarity: rare
+    tags: [scavenge]
+    effect: chest_extra_choice
+    chance: 0.3
+    count: 1
+  - id: memory_page
+    name: 回忆之页
+    rarity: rare
+    tags: [scavenge]
+    effect: run_end_memories
+    count: 2
+  - id: rust_sandstorm
+    name: 锈沙暴
+    rarity: rare
+    tags: [sand, rust]
+    effect: slowed_rust
+    count: 1
+    interval: 1s
+  - id: sands_of_time
+    name: 时之沙
+    rarity: rare
+    tags: [sand, gnomon]
+    effect: skill_sandstorm
+    duration: 3s
+  - id: salt_sand_guard
+    name: 盐沙护壁
+    rarity: rare
+    tags: [sand, salt]
+    effect: slow_attackers
+    duration: 3s
+  - id: dust_rider
+    name: 沙尘骑手
+    rarity: rare
+    tags: [sand, wind]
+    effect: dust_trail
+  - id: rust_wing
+    name: 锈翼
+    rarity: rare
+    tags: [wind, rust]
+    effect: air_attack_rust
+    count: 2
+  - id: salt_wind
+    name: 盐风
+    rarity: rare
+    tags: [wind, salt]
+    effect: air_dodge_shell
+    count: 1
+  - id: wind_mark
+    name: 风之刻
+    rarity: rare
+    tags: [wind, gnomon]
+    effect: dodge_skill_cooldown
+    duration: 500ms
+  - id: still_salt
+    name: 静止盐晶
+    rarity: rare
+    tags: [salt, gnomon]
+    effect: shell_break_skill_cooldown
+    duration: 3s
+  - id: scrap_recycling
+    name: 废铁回收
+    rarity: rare
+    tags: [rust, scavenge]
+    effect: parts_on_rusted_kill
+    count: 3
+    placeholder: true
+  - id: salt_merchant_pact
+    name: 盐商契约
+    rarity: rare
+    tags: [salt, scavenge]
+    effect: shop_shell
+    amount: 0.5
+  - id: dusk_sand
+    name: 黄昏之砂
+    rarity: legendary
+    tags: [sand, gnomon]
+    effect: merge_tags
+  - id: rusted_wind
+    name: 锈蚀之风
+    rarity: legendary
+    tags: [rust, wind]
+    effect: merge_tags

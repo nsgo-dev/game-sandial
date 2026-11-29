@@ -1,0 +1,67 @@
+version: 1
+rows:
+  - id: coast
+    name: 风沙海岸
+    combatRooms: 4
+    eliteRooms: 0
+    shopRooms: 1
+    branches: 2
+    targetTime: 6m
+    incomeScale: 1
+    eventWeight: 40
+    chestWeight: 30
+    challengeWeight: 30
+    enemies: [sand_flea, rust_crab_guard, scavenger_bird, sand_ray]
+    elites: []
+  - id: salt_flats
+    name: 白色盐原
+    combatRooms: 3
+    eliteRooms: 1
+    shopRooms: 1
+    branches: 3
+    targetTime: 7m30s
+    incomeScale: 1.25
+    eventWeight: 40
+    chestWeight: 30
+    challengeWeight: 30
+    enemies: [salt_lizard, survey_drone, salt_pillar_sentinel, mirror_shade]
+    elites: [salt_shell_beast]
+  - id: canyon_city
+    name: 风蚀峡谷里的城
+    combatRooms: 3
+    eliteRooms: 1
+    shopRooms: 2
+    branches: 3
+    targetTime: 8m
+    incomeScale: 1.5
+    eventWeight: 50
+    chestWeight: 25
+    challengeWeight: 25
+    enemies: [city_defense_mech, canyon_vulture, cliff_worm, runaway_gondola]
+    elites: [city_guard_captain]
+  - id: rust_forest
+    name: 锈林
+    combatRooms: 4
+    eliteRooms: 1
+    shopRooms: 1
+    branches: 3
+    targetTime: 8m
+    incomeScale: 1.75
+    eventWeight: 40
+    chestWeight: 30
+    challengeWeight: 30
+    enemies: [swarm_mech, ambusher, spore_cap, vine_mech]
+    elites: [brood_mother]
+  - id: center
+    name: 大陆中心
+    combatRooms: 3
+    eliteRooms: 2
+    shopRooms: 1
+    branches: 2
+    targetTime: 9m
+    incomeScale: 2
+    eventWeight: 40
+    chestWeight: 30
+    challengeWeight: 30
+    enemies: [sand_flea, rust_crab_guard, scavenger_bird, sand_ray, salt_lizard, survey_drone, salt_pillar_sentinel, mirror_shade, city_defense_mech, canyon_vulture, cliff_worm, runaway_gondola, swarm_mech, ambusher, spore_cap, vine_mech, time_lagger]
+    elites: [gatekeeper]

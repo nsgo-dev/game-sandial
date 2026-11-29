@@ -15,10 +15,10 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 
 ## Boundaries
 
-- `sim/` never imports drawing, sound, devices or the NSGo UI; of the engine it uses only the `physics` and `platformer` packages, which a test enforces. Presentation reads its state and events; it never changes the simulation.
+- `sim/` never imports drawing, sound, devices or the NSGo UI; of the engine it and `content/` use only the simulation packages `physics` and `platformer` and the table packages `datatable`, `loot` and `loaderr`, which a test enforces. Presentation reads its state and events; it never changes the simulation.
 - `sim/` is deterministic: all randomness comes from seeded streams, all timers count fixed steps, and no wall clock is read. A seed plus recorded inputs replays a run exactly.
-- Every tunable number lives in `data/`. Code holds the logic of each relic, set and boss move; the tables hold its parameters. Changing balance never needs a code change.
-- `content/` refuses tables that break design rules, such as a tag without six commons and two rares or a shop whose shelves do not match the design, so a bad edit fails tests instead of a run.
+- Every tunable number lives in `data/`. Code holds the logic of each relic, set and boss move as an effect kind; the tables name the kind and hold its parameters. Changing balance never needs a code change. Rows marked `placeholder` hold numbers design.md leaves open until bots tune them.
+- `content/` refuses tables that break design rules, such as a tag without six commons and two rares or a shop whose shelves do not match the design, so a bad edit fails tests instead of a run. Every error names the file, line and field. The tables are embedded, so under `go tool nsgo dev` saving one rebuilds and restarts the game, and a table it refuses shows its error over the game.
 - Bots play through the same input state a player produces. They never read hidden state that a player cannot see, such as future spawns or rolls.
 - Persistent progress holds only unlocks and memories, never permanent stat bonuses.
 

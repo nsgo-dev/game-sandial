@@ -1,0 +1,50 @@
+version: 1
+rows:
+  - id: dagger
+    name: 拾遗刀
+    damage: 10
+    attackInterval: 250ms
+    reach: 90
+    skillDamage: 25
+    skillCooldown: 6s
+    placeholder: true
+  - id: pole
+    name: 测杆
+    damage: 12
+    attackInterval: 450ms
+    reach: 220
+    skillDamage: 30
+    skillCooldown: 7s
+    placeholder: true
+  - id: longbow
+    name: 长弓
+    damage: 8
+    attackInterval: 300ms
+    reach: 900
+    skillDamage: 40
+    skillCooldown: 8s
+    placeholder: true
+  - id: hammer
+    name: 残骸锤
+    damage: 28
+    attackInterval: 800ms
+    reach: 120
+    skillDamage: 45
+    skillCooldown: 8s
+    placeholder: true
+  - id: chain
+    name: 钩链
+    damage: 14
+    attackInterval: 500ms
+    reach: 260
+    skillDamage: 15
+    skillCooldown: 5s
+    placeholder: true
+  - id: gnomon_blade
+    name: 晷刃
+    damage: 7
+    attackInterval: 180ms
+    reach: 70
+    skillDamage: 20
+    skillCooldown: 7s
+    placeholder: true

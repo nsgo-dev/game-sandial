@@ -89,7 +89,7 @@ func New(c *content.Content) (*Run, error) {
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
 
 	sx, sy, _ := c.Room.Find(content.GlyphStart)
-	w, h := float32(c.Hero.Width), float32(c.Hero.Height)
+	w, h := float32(c.Player.Width), float32(c.Player.Height)
 	r.body = physics.NewBoxBody(float32(sx)*r.tile+(r.tile-w)/2, float32(sy+1)*r.tile-h, w, h)
 	ctrl, err := platformer.NewController(physics.NewCharacterBody(r.body), c.Movement)
 	if err != nil {

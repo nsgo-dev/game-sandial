@@ -1,0 +1,25 @@
+version: 1
+rows:
+  - health: 100
+    dodgeCooldown: 1s
+    dodgeInvulnerable: 300ms
+    perfectDodgeWindow: 150ms
+    startWeapon: dagger
+    width: 44
+    height: 84
+    coyoteTime: 100ms
+    jumpBuffer: 120ms
+    jumpSpeed: 1090
+    jumpCut: 0.5
+    jumpCutMinSpeed: 410
+    gravity: 2700
+    maxFallSpeed: 1200
+    runSpeed: 375
+    groundAccel: 3600
+    groundDecel: 4310
+    airAccel: 2550
+    wallSlideSpeed: 225
+    wallCoyoteTime: 80ms
+    wallJumpSpeedX: 560
+    wallJumpSpeedY: 975
+    wallJumpLock: 150ms

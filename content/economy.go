@@ -1,0 +1,99 @@
+package content
+
+// The kinds of shop shelf.
+const (
+	ShelfRelic        = "relic"
+	ShelfWeaponOrRare = "weapon_or_rare"
+	ShelfHeal         = "heal"
+)
+
+// designShelves is how many shelves of each kind a shop has: two relics, one weapon or rare relic, and one heal.
+var designShelves = map[string]int{ShelfRelic: 2, ShelfWeaponOrRare: 1, ShelfHeal: 1}
+
+// Economy is the one-row table data/economy.yaml: parts, which a run spends in shops, and memories, which unlock content between runs. Heals are fractions of the player's health.
+type Economy struct {
+	// Parts each kind of room gives, before the zone's incomeScale; SupplyParts is the bundle a combat room's supplies offer.
+	CombatParts   int `table:"combatParts"`
+	SupplyParts   int `table:"supplyParts"`
+	EliteParts    int `table:"eliteParts"`
+	BossParts     int `table:"bossParts"`
+	EventPartsMax int `table:"eventPartsMax"`
+	// RelicChoices is how many relics a relic choice offers.
+	RelicChoices int     `table:"relicChoices"`
+	SupplyHeal   float64 `table:"supplyHeal"`
+	CampHeal     float64 `table:"campHeal"`
+
+	CommonRelicPrice int     `table:"commonRelicPrice"`
+	RareRelicPrice   int     `table:"rareRelicPrice"`
+	WeaponPrice      int     `table:"weaponPrice"`
+	HealPrice        int     `table:"healPrice"`
+	ShopHeal         float64 `table:"shopHeal"`
+	// RerollPrice is the first reroll of a shop's shelves, and each one after it costs RerollStep more.
+	RerollPrice int      `table:"rerollPrice"`
+	RerollStep  int      `table:"rerollStep"`
+	Shelves     []string `table:"shelves"`
+
+	EliteMemories     int `table:"eliteMemories"`
+	BossMemories      int `table:"bossMemories"`
+	FinaleMemories    int `table:"finaleMemories"`
+	ChallengeMemories int `table:"challengeMemories"`
+	EventMemoriesMin  int `table:"eventMemoriesMin"`
+	EventMemoriesMax  int `table:"eventMemoriesMax"`
+}
+
+func (e *Economy) validate() error {
+	for _, f := range []struct {
+		field string
+		v     int
+	}{
+		{"combatParts", e.CombatParts}, {"supplyParts", e.SupplyParts}, {"eliteParts", e.EliteParts}, {"bossParts", e.BossParts},
+		{"relicChoices", e.RelicChoices}, {"commonRelicPrice", e.CommonRelicPrice}, {"rareRelicPrice", e.RareRelicPrice},
+		{"weaponPrice", e.WeaponPrice}, {"healPrice", e.HealPrice}, {"rerollPrice", e.RerollPrice},
+		{"eliteMemories", e.EliteMemories}, {"bossMemories", e.BossMemories}, {"finaleMemories", e.FinaleMemories},
+		{"challengeMemories", e.ChallengeMemories},
+	} {
+		if f.v <= 0 {
+			return cellf(f.field, "set it to a positive number", "%s %d is not positive", f.field, f.v)
+		}
+	}
+	for _, f := range []struct {
+		field string
+		v     int
+	}{{"eventPartsMax", e.EventPartsMax}, {"rerollStep", e.RerollStep}, {"eventMemoriesMin", e.EventMemoriesMin}} {
+		if f.v < 0 {
+			return cellf(f.field, "set it to zero or more", "%s %d is negative", f.field, f.v)
+		}
+	}
+	if e.EventMemoriesMax < e.EventMemoriesMin {
+		return cellf("eventMemoriesMax", "keep it at or above eventMemoriesMin", "eventMemoriesMax %d is below eventMemoriesMin %d", e.EventMemoriesMax, e.EventMemoriesMin)
+	}
+	for _, f := range []struct {
+		field string
+		v     float64
+	}{{"supplyHeal", e.SupplyHeal}, {"campHeal", e.CampHeal}, {"shopHeal", e.ShopHeal}} {
+		if f.v <= 0 || f.v > 1 {
+			return cellf(f.field, "write a fraction of health above 0 and up to 1, such as 0.25", "%s %v is outside (0, 1]", f.field, f.v)
+		}
+	}
+	if e.RareRelicPrice <= e.CommonRelicPrice {
+		return cellf("rareRelicPrice", "price a rare relic above a common one", "rareRelicPrice %d is not above commonRelicPrice %d", e.RareRelicPrice, e.CommonRelicPrice)
+	}
+	return e.checkShelves()
+}
+
+// checkShelves refuses a shop whose shelves differ from the design's.
+func (e *Economy) checkShelves() error {
+	got := map[string]int{}
+	for _, s := range e.Shelves {
+		if _, ok := designShelves[s]; !ok {
+			return cellf("shelves", "use relic, weapon_or_rare or heal", "unknown shelf %q", s)
+		}
+		got[s]++
+	}
+	for _, kind := range []string{ShelfRelic, ShelfWeaponOrRare, ShelfHeal} {
+		if got[kind] != designShelves[kind] {
+			return cellf("shelves", "write [relic, relic, weapon_or_rare, heal] as design.md's shop has", "a shop has %d %s shelves, want %d", got[kind], kind, designShelves[kind])
+		}
+	}
+	return nil
+}
