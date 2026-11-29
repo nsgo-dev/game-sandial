@@ -28,6 +28,8 @@ type Blade struct {
 	Returning bool
 	// Age is how many steps it has flown.
 	Age int
+	// Echo reports a blade an afterimage threw.
+	Echo bool
 }
 
 // weapon is the held weapon with its timings counted in steps.
@@ -76,6 +78,8 @@ type swing struct {
 	dir    int
 	// struck marks the dummies, then the enemies, the current hit has landed on, which it hits only once.
 	struck []bool
+	// air reports a hit started in the air, and whirled that its whirlwind has blown.
+	air, whirled bool
 }
 
 func (s *swing) cancel() { s.hit, s.age, s.queued = -1, -1, false }
@@ -103,6 +107,14 @@ type blade struct {
 	back   bool
 	age    int
 	struck []bool
+	// hit marks every foe it has struck on either leg, hits counts them, and refunded reports that it has given back cooldown.
+	hit      []bool
+	hits     int
+	refunded bool
+	// echo reports a blade the afterimage threw; boost and air are its throw's extra damage and whether it was thrown in the air.
+	echo  bool
+	boost float64
+	air   bool
 }
 
 func (b *blade) box(size float32) physics.Box {
@@ -177,6 +189,7 @@ func (r *Run) stepSwing(attack bool) {
 func (r *Run) startHit(i int) {
 	s := &r.swing
 	s.hit, s.age, s.dir = i, 0, r.faceFoe()
+	s.air, s.whirled = !r.body.Grounded, false
 	clear(s.struck)
 }
 
@@ -201,23 +214,52 @@ func (r *Run) throw() {
 	r.swing.cancel()
 	dir := r.faceFoe()
 	cx, cy := r.body.Bounds().Center()
-	r.blade = blade{live: true, x: cx, y: cy, dir: dir, struck: r.blade.struck}
-	clear(r.blade.struck)
+	air := !r.body.Grounded
 	r.skillAge = 0
 	r.hop = 0
 	r.body.VX = -float32(dir) * w.SkillHopX
 	r.body.VY = -w.SkillHopY
 	r.events = append(r.events, Event{Kind: EventSkill, Source: w.ID})
+	r.throwBlade(cx, cy, dir, r.thrown(dir), air, false)
 }
+
+// throwBlade sets a blade flying from x, y toward dir.
+func (r *Run) throwBlade(x, y float32, dir int, boost float64, air, echo bool) {
+	n := r.foes()
+	r.blades = append(r.blades, blade{live: true, x: x, y: y, dir: dir, struck: make([]bool, n), hit: make([]bool, n), boost: boost, air: air, echo: echo})
+}
+
+// stepEchoes throws the blades of afterimages whose wait is over, from where the hero threw.
+func (r *Run) stepEchoes() {
+	kept := r.echoes[:0]
+	for _, e := range r.echoes {
+		if e.left--; e.left > 0 {
+			kept = append(kept, e)
+			continue
+		}
+		r.events = append(r.events, Event{Kind: EventSkill, Source: r.weapon.row.ID + "/echo"})
+		r.throwBlade(e.x, e.y, e.dir, e.boost, e.air, true)
+	}
+	r.echoes = kept
+}
+
+func (r *Run) foes() int { return len(r.dummies) + len(r.enemies) }
 
 func (r *Run) skillReady() bool { return r.skillAge < 0 || r.skillAge >= r.weapon.cooldown }
 
-// stepBlade flies the blade out to its range, then back to the hero, who catches it.
-func (r *Run) stepBlade() {
-	b, w := &r.blade, r.weapon.row
-	if !b.live {
-		return
+// stepBlades flies each blade out to its range, then back to the hero, who catches it.
+func (r *Run) stepBlades() {
+	kept := r.blades[:0]
+	for i := range r.blades {
+		if r.stepBlade(&r.blades[i]); r.blades[i].live {
+			kept = append(kept, r.blades[i])
+		}
 	}
+	r.blades = kept
+}
+
+func (r *Run) stepBlade(b *blade) {
+	w := r.weapon.row
 	b.age++
 	v := w.SkillSpeed * float32(StepDuration.Seconds())
 	if !b.back {
@@ -247,28 +289,18 @@ func (r *Run) strikeFoes() (stop int) {
 	size := float32(w.row.SkillSize)
 	hx, hy := r.body.Bounds().Center()
 	n := len(r.dummies)
-	// land lands a hit on foe i, struck from x, y.
-	land := func(i, dmg int, knockback float32, dir int, x, y float32, source string) {
+	// land lands s on foe i.
+	land := func(i int, s strike) {
 		if i < n {
 			d := r.dummies[i]
-			r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: d.row.ID})
-			if d.hurt(dmg, knockback, dir) {
-				r.events = append(r.events, Event{Kind: EventBreak, Source: source, Target: d.row.ID})
+			r.events = append(r.events, Event{Kind: EventHit, Damage: s.damage, Source: s.source, Target: d.row.ID})
+			if d.hurt(s.damage, s.knockback, s.dir) {
+				r.events = append(r.events, Event{Kind: EventBreak, Source: s.source, Target: d.row.ID})
 			}
 			return
 		}
-		e := r.enemies[i-n]
-		blocked, defeated := e.hurt(dmg, knockback, dir, x, y)
-		switch {
-		case blocked:
-			r.events = append(r.events, Event{Kind: EventBlocked, Source: source, Target: e.row.ID})
-			return
-		case defeated:
-			r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: e.row.ID},
-				Event{Kind: EventDefeat, Parts: e.row.Parts, Source: source, Target: e.row.ID})
-		default:
-			r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: e.row.ID})
-		}
+		s.foe = i
+		r.land(r.enemies[i-n], s)
 	}
 	for i := range n + len(r.enemies) {
 		var hurt physics.Box
@@ -286,16 +318,20 @@ func (r *Run) strikeFoes() (stop int) {
 		if active && !r.swing.struck[i] && overlaps(box, hurt) {
 			r.swing.struck[i] = true
 			h := r.swing.hit
-			land(i, w.row.Damage[h], w.row.Knockback[h], r.swing.dir, hx, hy, w.row.ID)
+			land(i, strike{damage: w.row.Damage[h], knockback: w.row.Knockback[h], dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air})
 			stop = max(stop, w.hitStop[h])
 		}
-		if b := &r.blade; b.live && !b.struck[i] && overlaps(b.box(size), hurt) {
+		for k := range r.blades {
+			b := &r.blades[k]
+			if !b.live || b.struck[i] || !overlaps(b.box(size), hurt) {
+				continue
+			}
 			b.struck[i] = true
 			dir := b.dir
 			if b.back {
 				dir = -dir
 			}
-			land(i, w.row.SkillDamage, w.row.SkillKnockback, dir, b.x, b.y, w.row.ID+"/skill")
+			land(i, strike{damage: w.row.SkillDamage, knockback: w.row.SkillKnockback, dir: dir, x: b.x, y: b.y, source: w.row.ID + "/skill", skill: true, air: b.air, boost: b.boost, blade: b})
 			stop = max(stop, w.skillHitStop)
 		}
 	}
@@ -307,7 +343,7 @@ func (r *Run) stepDummies() {
 	hero := r.body.Bounds()
 	for _, d := range r.dummies {
 		if d.step(r.grid, r.gravity, r.maxFall) && overlaps(hero, d.zone()) {
-			r.events = r.vitals.hit(Attack{Damage: d.row.Damage, Source: d.row.ID}, r.events)
+			r.hurt(Attack{Damage: d.row.Damage, Source: d.row.ID})
 		}
 	}
 }
@@ -327,11 +363,13 @@ func (r *Run) placeEnemies(row *content.Enemy, col, rowIdx int) {
 // stepEnemies moves the enemies and lands the attacks that touch the hero.
 func (r *Run) stepEnemies() {
 	hero := r.body.Bounds()
+	interval := r.slowedInterval()
 	for _, e := range r.enemies {
-		if e.step(hero, r.grid, r.gravity, r.maxFall) {
-			r.events = r.vitals.hit(Attack{Damage: e.row.Damage, Source: e.source()}, r.events)
+		if e.step(hero, r.grid, r.gravity, r.maxFall, interval) {
+			r.hurt(Attack{Damage: e.row.Damage, Source: e.source()})
 		}
 	}
+	r.stepRust()
 }
 
 // collectSignals gathers the attack signal of every dummy and enemy winding up a strike.

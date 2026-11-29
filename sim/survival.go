@@ -47,6 +47,19 @@ const (
 	EventClear
 	// EventHeal is health restored, such as by a camp; Heal is how much.
 	EventHeal
+	// EventChoice is a reward offered to pick from; Target is its kind, such as relic_choice.
+	EventChoice
+	// EventRelic is a relic taken; Target is its id.
+	EventRelic
+	// EventTier is a set tier switched on; Target is its tag and pieces, such as "sand/2".
+	EventTier
+	// EventParts is parts gained other than from a beaten enemy, such as from supplies; Parts is how many.
+	EventParts
+	// EventShell is a salt shell grown, and EventShellBreak one broken by a hit it stopped, whose Source struck it.
+	EventShell
+	EventShellBreak
+	// EventShieldBreak is Target's shield broken by rust.
+	EventShieldBreak
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -80,6 +93,20 @@ func (k EventKind) String() string {
 		return "clear"
 	case EventHeal:
 		return "heal"
+	case EventChoice:
+		return "choice"
+	case EventRelic:
+		return "relic"
+	case EventTier:
+		return "tier"
+	case EventParts:
+		return "parts"
+	case EventShell:
+		return "shell"
+	case EventShellBreak:
+		return "shell_break"
+	case EventShieldBreak:
+		return "shield_break"
 	}
 	return "unknown"
 }
@@ -90,6 +117,8 @@ type Event struct {
 	Damage int
 	// Parts is what a beaten enemy drops, and Heal the health restored.
 	Parts, Heal int
+	// Crit reports a hit that struck critically.
+	Crit bool
 	// Source names what struck: an enemy and its move, such as "sand_flea/leap", or the hero's weapon.
 	Source string
 	// Target names what the hero struck, empty for what happened to the hero.

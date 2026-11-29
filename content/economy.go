@@ -1,5 +1,7 @@
 package content
 
+import "time"
+
 // The kinds of shop shelf.
 const (
 	ShelfRelic        = "relic"
@@ -19,9 +21,11 @@ type Economy struct {
 	BossParts     int `table:"bossParts"`
 	EventPartsMax int `table:"eventPartsMax"`
 	// RelicChoices is how many relics a relic choice offers.
-	RelicChoices int     `table:"relicChoices"`
-	SupplyHeal   float64 `table:"supplyHeal"`
-	CampHeal     float64 `table:"campHeal"`
+	RelicChoices int `table:"relicChoices"`
+	// ChoiceDelay is how long a choice shows before a press takes an option, so an attack pressed as the room clears does not pick one unseen.
+	ChoiceDelay time.Duration `table:"choiceDelay"`
+	SupplyHeal  float64       `table:"supplyHeal"`
+	CampHeal    float64       `table:"campHeal"`
 
 	CommonRelicPrice int     `table:"commonRelicPrice"`
 	RareRelicPrice   int     `table:"rareRelicPrice"`
@@ -74,6 +78,9 @@ func (e *Economy) validate() error {
 		if f.v <= 0 || f.v > 1 {
 			return cellf(f.field, "write a fraction of health above 0 and up to 1, such as 0.25", "%s %v is outside (0, 1]", f.field, f.v)
 		}
+	}
+	if e.ChoiceDelay < 0 {
+		return cellf("choiceDelay", "set it to zero or a positive duration", "choiceDelay %v is negative", e.ChoiceDelay)
 	}
 	if e.RareRelicPrice <= e.CommonRelicPrice {
 		return cellf("rareRelicPrice", "price a rare relic above a common one", "rareRelicPrice %d is not above commonRelicPrice %d", e.RareRelicPrice, e.CommonRelicPrice)

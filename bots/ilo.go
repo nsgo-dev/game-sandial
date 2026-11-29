@@ -118,6 +118,9 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		return playtest.InputState{}
 	}
 	b.step = step
+	if obs.Choice != nil {
+		return b.choose(obs.Choice)
+	}
 	b.follow(obs)
 	b.assess(obs, dt, rng)
 
@@ -139,6 +142,15 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		Axes: map[string]float64{sim.AxisMoveX: float64(move)},
 	}
 	return in
+}
+
+// choose takes the option under the cursor of a choice as soon as it is ready; learning which relics build toward a set is a later bot's work.
+func (b *Ilo) choose(ch *sim.Choice) playtest.InputState {
+	b.jumpHeld, b.jumpLeft = false, 0
+	return playtest.InputState{
+		Actions: map[string]bool{sim.ActionAttack: press(&b.attackHeld, ch.Ready)},
+		Axes:    map[string]float64{sim.AxisMoveX: 0},
+	}
 }
 
 // press turns wanting a button into presses: it lets the button go every other step so each want is a new press.

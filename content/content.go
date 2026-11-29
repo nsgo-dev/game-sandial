@@ -32,6 +32,7 @@ const (
 	RewardsFile    = "rewards.yaml"
 	DummiesFile    = "dummies.yaml"
 	EncountersFile = "encounters.yaml"
+	StatusesFile   = "statuses.yaml"
 	// LayoutsDir holds the room tables a run's route is built of, each named by its file without the extension.
 	LayoutsDir = "rooms"
 )
@@ -44,12 +45,13 @@ type Content struct {
 	Movement platformer.Config
 	Weapons  []Weapon
 	// Dummies are the targets test rooms stand.
-	Dummies []Dummy
-	Enemies []Enemy
-	Relics  []Relic
-	Tags    []Tag
-	Sets    []SetTier
-	Economy Economy
+	Dummies  []Dummy
+	Enemies  []Enemy
+	Relics   []Relic
+	Tags     []Tag
+	Sets     []SetTier
+	Statuses Statuses
+	Economy  Economy
 	// Zones are in the order a run crosses them.
 	Zones []Zone
 	// Rewards is the document of rewards.yaml, and RewardLibrary its compiled tables that a loot.Roller rolls.
@@ -89,6 +91,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Sets, err = loadRows[SetTier](l, SetsFile); err != nil {
+		return nil, err
+	}
+	if c.Statuses, err = loadSingle[Statuses](l, StatusesFile); err != nil {
 		return nil, err
 	}
 	if c.Economy, err = loadSingle[Economy](l, EconomyFile); err != nil {
@@ -154,6 +159,16 @@ func (c *Content) Enemy(id string) *Enemy {
 	for i := range c.Enemies {
 		if c.Enemies[i].ID == id {
 			return &c.Enemies[i]
+		}
+	}
+	return nil
+}
+
+// Relic returns the relic of id, or nil.
+func (c *Content) Relic(id string) *Relic {
+	for i := range c.Relics {
+		if c.Relics[i].ID == id {
+			return &c.Relics[i]
 		}
 	}
 	return nil

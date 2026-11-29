@@ -4,6 +4,7 @@ package sim
 import (
 	"fmt"
 
+	"github.com/nsgo-dev/game/pkg/loot"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/platformer"
 	"github.com/nsgo-dev/game/pkg/random"
@@ -66,6 +67,8 @@ type Hero struct {
 	SkillCharge float32
 	// Hopping reports the hop back of the skill.
 	Hopping bool
+	// Shells is the salt shells the hero holds, each of which stops one hit.
+	Shells int
 }
 
 // Run is one run: the hero running, jumping, dodging and fighting from room to room along its route.
@@ -103,7 +106,7 @@ type Run struct {
 
 	weapon   weapon
 	swing    swing
-	blade    blade
+	blades   []blade
 	autoFace int
 	// skillAge counts the steps since the skill was last used, or is -1 before the first.
 	skillAge int
@@ -119,9 +122,31 @@ type Run struct {
 	dummyViews []Dummy
 	enemies    []*enemy
 	enemyViews []Enemy
-	// killedBy is the source of the hit that ended the run, and parts the parts beaten enemies dropped.
-	killedBy string
-	parts    int
+	// killedBy is the source of the hit that ended the run, and parts the parts it has gathered; partsExact keeps the fractions relics add to drops.
+	killedBy   string
+	parts      int
+	partsExact float64
+
+	// build is the relics held and what they switch on, and choice the reward on offer, which holds the run until the player picks.
+	build  build
+	choice *choice
+	// rewards rolls the rewards of beaten rooms, relicRNG draws the relics a choice offers, and procs the chances of relics.
+	rewards  *loot.Roller
+	relicRNG *random.Stream
+	procs    *random.Stream
+	// movement is the controller's config after the relics that change it.
+	movement platformer.Config
+	// shells are the salt shells held; still counts the steps the hero has stood still, and sinceSkill those since the skill was used, or -1 before.
+	shells, still, sinceSkill int
+	// roomSkills counts the skills used in the room.
+	roomSkills int
+	// airDodges is how many dodges the hero may make in the air past the cooldown, airLeft how many remain before it lands, and spareDodges those a dodge through enemies gave back.
+	airDodges, airLeft, spareDodges int
+	// passed marks the enemies the current dodge has passed through, and passRestored that it has given back a dodge.
+	passed       []bool
+	passRestored bool
+	pools        []pool
+	echoes       []echo
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -139,17 +164,24 @@ func Start(c *content.Content, seed uint64) (*Run, error) {
 }
 
 func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
+	rng := random.New(seed)
 	r := &Run{
-		content:  c,
-		route:    route,
-		waveRNG:  random.New(seed).Fork("waves"),
-		facing:   1,
-		autoFace: c.Player.AutoFaceRange,
-		skillAge: -1,
-		hop:      -1,
-		gravity:  c.Movement.Gravity,
-		maxFall:  c.Movement.MaxFallSpeed,
-		runSpeed: c.Movement.RunSpeed,
+		content:    c,
+		route:      route,
+		waveRNG:    rng.Fork("waves"),
+		rewards:    loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
+		relicRNG:   rng.Fork("relics"),
+		procs:      rng.Fork("procs"),
+		build:      newBuild(c, nil),
+		movement:   c.Movement,
+		sinceSkill: -1,
+		facing:     1,
+		autoFace:   c.Player.AutoFaceRange,
+		skillAge:   -1,
+		hop:        -1,
+		gravity:    c.Movement.Gravity,
+		maxFall:    c.Movement.MaxFallSpeed,
+		runSpeed:   c.Movement.RunSpeed,
 		vitals: vitals{
 			health:       c.Player.Health,
 			maxHealth:    c.Player.Health,
@@ -180,7 +212,8 @@ func (r *Run) enter(i int) error {
 	r.at, r.room = i, room
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
-	r.blade = blade{}
+	r.blades, r.echoes, r.pools, r.passed, r.choice = nil, nil, nil, nil, nil
+	r.roomSkills = 0
 	r.hop, r.freeze = -1, 0
 	r.attacks, r.dummies, r.enemies = r.attacks[:0], nil, nil
 	r.grid = room.Grid()
@@ -206,9 +239,7 @@ func (r *Run) enter(i int) error {
 			r.placeEnemies(row, cols[i], ys[i])
 		}
 	}
-	foes := len(r.dummies) + len(r.enemies)
-	r.swing.struck = make([]bool, foes)
-	r.blade.struck = make([]bool, foes)
+	r.swing.struck = make([]bool, r.foes())
 
 	ex, ey, _ := room.Find(content.GlyphExit)
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
@@ -222,12 +253,13 @@ func (r *Run) enter(i int) error {
 	sx, sy, _ := room.Find(content.GlyphStart)
 	pw, ph := float32(c.Player.Width), float32(c.Player.Height)
 	r.body = physics.NewBoxBody(float32(sx)*r.tile+(r.tile-pw)/2, float32(sy+1)*r.tile-ph, pw, ph)
-	ctrl, err := platformer.NewController(physics.NewCharacterBody(r.body), c.Movement)
+	ctrl, err := platformer.NewController(physics.NewCharacterBody(r.body), r.movement)
 	if err != nil {
 		return err
 	}
 	r.ctrl = ctrl
 	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
+	r.enteredRoom(i > 0 && r.route[i-1].Zone != stop.Zone)
 	if stop.Kind == RoomCamp {
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
 	}
@@ -247,8 +279,14 @@ func (r *Run) Step(in Input) {
 		Dodge:  in.Dodge && !r.held.Dodge,
 		Skill:  in.Skill && !r.held.Skill,
 	}
+	prev := r.held
 	r.held = in
 	if r.state != Playing {
+		return
+	}
+	if r.choice != nil {
+		r.stepChoice(in, prev, press)
+		r.collectSignals()
 		return
 	}
 	press.Jump, press.Attack = press.Jump || r.buffered.Jump, press.Attack || r.buffered.Attack
@@ -262,16 +300,40 @@ func (r *Run) Step(in Input) {
 	r.buffered = Input{}
 
 	var dodged bool
+	grounded := r.body.Grounded
+	if grounded {
+		r.airLeft = r.airDodges
+	}
 	r.events, dodged = r.vitals.step(press.Dodge, r.events)
+	if !dodged && press.Dodge && !r.vitals.invulnerableNow() {
+		// A dodge on cooldown may still start from a dodge given back, or in the air from the extra air dodges.
+		switch {
+		case r.spareDodges > 0:
+			r.spareDodges--
+			dodged = true
+		case !grounded && r.airLeft > 0:
+			r.airLeft--
+			dodged = true
+		}
+		if dodged {
+			r.vitals.dodgeAge = 0
+			r.events = append(r.events, Event{Kind: EventDodge})
+		}
+	}
 	if dodged {
 		r.swing.cancel()
+		r.dodged()
 	}
 	if r.skillAge >= 0 {
 		r.skillAge++
 	}
+	if r.sinceSkill >= 0 {
+		r.sinceSkill++
+	}
 	if press.Skill {
 		r.throw()
 	}
+	r.stepEchoes()
 	r.stepSwing(press.Attack && r.hop < 0)
 
 	move, jump := in.MoveX, press.Jump
@@ -282,7 +344,19 @@ func (r *Run) Step(in Input) {
 	case (phase == PhaseWindup || phase == PhaseActive) && r.body.Grounded:
 		move = 0
 	}
+	fall, wasGrounded := r.body.VY, r.body.Grounded
 	r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, nil, StepDuration)
+	if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && r.body.VY > g {
+		r.body.VY = g
+	}
+	if r.body.Grounded && !wasGrounded {
+		r.landed(fall)
+	}
+	if r.body.Grounded && in.MoveX == 0 && abs(r.body.VX) < 1 {
+		r.still++
+	} else {
+		r.still = 0
+	}
 	if r.hop >= 0 {
 		if r.hop++; r.hop > 1 && r.body.Grounded {
 			r.hop = -1
@@ -297,20 +371,18 @@ func (r *Run) Step(in Input) {
 		}
 	}
 
-	r.stepBlade()
+	r.stepBlades()
 	r.stepDummies()
 	r.stepEnemies()
+	r.stepDodgeEffects()
 	r.freeze = r.strikeFoes()
 	for _, a := range r.attacks {
-		r.events = r.vitals.hit(a, r.events)
+		r.hurt(a)
 	}
 	r.attacks = r.attacks[:0]
 	for _, e := range r.events {
-		switch e.Kind {
-		case EventDeath:
+		if e.Kind == EventDeath {
 			r.killedBy = e.Source
-		case EventDefeat:
-			r.parts += e.Parts
 		}
 	}
 	r.stepWaves()
@@ -318,7 +390,7 @@ func (r *Run) Step(in Input) {
 	switch {
 	case r.vitals.health <= 0:
 		r.state = Dead
-	case r.exitOpen && overlaps(r.body.Bounds(), r.exit):
+	case r.exitOpen && r.choice == nil && overlaps(r.body.Bounds(), r.exit):
 		if r.at+1 == len(r.route) {
 			r.state = Cleared
 			return
@@ -346,6 +418,7 @@ func (r *Run) Hero() Hero {
 		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
 		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(),
 		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "", SkillCharge: 1, Hopping: r.hop >= 0,
+		Shells: r.shells,
 	}
 	if h.Phase != PhaseNone {
 		h.Hit, h.SwingAge = r.swing.hit+1, r.swing.age
@@ -394,13 +467,23 @@ func (r *Run) Parts() int { return r.parts }
 // Signals returns the attack signals of every attacker winding up a strike. The slice is reused by the next step.
 func (r *Run) Signals() []Signal { return r.signals }
 
-// Blade returns the thrown blade, or false while none flies.
-func (r *Run) Blade() (Blade, bool) {
-	b := &r.blade
-	if !b.live {
-		return Blade{}, false
+// Blades returns the thrown blades in flight: the hero's and those of its afterimages. The slice is new on every call.
+func (r *Run) Blades() []Blade {
+	var out []Blade
+	for i := range r.blades {
+		b := &r.blades[i]
+		out = append(out, Blade{Box: b.box(float32(r.weapon.row.SkillSize)), Returning: b.back, Age: b.age, Echo: b.echo})
 	}
-	return Blade{Box: b.box(float32(r.weapon.row.SkillSize)), Returning: b.back, Age: b.age}, true
+	return out
+}
+
+// Quicksand returns the quicksand that dodges have left in the room.
+func (r *Run) Quicksand() []physics.Box {
+	var out []physics.Box
+	for _, p := range r.pools {
+		out = append(out, p.box)
+	}
+	return out
 }
 
 // HitStop returns how many steps of hit stop remain.
@@ -408,6 +491,9 @@ func (r *Run) HitStop() int { return r.freeze }
 
 // Weapon returns the weapon the hero holds.
 func (r *Run) Weapon() *content.Weapon { return r.weapon.row }
+
+// Content returns the content the run is built from.
+func (r *Run) Content() *content.Content { return r.content }
 
 // Room returns the room being played.
 func (r *Run) Room() *content.Room { return r.room }

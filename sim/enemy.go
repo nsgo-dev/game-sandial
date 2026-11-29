@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"time"
 
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/oneo-me/game-test-02/content"
@@ -37,6 +38,9 @@ type Enemy struct {
 	Shielded bool
 	// SinceHit is how many steps ago a hit last landed on it, or -1 before the first.
 	SinceHit int
+	// Slowed and Rooted report the hold of sand on it, and Rust its stacks of rust.
+	Slowed, Rooted bool
+	Rust           int
 }
 
 // The move each behavior attacks with, which hits on the hero report after the enemy's id.
@@ -75,6 +79,14 @@ type enemy struct {
 	// travel is how far a dive has flown.
 	travel                               float32
 	interval, windup, recover, turnDelay int
+	// slowBy is the share of its speed a slow takes for slowLeft more steps, and root the steps it stands rooted; clock gathers the fractions of steps a slowed enemy's timers run.
+	slowBy   float64
+	slowLeft int
+	root     int
+	clock    float32
+	// rust is its stacks of rust, and rustAge the steps since rust last dealt damage.
+	rust, rustAge int
+	shieldBroken  bool
 }
 
 func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
@@ -115,17 +127,67 @@ func (e *enemy) source() string { return e.row.ID + "/" + moves[e.row.Behavior] 
 
 func (e *enemy) setPhase(p EnemyPhase) { e.phase, e.age = p, 0 }
 
-// step moves the enemy one step toward or at hero and returns true on the step its attack lands on hero.
-func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall float32) (hit bool) {
+func (e *enemy) slowed() bool { return e.slowLeft > 0 }
+
+// slow takes by of its speed for n steps; a stronger slow replaces a weaker one, and the longer time remains.
+func (e *enemy) slow(by float64, n int) {
+	if e.dead {
+		return
+	}
+	if !e.slowed() || by > e.slowBy {
+		e.slowBy = by
+	}
+	e.slowLeft = max(e.slowLeft, n)
+}
+
+// pace is how fast its time runs, from 1 down to 0 while rooted.
+func (e *enemy) pace() float32 {
+	switch {
+	case e.root > 0:
+		return 0
+	case e.slowed():
+		return float32(max(0, 1-e.slowBy))
+	}
+	return 1
+}
+
+// shove pushes it at speed, unless it is attacking.
+func (e *enemy) shove(speed float32) {
+	if e.phase != EnemyAttack {
+		e.push = speed
+	}
+}
+
+// shieldUp reports a guard whose shield still stands.
+func (e *enemy) shieldUp() bool {
+	return e.row.Shielded && e.row.Behavior == content.BehaviorGuard && !e.shieldBroken
+}
+
+// step moves the enemy one step toward or at hero and returns true on the step its attack lands on hero. A slow runs its movement and timers slower by its share, and a root holds it still; slowedInterval stretches the attack interval of a slowed enemy further.
+func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall float32, slowedInterval float64) (hit bool) {
 	if e.dead {
 		return false
 	}
-	secs := float32(StepDuration.Seconds())
 	if e.sinceHit >= 0 {
 		e.sinceHit++
 	}
-	e.ready++
-	e.age++
+	pace := e.pace()
+	if e.slowLeft > 0 {
+		e.slowLeft--
+	}
+	if e.root > 0 {
+		e.root--
+	}
+	if pace == 0 {
+		return false
+	}
+	if e.clock += pace; e.clock >= 1 {
+		e.clock--
+		e.ready++
+		e.age++
+	}
+	secs := float32(StepDuration.Seconds()) * pace
+	dt := time.Duration(float64(StepDuration) * float64(pace))
 	e.push = approach(e.push, 0, e.row.Friction*secs)
 	hx, _ := hero.Center()
 	cx, _ := e.box().Center()
@@ -137,7 +199,11 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 	walk := float32(0)
 	switch e.phase {
 	case EnemyIdle:
-		walk = e.idle(hero, side, gravity)
+		interval := e.interval
+		if e.slowed() {
+			interval = int(math.Round(float64(interval) * (1 + slowedInterval)))
+		}
+		walk = e.idle(hero, side, gravity, pace, interval)
 	case EnemyWindup:
 		if e.age >= e.windup {
 			e.setPhase(EnemyAttack)
@@ -145,7 +211,7 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 			hit = e.attack(hero)
 		}
 	case EnemyAttack:
-		hit = e.attacking(hero, grid, gravity, maxFall)
+		hit = e.attacking(hero, grid, gravity, maxFall, pace)
 	case EnemyRecover:
 		if e.age >= e.recover {
 			e.setPhase(EnemyIdle)
@@ -161,7 +227,7 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 	case content.BehaviorLeap, content.BehaviorGuard:
 		b.VX = walk + e.push
 		b.VY = min(b.VY+gravity*secs, maxFall)
-		e.body.Move(grid, nil, nil, StepDuration)
+		e.body.Move(grid, nil, nil, dt)
 	default:
 		e.slide(grid, (walk+e.push)*secs)
 	}
@@ -192,7 +258,7 @@ func (e *enemy) slide(grid physics.TileGrid, dx float32) (walled bool) {
 }
 
 // idle moves the enemy into reach of the hero, who stands on side of it, starts the windup when the attack interval has run, and returns the walking speed.
-func (e *enemy) idle(hero physics.Box, side int, gravity float32) (walk float32) {
+func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval int) (walk float32) {
 	r := e.row
 	b := e.body.Body
 	box := b.Bounds()
@@ -201,8 +267,8 @@ func (e *enemy) idle(hero physics.Box, side int, gravity float32) (walk float32)
 	dx := hx - cx
 	dist := abs(dx)
 	speed := float32(r.Speed)
-	secs := float32(StepDuration.Seconds())
-	ready := e.ready >= e.interval
+	secs := float32(StepDuration.Seconds()) * pace
+	ready := e.ready >= interval
 	switch r.Behavior {
 	case content.BehaviorLeap:
 		e.facing = side
@@ -291,14 +357,14 @@ func (e *enemy) attack(hero physics.Box) bool {
 }
 
 // attacking flies the leap, dive or burst one step and returns true on the step it first touches hero.
-func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxFall float32) bool {
+func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxFall, pace float32) bool {
 	r := e.row
 	b := e.body.Body
-	secs := float32(StepDuration.Seconds())
+	secs := float32(StepDuration.Seconds()) * pace
 	switch r.Behavior {
 	case content.BehaviorLeap:
 		b.VY = min(b.VY+gravity*secs, maxFall)
-		e.body.Move(grid, nil, nil, StepDuration)
+		e.body.Move(grid, nil, nil, time.Duration(float64(StepDuration)*float64(pace)))
 		if e.age > 1 && b.Grounded {
 			e.setPhase(EnemyRecover)
 		}
@@ -339,7 +405,7 @@ func (e *enemy) winding() (age int, ok bool) {
 
 // blocks reports whether a guard's shield stops a hit struck from x, y: from its front and not from above it.
 func (e *enemy) blocks(x, y float32) bool {
-	if !e.row.Shielded || e.row.Behavior != content.BehaviorGuard {
+	if !e.shieldUp() {
 		return false
 	}
 	box := e.box()
@@ -347,27 +413,28 @@ func (e *enemy) blocks(x, y float32) bool {
 	return (x-cx)*float32(e.facing) > 0 && y >= box.Y
 }
 
-// hurt lands a hit of dmg struck from x, y, sending the enemy off at knockback toward dir, unless its shield blocks it.
-func (e *enemy) hurt(dmg int, knockback float32, dir int, x, y float32) (blocked, defeated bool) {
-	if e.blocks(x, y) {
-		return true, false
+// hurt lands a hit of dmg, sending the enemy off at knockback toward dir, and reports whether it beat the enemy.
+func (e *enemy) hurt(dmg int, knockback float32, dir int) (defeated bool) {
+	if e.dead {
+		return false
 	}
 	e.sinceHit = 0
-	if e.phase != EnemyAttack {
-		e.push = float32(dir) * knockback
+	if knockback != 0 {
+		e.shove(float32(dir) * knockback)
 	}
 	if e.health -= dmg; e.health <= 0 {
 		e.health, e.dead = 0, true
-		return false, true
+		return true
 	}
-	return false, false
+	return false
 }
 
 func (e *enemy) view() Enemy {
 	return Enemy{
 		ID: e.row.ID, Behavior: e.row.Behavior, Box: e.box(), Facing: e.facing,
 		Health: e.health, MaxHealth: e.row.Health, Phase: e.phase, Age: e.age,
-		Hidden: e.hidden(), Shielded: e.row.Shielded && e.row.Behavior == content.BehaviorGuard, SinceHit: e.sinceHit,
+		Hidden: e.hidden(), Shielded: e.shieldUp(), SinceHit: e.sinceHit,
+		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust,
 	}
 }
 

@@ -35,7 +35,7 @@ func TestDefaultContentLoads(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +93,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a tag with seven commons", RelicsFile, "    rarity: rare\n    tags: [sand]\n    effect: slow_stacks", "    rarity: common\n    tags: [sand]\n    effect: slow_stacks", "rows[6].rarity", "more than 6 common", ""},
 		{"a tag with one rare", RelicsFile, "    rarity: rare\n    tags: [rust]\n    effect: rust_cap", "    rarity: common\n    tags: [rust]\n    effect: rust_cap", "rows[14].rarity", "more than 6 common", ""},
 		{"a common cross-tag relic", RelicsFile, "    rarity: common\n    tags: [wind]\n    effect: move_speed", "    rarity: common\n    tags: [wind, salt]\n    effect: move_speed", "rows[21].rarity", "cross-tag relic is common", ""},
-		{"a tag missing a common", RelicsFile, "  - id: swift_sash\n    name: 疾行带\n    rarity: common\n    tags: [wind]\n    effect: move_speed\n    amount: 0.1\n", "", "rows[2].id", "wind has 5 commons and 2 rares", TagsFile},
+		{"a tag missing a common", RelicsFile, "  - id: swift_sash\n    name: 疾行带\n    rarity: common\n    tags: [wind]\n    effect: move_speed\n    amount: 0.1\n    text: 移动速度 +{amount}\n", "", "rows[2].id", "wind has 5 commons and 2 rares", TagsFile},
 		{"a cross-tag relic with three tags", RelicsFile, "tags: [sand, rust]", "tags: [sand, rust, wind]", "rows[48].tags", "3 tags", ""},
 		{"a cross-tag relic naming one tag twice", RelicsFile, "tags: [wind, rust]", "tags: [wind, wind]", "rows[52].tags", `tag "wind" repeats`, ""},
 		{"a cross-tag relic with an unknown tag", RelicsFile, "tags: [sand, salt]", "tags: [sand, sugar]", "rows[50].tags", `no tag "sugar"`, ""},
@@ -102,8 +102,13 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"an effect with a parameter it does not read", RelicsFile, "    effect: glide\n", "    effect: glide\n    chance: 0.5\n", "rows[17].chance", "glide does not read chance", ""},
 		{"a fraction above one", RelicsFile, "amount: 0.08", "amount: 8", "rows[25].amount", "outside 0 to 1", ""},
 		{"a misspelt field", RelicsFile, "    amount: 0.4\n", "    amonut: 0.4\n", "rows[0].amonut", "unknown field", ""},
-		{"a legendary relic that does not merge", RelicsFile, "    rarity: legendary\n    tags: [rust, wind]\n    effect: merge_tags", "    rarity: legendary\n    tags: [rust, wind]\n    effect: glide", "rows[59].rarity", "must merge two tags", ""},
+		{"a legendary relic that does not merge", RelicsFile, "    rarity: legendary\n    tags: [rust, wind]\n    effect: merge_tags", "    rarity: legendary\n    tags: [rust, wind]\n    effect: move_speed\n    amount: 0.1", "rows[59].rarity", "must merge two tags", ""},
+		{"a relic without its text", RelicsFile, "    text: 移动速度 +{amount}\n", "", "rows[21].text", "text is empty", ""},
+		{"a text naming a parameter its effect does not read", RelicsFile, "text: 移动速度 +{amount}", "text: 移动速度 +{chance}", "rows[21].text", "{chance} names no parameter move_speed reads", ""},
+		{"a text with an unclosed placeholder", RelicsFile, "text: 移动速度 +{amount}", "text: 移动速度 +{amount", "rows[21].text", "unclosed", ""},
 		{"a set tier at three pieces", SetsFile, "  - tag: wind\n    pieces: 4", "  - tag: wind\n    pieces: 3", "rows[7].pieces", "tier at 3 pieces", ""},
+		{"a status that never ticks", StatusesFile, "rustTick: 1s", "rustTick: 0s", "rows[0].rustTick", "not positive", ""},
+		{"a critical hit that deals less", StatusesFile, "critDamage: 1.5", "critDamage: 0.5", "rows[0].critDamage", "below 1", ""},
 		{"a shop with two heal shelves", EconomyFile, "[relic, relic, weapon_or_rare, heal]", "[relic, heal, weapon_or_rare, heal]", "rows[0].shelves", "1 relic shelves, want 2", ""},
 		{"a shop with an unknown shelf", EconomyFile, "weapon_or_rare, heal]", "armor, heal]", "rows[0].shelves", `unknown shelf "armor"`, ""},
 		{"a zone with an unknown enemy", ZonesFile, "[salt_lizard, survey_drone", "[salt_lizzard, survey_drone", "rows[1].enemies", `no enemy "salt_lizzard"`, ""},
@@ -157,8 +162,27 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 	}
 }
 
+func TestRelicTextsFillFromTheirParameters(t *testing.T) {
+	c := Default()
+	for _, tc := range []struct{ id, want string }{
+		{"quicksand_bell", "闪避后 1 秒内的攻击，让敌人减速 40%，持续 2 秒"},
+		{"dried_fruit", "击败减速中的敌人，回复 2 点生命"},
+		{"old_pocket_watch", "普攻命中时，技能冷却缩短 0.2 秒"},
+		{"piggy_bank", "每进入一个新区域，获得当前零件的 10%（最多 50）"},
+	} {
+		if got := c.Relic(tc.id).Describe(); got != tc.want {
+			t.Errorf("%s: Describe() = %q, want %q", tc.id, got, tc.want)
+		}
+	}
+	for _, r := range c.Relics {
+		if d := r.Describe(); strings.ContainsAny(d, "{}") {
+			t.Errorf("%s: Describe() = %q, want every placeholder filled", r.ID, d)
+		}
+	}
+}
+
 func TestLoadRefusesBadVersions(t *testing.T) {
-	for _, f := range []string{PlayerFile, WeaponsFile, DummiesFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, EncountersFile} {
+	for _, f := range []string{PlayerFile, WeaponsFile, DummiesFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, EncountersFile, StatusesFile} {
 		_, err := Load(edited(t, f, "version: 1\n", "version: 2\n"))
 		if err == nil || !strings.Contains(err.Error(), dataPath(f)) {
 			t.Errorf("%s at version 2: Load = %v, want it refused", f, err)
@@ -180,6 +204,7 @@ func TestTablesRoundTrip(t *testing.T) {
 	roundTrip(t, c.Sets)
 	roundTrip(t, c.Zones)
 	roundTrip(t, []Economy{c.Economy})
+	roundTrip(t, []Statuses{c.Statuses})
 	roundTrip(t, []Player{c.Player})
 	roundTrip(t, c.Weapons)
 	roundTrip(t, c.Dummies)

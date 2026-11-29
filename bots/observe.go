@@ -22,12 +22,15 @@ type Observation struct {
 	Dummies []sim.Dummy
 	Enemies []sim.Enemy
 	Signals []sim.Signal
+	// Choice is the reward on screen to pick from, or nil while none is.
+	Choice *sim.Choice
 }
 
 // observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
 type observer struct {
-	run *sim.Run
-	obs Observation
+	run    *sim.Run
+	obs    Observation
+	choice sim.Choice
 }
 
 func (o *observer) observe() *Observation {
@@ -36,6 +39,11 @@ func (o *observer) observe() *Observation {
 	ob.Grid, ob.Exit, ob.ExitOpen, ob.Hero = r.Grid(), r.Exit(), r.ExitOpen(), r.Hero()
 	ob.View = view(r)
 	ob.Reach = float32(r.Weapon().Reach)
+	ob.Choice = nil
+	if ch, ok := r.Choice(); ok {
+		o.choice = ch
+		ob.Choice = &o.choice
+	}
 	ob.Dummies, ob.Enemies, ob.Signals = ob.Dummies[:0], ob.Enemies[:0], ob.Signals[:0]
 	for _, d := range r.Dummies() {
 		if overlaps(d.Box, ob.View) {

@@ -1,5 +1,7 @@
 package content
 
+import "slices"
+
 // The rarities of a relic.
 const (
 	Common    = "common"
@@ -15,12 +17,24 @@ type Relic struct {
 	Tags   []string `table:"tags"`
 	// Initial marks the relics in the drop pool from the first run; unlocks add the rest.
 	Initial bool `table:"initial"`
+	// Text is what the relic does as the choice shows it, with placeholders such as {amount} that Describe fills from the effect's parameters, so a number lives only in its column.
+	Text string `table:"text"`
 	Effect
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
 
 func (r *Relic) id() string { return r.ID }
+
+// Describe returns Text with the effect's parameters filled in, such as "闪避后 1 秒内的攻击，让敌人减速 40%，持续 2 秒".
+func (r *Relic) Describe() string {
+	// validate refused every text whose placeholders do not fill.
+	s, _ := r.Effect.describe(r.Text)
+	return s
+}
+
+// HasTag reports whether the relic counts toward tag.
+func (r *Relic) HasTag(tag string) bool { return slices.Contains(r.Tags, tag) }
 
 func (r *Relic) validate() error {
 	if err := checkID(r.ID); err != nil {
@@ -34,7 +48,16 @@ func (r *Relic) validate() error {
 	default:
 		return cellf("rarity", "write common, rare or legendary", "unknown rarity %q", r.Rarity)
 	}
-	return r.Effect.validate()
+	if err := r.Effect.validate(); err != nil {
+		return err
+	}
+	if r.Text == "" {
+		return cellf("text", "write what the relic does, with placeholders such as {amount} for its numbers", "text is empty")
+	}
+	if _, err := r.Effect.describe(r.Text); err != nil {
+		return cellf("text", "name only the parameters the effect reads, in braces", "%v", err)
+	}
+	return nil
 }
 
 // Tag is a row of data/tags.yaml: a relic tag, whose set tiers switch on as a run collects relics of it.

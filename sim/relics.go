@@ -1,0 +1,339 @@
+package sim
+
+import (
+	"fmt"
+	"math"
+	"slices"
+
+	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/oneo-me/game-test-02/content"
+)
+
+// leanPieces is how many relics of a tag the player must hold before relic choices lean toward it, as design.md's reward rhythm sets.
+const leanPieces = 2
+
+// CountTags returns how many of relics count toward each tag; a cross-tag relic counts toward both of its tags.
+func CountTags(relics []*content.Relic) map[string]int {
+	counts := map[string]int{}
+	for _, r := range relics {
+		for _, t := range r.Tags {
+			counts[t]++
+		}
+	}
+	return counts
+}
+
+// ActiveTiers returns the set tiers that counts switch on, in the order of sets: each tier whose tag holds at least its pieces.
+func ActiveTiers(sets []content.SetTier, counts map[string]int) []*content.SetTier {
+	var out []*content.SetTier
+	for i := range sets {
+		if counts[sets[i].Tag] >= sets[i].Pieces {
+			out = append(out, &sets[i])
+		}
+	}
+	return out
+}
+
+// TagProgress is how far the player has built toward one tag's set tiers.
+type TagProgress struct {
+	Tag *content.Tag
+	// Count is the relics held that count toward the tag, and Next the pieces of the next tier, or of the top tier once every tier is on.
+	Count, Next int
+}
+
+// build is what the relics a run holds switch on: their effects and those of the set tiers their tags reach, by kind.
+type build struct {
+	relics  []*content.Relic
+	counts  map[string]int
+	tiers   []*content.SetTier
+	effects map[string][]*content.Effect
+}
+
+func newBuild(c *content.Content, relics []*content.Relic) build {
+	b := build{relics: relics, counts: CountTags(relics), effects: map[string][]*content.Effect{}}
+	b.tiers = ActiveTiers(c.Sets, b.counts)
+	for _, r := range relics {
+		b.effects[r.Kind] = append(b.effects[r.Kind], &r.Effect)
+	}
+	for _, t := range b.tiers {
+		b.effects[t.Kind] = append(b.effects[t.Kind], &t.Effect)
+	}
+	return b
+}
+
+// sum adds up the amounts of every effect of kind, such as the cooldown cuts of a relic and a set tier.
+func (b *build) sum(kind string) float64 {
+	s := 0.0
+	for _, e := range b.effects[kind] {
+		s += e.Amount
+	}
+	return s
+}
+
+// count adds up the counts of every effect of kind.
+func (b *build) count(kind string) int {
+	n := 0
+	for _, e := range b.effects[kind] {
+		n += e.Count
+	}
+	return n
+}
+
+// first returns the first effect of kind, or nil when nothing held has it.
+func (b *build) first(kind string) *content.Effect {
+	if es := b.effects[kind]; len(es) > 0 {
+		return es[0]
+	}
+	return nil
+}
+
+func (b *build) all(kind string) []*content.Effect { return b.effects[kind] }
+
+// OptionKind is what an option of a choice gives.
+type OptionKind uint8
+
+const (
+	// OptionRelic gives a relic.
+	OptionRelic OptionKind = iota
+	// OptionParts gives a bundle of parts.
+	OptionParts
+	// OptionHeal restores health.
+	OptionHeal
+)
+
+// Option is one thing a choice offers.
+type Option struct {
+	Kind  OptionKind
+	Relic *content.Relic
+	// Amount is the parts or the health the option gives.
+	Amount int
+}
+
+// Choice is a reward the player picks one option of, which holds the run until they do.
+type Choice struct {
+	Options []Option
+	// Cursor is the option a press would take; Ready reports that a press takes it now, once the choice has shown for the economy table's choiceDelay.
+	Cursor int
+	Ready  bool
+}
+
+// choice is the reward on offer and how long it has shown.
+type choice struct {
+	options []Option
+	cursor  int
+	age     int
+}
+
+// offerRelics draws up to n relics of pool for a choice, without repeats. When the player holds leanPieces or more of some tags and pool has relics of them, at least one of the relics drawn belongs to those tags.
+func offerRelics(rng *random.Stream, pool []*content.Relic, n int, counts map[string]int) []*content.Relic {
+	pool = slices.Clone(pool)
+	random.Shuffle(rng, pool)
+	offer := pool[:min(n, len(pool))]
+	leans := func(r *content.Relic) bool {
+		for _, t := range r.Tags {
+			if counts[t] >= leanPieces {
+				return true
+			}
+		}
+		return false
+	}
+	if len(offer) == 0 || slices.ContainsFunc(offer, leans) {
+		return offer
+	}
+	rest := pool[len(offer):]
+	var fits []int
+	for i, r := range rest {
+		if leans(r) {
+			fits = append(fits, i)
+		}
+	}
+	if len(fits) == 0 {
+		return offer
+	}
+	k := fits[rng.Intn(len(fits))]
+	offer[rng.Intn(len(offer))] = rest[k]
+	return offer
+}
+
+// relicPool returns the relics a choice may offer: the starting relics the run does not hold yet.
+func (r *Run) relicPool() []*content.Relic {
+	var pool []*content.Relic
+	for i := range r.content.Relics {
+		rel := &r.content.Relics[i]
+		if rel.Initial && !slices.Contains(r.build.relics, rel) {
+			pool = append(pool, rel)
+		}
+	}
+	return pool
+}
+
+// reward rolls the reward of a beaten combat room from its rewards table and offers it.
+func (r *Run) reward() {
+	drops, err := r.rewards.Roll(content.RewardsCombat)
+	if err != nil {
+		// The content check made sure the table exists.
+		return
+	}
+	for _, d := range drops {
+		switch d.Item {
+		case content.RewardRelicChoice:
+			r.offerRelicChoice()
+		case content.RewardSupplies:
+			r.offerSupplies()
+		}
+		if r.choice != nil {
+			return
+		}
+	}
+}
+
+// offerRelicChoice offers the economy table's relicChoices relics, and more with the effects that add choices.
+func (r *Run) offerRelicChoice() {
+	n := r.content.Economy.RelicChoices + r.build.count("extra_relic_choice")
+	relics := offerRelics(r.relicRNG, r.relicPool(), n, r.build.counts)
+	if len(relics) == 0 {
+		return
+	}
+	opts := make([]Option, len(relics))
+	for i, rel := range relics {
+		opts[i] = Option{Kind: OptionRelic, Relic: rel}
+	}
+	r.open(opts, content.RewardRelicChoice)
+}
+
+// offerSupplies offers a bundle of parts, scaled by the zone's income, or a heal.
+func (r *Run) offerSupplies() {
+	e := &r.content.Economy
+	parts := int(math.Round(float64(e.SupplyParts) * r.Zone().IncomeScale))
+	heal := int(math.Round(e.SupplyHeal * float64(r.vitals.maxHealth)))
+	r.open([]Option{{Kind: OptionParts, Amount: parts}, {Kind: OptionHeal, Amount: heal}}, content.RewardSupplies)
+}
+
+func (r *Run) open(opts []Option, what string) {
+	r.choice = &choice{options: opts}
+	r.events = append(r.events, Event{Kind: EventChoice, Target: what})
+}
+
+// stepChoice moves the cursor when the stick is pushed to a side and takes the option under it when attack or jump is pressed, once the choice is ready.
+func (r *Run) stepChoice(in, prev Input, press Input) {
+	ch := r.choice
+	ch.age++
+	const push = 0.5
+	switch {
+	case in.MoveX >= push && prev.MoveX < push:
+		ch.cursor = (ch.cursor + 1) % len(ch.options)
+	case in.MoveX <= -push && prev.MoveX > -push:
+		ch.cursor = (ch.cursor + len(ch.options) - 1) % len(ch.options)
+	}
+	if ch.age >= stepsOrZero(r.content.Economy.ChoiceDelay) && (press.Attack || press.Jump) {
+		r.pick(ch.cursor)
+	}
+}
+
+// pick takes option i of the choice on offer and closes it.
+func (r *Run) pick(i int) {
+	o := r.choice.options[i]
+	r.choice = nil
+	switch o.Kind {
+	case OptionRelic:
+		r.take(o.Relic)
+	case OptionParts:
+		r.parts += o.Amount
+		r.events = append(r.events, Event{Kind: EventParts, Parts: o.Amount})
+	case OptionHeal:
+		n := r.vitals.restore(o.Amount)
+		r.events = append(r.events, Event{Kind: EventHeal, Heal: n})
+	}
+}
+
+// take adds rel to the relics held, switches on the set tiers its tags now reach and applies what the new build changes about the hero.
+func (r *Run) take(rel *content.Relic) {
+	before := len(r.build.tiers)
+	old := r.build.tiers
+	r.build = newBuild(r.content, append(slices.Clone(r.build.relics), rel))
+	r.events = append(r.events, Event{Kind: EventRelic, Target: rel.ID})
+	if len(r.build.tiers) != before {
+		for _, t := range r.build.tiers {
+			if !slices.Contains(old, t) {
+				r.events = append(r.events, Event{Kind: EventTier, Target: fmt.Sprintf("%s/%d", t.Tag, t.Pieces)})
+			}
+		}
+	}
+	r.applyBuild()
+}
+
+// applyBuild sets the hero's numbers that relics change from the tables' base numbers.
+func (r *Run) applyBuild() {
+	c, b := r.content, &r.build
+	v := &r.vitals
+	maxHealth := c.Player.Health + int(math.Round(b.sum("max_health")))
+	v.health = max(1, v.health+maxHealth-v.maxHealth)
+	v.maxHealth = maxHealth
+	v.cooldown = scaled(c.Player.DodgeCooldown.Seconds(), 1-b.sum("dodge_cooldown"))
+	v.perfect = scaled(c.Player.PerfectDodgeWindow.Seconds(), 1+b.sum("perfect_dodge_window"))
+	r.weapon.cooldown = scaled(r.weapon.row.SkillCooldown.Seconds(), 1-b.sum("skill_cooldown"))
+	r.airDodges = b.count("air_dodges")
+	m := c.Movement
+	// A jump rises to the square of its speed, so the speed grows by the root of the height.
+	m.JumpSpeed *= float32(math.Sqrt(1 + b.sum("jump_height")))
+	r.movement = m
+	// The content check validated the movement, which a faster jump keeps valid.
+	_ = r.ctrl.SetConfig(m)
+}
+
+// scaled turns seconds times factor into whole steps, at least one.
+func scaled(seconds, factor float64) int {
+	return max(1, int(math.Round(seconds*max(factor, 0)*StepRate)))
+}
+
+// Relics returns the relics the run holds, in the order taken. The slice is the run's own and must not be changed.
+func (r *Run) Relics() []*content.Relic { return r.build.relics }
+
+// Tags returns the progress of each tag the run holds a relic of, in the order of the tags table.
+func (r *Run) Tags() []TagProgress {
+	var out []TagProgress
+	for i := range r.content.Tags {
+		t := &r.content.Tags[i]
+		n := r.build.counts[t.ID]
+		if n == 0 {
+			continue
+		}
+		next := 0
+		for _, s := range r.content.Sets {
+			switch {
+			case s.Tag != t.ID:
+			case s.Pieces > n && (next <= n || s.Pieces < next):
+				next = s.Pieces
+			case next <= n:
+				next = max(next, s.Pieces)
+			}
+		}
+		out = append(out, TagProgress{Tag: t, Count: n, Next: next})
+	}
+	return out
+}
+
+// Choice returns the reward on offer, or false while none is.
+func (r *Run) Choice() (Choice, bool) {
+	ch := r.choice
+	if ch == nil {
+		return Choice{}, false
+	}
+	return Choice{Options: ch.options, Cursor: ch.cursor, Ready: ch.age >= stepsOrZero(r.content.Economy.ChoiceDelay)}, true
+}
+
+// RerollPrice returns what the first reroll of a shop's shelves costs, after the relics that cut it.
+func (r *Run) RerollPrice() int {
+	return int(math.Round(float64(r.content.Economy.RerollPrice) * max(0, 1-r.build.sum("reroll_cost"))))
+}
+
+// ShopDiscount returns the share shops take off their prices and how many shelves they add.
+func (r *Run) ShopDiscount() (discount float64, shelves int) {
+	return r.build.sum("shop_discount"), r.build.count("shop_discount")
+}
+
+// RevealBranches reports whether the route shows the kind of room each side branch leads to.
+func (r *Run) RevealBranches() bool { return r.build.first("reveal_branches") != nil }
+
+// ExtraBranches returns how many side branches each zone adds.
+func (r *Run) ExtraBranches() int { return r.build.count("extra_branches") }

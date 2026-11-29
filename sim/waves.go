@@ -36,7 +36,10 @@ func (r *Run) sendWave() error {
 		r.placeEnemies(row, r.spawnX[p], r.spawnY[p])
 		for range len(r.enemies) - before {
 			r.swing.struck = append(r.swing.struck, false)
-			r.blade.struck = append(r.blade.struck, false)
+			for k := range r.blades {
+				r.blades[k].struck = append(r.blades[k].struck, false)
+				r.blades[k].hit = append(r.blades[k].hit, false)
+			}
 		}
 	}
 	r.events = append(r.events, Event{Kind: EventWave, Target: r.route[r.at].Encounter.ID})
@@ -57,6 +60,7 @@ func (r *Run) stepWaves() {
 		if r.wave == len(r.waves) {
 			r.exitOpen = true
 			r.events = append(r.events, Event{Kind: EventClear, Target: r.route[r.at].Encounter.ID})
+			r.reward()
 			return
 		}
 		r.nextWave = r.waveGap
@@ -72,7 +76,12 @@ func (r *Run) stepWaves() {
 
 // heal restores fraction of the hero's health, up to full, and returns how much it restored.
 func (v *vitals) heal(fraction float64) int {
-	n := min(int(math.Round(fraction*float64(v.maxHealth))), v.maxHealth-v.health)
+	return v.restore(int(math.Round(fraction * float64(v.maxHealth))))
+}
+
+// restore restores n health, up to full, and returns how much it restored.
+func (v *vitals) restore(n int) int {
+	n = max(0, min(n, v.maxHealth-v.health))
 	v.health += n
 	return n
 }
