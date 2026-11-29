@@ -3,7 +3,6 @@ package sim
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/platformer"
@@ -11,11 +10,11 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-// StepRate is how many fixed steps a run plays per second.
-const StepRate = 60
+// StepRate is how many fixed steps a run plays per second, the rate content checks the hero's reach at.
+const StepRate = content.StepRate
 
 // StepDuration is the game time of one step.
-const StepDuration = time.Second / StepRate
+const StepDuration = content.StepDuration
 
 // State is where a run stands.
 type State uint8
@@ -184,17 +183,7 @@ func (r *Run) enter(i int) error {
 	r.blade = blade{}
 	r.hop, r.freeze = -1, 0
 	r.attacks, r.dummies, r.enemies = r.attacks[:0], nil, nil
-	r.grid = physics.NewGrid(r.cols, r.rows, r.tile, r.tile)
-	for y, row := range rows {
-		for x := 0; x < len(row); x++ {
-			switch row[x] {
-			case content.GlyphGround:
-				r.grid.Set(x, y, physics.TileSolid)
-			case content.GlyphLedge:
-				r.grid.Set(x, y, physics.TileOneWay)
-			}
-		}
-	}
+	r.grid = room.Grid()
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
 		id, _ := content.DummyFor(g)
 		row := c.Dummy(id)

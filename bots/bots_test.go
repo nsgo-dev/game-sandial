@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
 	"github.com/oneo-me/game-test-02/content"
@@ -163,4 +164,37 @@ func outcome(s sim.State) string {
 		return playtest.OutcomeFailed
 	}
 	return playtest.OutcomeTimeout
+}
+
+// ledgeRoom is 10 tiles of 60 wide: ground on row 5 and a ledge over columns 2 to 4 on row 3.
+func ledgeRoom() *physics.Grid {
+	g := physics.NewGrid(10, 6, 60, 60)
+	g.FillRect(0, 5, 10, 1, physics.TileSolid)
+	g.FillRect(2, 3, 3, 1, physics.TileOneWay)
+	return g
+}
+
+func TestIloStepsOffTheNearerEndOfALedge(t *testing.T) {
+	g := ledgeRoom()
+	for _, tc := range []struct {
+		x    float32
+		want int
+	}{{130, -1}, {250, 1}} {
+		if got := dropSide(g, box(tc.x, 96, 44, 84)); got != tc.want {
+			t.Errorf("on the ledge at %v: dropSide = %d, want %d", tc.x, got, tc.want)
+		}
+	}
+	if got := dropSide(g, box(400, 216, 44, 84)); got != 0 {
+		t.Errorf("on the ground from wall to wall: dropSide = %d, want 0", got)
+	}
+}
+
+func TestIloSeesALedgeOverAShield(t *testing.T) {
+	g := ledgeRoom()
+	if !overhead(g, box(60, 216, 44, 84), box(150, 220, 120, 80)) {
+		t.Error("a ledge over the crab was not seen")
+	}
+	if overhead(g, box(360, 216, 44, 84), box(450, 220, 120, 80)) {
+		t.Error("open sky over the crab was taken for a ledge")
+	}
 }
