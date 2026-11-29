@@ -334,3 +334,38 @@ func FuzzParseRoom(f *testing.F) {
 		}
 	})
 }
+
+func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, old, new, wantFile string
+	}{
+		{"a spawn point on a ledge too high", LayoutsDir + "/combat_ledges.yaml",
+			"tiles: |\n  #......................................#\n  #......................................#\n",
+			"tiles: |\n  #.........x............................#\n  #.......=====..........................#\n",
+			dataPath(LayoutsDir + "/combat_ledges.yaml")},
+		{"a jump too low for the ledges", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 950", dataPath(LayoutsDir + "/combat_ledges.yaml")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Load(edited(t, tc.file, tc.old, tc.new))
+			le, ok := loaderr.As(err)
+			if !ok || le.File != tc.wantFile || le.Field != "tiles" || le.Line == 0 || !strings.Contains(err.Error(), "cannot get to 'x'") {
+				t.Fatalf("Load = %v, want %s refused for a spawn point the hero cannot get to", err, tc.wantFile)
+			}
+		})
+	}
+}
+
+func TestTheHeroCanStandOnEveryLedgeOfCombatLedges(t *testing.T) {
+	c := Default()
+	r := c.Layouts["combat_ledges"]
+	reached, err := r.Reach(c.Movement, c.Player.Width, c.Player.Height)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cols, rows := r.FindAll(GlyphLedge)
+	for i := range cols {
+		if !reached[rows[i]-1][cols[i]] {
+			t.Errorf("the hero cannot stand on the ledge at row %d column %d", rows[i], cols[i])
+		}
+	}
+}

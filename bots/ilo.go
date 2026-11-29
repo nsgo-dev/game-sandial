@@ -336,6 +336,13 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		// A shield faces the hero: strike from above it, or jump over to its back.
 		shield := target.view.Shielded && target.view.Facing == -dir
 		switch {
+		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
+			// It stands on a ledge above the target: step off the nearer end rather than strike the air over it.
+			dir = dropSide(obs.Grid, h.Box)
+			move = float32(dir)
+		case shield && gap < obs.Reach && obs.Grid != nil && h.Grounded && overhead(obs.Grid, h.Box, target.box):
+			// A ledge over the shield would catch the jump: back off and let it follow into the open.
+			move = float32(-dir)
 		case shield && gap < obs.Reach:
 			move = float32(dir)
 			jump = h.Grounded
@@ -371,6 +378,38 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 	}
 	b.lastX = hx
 	return move, jump, attack, skill
+}
+
+// overhead reports whether a ledge or ground hangs within a jump above the floor from hero across to target, where it would catch a jump over target.
+func overhead(grid physics.TileGrid, hero, target physics.Box) bool {
+	tile, _ := grid.TileSize()
+	left, right := min(hero.X, target.X), max(hero.Right(), target.Right())
+	top := int((hero.Bottom() - 4*tile) / tile)
+	for row := max(0, top); float32(row)*tile < hero.Top(); row++ {
+		for col := int(left / tile); float32(col)*tile < right; col++ {
+			if grid.TileFlagsAt(col, row)&(physics.TileSolid|physics.TileOneWay) != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// dropSide returns the side of the floor under hero whose end is nearer, -1 for left and 1 for right, or 0 when it runs from wall to wall.
+func dropSide(grid physics.TileGrid, hero physics.Box) int {
+	tile, _ := grid.TileSize()
+	cols, _ := grid.GridSize()
+	col, row := int(hero.X+hero.W/2)/int(tile), int(hero.Bottom()/tile+0.5)
+	floor := func(c int) bool { return grid.TileFlagsAt(c, row)&(physics.TileSolid|physics.TileOneWay) != 0 }
+	for d := 1; d < cols; d++ {
+		if col-d >= 0 && !floor(col-d) {
+			return -1
+		}
+		if col+d < cols && !floor(col+d) {
+			return 1
+		}
+	}
+	return 0
 }
 
 func dist(b physics.Box, x float32) float32 {
