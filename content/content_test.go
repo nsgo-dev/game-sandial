@@ -2,45 +2,201 @@ package content
 
 import (
 	"bytes"
+	"fmt"
 	"io/fs"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
 
-	"github.com/nsgo-dev/game/pkg/platformer"
+	"github.com/nsgo-dev/game/pkg/datatable"
+	"github.com/nsgo-dev/game/pkg/loaderr"
 	"github.com/oneo-me/game-test-02/data"
 )
 
 func TestDefaultContentLoads(t *testing.T) {
 	c := Default()
-	if c.Room == nil || c.Hero.Width == 0 || c.Movement.RunSpeed == 0 {
+	if c.Room == nil || c.Player.Width == 0 || c.Movement.RunSpeed == 0 || c.RewardLibrary == nil {
 		t.Fatalf("Default() = %+v, want every table loaded", c)
+	}
+	// design.md's first release: six weapons, sixty relics, twenty-one enemies and five zones.
+	if len(c.Weapons) != 6 || len(c.Relics) != 60 || len(c.Enemies) != 21 || len(c.Zones) != 5 {
+		t.Errorf("%d weapons, %d relics, %d enemies, %d zones; want 6, 60, 21 and 5", len(c.Weapons), len(c.Relics), len(c.Enemies), len(c.Zones))
+	}
+	initial := 0
+	for _, r := range c.Relics {
+		if r.Initial {
+			initial++
+		}
+	}
+	if initial != 30 {
+		t.Errorf("%d initial relics, want design.md's 30", initial)
 	}
 }
 
-// TestDataFilesAreCanonical checks that each table is in the form its encoder writes, so a review shows only real edits.
-func TestDataFilesAreCanonical(t *testing.T) {
-	c := Default()
+func TestEveryTableInDataIsLoaded(t *testing.T) {
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, "touch.yaml"}
+	files, err := fs.Glob(data.FS, "*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if !strings.Contains(strings.Join(loaded, " "), f) {
+			t.Errorf("data/%s is embedded but nothing loads it", f)
+		}
+	}
+}
+
+func TestRoomFileIsCanonical(t *testing.T) {
+	raw, err := fs.ReadFile(data.FS, RoomFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := EncodeRoom(Default().Room)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(raw, got) {
+		t.Errorf("data/%s is not canonical; want:\n%s", RoomFile, got)
+	}
+}
+
+func TestRewardChancesFollowTheDesign(t *testing.T) {
+	lib := Default().RewardLibrary
 	for _, tc := range []struct {
-		file string
-		enc  func() ([]byte, error)
+		table string
+		want  []float64
 	}{
-		{RoomFile, func() ([]byte, error) { return EncodeRoom(c.Room) }},
-		{HeroFile, func() ([]byte, error) { return EncodeHero(c.Hero) }},
-		{MovementFile, func() ([]byte, error) { return platformer.EncodeConfig(c.Movement) }},
+		{RewardsCombat, []float64{0.6, 0.4}},
+		{RewardsChest, []float64{0.8, 0.2}},
 	} {
-		raw, err := fs.ReadFile(data.FS, tc.file)
+		if got := lib.Chances(tc.table); fmt.Sprint(got) != fmt.Sprint(tc.want) {
+			t.Errorf("chances of %s = %v, want %v", tc.table, got, tc.want)
+		}
+	}
+}
+
+// edit is one bad change to a table, and where the error must point.
+type edit struct {
+	name      string
+	file      string
+	old, new  string
+	field     string
+	wantInErr string
+	// errFile is the file the error names when it is not the edited one.
+	errFile string
+}
+
+// TestLoadRefusesBadEdits makes one bad edit at a time to the embedded tables and checks that Load refuses it with an error naming the file, the line of the row, the field and the problem.
+func TestLoadRefusesBadEdits(t *testing.T) {
+	for _, tc := range []edit{
+		{"a tag with seven commons", RelicsFile, "    rarity: rare\n    tags: [sand]\n    effect: slow_stacks", "    rarity: common\n    tags: [sand]\n    effect: slow_stacks", "rows[6].rarity", "more than 6 common", ""},
+		{"a tag with one rare", RelicsFile, "    rarity: rare\n    tags: [rust]\n    effect: rust_cap", "    rarity: common\n    tags: [rust]\n    effect: rust_cap", "rows[14].rarity", "more than 6 common", ""},
+		{"a common cross-tag relic", RelicsFile, "    rarity: common\n    tags: [wind]\n    effect: move_speed", "    rarity: common\n    tags: [wind, salt]\n    effect: move_speed", "rows[21].rarity", "cross-tag relic is common", ""},
+		{"a tag missing a common", RelicsFile, "  - id: swift_sash\n    name: 疾行带\n    rarity: common\n    tags: [wind]\n    effect: move_speed\n    amount: 0.1\n", "", "rows[2].id", "wind has 5 commons and 2 rares", TagsFile},
+		{"a cross-tag relic with three tags", RelicsFile, "tags: [sand, rust]", "tags: [sand, rust, wind]", "rows[48].tags", "3 tags", ""},
+		{"a cross-tag relic naming one tag twice", RelicsFile, "tags: [wind, rust]", "tags: [wind, wind]", "rows[52].tags", `tag "wind" repeats`, ""},
+		{"a cross-tag relic with an unknown tag", RelicsFile, "tags: [sand, salt]", "tags: [sand, sugar]", "rows[50].tags", `no tag "sugar"`, ""},
+		{"an unknown effect kind", RelicsFile, "effect: glide", "effect: fly", "rows[17].effect", `unknown effect kind "fly"`, ""},
+		{"an effect missing its parameter", RelicsFile, "    effect: rust_damage\n    amount: 0.3\n", "    effect: rust_damage\n", "rows[9].amount", "rust_damage needs amount", ""},
+		{"an effect with a parameter it does not read", RelicsFile, "    effect: glide\n", "    effect: glide\n    chance: 0.5\n", "rows[17].chance", "glide does not read chance", ""},
+		{"a fraction above one", RelicsFile, "amount: 0.08", "amount: 8", "rows[25].amount", "outside 0 to 1", ""},
+		{"a misspelt field", RelicsFile, "    amount: 0.4\n", "    amonut: 0.4\n", "rows[0].amonut", "unknown field", ""},
+		{"a legendary relic that does not merge", RelicsFile, "    rarity: legendary\n    tags: [rust, wind]\n    effect: merge_tags", "    rarity: legendary\n    tags: [rust, wind]\n    effect: glide", "rows[59].rarity", "must merge two tags", ""},
+		{"a set tier at three pieces", SetsFile, "  - tag: wind\n    pieces: 4", "  - tag: wind\n    pieces: 3", "rows[7].pieces", "tier at 3 pieces", ""},
+		{"a shop with two heal shelves", EconomyFile, "[relic, relic, weapon_or_rare, heal]", "[relic, heal, weapon_or_rare, heal]", "rows[0].shelves", "1 relic shelves, want 2", ""},
+		{"a shop with an unknown shelf", EconomyFile, "weapon_or_rare, heal]", "armor, heal]", "rows[0].shelves", `unknown shelf "armor"`, ""},
+		{"a zone with an unknown enemy", ZonesFile, "[salt_lizard, survey_drone", "[salt_lizzard, survey_drone", "rows[1].enemies", `no enemy "salt_lizzard"`, ""},
+		{"a zone sending an elite as a regular enemy", ZonesFile, "[swarm_mech, ambusher", "[brood_mother, ambusher", "rows[3].enemies", "brood_mother is in enemies", ""},
+		{"an enemy no zone sends", ZonesFile, ", time_lagger]", "]", "rows[19].id", "no zone sends time_lagger", EnemiesFile},
+		{"a repeated id", WeaponsFile, "id: pole", "id: dagger", "rows[1].id", `id "dagger" repeats row 1`, ""},
+		{"a start weapon that does not exist", PlayerFile, "startWeapon: dagger", "startWeapon: sword", "rows[0].startWeapon", `no weapon "sword"`, ""},
+		{"a movement value out of range", PlayerFile, "jumpCut: 0.5", "jumpCut: 1.5", "rows[0].jumpCut", "jump_cut 1.5 is above 1", ""},
+		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Load(edited(t, tc.file, tc.old, tc.new))
+			if err == nil {
+				t.Fatal("Load accepted the edit")
+			}
+			le, ok := loaderr.As(err)
+			if !ok {
+				t.Fatalf("Load = %v, want a *loaderr.Error", err)
+			}
+			want := tc.file
+			if tc.errFile != "" {
+				want = tc.errFile
+			}
+			if le.File != dataPath(want) || le.Field != tc.field || le.Line == 0 || !strings.Contains(err.Error(), tc.wantInErr) {
+				t.Fatalf("Load = %v\nwant file %s, a line, field %s and %q", err, dataPath(want), tc.field, tc.wantInErr)
+			}
+			if !regexp.MustCompile(`^data/\w+\.yaml:\d+:\d+: `).MatchString(err.Error()) {
+				t.Fatalf("Load = %v, want it to start with file:line:column", err)
+			}
+		})
+	}
+}
+
+func TestLoadRefusesBadVersions(t *testing.T) {
+	for _, f := range []string{PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile} {
+		_, err := Load(edited(t, f, "version: 1\n", "version: 2\n"))
+		if err == nil || !strings.Contains(err.Error(), dataPath(f)) {
+			t.Errorf("%s at version 2: Load = %v, want it refused", f, err)
+		}
+	}
+}
+
+func TestLoadRefusesAHeroTooBigForTheRoom(t *testing.T) {
+	_, err := Load(edited(t, PlayerFile, "width: 44", "width: 60"))
+	if le, ok := loaderr.As(err); !ok || le.Field != "rows[0].width" || !strings.Contains(err.Error(), "gap") {
+		t.Fatalf("Load = %v, want the hero refused as too wide", err)
+	}
+}
+
+// TestTablesRoundTrip checks that each table is in a form the engine's writer can write back, so tools that save tables keep every value.
+func TestTablesRoundTrip(t *testing.T) {
+	c := Default()
+	roundTrip(t, c.Relics)
+	roundTrip(t, c.Sets)
+	roundTrip(t, c.Zones)
+	roundTrip(t, []Economy{c.Economy})
+	roundTrip(t, []Player{c.Player})
+}
+
+func roundTrip[T any](t *testing.T, rows []T) {
+	t.Helper()
+	b, err := datatable.MarshalYAML(rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := datatable.LoadYAML[T]("x.yaml", b)
+	if err != nil || fmt.Sprint(back) != fmt.Sprint(rows) {
+		t.Fatalf("%T does not read back (%v)", rows, err)
+	}
+}
+
+// edited returns the embedded tables with old replaced by new once in file.
+func edited(t *testing.T, file, old, new string) fs.FS {
+	t.Helper()
+	fsys := fstest.MapFS{}
+	files, err := fs.Glob(data.FS, "*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		b, err := fs.ReadFile(data.FS, f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := tc.enc()
-		if err != nil {
-			t.Fatalf("%s: %v", tc.file, err)
+		if f == file {
+			if !bytes.Contains(b, []byte(old)) {
+				t.Fatalf("data/%s has no %q", f, old)
+			}
+			b = bytes.Replace(b, []byte(old), []byte(new), 1)
 		}
-		if !bytes.Equal(raw, got) {
-			t.Errorf("data/%s is not canonical; want:\n%s", tc.file, got)
-		}
+		fsys[f] = &fstest.MapFile{Data: b}
 	}
+	return fsys
 }
 
 func TestParseRoomRefusesBrokenRooms(t *testing.T) {
@@ -62,21 +218,6 @@ func TestParseRoomRefusesBrokenRooms(t *testing.T) {
 	}
 	if _, err := ParseRoom([]byte(head + "  #P.E#\n  #####\nextra: 1\n")); err == nil {
 		t.Error("ParseRoom accepted an unknown field")
-	}
-}
-
-func TestLoadRefusesAHeroTooBigForTheRoom(t *testing.T) {
-	fsys := fstest.MapFS{}
-	for _, f := range []string{RoomFile, HeroFile, MovementFile} {
-		b, err := fs.ReadFile(data.FS, f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys[f] = &fstest.MapFile{Data: b}
-	}
-	fsys[HeroFile] = &fstest.MapFile{Data: []byte("version: 1\nwidth: 60\nheight: 84\n")}
-	if _, err := Load(fsys); err == nil || !strings.Contains(err.Error(), "gap") {
-		t.Fatalf("Load = %v, want the hero refused as too wide", err)
 	}
 }
 

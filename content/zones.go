@@ -1,0 +1,71 @@
+package content
+
+import "time"
+
+// Zone is a row of data/zones.yaml, in the order a run crosses them. Its main path holds its combat, elite and shop rooms in random order, then a camp and the boss.
+type Zone struct {
+	ID          string `table:"id"`
+	Name        string `table:"name"`
+	CombatRooms int    `table:"combatRooms"`
+	EliteRooms  int    `table:"eliteRooms"`
+	ShopRooms   int    `table:"shopRooms"`
+	// Branches is how many side branches leave the main path.
+	Branches int `table:"branches"`
+	// TargetTime is how long the design expects the zone to take, which bots measure.
+	TargetTime time.Duration `table:"targetTime"`
+	// IncomeScale multiplies the parts the zone's rooms give.
+	IncomeScale float64 `table:"incomeScale"`
+	// The weights of each kind of room a side branch leads to.
+	EventWeight     float64 `table:"eventWeight"`
+	ChestWeight     float64 `table:"chestWeight"`
+	ChallengeWeight float64 `table:"challengeWeight"`
+	// Enemies are the regular enemies the zone sends, and Elites the ones its elite rooms do.
+	Enemies []string `table:"enemies"`
+	Elites  []string `table:"elites"`
+}
+
+func (z *Zone) id() string { return z.ID }
+
+func (z *Zone) validate() error {
+	if err := checkID(z.ID); err != nil {
+		return err
+	}
+	if z.Name == "" {
+		return cellf("name", "give the zone a name", "name is empty")
+	}
+	if z.CombatRooms <= 0 {
+		return cellf("combatRooms", "set it to a positive number", "combatRooms %d is not positive", z.CombatRooms)
+	}
+	for _, f := range []struct {
+		field string
+		v     int
+	}{{"eliteRooms", z.EliteRooms}, {"shopRooms", z.ShopRooms}, {"branches", z.Branches}} {
+		if f.v < 0 {
+			return cellf(f.field, "set it to zero or more", "%s %d is negative", f.field, f.v)
+		}
+	}
+	if z.TargetTime <= 0 {
+		return cellf("targetTime", "set it to a positive duration such as 6m", "targetTime %v is not positive", z.TargetTime)
+	}
+	if z.IncomeScale <= 0 {
+		return cellf("incomeScale", "set it to a positive number", "incomeScale %v is not positive", z.IncomeScale)
+	}
+	for _, f := range []struct {
+		field string
+		v     float64
+	}{{"eventWeight", z.EventWeight}, {"chestWeight", z.ChestWeight}, {"challengeWeight", z.ChallengeWeight}} {
+		if f.v < 0 {
+			return cellf(f.field, "set it to zero or more", "%s %v is negative", f.field, f.v)
+		}
+	}
+	if z.Branches > 0 && z.EventWeight+z.ChestWeight+z.ChallengeWeight == 0 {
+		return cellf("eventWeight", "give at least one branch room kind a weight", "the zone has branches but every branch weight is zero")
+	}
+	if len(z.Enemies) == 0 {
+		return cellf("enemies", "list the enemies of enemies.yaml the zone sends", "enemies is empty")
+	}
+	if (z.EliteRooms > 0) != (len(z.Elites) > 0) {
+		return cellf("elites", "list elites exactly when eliteRooms is above zero", "%d elite rooms but %d elites", z.EliteRooms, len(z.Elites))
+	}
+	return nil
+}

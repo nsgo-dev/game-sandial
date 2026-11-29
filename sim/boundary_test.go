@@ -10,8 +10,11 @@ import (
 	"testing"
 )
 
-// allowedImports are the only modules sim and the content it reads may import: the engine's simulation packages, the game's own tables and YAML. Drawing, sound, devices and the NSGo UI stay out.
+// allowedImports are the only modules sim and the content it reads may import: the engine's simulation and table packages, the game's own tables and YAML. Drawing, sound, devices and the NSGo UI stay out.
 var allowedImports = []string{
+	"github.com/nsgo-dev/game/pkg/datatable",
+	"github.com/nsgo-dev/game/pkg/loaderr",
+	"github.com/nsgo-dev/game/pkg/loot",
 	"github.com/nsgo-dev/game/pkg/physics",
 	"github.com/nsgo-dev/game/pkg/platformer",
 	"github.com/oneo-me/game-test-02/content",

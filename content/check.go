@@ -1,0 +1,209 @@
+package content
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/game/pkg/loot"
+)
+
+// The design's relic rules: per tag, six commons and two rares with only that tag, and set tiers at two, four and six relics.
+const (
+	tagCommons = 6
+	tagRares   = 2
+)
+
+var designTiers = []int{2, 4, 6}
+
+// check refuses content that breaks a rule spanning rows or tables.
+func (c *Content) check(l *loader) error {
+	weapons, err := index(l, WeaponsFile, c.Weapons, (*Weapon).id)
+	if err != nil {
+		return err
+	}
+	enemies, err := index(l, EnemiesFile, c.Enemies, (*Enemy).id)
+	if err != nil {
+		return err
+	}
+	tags, err := index(l, TagsFile, c.Tags, (*Tag).id)
+	if err != nil {
+		return err
+	}
+	if _, err := index(l, RelicsFile, c.Relics, (*Relic).id); err != nil {
+		return err
+	}
+	if _, err := index(l, ZonesFile, c.Zones, (*Zone).id); err != nil {
+		return err
+	}
+	if _, ok := weapons[c.Player.StartWeapon]; !ok {
+		return l.locate(PlayerFile, 0, cellf("startWeapon", "name a weapon of weapons.yaml", "no weapon %q", c.Player.StartWeapon))
+	}
+	if err := c.checkHeroFits(l); err != nil {
+		return err
+	}
+	if err := c.checkRelics(l, tags); err != nil {
+		return err
+	}
+	if err := c.checkSets(l, tags); err != nil {
+		return err
+	}
+	if err := c.checkZones(l, enemies); err != nil {
+		return err
+	}
+	return c.checkRewards(l)
+}
+
+// index maps each row's id to its row number, refusing a repeated id.
+func index[T any](l *loader, file string, rows []T, id func(*T) string) (map[string]int, error) {
+	m := make(map[string]int, len(rows))
+	for i := range rows {
+		k := id(&rows[i])
+		if j, dup := m[k]; dup {
+			return nil, l.locate(file, i, cellf("id", "give each row its own id", "id %q repeats row %d", k, j+1))
+		}
+		m[k] = i
+	}
+	return m, nil
+}
+
+// checkHeroFits refuses a hero that cannot pass through a gap one tile wide or stand under a ledge two tiles above the floor.
+func (c *Content) checkHeroFits(l *loader) error {
+	tile := c.Room.TileSize
+	if c.Player.Width >= tile {
+		return l.locate(PlayerFile, 0, cellf("width", "keep it below the room's tileSize", "width %d does not fit through a %d-point gap of %s", c.Player.Width, tile, dataPath(RoomFile)))
+	}
+	if c.Player.Height >= 2*tile {
+		return l.locate(PlayerFile, 0, cellf("height", "keep it below two of the room's tiles", "height %d does not fit under a ledge two %d-point tiles up in %s", c.Player.Height, tile, dataPath(RoomFile)))
+	}
+	return nil
+}
+
+func (c *Content) checkRelics(l *loader, tags map[string]int) error {
+	commons := make([]int, len(c.Tags))
+	rares := make([]int, len(c.Tags))
+	for i := range c.Relics {
+		r := &c.Relics[i]
+		bad := func(field, fix, format string, args ...any) error {
+			return l.locate(RelicsFile, i, cellf(field, fix, format, args...))
+		}
+		for j, t := range r.Tags {
+			if _, ok := tags[t]; !ok {
+				return bad("tags", "name tags of tags.yaml", "no tag %q", t)
+			}
+			if slices.Index(r.Tags, t) != j {
+				return bad("tags", "name each tag once", "tag %q repeats", t)
+			}
+		}
+		switch {
+		case len(r.Tags) == 0 || len(r.Tags) > 2:
+			return bad("tags", "give a relic one tag, or two for a cross-tag or merge relic", "%d tags", len(r.Tags))
+		case r.Rarity == Legendary && r.Kind != "merge_tags":
+			return bad("rarity", "keep legendary for merge relics", "a legendary relic must merge two tags, not %s", r.Kind)
+		case r.Kind == "merge_tags" && r.Rarity != Legendary:
+			return bad("rarity", "make merge relics legendary", "a merge relic is %s", r.Rarity)
+		case r.Rarity == Legendary && len(r.Tags) != 2:
+			return bad("tags", "name the two tags the relic merges", "a merge relic has %d tags", len(r.Tags))
+		case len(r.Tags) == 2 && r.Rarity != Rare && r.Rarity != Legendary:
+			return bad("rarity", "make cross-tag relics rare", "a cross-tag relic is %s", r.Rarity)
+		case r.Initial && (r.Rarity != Common || len(r.Tags) != 1):
+			return bad("initial", "start runs with single-tag commons only", "an initial relic is a %s with %d tags", r.Rarity, len(r.Tags))
+		}
+		if len(r.Tags) != 1 {
+			continue
+		}
+		t := tags[r.Tags[0]]
+		count, want := &commons[t], tagCommons
+		if r.Rarity == Rare {
+			count, want = &rares[t], tagRares
+		}
+		if *count++; *count > want {
+			return bad("rarity", fmt.Sprintf("keep %d commons and %d rares per tag", tagCommons, tagRares), "tag %s has more than %d %s relics", r.Tags[0], want, r.Rarity)
+		}
+	}
+	for t := range c.Tags {
+		if commons[t] != tagCommons || rares[t] != tagRares {
+			return l.locate(TagsFile, t, cellf("id", fmt.Sprintf("give the tag %d commons and %d rares in relics.yaml", tagCommons, tagRares),
+				"tag %s has %d commons and %d rares of its own in %s, want %d and %d", c.Tags[t].ID, commons[t], rares[t], dataPath(RelicsFile), tagCommons, tagRares))
+		}
+	}
+	return nil
+}
+
+// checkSets refuses a tag whose set tiers are not the design's.
+func (c *Content) checkSets(l *loader, tags map[string]int) error {
+	tiers := make([][]int, len(c.Tags))
+	for i, s := range c.Sets {
+		t, ok := tags[s.Tag]
+		if !ok {
+			return l.locate(SetsFile, i, cellf("tag", "name a tag of tags.yaml", "no tag %q", s.Tag))
+		}
+		if !slices.Contains(designTiers, s.Pieces) || slices.Contains(tiers[t], s.Pieces) {
+			return l.locate(SetsFile, i, cellf("pieces", fmt.Sprintf("give each tag one tier at each of %v pieces", designTiers), "tag %s has a tier at %d pieces", s.Tag, s.Pieces))
+		}
+		tiers[t] = append(tiers[t], s.Pieces)
+	}
+	for t := range c.Tags {
+		if len(tiers[t]) != len(designTiers) {
+			return l.locate(TagsFile, t, cellf("id", fmt.Sprintf("give the tag a tier at each of %v pieces in sets.yaml", designTiers), "tag %s has tiers at %v in %s", c.Tags[t].ID, tiers[t], dataPath(SetsFile)))
+		}
+	}
+	return nil
+}
+
+// checkZones refuses a zone that sends an enemy enemies.yaml lacks, or an elite as a regular enemy, and an enemy no zone sends.
+func (c *Content) checkZones(l *loader, enemies map[string]int) error {
+	used := make([]bool, len(c.Enemies))
+	for i, z := range c.Zones {
+		for _, list := range []struct {
+			field string
+			ids   []string
+			elite bool
+		}{{"enemies", z.Enemies, false}, {"elites", z.Elites, true}} {
+			for j, id := range list.ids {
+				e, ok := enemies[id]
+				switch {
+				case !ok:
+					return l.locate(ZonesFile, i, cellf(list.field, "name enemies of enemies.yaml", "no enemy %q", id))
+				case c.Enemies[e].Elite != list.elite:
+					return l.locate(ZonesFile, i, cellf(list.field, "list elites under elites and the others under enemies", "%s is in %s but its elite is %v", id, list.field, c.Enemies[e].Elite))
+				case slices.Index(list.ids, id) != j:
+					return l.locate(ZonesFile, i, cellf(list.field, "list each enemy once", "%s repeats", id))
+				}
+				used[e] = true
+			}
+		}
+	}
+	for e, ok := range used {
+		if !ok {
+			return l.locate(EnemiesFile, e, cellf("id", "add the enemy to a zone of zones.yaml, or remove it", "no zone sends %s", c.Enemies[e].ID))
+		}
+	}
+	return nil
+}
+
+// checkRewards refuses a rewards document without a table for each room that rolls one, or with an item the game cannot give.
+func (c *Content) checkRewards(l *loader) error {
+	data := l.files[RewardsFile]
+	fail := func(path, fix, format string, args ...any) error {
+		return loaderr.Locate(loaderr.Errorf(path, fix, format, args...), dataPath(RewardsFile), data, fix)
+	}
+	for _, name := range rewardTables {
+		if !c.RewardLibrary.Has(name) {
+			return fail("tables", fmt.Sprintf("add a table named %s", name), "no table %q, which a %s room rolls", name, name)
+		}
+	}
+	for i, t := range c.Rewards.Tables {
+		for _, list := range []struct {
+			field   string
+			entries []loot.Entry
+		}{{"guaranteed", t.Guaranteed}, {"entries", t.Entries}} {
+			for j, e := range list.entries {
+				if e.Item != "" && !rewardItems[e.Item] {
+					return fail(loaderr.Path("tables", i, list.field, j, "item"), "use a reward the game gives, such as relic_choice", "table %s: unknown reward %q", t.Name, e.Item)
+				}
+			}
+		}
+	}
+	return nil
+}

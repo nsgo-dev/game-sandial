@@ -1,0 +1,20 @@
+version: 1
+rows:
+  - id: sand
+    name: 沙
+    style: 控制
+  - id: rust
+    name: 锈
+    style: 持续伤害、破甲
+  - id: wind
+    name: 风
+    style: 机动、空战
+  - id: salt
+    name: 盐
+    style: 防御
+  - id: gnomon
+    name: 晷
+    style: 技能、时间
+  - id: scavenge
+    name: 拾遗
+    style: 经济

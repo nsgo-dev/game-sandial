@@ -1,0 +1,73 @@
+version: 1
+rows:
+  - tag: sand
+    pieces: 2
+    effect: attack_slow
+    amount: 0.2
+    duration: 1s
+    placeholder: true
+  - tag: sand
+    pieces: 4
+    effect: damage_vs_slowed
+    amount: 0.3
+  - tag: sand
+    pieces: 6
+    effect: dodge_quicksand
+  - tag: rust
+    pieces: 2
+    effect: attack_rust
+    amount: 2
+    count: 1
+    placeholder: true
+  - tag: rust
+    pieces: 4
+    effect: rust_break_armor
+    limit: 5
+  - tag: rust
+    pieces: 6
+    effect: rust_death_spread
+  - tag: wind
+    pieces: 2
+    effect: air_dodges
+    count: 1
+  - tag: wind
+    pieces: 4
+    effect: air_damage
+    amount: 0.3
+  - tag: wind
+    pieces: 6
+    effect: dodge_through_damage
+  - tag: salt
+    pieces: 2
+    effect: room_shell
+    count: 1
+  - tag: salt
+    pieces: 4
+    effect: shell_shards
+  - tag: salt
+    pieces: 6
+    effect: perfect_dodge_shell
+  - tag: gnomon
+    pieces: 2
+    effect: skill_cooldown
+    amount: 0.2
+  - tag: gnomon
+    pieces: 4
+    effect: skill_slow_nearby
+  - tag: gnomon
+    pieces: 6
+    effect: skill_echo
+  - tag: scavenge
+    pieces: 2
+    effect: parts_gain
+    amount: 0.15
+    placeholder: true
+  - tag: scavenge
+    pieces: 4
+    effect: shop_discount
+    amount: 0.25
+    count: 1
+  - tag: scavenge
+    pieces: 6
+    effect: extra_relic_choice
+    count: 1

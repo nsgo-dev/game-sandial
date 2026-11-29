@@ -8,6 +8,9 @@ import (
 	"io"
 	"io/fs"
 
+	"github.com/nsgo-dev/game/pkg/datatable"
+	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/game/pkg/loot"
 	"github.com/nsgo-dev/game/pkg/platformer"
 	"github.com/oneo-me/game-test-02/data"
 	"go.yaml.in/yaml/v3"
@@ -15,50 +18,84 @@ import (
 
 // The table files Load reads.
 const (
-	RoomFile     = "room.yaml"
-	HeroFile     = "hero.yaml"
-	MovementFile = "movement.yaml"
+	RoomFile    = "room.yaml"
+	PlayerFile  = "player.yaml"
+	WeaponsFile = "weapons.yaml"
+	EnemiesFile = "enemies.yaml"
+	RelicsFile  = "relics.yaml"
+	TagsFile    = "tags.yaml"
+	SetsFile    = "sets.yaml"
+	EconomyFile = "economy.yaml"
+	ZonesFile   = "zones.yaml"
+	RewardsFile = "rewards.yaml"
 )
 
 // Content is everything a run is built from.
 type Content struct {
 	Room     *Room
-	Hero     Hero
+	Player   Player
 	Movement platformer.Config
+	Weapons  []Weapon
+	Enemies  []Enemy
+	Relics   []Relic
+	Tags     []Tag
+	Sets     []SetTier
+	Economy  Economy
+	// Zones are in the order a run crosses them.
+	Zones []Zone
+	// Rewards is the document of rewards.yaml, and RewardLibrary its compiled tables that a loot.Roller rolls.
+	Rewards       *loot.Document
+	RewardLibrary *loot.Library
 }
 
-// Load reads and checks the tables in fsys.
+// Load reads and checks the tables in fsys. Every error names the file, and the line and field where the file has one.
 func Load(fsys fs.FS) (*Content, error) {
-	read := func(name string) ([]byte, error) {
-		b, err := fs.ReadFile(fsys, name)
-		if err != nil {
-			return nil, fmt.Errorf("data/%s: %w", name, err)
-		}
-		return b, nil
-	}
+	l := &loader{fsys: fsys, files: map[string][]byte{}}
 	var c Content
-	b, err := read(RoomFile)
+	var err error
+	if b, err := l.read(RoomFile); err != nil {
+		return nil, err
+	} else if c.Room, err = ParseRoom(b); err != nil {
+		return nil, fmt.Errorf("%s: %w", dataPath(RoomFile), err)
+	}
+	if c.Player, err = loadSingle[Player](l, PlayerFile); err != nil {
+		return nil, err
+	}
+	if c.Weapons, err = loadRows[Weapon](l, WeaponsFile); err != nil {
+		return nil, err
+	}
+	if c.Enemies, err = loadRows[Enemy](l, EnemiesFile); err != nil {
+		return nil, err
+	}
+	if c.Relics, err = loadRows[Relic](l, RelicsFile); err != nil {
+		return nil, err
+	}
+	if c.Tags, err = loadRows[Tag](l, TagsFile); err != nil {
+		return nil, err
+	}
+	if c.Sets, err = loadRows[SetTier](l, SetsFile); err != nil {
+		return nil, err
+	}
+	if c.Economy, err = loadSingle[Economy](l, EconomyFile); err != nil {
+		return nil, err
+	}
+	if c.Zones, err = loadRows[Zone](l, ZonesFile); err != nil {
+		return nil, err
+	}
+	b, err := l.read(RewardsFile)
 	if err != nil {
 		return nil, err
 	}
-	if c.Room, err = ParseRoom(b); err != nil {
-		return nil, fmt.Errorf("data/%s: %w", RoomFile, err)
+	if c.Rewards, err = loot.Parse(b); err != nil {
+		return nil, loaderr.WithFile(err, dataPath(RewardsFile))
 	}
-	if b, err = read(HeroFile); err != nil {
+	if c.RewardLibrary, err = loot.New(c.Rewards); err != nil {
+		return nil, loaderr.WithFile(err, dataPath(RewardsFile))
+	}
+	if err := c.check(l); err != nil {
 		return nil, err
 	}
-	if c.Hero, err = ParseHero(b); err != nil {
-		return nil, fmt.Errorf("data/%s: %w", HeroFile, err)
-	}
-	if b, err = read(MovementFile); err != nil {
-		return nil, err
-	}
-	if c.Movement, err = platformer.ParseConfig(b); err != nil {
-		return nil, fmt.Errorf("data/%s: %w", MovementFile, err)
-	}
-	if err := c.check(); err != nil {
-		return nil, err
-	}
+	c.Movement = c.Player.movement()
 	return &c, nil
 }
 
@@ -71,17 +108,90 @@ func Default() *Content {
 	return c
 }
 
-// check reports a rule that spans tables.
-func (c *Content) check() error {
-	tile := c.Room.TileSize
-	// The hero must fit through a gap one tile wide and stand under a ledge two tiles above the floor.
-	if c.Hero.Width >= tile {
-		return fmt.Errorf("data/%s: hero width %d does not fit through a %d-point gap of data/%s", HeroFile, c.Hero.Width, tile, RoomFile)
+// dataPath is how errors name a table: by its path from the repository root, where it is edited.
+func dataPath(name string) string { return "data/" + name }
+
+// loader reads the tables and keeps their bytes, so a check that spans tables can point at the line it refuses.
+type loader struct {
+	fsys  fs.FS
+	files map[string][]byte
+}
+
+func (l *loader) read(name string) ([]byte, error) {
+	b, err := fs.ReadFile(l.fsys, name)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", dataPath(name), err)
 	}
-	if c.Hero.Height >= 2*tile {
-		return fmt.Errorf("data/%s: hero height %d does not fit under a ledge two %d-point tiles up in data/%s", HeroFile, c.Hero.Height, tile, RoomFile)
+	l.files[name] = b
+	return b, nil
+}
+
+// loadRows reads a versioned data table of T rows, refusing unknown and duplicate fields, and validates each row.
+func loadRows[T any](l *loader, name string) ([]T, error) {
+	b, err := l.read(name)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	rows, err := datatable.LoadYAML[T](dataPath(name), b)
+	if err != nil {
+		return nil, err
+	}
+	for i := range rows {
+		if v, ok := any(&rows[i]).(validator); ok {
+			if err := v.validate(); err != nil {
+				return nil, l.locate(name, i, err)
+			}
+		}
+	}
+	return rows, nil
+}
+
+// loadSingle reads a table that holds one row, such as the player's.
+func loadSingle[T any](l *loader, name string) (T, error) {
+	var zero T
+	rows, err := loadRows[T](l, name)
+	if err != nil {
+		return zero, err
+	}
+	if len(rows) != 1 {
+		return zero, &loaderr.Error{File: dataPath(name), Field: "rows", Problem: fmt.Sprintf("has %d rows", len(rows)), Expected: "exactly one row", Fix: "keep one row in the table"}
+	}
+	return rows[0], nil
+}
+
+// validator is a row that checks its own cells.
+type validator interface {
+	validate() error
+}
+
+// fieldError is a problem with one cell of a row, which loader.locate places in the file.
+type fieldError struct {
+	field, problem, fix string
+}
+
+func (e *fieldError) Error() string { return e.field + ": " + e.problem }
+
+func cellf(field, fix, format string, args ...any) error {
+	return &fieldError{field: field, problem: fmt.Sprintf(format, args...), fix: fix}
+}
+
+// locate turns a problem with row i of a table into a *loaderr.Error naming the file, the line of the cell, or of the row when the cell is left out, and the field.
+func (l *loader) locate(name string, row int, err error) error {
+	field, problem, fix := "", err.Error(), ""
+	var fe *fieldError
+	if errors.As(err, &fe) {
+		field, problem, fix = fe.field, fe.problem, fe.fix
+	}
+	path := loaderr.Path("rows", row)
+	if field != "" {
+		path = loaderr.Path("rows", row, field)
+	}
+	data := l.files[name]
+	line, col := loaderr.FindField(data, path)
+	if line == 0 {
+		line, col = loaderr.FindField(data, loaderr.Path("rows", row))
+	}
+	return &loaderr.Error{File: dataPath(name), Line: line, Column: col, Field: path, Problem: fmt.Sprintf("row %d: %s", row+1, problem), Fix: fix}
 }
 
 // decodeStrict decodes one YAML document into v, refusing unknown fields and a second document.

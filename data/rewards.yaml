@@ -1,0 +1,23 @@
+version: 1
+tables:
+  - name: combat
+    entries:
+      - item: relic_choice
+        weight: 60
+      - item: supplies
+        weight: 40
+  - name: elite
+    guaranteed:
+      - item: elite_relic_choice
+  - name: boss
+    guaranteed:
+      - item: boss_choice
+  - name: chest
+    entries:
+      - item: relic_choice
+        weight: 80
+      - item: weapon
+        weight: 20
+  - name: challenge
+    guaranteed:
+      - item: challenge_choice
