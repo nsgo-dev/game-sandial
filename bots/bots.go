@@ -27,6 +27,12 @@ const (
 	SeriesEndsByRoom = "ends_by_room"
 	// SeriesTiers counts the set tiers runs switched on, by tag and pieces such as "sand/2".
 	SeriesTiers = "tiers"
+	// SeriesShopIncome is the parts earned on the way to each shop since the one before, and SeriesShopSpent the parts spent in it, by zone and the shop's place among the zone's, such as "coast shop 1".
+	SeriesShopIncome = "shop_income"
+	SeriesShopSpent  = "shop_spent"
+	// CounterPartsEarned and CounterPartsSpent count the parts a run earned and spent.
+	CounterPartsEarned = "parts_earned"
+	CounterPartsSpent  = "parts_spent"
 )
 
 // tierTimer names the timer of when a run first filled a set tier of pieces, whichever tag it was: tier_2, tier_4 or tier_6.
@@ -47,6 +53,10 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 	metrics.ConfigureSeries(SeriesDeathsByRoom, "Deaths by zone and room", "deaths", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesEndsByRoom, "Run ends by zone and room", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesTiers, "Set tiers switched on by tag", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesShopIncome, "Parts earned on the way to each shop", "parts", playtest.AggMean, nil)
+	metrics.ConfigureSeries(SeriesShopSpent, "Parts spent in each shop", "parts", playtest.AggMean, nil)
+	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
+	earned, shop, shops := 0, "", map[string]int{}
 	at := place(run.Location())
 	metrics.SetSeries(SeriesEndsByRoom, at, 1)
 
@@ -79,6 +89,19 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 			switch {
 			case e.Kind == sim.EventHurt && e.Source != "":
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
+			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:
+				earned += e.Parts
+				metrics.Count(CounterPartsEarned, float64(e.Parts))
+			case e.Kind == sim.EventShop:
+				l := run.Location()
+				shops[l.ZoneID]++
+				shop = fmt.Sprintf("%s shop %d", l.ZoneID, shops[l.ZoneID])
+				metrics.SetSeries(SeriesShopIncome, shop, float64(earned))
+				metrics.SetSeries(SeriesShopSpent, shop, 0)
+				earned = 0
+			case e.Kind == sim.EventBuy || e.Kind == sim.EventReroll:
+				metrics.AddSeries(SeriesShopSpent, shop, float64(e.Parts))
+				metrics.Count(CounterPartsSpent, float64(e.Parts))
 			case e.Kind == sim.EventTier:
 				metrics.AddSeries(SeriesTiers, e.Target, 1)
 				name := tierTimer(e.Target[strings.LastIndexByte(e.Target, '/')+1:])

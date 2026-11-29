@@ -600,3 +600,20 @@ func TestTheChoiceShowsEachRelicsNameTagsAndEffect(t *testing.T) {
 		}
 	}
 }
+
+func TestTheShopShowsEachShelfsPriceAndTheButtons(t *testing.T) {
+	c := content.Default()
+	s := sim.Shop{Shelves: []sim.Shelf{
+		{Kind: content.ShelfRelic, Relic: c.Relic("quicksand_bell"), Price: 100},
+		{Kind: content.ShelfRelic, Relic: c.Relic("hourglass_shard"), Price: 100, Sold: true},
+		{Kind: content.ShelfHeal, Heal: 25, Price: 60},
+	}, RerollPrice: 45, Ready: true}
+	d := &core.Drawing{}
+	drawShop(d, s, 80, c.Tags, 1920, 1080)
+	text := strings.Join(drawnText(d), "|")
+	for _, want := range []string{"零件 80", "流沙铃", "100 零件", "已售出", "回复 25 点生命", "60 零件", "刷新 45 零件", "离开", "左右选择"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the shop shows %q, want %q in it", text, want)
+		}
+	}
+}

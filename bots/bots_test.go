@@ -198,3 +198,46 @@ func TestIloSeesALedgeOverAShield(t *testing.T) {
 		t.Error("open sky over the crab was taken for a ledge")
 	}
 }
+
+// shopPick plays the bot on a shop until it presses attack, stepping the cursor on each new push as sim does, and returns the cursor it pressed at.
+func shopPick(t *testing.T, s sim.Shop, parts, health int) int {
+	t.Helper()
+	bot, err := NewIlo(playtest.BotConfig{Profile: Profile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	obs := &Observation{Hero: sim.Hero{Health: health, MaxHealth: 100}, Shop: &s, Parts: parts}
+	rng := newStream()
+	pushed := false
+	for step := range 60 {
+		in := bot.Decide(step, sim.StepDuration, obs, rng)
+		if in.Actions[sim.ActionAttack] {
+			return s.Cursor
+		}
+		push := in.Axes[sim.AxisMoveX] >= 0.5
+		if push && !pushed {
+			s.Cursor = (s.Cursor + 1) % (len(s.Shelves) + 2)
+		}
+		pushed = push
+	}
+	t.Fatal("the bot never pressed in the shop")
+	return -1
+}
+
+func TestIloBuysWhatItAffordsAndThenLeaves(t *testing.T) {
+	c := content.Default()
+	s := sim.Shop{Shelves: []sim.Shelf{
+		{Kind: content.ShelfRelic, Relic: c.Relic("quicksand_bell"), Price: 100, Sold: true},
+		{Kind: content.ShelfRelic, Relic: c.Relic("hourglass_shard"), Price: 100},
+		{Kind: content.ShelfHeal, Heal: 25, Price: 60},
+	}, Ready: true}
+	if got := shopPick(t, s, 120, 100); got != 1 {
+		t.Errorf("with 120 parts at full health the bot pressed at %d, want the unsold relic at 1", got)
+	}
+	if got := shopPick(t, s, 120, 40); got != 2 {
+		t.Errorf("hurt, the bot pressed at %d, want the heal at 2", got)
+	}
+	if got := shopPick(t, s, 50, 40); got != s.Leave() {
+		t.Errorf("with 50 parts the bot pressed at %d, want leave at %d", got, s.Leave())
+	}
+}

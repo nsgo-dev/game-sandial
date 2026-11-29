@@ -15,7 +15,7 @@ const (
 	RoomStart RoomKind = iota
 	// RoomCombat sends the waves of its encounter and opens its exit once they are beaten.
 	RoomCombat
-	// RoomShop is a shop; until the economy lands it is a room to walk through.
+	// RoomShop opens a shop on entry, which holds the run until the player leaves it.
 	RoomShop
 	// RoomCamp restores some of the hero's health on entry and shows the hint of the zone's boss.
 	RoomCamp

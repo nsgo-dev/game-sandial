@@ -60,6 +60,7 @@ func (r *Run) stepWaves() {
 		if r.wave == len(r.waves) {
 			r.exitOpen = true
 			r.events = append(r.events, Event{Kind: EventClear, Target: r.route[r.at].Encounter.ID})
+			r.earnRoom(r.content.Economy.CombatParts)
 			r.reward()
 			return
 		}

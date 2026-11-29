@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
 
@@ -31,6 +32,8 @@ type Ilo struct {
 	// The buttons held on the last step, to press each anew.
 	jumpHeld, attackHeld, dodgeHeld, skillHeld bool
 	jumpLeft, dodgeLock                        int
+	// pushed is that the stick was pushed on the last step, to step a shop's cursor once per push.
+	pushed bool
 	// dir is the way the bot last moved, and patrol the way it walks a closed room looking for what is left to fight.
 	dir, patrol int
 	lastX       float32
@@ -121,6 +124,9 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	if obs.Choice != nil {
 		return b.choose(obs.Choice)
 	}
+	if obs.Shop != nil {
+		return b.shop(obs)
+	}
 	b.follow(obs)
 	b.assess(obs, dt, rng)
 
@@ -150,6 +156,37 @@ func (b *Ilo) choose(ch *sim.Choice) playtest.InputState {
 	return playtest.InputState{
 		Actions: map[string]bool{sim.ActionAttack: press(&b.attackHeld, ch.Ready)},
 		Axes:    map[string]float64{sim.AxisMoveX: 0},
+	}
+}
+
+// healBelow is the share of health under which the bot buys the shop's heal before relics.
+const healBelow = 0.6
+
+// shop buys what it can afford, once each step the shop is ready: the heal while hurt below healBelow, otherwise the first relic on the shelves. It never rerolls, and leaves once nothing it wants is affordable. Weighing relics against a build is a later bot's work.
+func (b *Ilo) shop(obs *Observation) playtest.InputState {
+	b.jumpHeld, b.jumpLeft = false, 0
+	s := obs.Shop
+	want := s.Leave()
+	afford := func(sh sim.Shelf) bool { return !sh.Sold && sh.Price <= obs.Parts }
+	hurt := float64(obs.Hero.Health) < healBelow*float64(obs.Hero.MaxHealth)
+	for i, sh := range s.Shelves {
+		if sh.Kind == content.ShelfHeal && hurt && afford(sh) {
+			want = i
+			break
+		}
+		if sh.Relic != nil && afford(sh) && want == s.Leave() {
+			want = i
+		}
+	}
+	// The stick steps the cursor once per push, so the bot lets it go between pushes.
+	var move float64
+	if want != s.Cursor && !b.pushed {
+		move = 1
+	}
+	b.pushed = move != 0
+	return playtest.InputState{
+		Actions: map[string]bool{sim.ActionAttack: press(&b.attackHeld, s.Ready && want == s.Cursor)},
+		Axes:    map[string]float64{sim.AxisMoveX: move},
 	}
 }
 
