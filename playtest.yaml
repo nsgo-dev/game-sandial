@@ -58,6 +58,27 @@ metrics:
       kind: timer
       key: run_length
       aggregate: median
+  - name: boss_reached
+    label: Runs reaching the boss
+    unit: '%'
+    measure:
+      kind: event
+      key: boss_reached
+      aggregate: rate
+  - name: boss_deaths
+    label: Runs killed by the boss
+    unit: '%'
+    measure:
+      kind: event
+      key: boss_death
+      aggregate: rate
+  - name: boss_fight
+    label: Boss fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: boss_fight
+      aggregate: median
   - name: hurt
     label: Hits taken
     measure:

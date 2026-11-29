@@ -33,6 +33,7 @@ const (
 	DummiesFile    = "dummies.yaml"
 	EncountersFile = "encounters.yaml"
 	StatusesFile   = "statuses.yaml"
+	BossesFile     = "bosses.yaml"
 	// LayoutsDir holds the room tables a run's route is built of, each named by its file without the extension.
 	LayoutsDir = "rooms"
 )
@@ -47,6 +48,7 @@ type Content struct {
 	// Dummies are the targets test rooms stand.
 	Dummies  []Dummy
 	Enemies  []Enemy
+	Bosses   []Boss
 	Relics   []Relic
 	Tags     []Tag
 	Sets     []SetTier
@@ -82,6 +84,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Enemies, err = loadRows[Enemy](l, EnemiesFile); err != nil {
+		return nil, err
+	}
+	if c.Bosses, err = loadRows[Boss](l, BossesFile); err != nil {
 		return nil, err
 	}
 	if c.Relics, err = loadRows[Relic](l, RelicsFile); err != nil {

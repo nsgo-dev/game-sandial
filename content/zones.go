@@ -22,7 +22,7 @@ type Zone struct {
 	// Enemies are the regular enemies the zone sends, and Elites the ones its elite rooms do.
 	Enemies []string `table:"enemies"`
 	Elites  []string `table:"elites"`
-	// Boss names the zone's boss, and BossHint is how its camp tells the player to beat it.
+	// Boss is the id of the zone's boss in bosses.yaml, and BossHint is how its camp tells the player to beat it.
 	Boss     string `table:"boss"`
 	BossHint string `table:"bossHint"`
 }
@@ -68,7 +68,7 @@ func (z *Zone) validate() error {
 		return cellf("enemies", "list the enemies of enemies.yaml the zone sends", "enemies is empty")
 	}
 	if z.Boss == "" {
-		return cellf("boss", "name the zone's boss", "boss is empty")
+		return cellf("boss", "name the zone's boss by its id in bosses.yaml", "boss is empty")
 	}
 	if z.BossHint == "" {
 		return cellf("bossHint", "write the hint the camp shows about the boss", "bossHint is empty")

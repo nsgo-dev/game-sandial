@@ -41,6 +41,8 @@ type Enemy struct {
 	// Slowed and Rooted report the hold of sand on it, and Rust its stacks of rust.
 	Slowed, Rooted bool
 	Rust           int
+	// Boss reports a boss's body, such as the tide bell's bell, and Aloft one out of reach overhead, which hits cannot reach either.
+	Boss, Aloft bool
 }
 
 // The move each behavior attacks with, which hits on the hero report after the enemy's id.
@@ -87,6 +89,8 @@ type enemy struct {
 	// rust is its stacks of rust, and rustAge the steps since rust last dealt damage.
 	rust, rustAge int
 	shieldBroken  bool
+	// boss marks a boss's body, which its boss moves rather than its behavior, and aloft one hung out of reach.
+	boss, aloft bool
 }
 
 func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
@@ -120,7 +124,7 @@ func (e *enemy) hidden() bool {
 	return e.row.Behavior == content.BehaviorBurrow && (e.phase == EnemyIdle || e.phase == EnemyWindup)
 }
 
-func (e *enemy) hittable() bool { return !e.dead && !e.hidden() }
+func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft }
 
 // source names the enemy and its move, as hits on the hero report them.
 func (e *enemy) source() string { return e.row.ID + "/" + moves[e.row.Behavior] }
@@ -165,7 +169,7 @@ func (e *enemy) shieldUp() bool {
 
 // step moves the enemy one step toward or at hero and returns true on the step its attack lands on hero. A slow runs its movement and timers slower by its share, and a root holds it still; slowedInterval stretches the attack interval of a slowed enemy further.
 func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall float32, slowedInterval float64) (hit bool) {
-	if e.dead {
+	if e.dead || e.boss {
 		return false
 	}
 	if e.sinceHit >= 0 {
@@ -434,7 +438,7 @@ func (e *enemy) view() Enemy {
 		ID: e.row.ID, Behavior: e.row.Behavior, Box: e.box(), Facing: e.facing,
 		Health: e.health, MaxHealth: e.row.Health, Phase: e.phase, Age: e.age,
 		Hidden: e.hidden(), Shielded: e.shieldUp(), SinceHit: e.sinceHit,
-		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust,
+		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
 	}
 }
 

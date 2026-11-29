@@ -18,6 +18,11 @@ const (
 	// TimerSurvival runs from the start until the hero dies; TimerRunLength until the run is cleared.
 	TimerSurvival  = "survival"
 	TimerRunLength = "run_length"
+	// TimerBossFight runs from entering a boss room until its boss is beaten.
+	TimerBossFight = "boss_fight"
+	// EventBossReached and EventBossDeath mark a run entering a boss room and dying in one.
+	EventBossReached = "boss_reached"
+	EventBossDeath   = "boss_death"
 	// SeriesAttacksByMove counts the attacks wound up at the hero by attacker and move; SeriesHitsByMove, SeriesDeathsByMove and SeriesDeathsByRoom count hits taken by enemy and move, and deaths by killer and by zone and room.
 	SeriesAttacksByMove = "attacks_by_move"
 	SeriesHitsByMove    = "hits_by_move"
@@ -86,7 +91,13 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 				tag = e.Target
 			}
 			metrics.Event(e.Kind.String(), float64(x), float64(y), tag)
+			boss := run.Location().Kind == sim.RoomBoss
 			switch {
+			case e.Kind == sim.EventEnter && boss:
+				metrics.StartTimer(TimerBossFight)
+				metrics.Event(EventBossReached, float64(x), float64(y), run.Zone().Boss)
+			case e.Kind == sim.EventClear && boss:
+				metrics.StopTimer(TimerBossFight)
 			case e.Kind == sim.EventHurt && e.Source != "":
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
 			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:
@@ -127,6 +138,9 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 			room := place(run.Location())
 			metrics.AddSeries(SeriesDeathsByMove, run.KilledBy(), 1)
 			metrics.AddSeries(SeriesDeathsByRoom, room, 1)
+			if run.Location().Kind == sim.RoomBoss {
+				metrics.Event(EventBossDeath, float64(x), float64(y), run.KilledBy())
+			}
 			metrics.Fail("killed by " + run.KilledBy() + " in " + room)
 		}
 	}

@@ -1,0 +1,279 @@
+package bots
+
+import (
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/oneo-me/game-test-02/sim"
+)
+
+// How Ilo fights a boss: it waits standoff points from the boss's body for an opening, jumps the shockwaves running along the ground, and runs out from under the shadows of falling strikes, dodging when it cannot.
+const (
+	standoff float32 = 320
+	// waveLead is how many steps before a shockwave reaches the hero a well-timed jump leaves the ground, enough to rise over it.
+	waveLead = 6
+	// warnFor is how long a boss's windup keeps the bot ready for the shockwaves that follow it.
+	warnFor = 6 * time.Second
+)
+
+// waveTrack follows one shockwave from step to step.
+type waveTrack struct {
+	box physics.Box
+	vx  float32
+	// alertAt is the step from which the bot answers it, offset how early or late its jump is timed, and answered that it has jumped or dodged.
+	alertAt, offset int
+	answered, seen  bool
+}
+
+// shadowTrack follows the shadow of one falling strike, a signal of no attacker the bot tracks.
+type shadowTrack struct {
+	zone            physics.Box
+	eta             int
+	alertAt, offset int
+	// dir is the way the bot runs out from under it, once picked.
+	dir          int
+	dodged, seen bool
+}
+
+// boss returns the track of a boss's body in sight, or nil.
+func (b *Ilo) boss() *track {
+	for i := range b.tracks {
+		if t := &b.tracks[i]; t.enemy && t.view.Boss {
+			return t
+		}
+	}
+	return nil
+}
+
+// trackAt returns the track whose box is box, or nil.
+func (b *Ilo) trackAt(box physics.Box) *track {
+	for i := range b.tracks {
+		if b.tracks[i].box == box {
+			return &b.tracks[i]
+		}
+	}
+	return nil
+}
+
+// watch follows the shockwaves and shadows in sight, noticing each new one after the bot's reaction time. A shockwave that follows a boss's windup the bot noticed needs no new reaction.
+func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
+	for _, s := range obs.Signals {
+		if t := b.trackAt(s.Attacker); t != nil && t.view.Boss && b.warnedAt != b.step-s.Age {
+			b.warnedAt = b.step - s.Age
+			b.warnDelay, _ = b.notice(dt, rng)
+		}
+	}
+	for i := range b.waves {
+		b.waves[i].seen = false
+	}
+	for _, h := range obs.Hazards {
+		if h.VX == 0 {
+			continue
+		}
+		step := h.VX * float32(dt.Seconds())
+		var w *waveTrack
+		for i := range b.waves {
+			t := &b.waves[i]
+			if !t.seen && t.box.Y == h.Box.Y && abs(t.box.X+step-h.Box.X) <= abs(step)+1 {
+				w = t
+				break
+			}
+		}
+		if w == nil {
+			delay, offset := b.notice(dt, rng)
+			at := b.step + delay
+			if b.warnedAt >= 0 && b.step-b.warnedAt <= toSteps(warnFor, dt) {
+				at = max(b.step, b.warnedAt+b.warnDelay)
+			}
+			b.waves = append(b.waves, waveTrack{alertAt: at, offset: offset})
+			w = &b.waves[len(b.waves)-1]
+		}
+		w.box, w.vx, w.seen = h.Box, h.VX, true
+	}
+	kept := b.waves[:0]
+	for _, w := range b.waves {
+		if w.seen {
+			kept = append(kept, w)
+		}
+	}
+	b.waves = kept
+
+	for i := range b.shadows {
+		b.shadows[i].seen = false
+	}
+	for _, s := range obs.Signals {
+		if s.Zone.Empty() || travels(s.Source) || b.trackAt(s.Attacker) != nil {
+			continue
+		}
+		var sh *shadowTrack
+		for i := range b.shadows {
+			if b.shadows[i].zone == s.Zone {
+				sh = &b.shadows[i]
+			}
+		}
+		if sh == nil {
+			delay, offset := b.notice(dt, rng)
+			b.shadows = append(b.shadows, shadowTrack{zone: s.Zone, alertAt: b.step + delay, offset: offset})
+			sh = &b.shadows[len(b.shadows)-1]
+		}
+		sh.eta, sh.seen = s.Windup-s.Age, true
+	}
+	keptShadows := b.shadows[:0]
+	for _, s := range b.shadows {
+		if s.seen {
+			keptShadows = append(keptShadows, s)
+		}
+	}
+	b.shadows = keptShadows
+}
+
+// waveEta returns how many steps until w reaches the hero, running at its speed now, 0 while it does, and -1 once it has passed.
+func waveEta(w *waveTrack, hero sim.Hero, dt time.Duration) int {
+	box := hero.Box
+	if overlaps(box, w.box) {
+		return 0
+	}
+	gap, closing := w.box.X-box.Right(), abs(w.vx)+hero.VX
+	if w.vx > 0 {
+		gap, closing = box.X-w.box.Right(), abs(w.vx)-hero.VX
+	}
+	if gap < 0 {
+		return -1
+	}
+	return int(gap / (max(closing, 1) * float32(dt.Seconds())))
+}
+
+// overWave reports whether to jump a shockwave about to arrive, early or late by its offset, or to dodge it when caught too low in the air.
+func (b *Ilo) overWave(obs *Observation, dt time.Duration) (jump, dodge bool) {
+	h := obs.Hero
+	for i := range b.waves {
+		w := &b.waves[i]
+		if w.answered || b.step < w.alertAt {
+			continue
+		}
+		k := waveEta(w, h, dt)
+		if k < 0 || k > waveLead+w.offset {
+			continue
+		}
+		switch {
+		case h.Grounded && b.jumpLeft == 0:
+			// A jump still held lets go first, and the press comes a step later.
+			w.answered, jump = !b.jumpHeld, true
+		case h.Box.Bottom() > w.box.Y && k <= 2:
+			w.answered, dodge = true, true
+		}
+	}
+	return jump, dodge
+}
+
+// waveComing reports whether a noticed shockwave will reach the hero within the skill's hop back, which would carry the hero onto it.
+func (b *Ilo) waveComing(hero sim.Hero, dt time.Duration) bool {
+	for i := range b.waves {
+		w := &b.waves[i]
+		if k := waveEta(w, hero, dt); b.step >= w.alertAt && k >= 0 && k < 45 {
+			return true
+		}
+	}
+	return false
+}
+
+// inShadow returns the noticed shadow the hero stands in, or nil.
+func (b *Ilo) inShadow(hero physics.Box) *shadowTrack {
+	for i := range b.shadows {
+		if s := &b.shadows[i]; b.step >= s.alertAt && overlaps(hero, s.zone) {
+			return s
+		}
+	}
+	return nil
+}
+
+// escape returns the way out from under the shadow the hero stands in: the nearer side whose floor no other shadow covers and no wall blocks.
+func (b *Ilo) escape(obs *Observation) (move float32, ok bool) {
+	h := obs.Hero.Box
+	s := b.inShadow(h)
+	if s == nil {
+		return 0, false
+	}
+	if s.dir == 0 {
+		hx, _ := h.Center()
+		best := float32(-1)
+		for _, dir := range []int{-1, 1} {
+			x := s.zone.X - h.W/2 - 10
+			if dir > 0 {
+				x = s.zone.Right() + h.W/2 + 10
+			}
+			spot := physics.Box{X: x - h.W/2, Y: h.Y, W: h.W, H: h.H}
+			if b.covered(spot, s) || blocked(obs.Grid, spot) {
+				continue
+			}
+			if d := abs(x - hx); best < 0 || d < best {
+				best, s.dir = d, dir
+			}
+		}
+		if s.dir == 0 {
+			// Hemmed in on both sides, it stays and dodges.
+			return 0, true
+		}
+	}
+	return float32(s.dir), true
+}
+
+// covered reports whether a noticed shadow other than except covers spot.
+func (b *Ilo) covered(spot physics.Box, except *shadowTrack) bool {
+	for i := range b.shadows {
+		if s := &b.shadows[i]; s != except && b.step >= s.alertAt && overlaps(spot, s.zone) {
+			return true
+		}
+	}
+	return false
+}
+
+// blocked reports whether a wall stands where spot is, or there is no floor under it.
+func blocked(grid physics.TileGrid, spot physics.Box) bool {
+	if grid == nil {
+		return false
+	}
+	tile, _ := grid.TileSize()
+	cols, _ := grid.GridSize()
+	for _, x := range []float32{spot.X, spot.Right()} {
+		col := int(x / tile)
+		if x < 0 || col >= cols {
+			return true
+		}
+		if grid.TileFlagsAt(col, int((spot.Bottom()-1)/tile))&physics.TileSolid != 0 {
+			return true
+		}
+		if grid.TileFlagsAt(col, int(spot.Bottom()/tile+0.5))&(physics.TileSolid|physics.TileOneWay) == 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// shadowAhead reports whether moving toward dir steps into a noticed shadow.
+func (b *Ilo) shadowAhead(hero physics.Box, dir int) bool {
+	return b.covered(hero.Translated(float32(dir)*24, 0), nil)
+}
+
+// shadowDodge reports whether to dodge the strike of the shadow the hero is still in as it falls, early or late by its offset.
+func (b *Ilo) shadowDodge(obs *Observation, dt time.Duration) bool {
+	s := b.inShadow(obs.Hero.Box)
+	if s == nil || s.dodged || s.eta > toSteps(b.lead, dt)+s.offset {
+		return false
+	}
+	s.dodged = true
+	return true
+}
+
+// waitFor returns how to move to wait standoff points from the boss's body, on the hero's side of it, for it to open to hits.
+func (b *Ilo) waitFor(boss *track, hero physics.Box) (move float32, dir int) {
+	hx, _ := hero.Center()
+	bx, _ := boss.box.Center()
+	side := sign(hx - bx)
+	want := bx + float32(side)*(boss.box.W/2+standoff)
+	if abs(want-hx) <= 16 {
+		return 0, -side
+	}
+	return float32(sign(want - hx)), sign(want - hx)
+}

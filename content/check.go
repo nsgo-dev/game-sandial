@@ -3,6 +3,7 @@ package content
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/nsgo-dev/game/pkg/loaderr"
 	"github.com/nsgo-dev/game/pkg/loot"
@@ -23,6 +24,10 @@ func (c *Content) check(l *loader) error {
 		return err
 	}
 	enemies, err := index(l, EnemiesFile, c.Enemies, (*Enemy).id)
+	if err != nil {
+		return err
+	}
+	bosses, err := index(l, BossesFile, c.Bosses, (*Boss).id)
 	if err != nil {
 		return err
 	}
@@ -75,6 +80,9 @@ func (c *Content) check(l *loader) error {
 		return err
 	}
 	if err := c.checkZones(l, enemies); err != nil {
+		return err
+	}
+	if err := c.checkBosses(l, bosses); err != nil {
 		return err
 	}
 	if err := c.checkLayouts(); err != nil {
@@ -303,6 +311,42 @@ func (c *Content) checkRewards(l *loader) error {
 					return fail(loaderr.Path("tables", i, list.field, j, "item"), "use a reward the game gives, such as relic_choice", "table %s: unknown reward %q", t.Name, e.Item)
 				}
 			}
+		}
+	}
+	return nil
+}
+
+// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss room without exactly one place for the boss, and a boss move the hero has no way to avoid: a shockwave too tall to jump, or sand that falls before the hero can run out from under it.
+func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
+	used := make([]bool, len(c.Bosses))
+	for i, z := range c.Zones {
+		b, ok := bosses[z.Boss]
+		if !ok {
+			return l.locate(ZonesFile, i, cellf("boss", "name a boss of bosses.yaml by its id", "no boss %q", z.Boss))
+		}
+		used[b] = true
+	}
+	for b, ok := range used {
+		if !ok {
+			return l.locate(BossesFile, b, cellf("id", "name the boss in a zone of zones.yaml, or remove it", "no zone ends with %s", c.Bosses[b].ID))
+		}
+	}
+	if cols, _ := c.Layouts[LayoutBoss].FindAll(GlyphBoss); len(cols) != 1 {
+		return &loaderr.Error{File: dataPath(LayoutsDir + "/" + LayoutBoss + ".yaml"), Field: "tiles", Problem: fmt.Sprintf("%d boss places (B)", len(cols)), Expected: "one B where the boss stands", Fix: "mark the boss's place with one B"}
+	}
+	p := &c.Player
+	jump := p.JumpSpeed * p.JumpSpeed / (2 * p.Gravity)
+	for i := range c.Bosses {
+		b := &c.Bosses[i]
+		if b.Behavior == "" {
+			continue
+		}
+		if float32(b.WaveHeight) >= jump {
+			return l.locate(BossesFile, i, cellf("waveHeight", "keep it below the hero's jump", "a %d-point shockwave is not lower than the hero's %.0f-point jump", b.WaveHeight, jump))
+		}
+		run := float32(b.PourWidth+p.Width) / 2 / p.RunSpeed
+		if need := time.Duration(float64(run) * float64(time.Second)); b.BackflowWindup <= need {
+			return l.locate(BossesFile, i, cellf("backflowWindup", "make it longer than the run out from under a pour", "backflowWindup %v is not longer than the %v the hero takes to run out of a %d-point pour", b.BackflowWindup, need.Round(time.Millisecond), b.PourWidth))
 		}
 	}
 	return nil

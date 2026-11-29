@@ -1,0 +1,40 @@
+version: 1
+rows:
+  - id: tide_bell
+    name: 潮钟
+    behavior: tide_bell
+    machine: true
+    health: 800
+    width: 150
+    height: 130
+    aloft: 320
+    towerWidth: 260
+    towerHeight: 760
+    pattern: [strike, backflow, strike, echo]
+    opening: 2s
+    rest: 1200ms
+    strikeWindup: 900ms
+    sink: 2s
+    waveDamage: 8
+    waveSpeed: 640
+    waveWidth: 44
+    waveHeight: 60
+    echoWindup: 1200ms
+    echoWaves: 3
+    echoGap: 1300ms
+    echoShrink: 0.75
+    backflowWindup: 1200ms
+    pours: 3
+    pourDamage: 12
+    pourWidth: 170
+    pourHeight: 420
+    pourTime: 300ms
+    placeholder: true
+  - id: surveyor
+    name: 测绘者
+  - id: floodgate
+    name: 闸门
+  - id: canopy
+    name: 林冠
+  - id: giant_sundial
+    name: 巨型日晷

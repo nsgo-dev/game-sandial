@@ -372,7 +372,7 @@ func (r *Run) stepEnemies() {
 	r.stepRust()
 }
 
-// collectSignals gathers the attack signal of every dummy and enemy winding up a strike.
+// collectSignals gathers the attack signal of every dummy, enemy and boss winding up a strike.
 func (r *Run) collectSignals() {
 	r.signals = r.signals[:0]
 	for _, d := range r.dummies {
@@ -381,8 +381,9 @@ func (r *Run) collectSignals() {
 		}
 	}
 	for _, e := range r.enemies {
-		if age, ok := e.winding(); ok {
+		if age, ok := e.winding(); ok && !e.boss {
 			r.signals = append(r.signals, Signal{Attacker: e.box(), Zone: e.zone, Age: age, Windup: e.windup, Source: e.source()})
 		}
 	}
+	r.bossSignals()
 }

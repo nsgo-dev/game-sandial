@@ -19,7 +19,7 @@ const (
 	RoomShop
 	// RoomCamp restores some of the hero's health on entry and shows the hint of the zone's boss.
 	RoomCamp
-	// RoomBoss ends the zone; until its boss lands it is a room to walk through.
+	// RoomBoss is where the zone's boss stands; its exit, which ends the zone, opens once the boss is beaten.
 	RoomBoss
 )
 
@@ -59,6 +59,9 @@ func Route(c *content.Content, seed uint64) ([]Stop, error) {
 	z := &c.Zones[zone]
 	if z.EliteRooms > 0 {
 		return nil, fmt.Errorf("sim: zone %s has elite rooms, which runs cannot play yet", z.ID)
+	}
+	if b := c.Boss(z.Boss); b == nil || b.Behavior == "" {
+		return nil, fmt.Errorf("sim: zone %s's boss %s has no behavior, which runs cannot play yet", z.ID, z.Boss)
 	}
 	encounters := c.ZoneEncounters(z.ID)
 	if len(encounters) == 0 {
