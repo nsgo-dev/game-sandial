@@ -23,12 +23,17 @@ const (
 	Playing State = iota
 	// Cleared means the hero reached the room's exit.
 	Cleared
+	// Dead means the hero's health ran out, which ends the run.
+	Dead
 )
 
-// String returns "playing" or "cleared".
+// String returns "playing", "cleared" or "dead".
 func (s State) String() string {
-	if s == Cleared {
+	switch s {
+	case Cleared:
 		return "cleared"
+	case Dead:
+		return "dead"
 	}
 	return "playing"
 }
@@ -45,9 +50,13 @@ type Hero struct {
 	OnWall int
 	// Facing is -1 when it last moved left and 1 when right.
 	Facing int
+	// Health and MaxHealth are what the health bar shows.
+	Health, MaxHealth int
+	// Invulnerable reports that a dodge is avoiding hits, and DodgeReady that a dodge would start now.
+	Invulnerable, DodgeReady bool
 }
 
-// Run is one run: for now, the hero running and jumping through one placeholder room to its exit.
+// Run is one run: for now, the hero running, jumping and dodging through one placeholder room to its exit.
 type Run struct {
 	room   *content.Room
 	tile   float32
@@ -62,6 +71,10 @@ type Run struct {
 	state  State
 	// jumpHeld is whether jump was held on the step before, to tell a press from a hold.
 	jumpHeld bool
+	vitals   vitals
+	// attacks land on the hero during the next step, after its dodge.
+	attacks []Attack
+	events  []Event
 }
 
 // New starts a run of c.
@@ -73,6 +86,14 @@ func New(c *content.Content) (*Run, error) {
 		cols:   len(rows[0]),
 		rows:   len(rows),
 		facing: 1,
+		vitals: vitals{
+			health:       c.Player.Health,
+			maxHealth:    c.Player.Health,
+			cooldown:     steps(c.Player.DodgeCooldown),
+			invulnerable: steps(c.Player.DodgeInvulnerable),
+			perfect:      steps(c.Player.PerfectDodgeWindow),
+			dodgeAge:     -1,
+		},
 	}
 	r.grid = physics.NewGrid(r.cols, r.rows, r.tile, r.tile)
 	for y, row := range rows {
@@ -99,14 +120,16 @@ func New(c *content.Content) (*Run, error) {
 	return r, nil
 }
 
-// Step advances the run by one fixed step with in. A cleared run no longer moves.
+// Step advances the run by one fixed step with in. A cleared or lost run no longer moves.
 func (r *Run) Step(in Input) {
 	r.steps++
+	r.events = r.events[:0]
 	pressed := in.Jump && !r.jumpHeld
 	r.jumpHeld = in.Jump
 	if r.state != Playing {
 		return
 	}
+	r.events = r.vitals.step(in.Dodge, r.events)
 	r.ctrl.Step(platformer.Input{Move: in.MoveX, JumpPressed: pressed, JumpHeld: in.Jump}, r.grid, nil, nil, StepDuration)
 	switch {
 	case in.MoveX < -0.1:
@@ -114,10 +137,23 @@ func (r *Run) Step(in Input) {
 	case in.MoveX > 0.1:
 		r.facing = 1
 	}
-	if overlaps(r.body.Bounds(), r.exit) {
+	for _, a := range r.attacks {
+		r.events = r.vitals.hit(a, r.events)
+	}
+	r.attacks = r.attacks[:0]
+	switch {
+	case r.vitals.health <= 0:
+		r.state = Dead
+	case overlaps(r.body.Bounds(), r.exit):
 		r.state = Cleared
 	}
 }
+
+// strike queues a to land on the hero during the next step, after that step's dodge input; enemies strike through it.
+func (r *Run) strike(a Attack) { r.attacks = append(r.attacks, a) }
+
+// Events returns what happened to the hero during the last step. The slice is reused by the next step.
+func (r *Run) Events() []Event { return r.events }
 
 func overlaps(a, b physics.Box) bool {
 	return a.X < b.Right() && b.X < a.Right() && a.Y < b.Bottom() && b.Y < a.Bottom()
@@ -125,7 +161,11 @@ func overlaps(a, b physics.Box) bool {
 
 // Hero returns what can be seen of the hero.
 func (r *Run) Hero() Hero {
-	h := Hero{Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing}
+	h := Hero{
+		Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing,
+		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
+		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(),
+	}
 	switch {
 	case r.body.OnLeftWall:
 		h.OnWall = -1

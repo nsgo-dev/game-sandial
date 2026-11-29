@@ -20,6 +20,7 @@ var (
 	colDoor   = core.RGB(0x3a3d46)
 	colCloak  = core.RGB(0xe9e4d6)
 	colScarf  = core.RGB(0x6f7686)
+	colHealth = core.RGB(0xb5543c)
 )
 
 // camera returns the top left of the view of size onto run: following the hero, kept inside the room, and centered on a room smaller than the view.
@@ -51,6 +52,18 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	drawExit(d, run.Exit())
 	drawHero(d, run.Hero())
 	d.Restore()
+	drawHealth(d, run.Hero())
+}
+
+// drawHealth draws the health bar in the top left corner.
+func drawHealth(d *core.Drawing, h sim.Hero) {
+	const x, y, w, ht = 48, 40, 360, 28
+	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().Rect(x, y, w, ht).Fill()
+	if h.MaxHealth > 0 && h.Health > 0 {
+		d.SetFillColor(colHealth).FillRect(x, y, w*float32(h.Health)/float32(h.MaxHealth), ht)
+	}
+	d.BeginPath().Rect(x, y, w, ht).Stroke()
 }
 
 // drawDunes draws a row of outlined dunes across the screen, scrolled by scroll for parallax.
@@ -146,8 +159,13 @@ func drawExit(d *core.Drawing, b physics.Box) {
 		LineTo(b.Right(), b.Bottom()).ClosePath().Fill().Stroke()
 }
 
-// drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it.
+// drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it, faded while a dodge makes it invulnerable.
 func drawHero(d *core.Drawing, h sim.Hero) {
+	if h.Invulnerable {
+		d.Save()
+		d.SetAlpha(0.45)
+		defer d.Restore()
+	}
 	b := h.Box
 	f := float32(h.Facing)
 	cx := b.X + b.W/2
