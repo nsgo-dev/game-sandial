@@ -16,14 +16,18 @@ const (
 	GlyphLedge  = '='
 	GlyphStart  = 'P'
 	GlyphExit   = 'E'
+	// GlyphDummy and GlyphSparring stand a training dummy and a sparring dummy of data/dummies.yaml.
+	GlyphDummy    = 'D'
+	GlyphSparring = 'S'
 )
 
 // Room is a room table such as data/room.yaml: a grid of tiles drawn as text, one character per tile and one line per row.
 //
 //	.  empty    #  ground (solid)    =  ledge (one-way, jump up through it)
 //	P  where the hero starts         E  the exit
+//	D  a training dummy              S  a sparring dummy, which strikes back
 //
-// Every row has the same width, a room has exactly one P and one E, and both stand on ground or a ledge.
+// Every row has the same width, a room has exactly one P and one E, and they and the dummies stand on ground or a ledge.
 type Room struct {
 	// Version is the schema version; it must be 1.
 	Version int `yaml:"version"`
@@ -70,6 +74,18 @@ func (r *Room) Find(g byte) (col, row int, ok bool) {
 	return 0, 0, false
 }
 
+// FindAll returns the columns and rows of every tile with glyph g, top row first and left to right.
+func (r *Room) FindAll(g byte) (cols, rows []int) {
+	for y, line := range r.Rows() {
+		for x := 0; x < len(line); x++ {
+			if line[x] == g {
+				cols, rows = append(cols, x), append(rows, y)
+			}
+		}
+	}
+	return cols, rows
+}
+
 // Validate reports the first way r breaks the room schema.
 func (r *Room) Validate() error {
 	if r.Version != roomVersion {
@@ -100,13 +116,14 @@ func (r *Room) Validate() error {
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
 			case GlyphEmpty, GlyphGround, GlyphLedge:
-			case GlyphStart, GlyphExit:
+			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring:
 				if y+1 >= len(rows) || (rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphLedge) {
 					return fmt.Errorf("room: row %d column %d: %q has no ground (#) or ledge (=) under it", y, x, row[x])
 				}
-				if row[x] == GlyphStart {
+				switch row[x] {
+				case GlyphStart:
 					starts++
-				} else {
+				case GlyphExit:
 					exits++
 				}
 			default:

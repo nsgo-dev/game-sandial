@@ -7,7 +7,15 @@ func steps(d time.Duration) int {
 	return max(1, int((d+StepDuration/2)/StepDuration))
 }
 
-// EventKind is something that happened to the hero during a step.
+// stepsOrZero is steps for a duration that may be zero, such as a hit without hit stop.
+func stepsOrZero(d time.Duration) int {
+	if d <= 0 {
+		return 0
+	}
+	return steps(d)
+}
+
+// EventKind is something that happened in the run during a step.
 type EventKind uint8
 
 const (
@@ -21,6 +29,12 @@ const (
 	EventHurt
 	// EventDeath is the hero's health reaching zero, which ends the run.
 	EventDeath
+	// EventSkill is the hero using its weapon's skill; Source is the weapon.
+	EventSkill
+	// EventHit is the hero's attack landing on Target; Source is the weapon, or the weapon and "/skill" for its skill.
+	EventHit
+	// EventBreak is a hit breaking Target.
+	EventBreak
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -36,16 +50,24 @@ func (k EventKind) String() string {
 		return "hurt"
 	case EventDeath:
 		return "death"
+	case EventSkill:
+		return "skill"
+	case EventHit:
+		return "hit"
+	case EventBreak:
+		return "break"
 	}
 	return "unknown"
 }
 
-// Event is something that happened to the hero during a step, for presentation and bots to react to.
+// Event is something that happened during a step, for presentation and bots to react to.
 type Event struct {
 	Kind   EventKind
 	Damage int
-	// Source names what struck the hero, such as an enemy and its move.
+	// Source names what struck, such as an enemy and its move or the hero's weapon.
 	Source string
+	// Target names what the hero struck, empty for what happened to the hero.
+	Target string
 }
 
 // Attack is a hit about to land on the hero.
@@ -60,26 +82,23 @@ type vitals struct {
 	// cooldown, invulnerable and perfect are the dodge's timings in steps.
 	cooldown, invulnerable, perfect int
 	// dodgeAge is how many steps ago the last dodge started, or -1 before the first.
-	dodgeAge  int
-	dodgeHeld bool
+	dodgeAge int
 }
 
 func (v *vitals) dodgeReady() bool { return v.dodgeAge < 0 || v.dodgeAge >= v.cooldown }
 
 func (v *vitals) invulnerableNow() bool { return v.dodgeAge >= 0 && v.dodgeAge < v.invulnerable }
 
-// step ages the dodge by one step and starts a new one when dodge is newly pressed and off cooldown.
-func (v *vitals) step(dodge bool, events []Event) []Event {
-	pressed := dodge && !v.dodgeHeld
-	v.dodgeHeld = dodge
+// step ages the dodge by one step and starts a new one when dodge was pressed and is off cooldown, reporting whether it did.
+func (v *vitals) step(pressed bool, events []Event) ([]Event, bool) {
 	if v.dodgeAge >= 0 {
 		v.dodgeAge++
 	}
 	if pressed && v.dodgeReady() {
 		v.dodgeAge = 0
-		events = append(events, Event{Kind: EventDodge})
+		return append(events, Event{Kind: EventDodge}), true
 	}
-	return events
+	return events, false
 }
 
 // hit resolves a on the hero: a dodge in its invulnerable time avoids it, perfectly when it started within the perfect window, and otherwise it takes health.

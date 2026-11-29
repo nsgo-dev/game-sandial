@@ -363,6 +363,48 @@ func TestEachDodgeBindingDodges(t *testing.T) {
 	}
 }
 
+func TestEachAttackBindingSwingsTheKnife(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dev  device
+	}{
+		{"J", code("KeyJ")},
+		{"west button", button(gamepad.ButtonWest)},
+		{"touch", touchButton(sim.ActionAttack)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, a := startGame(t)
+			tc.dev.hold(app, a)
+			app.Advance(2 * frame)
+			if h := a.run.Hero(); h.Hit != 1 {
+				t.Fatalf("pressing %s left the hero %+v, want the first hit of the combo", tc.name, h)
+			}
+			tc.dev.release(app, a)
+		})
+	}
+}
+
+func TestEachSkillBindingThrowsTheBoomerang(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dev  device
+	}{
+		{"I", code("KeyI")},
+		{"north button", button(gamepad.ButtonNorth)},
+		{"touch", touchButton(sim.ActionSkill)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, a := startGame(t)
+			tc.dev.hold(app, a)
+			app.Advance(2 * frame)
+			if _, flying := a.run.Blade(); !flying || a.run.Hero().SkillReady {
+				t.Fatalf("pressing %s left the blade flying %v and the skill ready %v, want it thrown", tc.name, flying, a.run.Hero().SkillReady)
+			}
+			tc.dev.release(app, a)
+		})
+	}
+}
+
 // TestEachButtonActionHasAKeyAControllerButtonAndATouchButton checks that every button action presses from all three devices.
 func TestEachButtonActionHasAKeyAControllerButtonAndATouchButton(t *testing.T) {
 	for _, tc := range []struct {

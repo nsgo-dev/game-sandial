@@ -2,6 +2,7 @@
 package sim
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/physics"
@@ -54,9 +55,20 @@ type Hero struct {
 	Health, MaxHealth int
 	// Invulnerable reports that a dodge is avoiding hits, and DodgeReady that a dodge would start now.
 	Invulnerable, DodgeReady bool
+	// Hit is the hit of the basic combo under way, counting from 1, or 0 between hits; Phase and SwingAge are where it stands and how many steps it has run.
+	Hit      int
+	Phase    Phase
+	SwingAge int
+	// Strike is the box the hit strikes while it is active, and empty otherwise.
+	Strike physics.Box
+	// SkillReady reports that the skill would start now, and SkillCharge how far its cooldown has run, from 0 to 1.
+	SkillReady  bool
+	SkillCharge float32
+	// Hopping reports the hop back of the skill.
+	Hopping bool
 }
 
-// Run is one run: for now, the hero running, jumping and dodging through one placeholder room to its exit.
+// Run is one run: for now, the hero running, jumping, dodging and fighting dummies through one placeholder room to its exit.
 type Run struct {
 	room   *content.Room
 	tile   float32
@@ -69,23 +81,46 @@ type Run struct {
 	facing int
 	steps  int
 	state  State
-	// jumpHeld is whether jump was held on the step before, to tell a press from a hold.
-	jumpHeld bool
-	vitals   vitals
+	// held is the input of the step before, to tell a press from a hold, and buffered the presses made during hit stop, which act once it ends.
+	held, buffered Input
+	vitals         vitals
 	// attacks land on the hero during the next step, after its dodge.
 	attacks []Attack
 	events  []Event
+
+	weapon   weapon
+	swing    swing
+	blade    blade
+	autoFace int
+	// skillAge counts the steps since the skill was last used, or is -1 before the first.
+	skillAge int
+	// hop counts the steps of the skill's hop back, or is -1 when not hopping.
+	hop int
+	// freeze counts down the steps of hit stop, during which the run holds still.
+	freeze     int
+	dummies    []*dummy
+	signals    []Signal
+	gravity    float32
+	maxFall    float32
+	runSpeed   float32
+	dummyViews []Dummy
 }
 
 // New starts a run of c.
 func New(c *content.Content) (*Run, error) {
 	rows := c.Room.Rows()
 	r := &Run{
-		room:   c.Room,
-		tile:   float32(c.Room.TileSize),
-		cols:   len(rows[0]),
-		rows:   len(rows),
-		facing: 1,
+		room:     c.Room,
+		tile:     float32(c.Room.TileSize),
+		cols:     len(rows[0]),
+		rows:     len(rows),
+		facing:   1,
+		autoFace: c.Player.AutoFaceRange,
+		skillAge: -1,
+		hop:      -1,
+		gravity:  c.Movement.Gravity,
+		maxFall:  c.Movement.MaxFallSpeed,
+		runSpeed: c.Movement.RunSpeed,
 		vitals: vitals{
 			health:       c.Player.Health,
 			maxHealth:    c.Player.Health,
@@ -106,12 +141,32 @@ func New(c *content.Content) (*Run, error) {
 			}
 		}
 	}
+	w := c.Weapon(c.Player.StartWeapon)
+	if w == nil {
+		return nil, fmt.Errorf("sim: no weapon %q", c.Player.StartWeapon)
+	}
+	r.weapon = newWeapon(w)
+	r.swing.cancel()
+	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
+		id, _ := content.DummyFor(g)
+		row := c.Dummy(id)
+		cols, ys := c.Room.FindAll(g)
+		if row == nil && len(cols) > 0 {
+			return nil, fmt.Errorf("sim: no dummy %q", id)
+		}
+		for i := range cols {
+			r.dummies = append(r.dummies, newDummy(row, cols[i], ys[i], r.tile))
+		}
+	}
+	r.swing.struck = make([]bool, len(r.dummies))
+	r.blade.struck = make([]bool, len(r.dummies))
+
 	ex, ey, _ := c.Room.Find(content.GlyphExit)
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
 
 	sx, sy, _ := c.Room.Find(content.GlyphStart)
-	w, h := float32(c.Player.Width), float32(c.Player.Height)
-	r.body = physics.NewBoxBody(float32(sx)*r.tile+(r.tile-w)/2, float32(sy+1)*r.tile-h, w, h)
+	pw, ph := float32(c.Player.Width), float32(c.Player.Height)
+	r.body = physics.NewBoxBody(float32(sx)*r.tile+(r.tile-pw)/2, float32(sy+1)*r.tile-ph, pw, ph)
 	ctrl, err := platformer.NewController(physics.NewCharacterBody(r.body), c.Movement)
 	if err != nil {
 		return nil, err
@@ -120,27 +175,74 @@ func New(c *content.Content) (*Run, error) {
 	return r, nil
 }
 
-// Step advances the run by one fixed step with in. A cleared or lost run no longer moves.
+// Step advances the run by one fixed step with in. A cleared or lost run no longer moves; during hit stop it holds still and keeps the presses for when it ends.
 func (r *Run) Step(in Input) {
 	r.steps++
 	r.events = r.events[:0]
-	pressed := in.Jump && !r.jumpHeld
-	r.jumpHeld = in.Jump
+	press := Input{
+		Jump:   in.Jump && !r.held.Jump,
+		Attack: in.Attack && !r.held.Attack,
+		Dodge:  in.Dodge && !r.held.Dodge,
+		Skill:  in.Skill && !r.held.Skill,
+	}
+	r.held = in
 	if r.state != Playing {
 		return
 	}
-	r.events = r.vitals.step(in.Dodge, r.events)
-	r.ctrl.Step(platformer.Input{Move: in.MoveX, JumpPressed: pressed, JumpHeld: in.Jump}, r.grid, nil, nil, StepDuration)
-	switch {
-	case in.MoveX < -0.1:
-		r.facing = -1
-	case in.MoveX > 0.1:
-		r.facing = 1
+	press.Jump, press.Attack = press.Jump || r.buffered.Jump, press.Attack || r.buffered.Attack
+	press.Dodge, press.Skill = press.Dodge || r.buffered.Dodge, press.Skill || r.buffered.Skill
+	if r.freeze > 0 {
+		r.freeze--
+		r.buffered = press
+		r.collectSignals()
+		return
 	}
+	r.buffered = Input{}
+
+	var dodged bool
+	r.events, dodged = r.vitals.step(press.Dodge, r.events)
+	if dodged {
+		r.swing.cancel()
+	}
+	if r.skillAge >= 0 {
+		r.skillAge++
+	}
+	if press.Skill {
+		r.throw()
+	}
+	r.stepSwing(press.Attack && r.hop < 0)
+
+	move, jump := in.MoveX, press.Jump
+	switch phase := r.swing.phase(&r.weapon); {
+	case r.hop >= 0:
+		// The hop back holds its speed and ignores the stick and jump until it lands.
+		move, jump = -float32(r.facing)*r.weapon.row.SkillHopX/r.runSpeed, false
+	case (phase == PhaseWindup || phase == PhaseActive) && r.body.Grounded:
+		move = 0
+	}
+	r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, nil, StepDuration)
+	if r.hop >= 0 {
+		if r.hop++; r.hop > 1 && r.body.Grounded {
+			r.hop = -1
+		}
+	}
+	if r.hop < 0 && r.swing.age < 0 {
+		switch {
+		case in.MoveX < -0.1:
+			r.facing = -1
+		case in.MoveX > 0.1:
+			r.facing = 1
+		}
+	}
+
+	r.stepBlade()
+	r.stepDummies()
+	r.freeze = r.strikeDummies()
 	for _, a := range r.attacks {
 		r.events = r.vitals.hit(a, r.events)
 	}
 	r.attacks = r.attacks[:0]
+	r.collectSignals()
 	switch {
 	case r.vitals.health <= 0:
 		r.state = Dead
@@ -152,7 +254,7 @@ func (r *Run) Step(in Input) {
 // strike queues a to land on the hero during the next step, after that step's dodge input; enemies strike through it.
 func (r *Run) strike(a Attack) { r.attacks = append(r.attacks, a) }
 
-// Events returns what happened to the hero during the last step. The slice is reused by the next step.
+// Events returns what happened during the last step. The slice is reused by the next step.
 func (r *Run) Events() []Event { return r.events }
 
 func overlaps(a, b physics.Box) bool {
@@ -165,6 +267,16 @@ func (r *Run) Hero() Hero {
 		Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing,
 		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
 		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(),
+		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "", SkillCharge: 1, Hopping: r.hop >= 0,
+	}
+	if h.Phase != PhaseNone {
+		h.Hit, h.SwingAge = r.swing.hit+1, r.swing.age
+	}
+	if h.Phase == PhaseActive {
+		h.Strike = r.hitbox()
+	}
+	if !r.skillReady() {
+		h.SkillCharge = float32(r.skillAge) / float32(r.weapon.cooldown)
 	}
 	switch {
 	case r.body.OnLeftWall:
@@ -174,6 +286,33 @@ func (r *Run) Hero() Hero {
 	}
 	return h
 }
+
+// Dummies returns what can be seen of the room's dummies. The slice is reused by the next call.
+func (r *Run) Dummies() []Dummy {
+	r.dummyViews = r.dummyViews[:0]
+	for _, d := range r.dummies {
+		r.dummyViews = append(r.dummyViews, d.view())
+	}
+	return r.dummyViews
+}
+
+// Signals returns the attack signals of every attacker winding up a strike. The slice is reused by the next step.
+func (r *Run) Signals() []Signal { return r.signals }
+
+// Blade returns the thrown blade, or false while none flies.
+func (r *Run) Blade() (Blade, bool) {
+	b := &r.blade
+	if !b.live {
+		return Blade{}, false
+	}
+	return Blade{Box: b.box(float32(r.weapon.row.SkillSize)), Returning: b.back, Age: b.age}, true
+}
+
+// HitStop returns how many steps of hit stop remain.
+func (r *Run) HitStop() int { return r.freeze }
+
+// Weapon returns the weapon the hero holds.
+func (r *Run) Weapon() *content.Weapon { return r.weapon.row }
 
 // Room returns the room being played.
 func (r *Run) Room() *content.Room { return r.room }

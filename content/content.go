@@ -28,6 +28,7 @@ const (
 	EconomyFile = "economy.yaml"
 	ZonesFile   = "zones.yaml"
 	RewardsFile = "rewards.yaml"
+	DummiesFile = "dummies.yaml"
 )
 
 // Content is everything a run is built from.
@@ -36,11 +37,13 @@ type Content struct {
 	Player   Player
 	Movement platformer.Config
 	Weapons  []Weapon
-	Enemies  []Enemy
-	Relics   []Relic
-	Tags     []Tag
-	Sets     []SetTier
-	Economy  Economy
+	// Dummies are the targets test rooms stand.
+	Dummies []Dummy
+	Enemies []Enemy
+	Relics  []Relic
+	Tags    []Tag
+	Sets    []SetTier
+	Economy Economy
 	// Zones are in the order a run crosses them.
 	Zones []Zone
 	// Rewards is the document of rewards.yaml, and RewardLibrary its compiled tables that a loot.Roller rolls.
@@ -62,6 +65,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Weapons, err = loadRows[Weapon](l, WeaponsFile); err != nil {
+		return nil, err
+	}
+	if c.Dummies, err = loadRows[Dummy](l, DummiesFile); err != nil {
 		return nil, err
 	}
 	if c.Enemies, err = loadRows[Enemy](l, EnemiesFile); err != nil {
@@ -106,6 +112,26 @@ func Default() *Content {
 		panic(err)
 	}
 	return c
+}
+
+// Weapon returns the weapon of id, or nil.
+func (c *Content) Weapon(id string) *Weapon {
+	for i := range c.Weapons {
+		if c.Weapons[i].ID == id {
+			return &c.Weapons[i]
+		}
+	}
+	return nil
+}
+
+// Dummy returns the dummy of id, or nil.
+func (c *Content) Dummy(id string) *Dummy {
+	for i := range c.Dummies {
+		if c.Dummies[i].ID == id {
+			return &c.Dummies[i]
+		}
+	}
+	return nil
 }
 
 // dataPath is how errors name a table: by its path from the repository root, where it is edited.
