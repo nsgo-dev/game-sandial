@@ -8,6 +8,8 @@ A side-scrolling action roguelike built with NSGo Game. Read [ARCHITECTURE.md](A
 - Put every tunable number in `data/`; never hard-code balance in Go.
 - Keep the headless bot playtest working with every change, and extend its metrics when a change adds content it should measure.
 - Treat every number in `design.md` as a draft that bots verify; do not change the design itself without the user.
+- Keep the keyboard, controller and touch bindings one to one: an action added to `game.yaml` gets a touch control in `data/touch.yaml`.
+- After editing `game.yaml`, run `go tool game project fmt` and `go tool game project sync` so `nsgo.yaml` agrees with it.
 - Use code-drawn placeholder art until real art arrives; follow [docs/art-assets.md](docs/art-assets.md) for asset specs.
 
 ## Working with the user

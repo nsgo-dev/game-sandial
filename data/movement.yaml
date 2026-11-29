@@ -1,0 +1,17 @@
+version: 1
+coyote_time: 100ms
+jump_buffer: 120ms
+jump_speed: 1090
+jump_cut: 0.5
+jump_cut_min_speed: 410
+gravity: 2700
+max_fall_speed: 1200
+run_speed: 375
+ground_accel: 3600
+ground_decel: 4310
+air_accel: 2550
+wall_slide_speed: 225
+wall_coyote_time: 80ms
+wall_jump_speed_x: 560
+wall_jump_speed_y: 975
+wall_jump_lock: 150ms

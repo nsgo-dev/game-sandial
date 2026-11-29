@@ -27,13 +27,23 @@
 
 ## 运行
 
-需要 Go 1.27+ 和 NSGo v0.4.0+。在存储库根目录执行：
+需要 Go 1.27+；NSGo 和 NSGo Game 以 Go 工具引入。在存储库根目录执行：
 
 ```sh
 go tool nsgo dev                  # desktop, with hot reload
 go tool nsgo dev -target web      # browser
 go tool nsgo dev -target android
 ```
+
+## 操作
+
+| | 键盘 | 手柄 | 触屏 |
+| --- | --- | --- | --- |
+| 移动 | 方向键、WASD | 左摇杆、十字键 | 左侧摇杆 |
+| 攻击 | J | 西键（X / □） | ATK |
+| 跳跃 | 空格、K | 南键（A / ×） | JUMP |
+| 闪避 | L、左 Shift | 东键（B / ○） | DODGE |
+| 技能 | I | 北键（Y / △） | SKILL |
 
 ## 开发
 

@@ -1,0 +1,105 @@
+version: 1
+name: game-test-02
+id: dev.nsgo.gametest02
+appVersion: 0.1.0
+window:
+  width: 1280
+  height: 720
+display:
+  width: 1920
+  height: 1080
+  mode: expand
+  barColor: '#10162b'
+input:
+  actions:
+    - name: left
+      bindings:
+        - kind: key
+          key: left
+        - kind: keyCode
+          code: KeyA
+        - kind: gamepadButton
+          button: dpadLeft
+    - name: right
+      bindings:
+        - kind: key
+          key: right
+        - kind: keyCode
+          code: KeyD
+        - kind: gamepadButton
+          button: dpadRight
+    - name: up
+      bindings:
+        - kind: key
+          key: up
+        - kind: keyCode
+          code: KeyW
+        - kind: gamepadButton
+          button: dpadUp
+    - name: down
+      bindings:
+        - kind: key
+          key: down
+        - kind: keyCode
+          code: KeyS
+        - kind: gamepadButton
+          button: dpadDown
+    - name: attack
+      bindings:
+        - kind: keyCode
+          code: KeyJ
+        - kind: gamepadButton
+          button: west
+    - name: jump
+      bindings:
+        - kind: key
+          key: space
+        - kind: keyCode
+          code: KeyK
+        - kind: gamepadButton
+          button: south
+    - name: dodge
+      bindings:
+        - kind: keyCode
+          code: KeyL
+        - kind: keyCode
+          code: ShiftLeft
+        - kind: gamepadButton
+          button: east
+    - name: skill
+      bindings:
+        - kind: keyCode
+          code: KeyI
+        - kind: gamepadButton
+          button: north
+  axes:
+    - name: move
+      negative: left
+      positive: right
+    - name: move_y
+      negative: down
+      positive: up
+  gamepadAxes:
+    - name: move
+      axis: leftX
+      deadZone: 0.25
+      axial: true
+    - name: move_y
+      axis: leftY
+      deadZone: 0.25
+      axial: true
+      invert: true
+export:
+  output: dist
+  presets:
+    - platform: macos
+      targets: [macos_arm64]
+    - platform: windows
+      targets: [windows_x64]
+    - platform: linux
+      targets: [linux_x64, linux_arm64]
+    - platform: ios
+      targets: [ios]
+    - platform: android
+      targets: [android_arm64]
+    - platform: web
