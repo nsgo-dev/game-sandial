@@ -1,0 +1,451 @@
+package main
+
+import (
+	"bytes"
+	"io/fs"
+	"testing"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/screen"
+	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/gamepad"
+	"github.com/nsgo-dev/nsgo/nsgotest"
+	"github.com/oneo-me/game-test-02/content"
+	"github.com/oneo-me/game-test-02/data"
+	"github.com/oneo-me/game-test-02/sim"
+)
+
+// TestMain gives the platform the main thread under nsgo test -target.
+func TestMain(m *testing.M) { nsgotest.Main(m) }
+
+const frame = sim.StepDuration
+
+// startGame starts the app in a landscape phone-sized window and returns it with its app.
+func startGame(t *testing.T, opts ...nsgotest.Option) (*nsgotest.App, *app) {
+	t.Helper()
+	var a *app
+	tapp := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		return newRoot(cx, func(g *app) { a = g })
+	}, append([]nsgotest.Option{nsgotest.Size(844, 390), nsgotest.ManualFrames()}, opts...)...)
+	tapp.Advance(3 * frame)
+	if a == nil {
+		t.Fatal("the game did not start")
+	}
+	return tapp, a
+}
+
+// controls is one way to play: a device that can hold right and hold jump.
+type controls interface {
+	right(down bool)
+	jump(down bool)
+}
+
+type keyboard struct{ app *nsgotest.App }
+
+func (k keyboard) right(down bool) {
+	hold(down, func() { k.app.KeyDown("right") }, func() { k.app.KeyUp("right") })
+}
+func (k keyboard) jump(down bool) {
+	hold(down, func() { k.app.KeyDown("space") }, func() { k.app.KeyUp("space") })
+}
+
+func hold(down bool, press, release func()) {
+	if down {
+		press()
+	} else {
+		release()
+	}
+}
+
+type controller struct{ app *nsgotest.App }
+
+func (c controller) right(down bool) { c.app.SetGamepadAxis(1, gamepad.AxisLeftX, value(down)) }
+func (c controller) jump(down bool)  { c.app.SetGamepadButton(1, gamepad.ButtonSouth, value(down)) }
+
+func value(down bool) float32 {
+	if down {
+		return 1
+	}
+	return 0
+}
+
+// touchscreen holds fingers on the on-screen controls, one finger per control as a player's two thumbs do. It reports touches with App.Report, since App.Touch gives every finger the same ID.
+type touchscreen struct {
+	app  *nsgotest.App
+	a    *app
+	down map[int]core.Point
+}
+
+func newTouchscreen(app *nsgotest.App, a *app) *touchscreen {
+	return &touchscreen{app: app, a: a, down: map[int]core.Point{}}
+}
+
+// frame returns where control id is on screen.
+func (s *touchscreen) frame(id string) core.Bounds {
+	for _, c := range s.a.touch.Controls() {
+		if c.ID == id {
+			return c.Frame
+		}
+	}
+	panic("data/touch.yaml has no control " + id)
+}
+
+// push holds the stick pushed by dx, as a fraction of its size, or lets it go at 0.
+func (s *touchscreen) push(dx float32) {
+	f := s.frame("move")
+	center := core.Point{X: f.Origin.X + f.Size.Width/2, Y: f.Origin.Y + f.Size.Height/2}
+	if dx == 0 {
+		s.finger(1, center, core.GestureEnded)
+		return
+	}
+	s.finger(1, center, core.GestureBegan)
+	s.app.Advance(frame)
+	s.finger(1, core.Point{X: center.X + core.Points(dx)*f.Size.Width/2, Y: center.Y}, core.GestureChanged)
+}
+
+// press holds the finger on button id, or lifts it.
+func (s *touchscreen) press(id string, down bool) {
+	f := s.frame(id)
+	at := core.Point{X: f.Origin.X + f.Size.Width/2, Y: f.Origin.Y + f.Size.Height/2}
+	if down {
+		s.finger(2, at, core.GestureBegan)
+	} else {
+		s.finger(2, at, core.GestureEnded)
+	}
+}
+
+func (s *touchscreen) right(down bool) { s.push(value(down)) }
+func (s *touchscreen) jump(down bool)  { s.press(sim.ActionJump, down) }
+
+// finger moves finger id to at in phase and reports every finger that is down, as a touch screen does.
+func (s *touchscreen) finger(id int, at core.Point, phase core.GesturePhase) {
+	if _, held := s.down[id]; !held && phase != core.GestureBegan {
+		return
+	}
+	if phase == core.GestureEnded {
+		delete(s.down, id)
+	} else {
+		s.down[id] = at
+	}
+	touches := []core.Touch{{ID: id, PagePosition: at, Changed: true}}
+	for fid, p := range s.down {
+		if fid != id {
+			touches = append(touches, core.Touch{ID: fid, PagePosition: p})
+		}
+	}
+	s.app.Report(nsgotest.Event{Kind: nsgotest.EventTouch, ID: s.app.Find("game-view").ID, Phase: phase, Touches: touches})
+}
+
+// play holds right until the room is cleared or limit passes, jumping whenever ground blocks the way.
+func play(app *nsgotest.App, a *app, c controls, limit time.Duration) {
+	c.right(true)
+	held := 0
+	for elapsed := time.Duration(0); elapsed < limit && a.cleared == 0; elapsed += frame {
+		switch h := a.run.Hero(); {
+		case held > 0:
+			held--
+			if held == 0 {
+				c.jump(false)
+			}
+		case h.Grounded && wallAhead(a.run):
+			c.jump(true)
+			held = 18
+		}
+		app.Advance(frame)
+	}
+	c.right(false)
+	if held > 0 {
+		c.jump(false)
+	}
+	app.Advance(2 * frame)
+}
+
+// wallAhead reports whether ground stands just ahead of the hero's feet.
+func wallAhead(run *sim.Run) bool {
+	b := run.Hero().Box
+	room := run.Room()
+	rows := room.Rows()
+	t := float32(room.TileSize)
+	col, foot := int((b.Right()+t/3)/t), int((b.Bottom()-1)/t)
+	return col < len(rows[foot]) && rows[foot][col] == content.GlyphGround
+}
+
+func TestKeyboardPlaythroughClearsTheRoom(t *testing.T) {
+	app, a := startGame(t)
+	play(app, a, keyboard{app}, 30*time.Second)
+	if a.cleared != 1 {
+		t.Fatalf("the keyboard run cleared %d rooms, the hero ending at %+v", a.cleared, a.run.Hero())
+	}
+}
+
+func TestControllerPlaythroughClearsTheRoom(t *testing.T) {
+	app, a := startGame(t)
+	app.ConnectGamepad(1, "Test Controller")
+	app.Advance(2 * frame)
+	play(app, a, controller{app}, 30*time.Second)
+	if a.cleared != 1 {
+		t.Fatalf("the controller run cleared %d rooms, the hero ending at %+v", a.cleared, a.run.Hero())
+	}
+}
+
+func TestTouchPlaythroughClearsTheRoom(t *testing.T) {
+	app, a := startGame(t)
+	play(app, a, newTouchscreen(app, a), 30*time.Second)
+	if a.cleared != 1 {
+		t.Fatalf("the touch run cleared %d rooms, the hero ending at %+v", a.cleared, a.run.Hero())
+	}
+}
+
+func TestClearingTheRoomStartsItOver(t *testing.T) {
+	app, a := startGame(t)
+	start := a.run.Hero().Box
+	play(app, a, keyboard{app}, 30*time.Second)
+	if a.run.State() != sim.Playing || a.run.Hero().Box.X > start.X+start.W {
+		t.Fatalf("after clearing, the run is %v with the hero at %+v, want playing from the start %+v", a.run.State(), a.run.Hero().Box, start)
+	}
+}
+
+type device struct {
+	hold, release func(app *nsgotest.App, a *app)
+}
+
+func key(name string) device {
+	return device{func(app *nsgotest.App, _ *app) { app.KeyDown(name) }, func(app *nsgotest.App, _ *app) { app.KeyUp(name) }}
+}
+
+func code(name string) device {
+	return device{func(app *nsgotest.App, _ *app) { app.KeyCodeDown(name) }, func(app *nsgotest.App, _ *app) { app.KeyCodeUp(name) }}
+}
+
+func button(b gamepad.Button) device {
+	return device{func(app *nsgotest.App, _ *app) {
+		app.ConnectGamepad(1, "Test Controller")
+		app.SetGamepadButton(1, b, 1)
+	}, func(app *nsgotest.App, _ *app) { app.SetGamepadButton(1, b, 0) }}
+}
+
+func stick(axis gamepad.Axis, v float32) device {
+	return device{func(app *nsgotest.App, _ *app) {
+		app.ConnectGamepad(1, "Test Controller")
+		app.SetGamepadAxis(1, axis, v)
+	}, func(app *nsgotest.App, _ *app) { app.SetGamepadAxis(1, axis, 0) }}
+}
+
+func touchButton(id string) device {
+	var s *touchscreen
+	return device{func(app *nsgotest.App, a *app) {
+		s = newTouchscreen(app, a)
+		s.press(id, true)
+	}, func(*nsgotest.App, *app) { s.press(id, false) }}
+}
+
+func touchStick(dx float32) device {
+	var s *touchscreen
+	return device{func(app *nsgotest.App, a *app) {
+		s = newTouchscreen(app, a)
+		s.push(dx)
+	}, func(*nsgotest.App, *app) { s.push(0) }}
+}
+
+func TestEachMoveBindingMovesTheHero(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dev  device
+		dir  float32
+	}{
+		{"left arrow", key("left"), -1},
+		{"right arrow", key("right"), 1},
+		{"A", code("KeyA"), -1},
+		{"D", code("KeyD"), 1},
+		{"dpad left", button(gamepad.ButtonDPadLeft), -1},
+		{"dpad right", button(gamepad.ButtonDPadRight), 1},
+		{"left stick left", stick(gamepad.AxisLeftX, -1), -1},
+		{"left stick right", stick(gamepad.AxisLeftX, 1), 1},
+		{"touch stick left", touchStick(-1), -1},
+		{"touch stick right", touchStick(1), 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, a := startGame(t)
+			x := a.run.Hero().Box.X
+			tc.dev.hold(app, a)
+			app.Advance(200 * time.Millisecond)
+			// The start is next to the left wall, so going left can only be seen in the hero turning.
+			h := a.run.Hero()
+			if tc.dir > 0 && h.Box.X-x < 20 {
+				t.Fatalf("holding %s moved the hero %.1f points, want at least 20 right", tc.name, h.Box.X-x)
+			}
+			if h.Facing != int(tc.dir) {
+				t.Fatalf("holding %s left the hero facing %d", tc.name, h.Facing)
+			}
+			tc.dev.release(app, a)
+		})
+	}
+}
+
+func TestEachVerticalBindingDrivesMoveY(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dev  device
+		dir  float64
+	}{
+		{"up arrow", key("up"), 1},
+		{"down arrow", key("down"), -1},
+		{"W", code("KeyW"), 1},
+		{"S", code("KeyS"), -1},
+		{"dpad up", button(gamepad.ButtonDPadUp), 1},
+		{"dpad down", button(gamepad.ButtonDPadDown), -1},
+		{"left stick up", stick(gamepad.AxisLeftY, -1), 1},
+		{"left stick down", stick(gamepad.AxisLeftY, 1), -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, a := startGame(t)
+			tc.dev.hold(app, a)
+			app.Advance(2 * frame)
+			if got := a.actions.Axis(sim.AxisMoveY); got*tc.dir < 0.5 {
+				t.Fatalf("holding %s reads move_y %v, want %v", tc.name, got, tc.dir)
+			}
+		})
+	}
+}
+
+func TestEachJumpBindingJumps(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dev  device
+	}{
+		{"space", key("space")},
+		{"K", code("KeyK")},
+		{"south button", button(gamepad.ButtonSouth)},
+		{"touch", touchButton(sim.ActionJump)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, a := startGame(t)
+			if !a.run.Hero().Grounded {
+				t.Fatal("the hero is not standing at the start")
+			}
+			y := a.run.Hero().Box.Y
+			tc.dev.hold(app, a)
+			top := y
+			for range 20 {
+				app.Advance(frame)
+				top = min(top, a.run.Hero().Box.Y)
+			}
+			if rose := y - top; rose < 60 {
+				t.Fatalf("holding %s raised the hero %.1f points, want at least a tile", tc.name, rose)
+			}
+		})
+	}
+}
+
+// TestEachButtonActionHasAKeyAControllerButtonAndATouchButton checks that attack, dodge and skill, which sim does not act on yet, each press from all three devices.
+func TestEachButtonActionHasAKeyAControllerButtonAndATouchButton(t *testing.T) {
+	for _, tc := range []struct {
+		action string
+		devs   map[string]device
+	}{
+		{sim.ActionAttack, map[string]device{"J": code("KeyJ"), "west": button(gamepad.ButtonWest), "touch": touchButton(sim.ActionAttack)}},
+		{sim.ActionDodge, map[string]device{"L": code("KeyL"), "left shift": code("ShiftLeft"), "east": button(gamepad.ButtonEast), "touch": touchButton(sim.ActionDodge)}},
+		{sim.ActionSkill, map[string]device{"I": code("KeyI"), "north": button(gamepad.ButtonNorth), "touch": touchButton(sim.ActionSkill)}},
+		{sim.ActionJump, map[string]device{"touch": touchButton(sim.ActionJump)}},
+	} {
+		for name, dev := range tc.devs {
+			t.Run(tc.action+"/"+name, func(t *testing.T) {
+				app, a := startGame(t)
+				dev.hold(app, a)
+				app.Advance(2 * frame)
+				if !a.actions.Pressed(tc.action) {
+					t.Fatalf("holding %s does not press %s", name, tc.action)
+				}
+				dev.release(app, a)
+				app.Advance(2 * frame)
+				if a.actions.Pressed(tc.action) {
+					t.Fatalf("releasing %s leaves %s pressed", name, tc.action)
+				}
+			})
+		}
+	}
+}
+
+func TestTouchLayoutPutsTheStickLeftAndFourButtonsRight(t *testing.T) {
+	app, a := startGame(t)
+	_ = app
+	half := a.currentViewSize().Width / 2
+	buttons := map[string]bool{}
+	for _, c := range a.touch.Controls() {
+		right := c.Frame.Origin.X >= half
+		switch c.Kind {
+		case input.TouchKindStick:
+			if right {
+				t.Errorf("the stick is on the right at %+v", c.Frame)
+			}
+		case input.TouchKindButton:
+			if !right {
+				t.Errorf("button %s is on the left at %+v", c.ID, c.Frame)
+			}
+			buttons[a.touch.Button(c.ID).Action] = true
+		}
+	}
+	for _, action := range []string{sim.ActionAttack, sim.ActionJump, sim.ActionDodge, sim.ActionSkill} {
+		if !buttons[action] {
+			t.Errorf("no touch button presses %s", action)
+		}
+	}
+	if len(buttons) != 4 {
+		t.Errorf("the touch buttons press %v, want exactly the four actions", buttons)
+	}
+	if s := a.touch.Stick("move"); s == nil || s.AxisXName != sim.AxisMoveX || s.AxisYName != sim.AxisMoveY {
+		t.Errorf("the stick drives %+v, want the move and move_y axes", s)
+	}
+}
+
+func TestTouchLayoutIsCanonical(t *testing.T) {
+	raw, err := fs.ReadFile(data.FS, touchFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc, err := input.EncodeTouchLayout(loadTouchLayout())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(raw, enc) {
+		t.Fatalf("data/%s is not canonical; want:\n%s", touchFile, enc)
+	}
+}
+
+// TestCanvasExpandsWithoutPixelScaling checks the 1920x1080 expand canvas: a wider screen shows more of the world instead of bars, at any scale.
+func TestCanvasExpandsWithoutPixelScaling(t *testing.T) {
+	v, ok := Project.Viewport()
+	if !ok {
+		t.Fatal("game.yaml declares no display")
+	}
+	if v.Width != 1920 || v.Height != 1080 || v.Mode != screen.ModeExpand || v.IntegerScale || v.PixelSnap {
+		t.Fatalf("viewport = %+v, want 1920x1080 expand without integer scaling or pixel snapping", v)
+	}
+	p := v.Layout(core.Size{Width: 844, Height: 390})
+	if p.VirtualSize.Height != 1080 || p.VirtualSize.Width <= 1920 || len(p.Bars) != 0 {
+		t.Fatalf("a 844x390 phone gets %+v, want 1080 high, wider than 1920 and no bars", p)
+	}
+}
+
+func TestCameraStaysInsideTheRoom(t *testing.T) {
+	run, err := sim.New(content.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, y := camera(run, core.Size{Width: 2340, Height: 1080})
+	if x != 0 || y != 0 {
+		t.Fatalf("at the start the camera is at %v,%v, want the room's top left", x, y)
+	}
+	rw, _ := run.Size()
+	if x, _ := camera(run, core.Size{Width: core.Points(rw) + 200, Height: 1080}); x != -100 {
+		t.Fatalf("a view wider than the room puts the camera at %v, want it centered at -100", x)
+	}
+}
+
+func TestRequestsLandscape(t *testing.T) {
+	app := nsgotest.Start(t, Root, nsgotest.Size(844, 390), nsgotest.ManualFrames())
+	if app.Orientation != core.OrientationLandscape {
+		t.Fatalf("orientation = %v, want landscape", app.Orientation)
+	}
+}

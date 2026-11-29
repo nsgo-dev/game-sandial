@@ -8,14 +8,14 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 | --- | --- |
 | `sim/` | One run: player, weapons, enemies, bosses, relic and set effects, rooms and routes, economy, run saves. Steps at a fixed rate from a seed and an input state |
 | `content/` | Loads the tables in `data/` into typed content and checks rules that span rows and tables |
-| `data/` | YAML data tables: every number of weapons, relics, tags, enemies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events |
+| `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, enemies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, and the touch layout |
 | root package | The NSGo app: drawing, camera, time-of-day palette, input and touch controls, HUD and screens |
 | `bots/` | Bot profiles that play `sim/` through inputs, and the playtest adapter that reports run metrics |
 | `art/` | Source art at 4K and the atlases built from it |
 
 ## Boundaries
 
-- `sim/` never imports drawing, sound, devices or the NSGo UI. Presentation reads its state and events; it never changes the simulation.
+- `sim/` never imports drawing, sound, devices or the NSGo UI; of the engine it uses only the `physics` and `platformer` packages, which a test enforces. Presentation reads its state and events; it never changes the simulation.
 - `sim/` is deterministic: all randomness comes from seeded streams, all timers count fixed steps, and no wall clock is read. A seed plus recorded inputs replays a run exactly.
 - Every tunable number lives in `data/`. Code holds the logic of each relic, set and boss move; the tables hold its parameters. Changing balance never needs a code change.
 - `content/` refuses tables that break design rules, such as a tag without six commons and two rares or a shop whose shelves do not match the design, so a bad edit fails tests instead of a run.

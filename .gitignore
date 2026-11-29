@@ -2,3 +2,8 @@
 ._*
 Thumbs.db
 desktop.ini
+.nsgo/
+.game/
+dist/
+playtest.report.yaml
+playtest-recordings/

@@ -1,0 +1,124 @@
+package content
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// roomVersion is the room table schema version this game reads and writes.
+const roomVersion = 1
+
+// The glyphs of a room's tiles, one character per tile.
+const (
+	GlyphEmpty  = '.'
+	GlyphGround = '#'
+	GlyphLedge  = '='
+	GlyphStart  = 'P'
+	GlyphExit   = 'E'
+)
+
+// Room is a room table such as data/room.yaml: a grid of tiles drawn as text, one character per tile and one line per row.
+//
+//	.  empty    #  ground (solid)    =  ledge (one-way, jump up through it)
+//	P  where the hero starts         E  the exit
+//
+// Every row has the same width, a room has exactly one P and one E, and both stand on ground or a ledge.
+type Room struct {
+	// Version is the schema version; it must be 1.
+	Version int `yaml:"version"`
+	// Name is the room's display name.
+	Name string `yaml:"name"`
+	// TileSize is the width and height of a tile in game points.
+	TileSize int `yaml:"tileSize"`
+	// Tiles holds the rows of the grid, top first, each ending in a newline.
+	Tiles string `yaml:"tiles"`
+}
+
+// ParseRoom decodes and validates a room table.
+func ParseRoom(data []byte) (*Room, error) {
+	var r Room
+	if err := decodeStrict(data, &r); err != nil {
+		return nil, fmt.Errorf("room: %w", err)
+	}
+	if err := r.Validate(); err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
+// EncodeRoom writes r in the canonical form ParseRoom reads back byte for byte.
+func EncodeRoom(r *Room) ([]byte, error) {
+	if err := r.Validate(); err != nil {
+		return nil, err
+	}
+	return encode(r)
+}
+
+// Rows returns the tile rows, top first.
+func (r *Room) Rows() []string {
+	return strings.Split(strings.TrimSuffix(r.Tiles, "\n"), "\n")
+}
+
+// Find returns the column and row of the first tile with glyph g, or false.
+func (r *Room) Find(g byte) (col, row int, ok bool) {
+	for y, line := range r.Rows() {
+		if x := strings.IndexByte(line, g); x >= 0 {
+			return x, y, true
+		}
+	}
+	return 0, 0, false
+}
+
+// Validate reports the first way r breaks the room schema.
+func (r *Room) Validate() error {
+	if r.Version != roomVersion {
+		return fmt.Errorf("room: unsupported version %d (want %d)", r.Version, roomVersion)
+	}
+	if strings.TrimSpace(r.Name) == "" {
+		return errors.New("room: name is empty")
+	}
+	if r.TileSize < 8 || r.TileSize > 240 {
+		return fmt.Errorf("room: tileSize %d is outside 8 to 240", r.TileSize)
+	}
+	if !strings.HasSuffix(r.Tiles, "\n") {
+		return errors.New("room: tiles must end with a newline")
+	}
+	rows := r.Rows()
+	if len(rows) < 2 {
+		return fmt.Errorf("room: tiles have %d rows, want at least 2", len(rows))
+	}
+	width := len(rows[0])
+	if width < 2 {
+		return fmt.Errorf("room: tiles are %d wide, want at least 2", width)
+	}
+	starts, exits := 0, 0
+	for y, row := range rows {
+		if len(row) != width {
+			return fmt.Errorf("room: row %d is %d tiles wide, want %d like row 0", y, len(row), width)
+		}
+		for x := 0; x < len(row); x++ {
+			switch row[x] {
+			case GlyphEmpty, GlyphGround, GlyphLedge:
+			case GlyphStart, GlyphExit:
+				if y+1 >= len(rows) || (rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphLedge) {
+					return fmt.Errorf("room: row %d column %d: %q has no ground (#) or ledge (=) under it", y, x, row[x])
+				}
+				if row[x] == GlyphStart {
+					starts++
+				} else {
+					exits++
+				}
+			default:
+				return fmt.Errorf("room: row %d column %d: unknown tile %q", y, x, row[x])
+			}
+		}
+	}
+	if starts != 1 {
+		return fmt.Errorf("room: tiles have %d starts (P), want 1", starts)
+	}
+	if exits != 1 {
+		return fmt.Errorf("room: tiles have %d exits (E), want 1", exits)
+	}
+	return nil
+}

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://game.nsgo.dev/schemas/playtest.v1.json
+version: 1
+scope:
+  project: game-test-02
+  scene: placeholder_room
+  template: platformer2d
+runs:
+  count: 20
+  seedStart: 1
+  rate: 60
+  speed: 1
+  maxDuration: 1m0s
+bot:
+  profile: platformer-runner
+  strategy: Greedy route to the exit, jumps at ledges, steps and gaps, 60-140 ms reaction jitter
+  reactionMin: 60ms
+  reactionMax: 140ms
+  params:
+    jumpHoldMs: 260
+    moveAxis: move
+metrics:
+  - name: cleared
+    label: Cleared
+    measure:
+      kind: outcome
+      key: finished
+      aggregate: count
+    goal:
+      summary: every run crosses the placeholder room
+      source: playtest.yaml
+      min: 20
+  - name: median_time
+    label: Median time
+    unit: s
+    measure:
+      kind: timer
+      key: clear_time
+      aggregate: median
+  - name: jumps
+    label: Jumps
+    measure:
+      kind: event
+      key: jump
+      aggregate: sum
+  - name: frame_time
+    label: Frame time
+    unit: ms
+    measure:
+      kind: perf
+      key: frame_ms
+      aggregate: median
+    goal:
+      summary: 16.7 ms at 60 Hz
+      source: game.yaml
+      max: 16.7

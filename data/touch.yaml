@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://game.nsgo.dev/schemas/touchlayout.v1.json
+version: 1
+reference: {width: 844, height: 390}
+maxScale: 1.6
+idleAfter: 4s
+idleAlpha: 0.4
+controls:
+  - id: move
+    kind: stick
+    anchor: bottomLeft
+    offset: {x: 24, "y": 24}
+    size: {width: 220, height: 220}
+    label: Move
+    axisX: move
+    axisY: move_y
+    deadZone: 0.2
+    floating: true
+    radius: 56
+  - id: attack
+    kind: button
+    anchor: bottomRight
+    offset: {x: 164, "y": 102}
+    size: {width: 76, height: 76}
+    label: Attack
+    action: attack
+    text: ATK
+  - id: jump
+    kind: button
+    anchor: bottomRight
+    offset: {x: 92, "y": 30}
+    size: {width: 76, height: 76}
+    label: Jump
+    action: jump
+    text: JUMP
+  - id: dodge
+    kind: button
+    anchor: bottomRight
+    offset: {x: 20, "y": 102}
+    size: {width: 76, height: 76}
+    label: Dodge
+    action: dodge
+    text: DODGE
+  - id: skill
+    kind: button
+    anchor: bottomRight
+    offset: {x: 92, "y": 174}
+    size: {width: 76, height: 76}
+    label: Skill
+    action: skill
+    text: SKILL

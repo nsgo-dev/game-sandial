@@ -27,13 +27,23 @@
 
 ## Run
 
-Requires Go 1.27+ and NSGo v0.4.0+. From the repository root:
+Requires Go 1.27+; NSGo and NSGo Game come in as Go tools. From the repository root:
 
 ```sh
 go tool nsgo dev                  # desktop, with hot reload
 go tool nsgo dev -target web      # browser
 go tool nsgo dev -target android
 ```
+
+## Controls
+
+| | Keyboard | Controller | Touch |
+| --- | --- | --- | --- |
+| Move | Arrows, WASD | Left stick, d-pad | Stick on the left |
+| Attack | J | West (X / □) | ATK |
+| Jump | Space, K | South (A / ×) | JUMP |
+| Dodge | L, Left Shift | East (B / ○) | DODGE |
+| Skill | I | North (Y / △) | SKILL |
 
 ## Development
 
