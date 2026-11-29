@@ -1,0 +1,400 @@
+package bots
+
+import (
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/oneo-me/game-test-02/sim"
+)
+
+// Profile is the bot profile playtest files name to play as Ilo: run and jump through the room, fight what stands in sight, and dodge the attacks whose signals it reads.
+const Profile = "ilo"
+
+func init() { playtest.RegisterBot(Profile, NewIlo) }
+
+// Ilo plays a run from its Observation as a player would. Its skill comes from the playtest file: reactionMin and reactionMax bound how long it takes to notice an attack, and the params set how well it times the dodge.
+type Ilo struct {
+	reactionMin, reactionMax time.Duration
+	// accuracy is the share of attacks whose dodge it times right; lead is how long before the hit a right dodge starts, and mistime how far off a wrong one may be.
+	accuracy      float64
+	lead, mistime time.Duration
+	// invulnerable is how long a dodge avoids hits, which the bot waits out before planning another.
+	invulnerable time.Duration
+
+	step   int
+	tracks []track
+	// The buttons held on the last step, to press each anew.
+	jumpHeld, attackHeld, dodgeHeld, skillHeld bool
+	jumpLeft, dodgeLock                        int
+	// dir is the way the bot last moved, and patrol the way it walks a closed room looking for what is left to fight.
+	dir, patrol int
+	lastX       float32
+	stuck       int
+}
+
+// track follows one dummy or enemy in sight from step to step, so the bot can tell how it moves and when it started to threaten the hero.
+type track struct {
+	id    string
+	enemy bool
+	view  sim.Enemy
+	box   physics.Box
+	prev  physics.Box
+	seen  bool
+	// alertAt is the step from which the bot reacts to its current threat, or -1 when it threatens nothing; offset is how many steps early, or late when negative, this threat's dodge is timed, and dodged that the dodge was pressed.
+	alertAt int
+	offset  int
+	dodged  bool
+	calm    int
+	// engaged counts the steps the bot has chased it without landing a hit, and ignoreUntil the step until which it leaves it be.
+	engaged     int
+	ignoreUntil int
+}
+
+// NewIlo builds the bot from a playtest file's bot section. Params: dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; and invulnerableMs, the dodge's invulnerable time the bot has learned.
+func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
+	b := &Ilo{
+		reactionMin:  cfg.ReactionMin,
+		reactionMax:  max(cfg.ReactionMin, cfg.ReactionMax),
+		accuracy:     1,
+		lead:         60 * time.Millisecond,
+		mistime:      300 * time.Millisecond,
+		invulnerable: 300 * time.Millisecond,
+		dir:          1,
+		patrol:       1,
+	}
+	for name, v := range cfg.Params {
+		n, ok := number(v)
+		if !ok || n < 0 {
+			return nil, fmt.Errorf("bots: %s param %s must be a number of 0 or more", Profile, name)
+		}
+		ms := time.Duration(n * float64(time.Millisecond))
+		switch name {
+		case "dodgeAccuracy":
+			if n > 1 {
+				return nil, fmt.Errorf("bots: %s param dodgeAccuracy must be from 0 to 1", Profile)
+			}
+			b.accuracy = n
+		case "dodgeLeadMs":
+			b.lead = ms
+		case "mistimeMs":
+			b.mistime = ms
+		case "invulnerableMs":
+			b.invulnerable = ms
+		default:
+			return nil, fmt.Errorf("bots: %s has no param %s", Profile, name)
+		}
+	}
+	return b, nil
+}
+
+func number(v any) (float64, bool) {
+	switch n := v.(type) {
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case uint64:
+		return float64(n), true
+	case float64:
+		return n, !math.IsNaN(n) && !math.IsInf(n, 0)
+	}
+	return 0, false
+}
+
+// Channels names the actions and axes the bot drives, which every replay records.
+func (b *Ilo) Channels() (actions, axes []string) {
+	return []string{sim.ActionJump, sim.ActionAttack, sim.ActionDodge, sim.ActionSkill}, []string{sim.AxisMoveX, sim.AxisMoveY}
+}
+
+// Decide picks the inputs of one step from what is on screen.
+func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) playtest.InputState {
+	obs, ok := raw.(*Observation)
+	if !ok || obs == nil {
+		return playtest.InputState{}
+	}
+	b.step = step
+	b.follow(obs)
+	b.assess(obs, dt, rng)
+
+	var move float32
+	var jump, attack, dodge, skill bool
+	dodge = b.wantDodge(obs, dt)
+	move, jump, attack, skill = b.fight(obs)
+
+	if b.dodgeLock > 0 {
+		b.dodgeLock--
+	}
+	in := playtest.InputState{
+		Actions: map[string]bool{
+			sim.ActionJump:   b.holdJump(jump),
+			sim.ActionAttack: press(&b.attackHeld, attack),
+			sim.ActionDodge:  press(&b.dodgeHeld, dodge),
+			sim.ActionSkill:  press(&b.skillHeld, skill),
+		},
+		Axes: map[string]float64{sim.AxisMoveX: float64(move)},
+	}
+	return in
+}
+
+// press turns wanting a button into presses: it lets the button go every other step so each want is a new press.
+func press(held *bool, want bool) bool {
+	*held = want && !*held
+	return *held
+}
+
+// holdJump starts a jump when asked and holds it for a full jump, then lets go for a step before the next.
+func (b *Ilo) holdJump(want bool) bool {
+	switch {
+	case b.jumpLeft > 0:
+		b.jumpLeft--
+		b.jumpHeld = true
+	case want && !b.jumpHeld:
+		b.jumpLeft = 15
+		b.jumpHeld = true
+	default:
+		b.jumpHeld = false
+	}
+	return b.jumpHeld
+}
+
+// follow matches the dummies and enemies in sight to the tracks of the last step.
+func (b *Ilo) follow(obs *Observation) {
+	for i := range b.tracks {
+		b.tracks[i].seen = false
+	}
+	see := func(id string, box physics.Box, e *sim.Enemy) {
+		cx, cy := box.Center()
+		best, at := float32(240*240), -1
+		for i := range b.tracks {
+			t := &b.tracks[i]
+			if t.seen || t.id != id {
+				continue
+			}
+			tx, ty := t.box.Center()
+			if d := (tx-cx)*(tx-cx) + (ty-cy)*(ty-cy); d < best {
+				best, at = d, i
+			}
+		}
+		if at < 0 {
+			b.tracks = append(b.tracks, track{id: id, box: box, alertAt: -1})
+			at = len(b.tracks) - 1
+		}
+		t := &b.tracks[at]
+		t.prev, t.box, t.seen = t.box, box, true
+		if t.enemy = e != nil; t.enemy {
+			t.view = *e
+		}
+	}
+	for _, d := range obs.Dummies {
+		if !d.Broken {
+			see(d.ID, d.Box, nil)
+		}
+	}
+	for i := range obs.Enemies {
+		see(obs.Enemies[i].ID, obs.Enemies[i].Box, &obs.Enemies[i])
+	}
+	kept := b.tracks[:0]
+	for _, t := range b.tracks {
+		if t.seen {
+			kept = append(kept, t)
+		}
+	}
+	b.tracks = kept
+}
+
+// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap or a dive.
+func travels(source string) bool {
+	return strings.HasSuffix(source, "/leap") || strings.HasSuffix(source, "/dive")
+}
+
+// eta returns how many steps until t's attack reaches the hero, and whether t threatens the hero at all; a threat whose timing cannot be read yet returns -1.
+func (b *Ilo) eta(t *track, obs *Observation) (steps int, threat bool) {
+	hero := grow(obs.Hero.Box, 6)
+	for _, s := range obs.Signals {
+		if s.Attacker != t.box {
+			continue
+		}
+		zone := s.Zone
+		if zone.Empty() {
+			zone = grow(s.Attacker, 30)
+		}
+		if !overlaps(hero, zone) {
+			return -1, false
+		}
+		if travels(s.Source) {
+			return -1, true
+		}
+		return max(0, s.Windup-s.Age), true
+	}
+	if !t.enemy || t.view.Phase != sim.EnemyAttack {
+		return -1, false
+	}
+	// An attack in flight reaches the hero where its path, as it moves now, first meets the hero.
+	vx, vy := t.box.X-t.prev.X, t.box.Y-t.prev.Y
+	for k := 0; k <= 45; k++ {
+		if overlaps(hero, t.box.Translated(vx*float32(k), vy*float32(k))) {
+			return k, true
+		}
+	}
+	return -1, t.alertAt >= 0
+}
+
+// assess notices each new threat after the bot's reaction time and decides then how well it will time the dodge.
+func (b *Ilo) assess(obs *Observation, dt time.Duration, rng *random.Stream) {
+	for i := range b.tracks {
+		t := &b.tracks[i]
+		if _, threat := b.eta(t, obs); !threat {
+			if t.calm++; t.calm > 6 {
+				t.alertAt, t.dodged = -1, false
+			}
+			continue
+		}
+		t.calm = 0
+		if t.alertAt >= 0 {
+			continue
+		}
+		t.alertAt = b.step + toSteps(b.reactionMin+time.Duration(rng.Float64()*float64(b.reactionMax-b.reactionMin)), dt)
+		t.offset = 0
+		if rng.Float64() >= b.accuracy {
+			// A badly timed dodge is off by a third of mistime up to all of it, early or late.
+			off := toSteps(b.mistime, dt)
+			t.offset = off/3 + rng.Intn(max(1, off-off/3+1))
+			if rng.Bool() {
+				t.offset = -t.offset
+			}
+		}
+	}
+}
+
+// wantDodge reports whether to dodge now: when a noticed attack is about to land, early or late by its offset.
+func (b *Ilo) wantDodge(obs *Observation, dt time.Duration) bool {
+	if b.dodgeLock > 0 || !obs.Hero.DodgeReady || obs.Hero.Invulnerable {
+		return false
+	}
+	lead := toSteps(b.lead, dt)
+	for i := range b.tracks {
+		t := &b.tracks[i]
+		if t.alertAt < 0 || t.dodged || b.step < t.alertAt {
+			continue
+		}
+		if k, _ := b.eta(t, obs); k >= 0 && k <= lead+t.offset {
+			for j := range b.tracks {
+				// One dodge answers every attack about to land with it.
+				if k2, _ := b.eta(&b.tracks[j], obs); k2 >= 0 && k2 <= lead+toSteps(b.invulnerable, dt)/2 && b.step >= b.tracks[j].alertAt {
+					b.tracks[j].dodged = true
+				}
+			}
+			t.dodged = true
+			b.dodgeLock = toSteps(b.invulnerable, dt)
+			return true
+		}
+	}
+	return false
+}
+
+// fight picks movement, jump, attack and skill: chase and strike the nearest enemy it can reach, or else run for an open exit, or walk a closed room from wall to wall until its waves show up.
+func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
+	h := obs.Hero
+	hx, hy := h.Box.Center()
+	var target *track
+	for i := range b.tracks {
+		t := &b.tracks[i]
+		if !t.enemy || t.view.Hidden || b.step < t.ignoreUntil {
+			continue
+		}
+		// What flies higher than a jump carries the strike waits until it comes down.
+		if t.box.Bottom() < h.Box.Top()-120 {
+			continue
+		}
+		if target == nil || dist(t.box, hx) < dist(target.box, hx) {
+			target = t
+		}
+	}
+
+	dir := b.dir
+	switch {
+	case target == nil && obs.ExitOpen:
+		ex, _ := obs.Exit.Center()
+		dir = sign(ex - hx)
+		move = float32(dir)
+	case target == nil:
+		// The view meets the room's wall only near its end.
+		if (b.patrol < 0 && hx < obs.View.X+120) || (b.patrol > 0 && hx > obs.View.Right()-120) || h.OnWall == b.patrol {
+			b.patrol = -b.patrol
+		}
+		dir = b.patrol
+		move = float32(dir)
+	default:
+		ex, ey := target.box.Center()
+		dir = sign(ex - hx)
+		gap := abs(ex-hx) - (target.box.W+h.Box.W)/2
+		// A shield faces the hero: strike from above it, or jump over to its back.
+		shield := target.view.Shielded && target.view.Facing == -dir
+		switch {
+		case shield && gap < obs.Reach:
+			move = float32(dir)
+			jump = h.Grounded
+			attack = !h.Grounded && hy < target.box.Y
+		case gap > obs.Reach*0.75:
+			move = float32(dir)
+		default:
+			attack = true
+		}
+		skill = h.SkillReady && !shield && abs(ex-hx) < 480 && abs(ey-hy) < 60
+		if target.view.SinceHit == 0 {
+			target.engaged = 0
+		} else if target.engaged++; target.engaged > 8*sim.StepRate {
+			// After eight seconds without landing a hit it gives up on that enemy for a while.
+			target.engaged, target.ignoreUntil = 0, b.step+4*sim.StepRate
+		}
+	}
+	b.dir = dir
+
+	if move != 0 && h.Grounded && obs.Grid != nil {
+		tile, _ := obs.Grid.TileSize()
+		probe := playtest.ObservePlatformerGrid(obs.Grid, h.Box, h.VX, h.VY, h.Grounded, h.OnWall, hx+float32(dir)*1000, hy, nil, tile*1.5)
+		if probe.WallAhead || probe.GapAhead {
+			jump = true
+		}
+		if abs(hx-b.lastX) < 1 {
+			if b.stuck++; b.stuck > 20 {
+				jump, b.stuck = true, 0
+			}
+		} else {
+			b.stuck = 0
+		}
+	}
+	b.lastX = hx
+	return move, jump, attack, skill
+}
+
+func dist(b physics.Box, x float32) float32 {
+	cx, _ := b.Center()
+	return abs(cx - x)
+}
+
+func sign(v float32) int {
+	if v < 0 {
+		return -1
+	}
+	return 1
+}
+
+func abs(v float32) float32 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func toSteps(d, dt time.Duration) int {
+	if d <= 0 || dt <= 0 {
+		return 0
+	}
+	return int(math.Round(d.Seconds() / dt.Seconds()))
+}

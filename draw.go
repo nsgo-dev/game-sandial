@@ -384,6 +384,20 @@ func drawHealth(d *core.Drawing, h sim.Hero) {
 	d.BeginPath().Rect(x, y, w, ht).Stroke()
 }
 
+// drawPlayback marks a watched recording: a play sign and how far it has played, along the top right.
+func drawPlayback(d *core.Drawing, size core.Size, step, total int) {
+	const w, ht, top = 360, 12, 48
+	x := float32(size.Width) - 48 - w
+	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().MoveTo(x-56, top-14).LineTo(x-56, top+26).LineTo(x-22, top+6).ClosePath().Fill()
+	d.Stroke()
+	d.BeginPath().Rect(x, top, w, ht).Fill()
+	if total > 0 {
+		d.SetFillColor(colSignal).FillRect(x, top, w*float32(min(step, total))/float32(total), ht)
+	}
+	d.BeginPath().Rect(x, top, w, ht).Stroke()
+}
+
 // drawDunes draws a row of outlined dunes across the screen, scrolled by scroll for parallax.
 func drawDunes(d *core.Drawing, width, height, scroll, top, radius float32, c core.Color) {
 	span := radius * 2.4

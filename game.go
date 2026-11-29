@@ -1,10 +1,13 @@
 package main
 
 import (
+	"fmt"
+	"os"
 	"time"
 
 	"github.com/nsgo-dev/game"
 	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/screen"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
@@ -26,7 +29,16 @@ type app struct {
 	// seed is the seed of the next run.
 	seed  uint64
 	frame *core.Signal[uint64]
+	// playback plays a recorded run instead of the player's input, and ended counts the steps its end has been shown before it starts over.
+	playback *replay.Player
+	ended    int
 }
+
+// ReplayEnv names a recording to watch instead of playing, such as a playtest run's playtest-recordings/run_001_seed_1.replay.yaml.
+const ReplayEnv = "GAME_REPLAY"
+
+// replayPause is how many steps the end of a watched recording stays on screen before it plays again.
+const replayPause = 2 * sim.StepRate
 
 // Root is the game's root NSGo component: the run drawn on a full-window Canvas by a fixed-step game.Loop, with the touch controls over it.
 func Root(cx *core.Scope) core.Node {
@@ -48,6 +60,13 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		seed: uint64(time.Now().UnixNano()),
 	}
 	a.newRun()
+	if path := os.Getenv(ReplayEnv); path != "" {
+		rec, err := replay.LoadFile(path)
+		if err != nil {
+			panic(fmt.Sprintf("%s: %v", ReplayEnv, err))
+		}
+		a.watch(rec)
+	}
 
 	Project.BindInput(a.actions)
 	a.actions.WatchKeys(cx)
@@ -82,10 +101,22 @@ func (a *app) newRun() {
 	a.run = r
 }
 
+// watch plays rec from its start, on the route of its seed, instead of the player's input.
+func (a *app) watch(rec *replay.Recording) {
+	a.playback = replay.NewPlayer(rec)
+	a.ended = 0
+	a.seed = rec.Seed
+	a.newRun()
+}
+
 // update runs one fixed step: it samples the input and steps the run, starting a new one once the route is cleared or the hero dies.
 func (a *app) update(dt time.Duration) {
 	a.actions.Step()
 	a.touch.Update(dt)
+	if a.playback != nil {
+		a.replayStep()
+		return
+	}
 	a.run.Step(sim.ReadInput(a.actions))
 	for _, e := range a.run.Events() {
 		if e.Kind == sim.EventEnter {
@@ -98,6 +129,21 @@ func (a *app) update(dt time.Duration) {
 		a.newRun()
 	case sim.Dead:
 		a.died++
+		a.newRun()
+	}
+}
+
+// replayStep steps the watched run by its recorded input and, once it ends or the recording runs out, holds the end on screen and plays it again.
+func (a *app) replayStep() {
+	if a.run.State() == sim.Playing && !a.playback.Done() {
+		a.playback.Step()
+		a.run.Step(sim.ReadInput(a.playback))
+		return
+	}
+	if a.ended++; a.ended >= replayPause {
+		a.playback.Reset()
+		a.ended = 0
+		a.seed = a.playback.Seed()
 		a.newRun()
 	}
 }
@@ -133,6 +179,9 @@ func (a *app) view() core.Node {
 					_ = a.frame.Get()
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						drawRun(d, a.run, virtual)
+						if p := a.playback; p != nil {
+							drawPlayback(d, virtual, p.StepIndex(), p.TotalSteps())
+						}
 					})
 					a.touch.Draw(d)
 				},

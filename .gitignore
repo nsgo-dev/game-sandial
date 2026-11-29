@@ -7,3 +7,4 @@ desktop.ini
 dist/
 playtest.report.yaml
 playtest-recordings/
+playtest.*.report.yaml

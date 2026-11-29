@@ -51,7 +51,9 @@ From the repository root:
 
 ```sh
 go tool nsgo test ./...           # headless tests
-go tool game playtest             # bot playtest report
+go tool game playtest             # bot playtest report, skilled player
+go tool game playtest -config playtest.novice.yaml -out playtest.novice.report.yaml -recordings playtest-recordings/novice  # the same as a novice
+GAME_REPLAY=playtest-recordings/run_001_seed_1.replay.yaml go tool nsgo dev  # watch a recorded run
 ```
 
 The game design is in [design.md](design.md), the code layout in [ARCHITECTURE.md](ARCHITECTURE.md) and the art list in [docs/art-assets.md](docs/art-assets.md).

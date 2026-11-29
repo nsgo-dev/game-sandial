@@ -3,14 +3,18 @@ package main
 import (
 	"bytes"
 	"io/fs"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/screen"
+	"github.com/nsgo-dev/game/pkg/tooling/playtest"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+	"github.com/oneo-me/game-test-02/bots"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/data"
 	"github.com/oneo-me/game-test-02/sim"
@@ -516,5 +520,47 @@ func TestRequestsLandscape(t *testing.T) {
 	app := nsgotest.Start(t, Root, nsgotest.Size(844, 390), nsgotest.ManualFrames())
 	if app.Orientation != core.OrientationLandscape {
 		t.Fatalf("orientation = %v, want landscape", app.Orientation)
+	}
+}
+
+func TestWatchingARecordingReplaysTheRun(t *testing.T) {
+	raw, err := os.ReadFile(playtest.FileName)
+	if err != nil {
+		t.Skipf("playtest.yaml is not readable here: %v", err)
+	}
+	cfg, err := playtest.ParseConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Runs.Count, cfg.Runs.MaxDuration = 1, 20*time.Second
+	res, err := playtest.Run(cfg, bots.NewSim, playtest.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := res.Report.Runs[0]
+	headless, err := sim.Start(content.Default(), want.Seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p := replay.NewPlayer(res.Recordings[0]); !p.Done() && headless.State() == sim.Playing; {
+		p.Step()
+		headless.Step(sim.ReadInput(p))
+	}
+
+	app, a := startGame(t)
+	a.watch(res.Recordings[0])
+	// The player's input does nothing while a recording plays.
+	app.KeyDown("left")
+	for i := 0; i < want.Steps+10 && a.run.State() == sim.Playing && !a.playback.Done(); i++ {
+		app.Advance(frame)
+	}
+	app.KeyUp("left")
+	if a.run.Steps() != want.Steps || a.run.Location() != headless.Location() || a.run.Hero().Box != headless.Hero().Box {
+		t.Fatalf("the watched run is %v at %+v with the hero at %+v after %d steps, want %s at %+v with the hero at %+v after %d",
+			a.run.State(), a.run.Location(), a.run.Hero().Box, a.run.Steps(), want.Outcome, headless.Location(), headless.Hero().Box, want.Steps)
+	}
+	app.Advance((replayPause + 2) * frame)
+	if a.run.State() != sim.Playing || a.run.Steps() > 4 {
+		t.Fatalf("after the pause the watched run is %v at step %d, want it playing again from the start", a.run.State(), a.run.Steps())
 	}
 }

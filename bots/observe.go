@@ -1,0 +1,78 @@
+package bots
+
+import (
+	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/oneo-me/game-test-02/sim"
+)
+
+// viewW and viewH are the narrowest view of the world a player gets: the 1920 × 1080 canvas, which wider screens only widen.
+const viewW, viewH = 1920, 1080
+
+// Observation is what a player sees on screen during one step, and all a bot may decide from: the room's tiles and exit, the hero, and the dummies, enemies and attack signals inside the view. It holds no future spawns, rolls or timers a player cannot see.
+type Observation struct {
+	Grid physics.TileGrid
+	// Exit is the room's exit, which leads on once ExitOpen.
+	Exit     physics.Box
+	ExitOpen bool
+	// View is the part of the room on screen.
+	View physics.Box
+	Hero sim.Hero
+	// Reach is how far the held weapon strikes beyond the hero's front.
+	Reach   float32
+	Dummies []sim.Dummy
+	Enemies []sim.Enemy
+	Signals []sim.Signal
+}
+
+// observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
+type observer struct {
+	run *sim.Run
+	obs Observation
+}
+
+func (o *observer) observe() *Observation {
+	r := o.run
+	ob := &o.obs
+	ob.Grid, ob.Exit, ob.ExitOpen, ob.Hero = r.Grid(), r.Exit(), r.ExitOpen(), r.Hero()
+	ob.View = view(r)
+	ob.Reach = float32(r.Weapon().Reach)
+	ob.Dummies, ob.Enemies, ob.Signals = ob.Dummies[:0], ob.Enemies[:0], ob.Signals[:0]
+	for _, d := range r.Dummies() {
+		if overlaps(d.Box, ob.View) {
+			ob.Dummies = append(ob.Dummies, d)
+		}
+	}
+	for _, e := range r.Enemies() {
+		if overlaps(e.Box, ob.View) {
+			ob.Enemies = append(ob.Enemies, e)
+		}
+	}
+	for _, s := range r.Signals() {
+		if overlaps(s.Attacker, ob.View) || overlaps(s.Zone, ob.View) {
+			ob.Signals = append(ob.Signals, s)
+		}
+	}
+	return ob
+}
+
+// view returns the part of the room the game's camera shows on the narrowest screen: following the hero and kept inside the room.
+func view(r *sim.Run) physics.Box {
+	rw, rh := r.Size()
+	cx, cy := r.Hero().Box.Center()
+	axis := func(center, view, room float32) float32 {
+		if room <= view {
+			return (room - view) / 2
+		}
+		return max(0, min(center-view/2, room-view))
+	}
+	return physics.Box{X: axis(cx, viewW, rw), Y: axis(cy, viewH, rh), W: viewW, H: viewH}
+}
+
+func overlaps(a, b physics.Box) bool {
+	return !a.Empty() && !b.Empty() && a.X < b.Right() && b.X < a.Right() && a.Y < b.Bottom() && b.Y < a.Bottom()
+}
+
+// grow returns b grown by m on every side.
+func grow(b physics.Box, m float32) physics.Box {
+	return physics.Box{X: b.X - m, Y: b.Y - m, W: b.W + 2*m, H: b.H + 2*m}
+}
