@@ -42,6 +42,12 @@ metrics:
       kind: event
       key: jump
       aggregate: sum
+  - name: hurt
+    label: Hits taken
+    measure:
+      kind: event
+      key: hurt
+      aggregate: sum
   - name: frame_time
     label: Frame time
     unit: ms

@@ -15,6 +15,8 @@ type Player struct {
 	DodgeCooldown      time.Duration `table:"dodgeCooldown"`
 	DodgeInvulnerable  time.Duration `table:"dodgeInvulnerable"`
 	PerfectDodgeWindow time.Duration `table:"perfectDodgeWindow"`
+	// AutoFaceRange is how near an enemy must be, in game points, for an attack to turn the player toward it.
+	AutoFaceRange int `table:"autoFaceRange"`
 	// StartWeapon is the id of the weapon every run starts with.
 	StartWeapon string `table:"startWeapon"`
 	// Width and Height are the collision box in game points.
@@ -76,6 +78,9 @@ func (p *Player) validate() error {
 	}
 	if p.DodgeInvulnerable > p.DodgeCooldown {
 		return cellf("dodgeInvulnerable", "keep it within dodgeCooldown", "dodgeInvulnerable %v outlasts dodgeCooldown %v, so the player could stay invulnerable", p.DodgeInvulnerable, p.DodgeCooldown)
+	}
+	if p.AutoFaceRange <= 0 {
+		return cellf("autoFaceRange", "set it to a positive number of game points", "autoFaceRange %d is not positive", p.AutoFaceRange)
 	}
 	if p.StartWeapon == "" {
 		return cellf("startWeapon", "name a weapon of weapons.yaml", "startWeapon is empty")

@@ -35,7 +35,7 @@ func TestDefaultContentLoads(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -112,6 +112,15 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a repeated id", WeaponsFile, "id: pole", "id: dagger", "rows[1].id", `id "dagger" repeats row 1`, ""},
 		{"a start weapon that does not exist", PlayerFile, "startWeapon: dagger", "startWeapon: sword", "rows[0].startWeapon", `no weapon "sword"`, ""},
 		{"a movement value out of range", PlayerFile, "jumpCut: 0.5", "jumpCut: 1.5", "rows[0].jumpCut", "jump_cut 1.5 is above 1", ""},
+		{"a combo hit without its knockback", WeaponsFile, "knockback: [120, 120, 480]", "knockback: [120, 120]", "rows[0].knockback", "2 entries for 3 hits", ""},
+		{"a hit that never recovers", WeaponsFile, "    windup: 70ms\n    active: 70ms\n", "    windup: 70ms\n    active: 200ms\n", "rows[0].attackInterval", "leaves no recovery", ""},
+		{"an unknown skill kind", WeaponsFile, "skill: boomerang", "skill: lasso", "rows[0].skill", `unknown skill kind "lasso"`, ""},
+		{"a boomerang without a range", WeaponsFile, "    skillRange: 560\n", "", "rows[0].skillRange", "boomerang needs a positive skillRange", ""},
+		{"a hop the hero could outrun", WeaponsFile, "skillHopX: 360", "skillHopX: 500", "rows[0].skillHopX", "faster than runSpeed", ""},
+		{"a blade slower than the hero", WeaponsFile, "skillSpeed: 1300", "skillSpeed: 300", "rows[0].skillSpeed", "cannot catch", ""},
+		{"a slam with a windup longer than its cycle", DummiesFile, "windup: 800ms", "windup: 4s", "rows[1].windup", "does not fit", ""},
+		{"a dummy without a hurtbox", DummiesFile, "    width: 56\n", "    width: 0\n", "rows[0].width", "width 0 is not positive", ""},
+		{"no auto-face range", PlayerFile, "autoFaceRange: 640", "autoFaceRange: 0", "rows[0].autoFaceRange", "not positive", ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -138,7 +147,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 }
 
 func TestLoadRefusesBadVersions(t *testing.T) {
-	for _, f := range []string{PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile} {
+	for _, f := range []string{PlayerFile, WeaponsFile, DummiesFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile} {
 		_, err := Load(edited(t, f, "version: 1\n", "version: 2\n"))
 		if err == nil || !strings.Contains(err.Error(), dataPath(f)) {
 			t.Errorf("%s at version 2: Load = %v, want it refused", f, err)
@@ -161,6 +170,25 @@ func TestTablesRoundTrip(t *testing.T) {
 	roundTrip(t, c.Zones)
 	roundTrip(t, []Economy{c.Economy})
 	roundTrip(t, []Player{c.Player})
+	roundTrip(t, c.Weapons)
+	roundTrip(t, c.Dummies)
+}
+
+func TestTheRoomStandsBothKindsOfDummy(t *testing.T) {
+	c := Default()
+	for _, g := range []byte{GlyphDummy, GlyphSparring} {
+		id, _ := DummyFor(g)
+		if cols, _ := c.Room.FindAll(g); len(cols) == 0 || c.Dummy(id) == nil {
+			t.Errorf("the room stands %d of %s, which dummies.yaml has: %v", len(cols), id, c.Dummy(id) != nil)
+		}
+	}
+}
+
+func TestLoadRefusesAMissingDummy(t *testing.T) {
+	_, err := Load(edited(t, DummiesFile, "id: sparring_dummy", "id: other_dummy"))
+	if le, ok := loaderr.As(err); !ok || le.File != dataPath(DummiesFile) || !strings.Contains(err.Error(), `no dummy "sparring_dummy"`) {
+		t.Fatalf("Load = %v, want the missing sparring dummy refused", err)
+	}
 }
 
 func roundTrip[T any](t *testing.T, rows []T) {
@@ -208,6 +236,7 @@ func TestParseRoomRefusesBrokenRooms(t *testing.T) {
 		"floating start": "  #P.E#\n  #.###\n",
 		"ragged rows":    "  #P.E#\n  ####\n",
 		"unknown tile":   "  #P?E#\n  #####\n",
+		"floating dummy": "  #PDE#\n  ##.##\n",
 	} {
 		if _, err := ParseRoom([]byte(head + tiles)); err == nil {
 			t.Errorf("%s: ParseRoom accepted it", name)

@@ -21,7 +21,16 @@ var (
 	colCloak  = core.RGB(0xe9e4d6)
 	colScarf  = core.RGB(0x6f7686)
 	colHealth = core.RGB(0xb5543c)
+	colWood   = core.RGB(0x9a7b58)
+	colSack   = core.RGB(0xcdbf9f)
+	colSteel  = core.RGB(0xc9ccd2)
+	// colSignal is the unified attack signal: the outline of an attacker winding up and the hatching of its danger zone; colFlash is the flash that starts it.
+	colSignal = core.RGB(0xd2462e)
+	colFlash  = core.RGB(0xfff6dc)
 )
+
+// signalFlash is how many steps the outline flashes at the start of a windup.
+const signalFlash = 6
 
 // camera returns the top left of the view of size onto run: following the hero, kept inside the room, and centered on a room smaller than the view.
 func camera(run *sim.Run, size core.Size) (x, y float32) {
@@ -50,9 +59,175 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	d.Translate(-camX, -camY)
 	drawTiles(d, run, camX, camY, vw, vh)
 	drawExit(d, run.Exit())
+	signals := run.Signals()
+	for _, sg := range signals {
+		drawDangerZone(d, sg)
+	}
+	for _, dm := range run.Dummies() {
+		drawDummy(d, dm, signalOf(signals, dm.Box))
+	}
 	drawHero(d, run.Hero())
+	if b, ok := run.Blade(); ok {
+		drawBlade(d, b)
+	}
 	d.Restore()
 	drawHealth(d, run.Hero())
+	drawSkill(d, run.Hero())
+}
+
+// signalOf returns the signal of the attacker at box, if it winds up.
+func signalOf(signals []sim.Signal, box physics.Box) *sim.Signal {
+	for i := range signals {
+		if signals[i].Attacker == box {
+			return &signals[i]
+		}
+	}
+	return nil
+}
+
+// signalOutline returns the outline color and width of an attacker: ink normally, and the signal color during a windup, flashing at its start.
+func signalOutline(sg *sim.Signal) (core.Color, float32) {
+	switch {
+	case sg == nil:
+		return colInk, outline
+	case sg.Age < signalFlash:
+		return colFlash, outline * 2
+	}
+	return colSignal, outline * 1.5
+}
+
+// drawDangerZone hatches the ground a strike will land on, darkening as the windup runs out.
+func drawDangerZone(d *core.Drawing, sg sim.Signal) {
+	z := sg.Zone
+	if z.Empty() {
+		return
+	}
+	const gap = 22
+	d.Save()
+	d.BeginPath().Rect(z.X, z.Y, z.W, z.H).Clip()
+	d.SetAlpha(0.35 + 0.5*float32(sg.Age)/float32(max(sg.Windup, 1)))
+	d.SetStrokeColor(colSignal).SetLineWidth(outline).BeginPath()
+	for x := z.X - z.H; x < z.Right(); x += gap {
+		d.MoveTo(x, z.Bottom()).LineTo(x+z.H, z.Y)
+	}
+	d.Stroke()
+	d.BeginPath().Rect(z.X, z.Y, z.W, z.H).Stroke()
+	d.Restore()
+}
+
+// drawDummy draws a training dummy over its hurtbox: a stake in the ground with a crossbar and a stuffed sack, swaying after a hit and lying toppled while broken.
+func drawDummy(d *core.Drawing, dm sim.Dummy, sg *sim.Signal) {
+	b := dm.Box
+	line, width := signalOutline(sg)
+	d.Save()
+	defer d.Restore()
+	foot := b.X + b.W/2
+	d.Translate(foot, b.Bottom())
+	switch {
+	case dm.Broken:
+		d.SetAlpha(0.6)
+		d.Rotate(1.45)
+	case dm.SinceHit >= 0 && dm.SinceHit < 12:
+		// A hit sways it back and forth, fading out.
+		d.Rotate(0.18 * float32(12-dm.SinceHit) / 12 * sway(dm.SinceHit))
+	}
+	w, h := b.W, b.H
+	d.SetStrokeColor(line).SetLineWidth(width)
+	d.SetFillColor(colWood).BeginPath().Rect(-w*0.1, -h, w*0.2, h).Fill().Stroke()
+	d.BeginPath().Rect(-w*0.6, -h*0.72, w*1.2, h*0.08).Fill().Stroke()
+	fill := colSack
+	if dm.SinceHit >= 0 && dm.SinceHit < 4 {
+		fill = colFlash
+	}
+	d.SetFillColor(fill).BeginPath().RoundRect(-w/2, -h*0.66, w, h*0.42, w*0.25).Fill().Stroke()
+	d.BeginPath().Ellipse(0, -h*0.84, w*0.26, w*0.26).Fill().Stroke()
+	// Stitches across the sack, drawn as lines in the same weight.
+	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().
+		MoveTo(-w*0.3, -h*0.45).LineTo(w*0.3, -h*0.45).Stroke()
+	if dm.MaxHealth > 0 && !dm.Broken && dm.Health < dm.MaxHealth {
+		bw := w * 1.2
+		d.SetFillColor(colCloak).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
+		d.SetFillColor(colHealth).FillRect(-bw/2, -h-24, bw*float32(dm.Health)/float32(dm.MaxHealth), 10)
+		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
+	}
+}
+
+// sway is a back-and-forth of period 8 steps.
+func sway(age int) float32 {
+	switch age % 8 {
+	case 0, 1, 2, 3:
+		return 1
+	}
+	return -1
+}
+
+// drawSlash draws the knife's swing in front of the hero: a raised blade during the windup, then a crescent over the hitbox, larger for the last hit.
+func drawSlash(d *core.Drawing, h sim.Hero) {
+	if h.Phase == sim.PhaseNone {
+		return
+	}
+	b := h.Box
+	f := float32(h.Facing)
+	cx, cy := b.Center()
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	if h.Phase == sim.PhaseWindup {
+		d.SetFillColor(colSteel).BeginPath().
+			MoveTo(cx+f*b.W*0.3, cy).LineTo(cx-f*b.W*0.2, cy-b.H*0.55).LineTo(cx+f*b.W*0.05, cy-b.H*0.6).ClosePath().Fill().Stroke()
+		return
+	}
+	if h.Phase == sim.PhaseRecovery && h.SwingAge > 12 {
+		return
+	}
+	r := b.W/2 + 90
+	if h.Hit == 3 {
+		r *= 1.25
+	}
+	if !h.Strike.Empty() {
+		r = h.Strike.W
+	}
+	d.Save()
+	if h.Phase == sim.PhaseRecovery {
+		d.SetAlpha(0.45)
+	}
+	d.Translate(cx, cy)
+	d.Scale(f, 1)
+	// Alternate the sweep up and down so the three hits read apart.
+	a0, a1 := float32(-1.0), float32(0.9)
+	if h.Hit == 2 {
+		a0, a1 = -a1, -a0
+	}
+	d.SetFillColor(colSteel).BeginPath().
+		Arc(0, 0, r, a0, a1, false).
+		Arc(-r*0.1, 0, r*0.9, a1, a0, true).ClosePath().Fill().Stroke()
+	d.Restore()
+}
+
+// drawBlade draws the thrown boomerang blade as a spinning two-armed blade.
+func drawBlade(d *core.Drawing, bl sim.Blade) {
+	cx, cy := bl.Box.Center()
+	s := bl.Box.W / 2
+	d.Save()
+	d.Translate(cx, cy)
+	d.Rotate(float32(bl.Age) * 0.55)
+	d.SetFillColor(colSteel).SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().
+		MoveTo(-s, -s*0.2).QuadTo(0, -s*0.7, s, -s*0.2).LineTo(s*0.2, s*0.25).QuadTo(0, -s*0.05, -s*0.2, s*0.25).ClosePath().Fill().Stroke()
+	d.BeginPath().Ellipse(0, 0, s*0.18, s*0.18).Stroke()
+	d.Restore()
+}
+
+// drawSkill draws the skill's cooldown beside the health bar: a dial that fills as it recharges, full and outlined in the scarf color when ready.
+func drawSkill(d *core.Drawing, h sim.Hero) {
+	const x, y, r = 448, 54, 24
+	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().Ellipse(x, y, r, r).Fill()
+	if h.SkillCharge > 0 {
+		end := -float32(1.5708) + h.SkillCharge*6.2832
+		d.SetFillColor(colScarf).BeginPath().MoveTo(x, y).Arc(x, y, r, -1.5708, end, false).ClosePath().Fill()
+	}
+	d.BeginPath().Ellipse(x, y, r, r).Stroke()
+	if h.SkillReady {
+		d.SetStrokeColor(colScarf).BeginPath().Ellipse(x, y, r+8, r+8).Stroke()
+	}
 }
 
 // drawHealth draws the health bar in the top left corner.
@@ -181,6 +356,7 @@ func drawHero(d *core.Drawing, h sim.Hero) {
 	d.BeginPath().Ellipse(cx, headY, head, head).Fill().Stroke()
 	// The eye shows where the hero faces.
 	d.SetFillColor(colInk).BeginPath().Ellipse(cx+f*head*0.45, headY, head*0.18, head*0.24).Fill()
+	drawSlash(d, h)
 }
 
 func abs(v float32) float32 {

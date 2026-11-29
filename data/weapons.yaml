@@ -2,49 +2,99 @@ version: 1
 rows:
   - id: dagger
     name: 拾遗刀
-    damage: 10
+    damage: [10, 10, 16]
+    knockback: [120, 120, 480]
+    hitStop: [40ms, 40ms, 90ms]
     attackInterval: 250ms
+    windup: 70ms
+    active: 70ms
+    comboWindow: 300ms
+    comboEndLag: 200ms
     reach: 90
+    hitHeight: 80
+    skill: boomerang
     skillDamage: 25
     skillCooldown: 6s
+    skillKnockback: 300
+    skillHitStop: 60ms
+    skillHopX: 360
+    skillHopY: 620
+    skillSpeed: 1300
+    skillRange: 560
+    skillSize: 56
     placeholder: true
   - id: pole
     name: 测杆
-    damage: 12
+    damage: [12]
+    knockback: [200]
+    hitStop: [60ms]
     attackInterval: 450ms
+    windup: 150ms
+    active: 80ms
+    comboWindow: 0s
+    comboEndLag: 0s
     reach: 220
+    hitHeight: 30
     skillDamage: 30
     skillCooldown: 7s
     placeholder: true
   - id: longbow
     name: 长弓
-    damage: 8
+    damage: [8]
+    knockback: [60]
+    hitStop: [20ms]
     attackInterval: 300ms
+    windup: 120ms
+    active: 50ms
+    comboWindow: 0s
+    comboEndLag: 0s
     reach: 900
+    hitHeight: 20
     skillDamage: 40
     skillCooldown: 8s
     placeholder: true
   - id: hammer
     name: 残骸锤
-    damage: 28
+    damage: [28]
+    knockback: [700]
+    hitStop: [140ms]
     attackInterval: 800ms
+    windup: 350ms
+    active: 100ms
+    comboWindow: 0s
+    comboEndLag: 0s
     reach: 120
+    hitHeight: 120
     skillDamage: 45
     skillCooldown: 8s
     placeholder: true
   - id: chain
     name: 钩链
-    damage: 14
+    damage: [14]
+    knockback: [150]
+    hitStop: [60ms]
     attackInterval: 500ms
+    windup: 160ms
+    active: 90ms
+    comboWindow: 0s
+    comboEndLag: 0s
     reach: 260
+    hitHeight: 40
     skillDamage: 15
     skillCooldown: 5s
     placeholder: true
   - id: gnomon_blade
     name: 晷刃
-    damage: 7
+    damage: [7]
+    knockback: [80]
+    hitStop: [30ms]
     attackInterval: 180ms
+    windup: 50ms
+    active: 50ms
+    comboWindow: 0s
+    comboEndLag: 0s
     reach: 70
+    hitHeight: 70
     skillDamage: 20
     skillCooldown: 7s
     placeholder: true

@@ -1,22 +1,56 @@
 package content
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
+
+// SkillBoomerang is the salvage knife's skill: hop back while throwing a blade that flies out and returns.
+const SkillBoomerang = "boomerang"
+
+// skillKinds are the skills sim implements; a weapon whose skill is empty has none yet.
+var skillKinds = map[string]bool{SkillBoomerang: true}
 
 // Weapon is a row of data/weapons.yaml: one of the weapons a run holds one of at a time, with its own skill.
 type Weapon struct {
 	ID   string `table:"id"`
 	Name string `table:"name"`
-	// Damage is one basic hit; Reach is how far in front of the player it lands, in game points.
-	Damage         int           `table:"damage"`
+	// Damage, Knockback and HitStop hold one entry for each hit of the basic combo, in order. Knockback is the speed a hit sends its target off at, in game points per second.
+	Damage    []int           `table:"damage"`
+	Knockback []float32       `table:"knockback"`
+	HitStop   []time.Duration `table:"hitStop"`
+	// AttackInterval is one hit from its start to when the next can start: Windup, then Active, when its hitbox strikes, then recovery.
 	AttackInterval time.Duration `table:"attackInterval"`
-	Reach          int           `table:"reach"`
+	Windup         time.Duration `table:"windup"`
+	Active         time.Duration `table:"active"`
+	// ComboWindow is how long after a hit an attack press still continues the combo, and ComboEndLag the extra recovery after its last hit.
+	ComboWindow time.Duration `table:"comboWindow"`
+	ComboEndLag time.Duration `table:"comboEndLag"`
+	// Reach is how far in front of the player the hitbox extends, and HitHeight how tall it is, in game points.
+	Reach     int `table:"reach"`
+	HitHeight int `table:"hitHeight"`
+
+	// Skill names the kind of the weapon's skill; the skill columns hold its parameters.
+	Skill          string        `table:"skill"`
 	SkillDamage    int           `table:"skillDamage"`
 	SkillCooldown  time.Duration `table:"skillCooldown"`
+	SkillKnockback float32       `table:"skillKnockback"`
+	SkillHitStop   time.Duration `table:"skillHitStop"`
+	// SkillHopX and SkillHopY are the speeds of the hop back, in game points per second.
+	SkillHopX float32 `table:"skillHopX"`
+	SkillHopY float32 `table:"skillHopY"`
+	// SkillSpeed is how fast the thrown blade flies, SkillRange how far it goes before it turns back and SkillSize the side of its square hitbox.
+	SkillSpeed float32 `table:"skillSpeed"`
+	SkillRange int     `table:"skillRange"`
+	SkillSize  int     `table:"skillSize"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
 
 func (w *Weapon) id() string { return w.ID }
+
+// Hits returns how many hits the basic combo has.
+func (w *Weapon) Hits() int { return len(w.Damage) }
 
 func (w *Weapon) validate() error {
 	if err := checkID(w.ID); err != nil {
@@ -25,22 +59,67 @@ func (w *Weapon) validate() error {
 	if w.Name == "" {
 		return cellf("name", "give the weapon a name", "name is empty")
 	}
+	if len(w.Damage) == 0 {
+		return cellf("damage", "list the damage of each hit of the combo, such as [10, 10, 16]", "damage is empty")
+	}
+	for i, d := range w.Damage {
+		if d <= 0 {
+			return cellf("damage", "set every hit to a positive number", "hit %d deals %d", i+1, d)
+		}
+	}
+	for _, f := range []struct {
+		field string
+		n     int
+	}{{"knockback", len(w.Knockback)}, {"hitStop", len(w.HitStop)}} {
+		if f.n != len(w.Damage) {
+			return cellf(f.field, "give one entry for each hit listed in damage", "%s has %d entries for %d hits", f.field, f.n, len(w.Damage))
+		}
+	}
+	for i := range w.Damage {
+		if w.Knockback[i] < 0 {
+			return cellf("knockback", "set it to zero or more", "hit %d knockback %v is negative", i+1, w.Knockback[i])
+		}
+		if w.HitStop[i] < 0 {
+			return cellf("hitStop", "set it to zero or more", "hit %d hit stop %v is negative", i+1, w.HitStop[i])
+		}
+	}
 	for _, f := range []struct {
 		field string
 		v     int
-	}{{"damage", w.Damage}, {"reach", w.Reach}} {
+	}{{"reach", w.Reach}, {"hitHeight", w.HitHeight}} {
 		if f.v <= 0 {
 			return cellf(f.field, "set it to a positive number", "%s %d is not positive", f.field, f.v)
 		}
 	}
-	if w.SkillDamage < 0 {
-		return cellf("skillDamage", "set it to zero or more", "skillDamage %d is negative", w.SkillDamage)
+	for _, f := range []struct {
+		field string
+		v     time.Duration
+	}{{"attackInterval", w.AttackInterval}, {"windup", w.Windup}, {"active", w.Active}, {"skillCooldown", w.SkillCooldown}} {
+		if f.v <= 0 {
+			return cellf(f.field, "set it to a positive duration such as 250ms", "%s %v is not positive", f.field, f.v)
+		}
 	}
-	if w.AttackInterval <= 0 {
-		return cellf("attackInterval", "set it to a positive duration such as 250ms", "attackInterval %v is not positive", w.AttackInterval)
+	if w.ComboWindow < 0 || w.ComboEndLag < 0 {
+		return cellf("comboWindow", "set comboWindow and comboEndLag to zero or more", "comboWindow %v or comboEndLag %v is negative", w.ComboWindow, w.ComboEndLag)
 	}
-	if w.SkillCooldown <= 0 {
-		return cellf("skillCooldown", "set it to a positive duration such as 6s", "skillCooldown %v is not positive", w.SkillCooldown)
+	if w.Windup+w.Active >= w.AttackInterval {
+		return cellf("attackInterval", "make it longer than windup plus active", "attackInterval %v leaves no recovery after windup %v and active %v", w.AttackInterval, w.Windup, w.Active)
+	}
+	if w.SkillDamage < 0 || w.SkillKnockback < 0 || w.SkillHitStop < 0 {
+		return cellf("skillDamage", "set skillDamage, skillKnockback and skillHitStop to zero or more", "a skill number is negative")
+	}
+	if w.Skill != "" && !skillKinds[w.Skill] {
+		return cellf("skill", fmt.Sprintf("use a skill sim implements, such as %s, or leave it empty", SkillBoomerang), "unknown skill kind %q", w.Skill)
+	}
+	if w.Skill == SkillBoomerang {
+		for _, f := range []struct {
+			field string
+			v     float32
+		}{{"skillHopX", w.SkillHopX}, {"skillHopY", w.SkillHopY}, {"skillSpeed", w.SkillSpeed}, {"skillRange", float32(w.SkillRange)}, {"skillSize", float32(w.SkillSize)}} {
+			if f.v <= 0 {
+				return cellf(f.field, "set it to a positive number", "%s needs a positive %s, not %v", SkillBoomerang, f.field, f.v)
+			}
+		}
 	}
 	return nil
 }

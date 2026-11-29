@@ -1,0 +1,21 @@
+version: 1
+rows:
+  - id: training_dummy
+    name: 训练木桩
+    health: 120
+    respawn: 2s
+    width: 56
+    height: 110
+    friction: 2400
+  - id: sparring_dummy
+    name: 陪练木桩
+    health: 120
+    respawn: 2s
+    width: 56
+    height: 110
+    friction: 2400
+    damage: 8
+    attackInterval: 3s
+    windup: 800ms
+    zoneWidth: 300
+    zoneHeight: 60

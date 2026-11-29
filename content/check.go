@@ -39,6 +39,18 @@ func (c *Content) check(l *loader) error {
 	if _, ok := weapons[c.Player.StartWeapon]; !ok {
 		return l.locate(PlayerFile, 0, cellf("startWeapon", "name a weapon of weapons.yaml", "no weapon %q", c.Player.StartWeapon))
 	}
+	dummies, err := index(l, DummiesFile, c.Dummies, (*Dummy).id)
+	if err != nil {
+		return err
+	}
+	for _, id := range []string{DummyTraining, DummySparring} {
+		if _, ok := dummies[id]; !ok {
+			return &loaderr.Error{File: dataPath(DummiesFile), Field: "rows", Problem: fmt.Sprintf("no dummy %q, which rooms place", id), Fix: "add a row with that id"}
+		}
+	}
+	if err := c.checkBoomerangs(l); err != nil {
+		return err
+	}
 	if err := c.checkHeroFits(l); err != nil {
 		return err
 	}
@@ -75,6 +87,22 @@ func (c *Content) checkHeroFits(l *loader) error {
 	}
 	if c.Player.Height >= 2*tile {
 		return l.locate(PlayerFile, 0, cellf("height", "keep it below two of the room's tiles", "height %d does not fit under a ledge two %d-point tiles up in %s", c.Player.Height, tile, dataPath(RoomFile)))
+	}
+	return nil
+}
+
+// checkBoomerangs refuses a boomerang skill whose hop back the hero could outrun or whose blade could not catch up with the running hero on its way back.
+func (c *Content) checkBoomerangs(l *loader) error {
+	for i, w := range c.Weapons {
+		if w.Skill != SkillBoomerang {
+			continue
+		}
+		if w.SkillHopX > c.Player.RunSpeed {
+			return l.locate(WeaponsFile, i, cellf("skillHopX", "keep it within the runSpeed of player.yaml", "skillHopX %v is faster than runSpeed %v, which a hop cannot hold", w.SkillHopX, c.Player.RunSpeed))
+		}
+		if w.SkillSpeed <= c.Player.RunSpeed {
+			return l.locate(WeaponsFile, i, cellf("skillSpeed", "make it faster than the runSpeed of player.yaml", "skillSpeed %v cannot catch a hero running at %v", w.SkillSpeed, c.Player.RunSpeed))
+		}
 	}
 	return nil
 }
