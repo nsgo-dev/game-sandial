@@ -11,19 +11,24 @@ import (
 const outline float32 = 4
 
 var (
-	colInk    = core.RGB(0x14161c)
-	colSky    = core.RGB(0xd8d4c8)
-	colFar    = core.RGB(0xbdb6a6)
-	colNear   = core.RGB(0xa39b8a)
-	colGround = core.RGB(0x8d8474)
-	colLedge  = core.RGB(0xb4a58a)
-	colDoor   = core.RGB(0x3a3d46)
-	colCloak  = core.RGB(0xe9e4d6)
-	colScarf  = core.RGB(0x6f7686)
-	colHealth = core.RGB(0xb5543c)
-	colWood   = core.RGB(0x9a7b58)
-	colSack   = core.RGB(0xcdbf9f)
-	colSteel  = core.RGB(0xc9ccd2)
+	colInk     = core.RGB(0x14161c)
+	colSky     = core.RGB(0xd8d4c8)
+	colFar     = core.RGB(0xbdb6a6)
+	colNear    = core.RGB(0xa39b8a)
+	colGround  = core.RGB(0x8d8474)
+	colLedge   = core.RGB(0xb4a58a)
+	colDoor    = core.RGB(0x3a3d46)
+	colCloak   = core.RGB(0xe9e4d6)
+	colScarf   = core.RGB(0x6f7686)
+	colHealth  = core.RGB(0xb5543c)
+	colWood    = core.RGB(0x9a7b58)
+	colSack    = core.RGB(0xcdbf9f)
+	colSteel   = core.RGB(0xc9ccd2)
+	colRust    = core.RGB(0x9c6a4a)
+	colShell   = core.RGB(0x7f858f)
+	colFlea    = core.RGB(0xb9a37e)
+	colFeather = core.RGB(0x5f5a55)
+	colRay     = core.RGB(0x8a8f7c)
 	// colSignal is the unified attack signal: the outline of an attacker winding up and the hatching of its danger zone; colFlash is the flash that starts it.
 	colSignal = core.RGB(0xd2462e)
 	colFlash  = core.RGB(0xfff6dc)
@@ -65,6 +70,9 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 	}
 	for _, dm := range run.Dummies() {
 		drawDummy(d, dm, signalOf(signals, dm.Box))
+	}
+	for _, e := range run.Enemies() {
+		drawEnemy(d, e, signalOf(signals, e.Box))
 	}
 	drawHero(d, run.Hero())
 	if b, ok := run.Blade(); ok {
@@ -148,6 +156,77 @@ func drawDummy(d *core.Drawing, dm sim.Dummy, sg *sim.Signal) {
 		bw := w * 1.2
 		d.SetFillColor(colCloak).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
 		d.SetFillColor(colHealth).FillRect(-bw/2, -h-24, bw*float32(dm.Health)/float32(dm.MaxHealth), 10)
+		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
+	}
+}
+
+// drawEnemy draws an enemy over its hurtbox by its behavior, outlined by the attack signal while it winds up, flashing when hit, with a health bar once hurt.
+func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
+	b := e.Box
+	line, width := signalOutline(sg)
+	d.Save()
+	defer d.Restore()
+	cx := b.X + b.W/2
+	d.Translate(cx, b.Bottom())
+	f := float32(e.Facing)
+	w, h := b.W, b.H
+	flash := e.SinceHit >= 0 && e.SinceHit < 4
+	fill := func(c core.Color) core.Color {
+		if flash {
+			return colFlash
+		}
+		return c
+	}
+	d.SetStrokeColor(line).SetLineWidth(width)
+	switch e.Behavior {
+	case content.BehaviorLeap:
+		// A hunched flea on bent legs.
+		d.SetFillColor(fill(colFlea))
+		d.BeginPath().MoveTo(-w*0.4, -h*0.2).LineTo(-w*0.6, 0).MoveTo(w*0.1, -h*0.2).LineTo(-w*0.1, 0).Stroke()
+		d.BeginPath().Ellipse(0, -h*0.55, w/2, h*0.45).Fill().Stroke()
+		d.SetFillColor(colInk).BeginPath().Ellipse(f*w*0.28, -h*0.65, w*0.08, w*0.08).Fill()
+	case content.BehaviorGuard:
+		// A machine crab: a riveted shell on short legs, its shield plate held on its facing side.
+		d.SetFillColor(fill(colShell)).BeginPath().
+			MoveTo(-w/2, -h*0.25).QuadTo(-w/2, -h, 0, -h).QuadTo(w/2, -h, w/2, -h*0.25).ClosePath().Fill().Stroke()
+		d.BeginPath()
+		for _, x := range []float32{-0.35, -0.12, 0.12, 0.35} {
+			d.MoveTo(x*w, -h*0.25).LineTo(x*w*1.2, 0)
+		}
+		d.Stroke()
+		d.SetFillColor(fill(colRust)).BeginPath().RoundRect(f*w*0.42-w*0.09, -h*1.05, w*0.18, h*0.9, w*0.05).Fill().Stroke()
+	case content.BehaviorDive:
+		// A ragged bird, wings swept back while it dives.
+		up := float32(-0.6)
+		if e.Phase == sim.EnemyAttack {
+			up = 0.1
+		}
+		d.SetFillColor(fill(colFeather)).BeginPath().
+			MoveTo(-f*w*0.1, -h*0.6).LineTo(-f*w*0.75, -h*(0.6-up)).LineTo(f*w*0.2, -h*0.45).ClosePath().Fill().Stroke()
+		d.BeginPath().Ellipse(0, -h*0.5, w*0.35, h*0.3).Fill().Stroke()
+		d.SetFillColor(colSack).BeginPath().
+			MoveTo(f*w*0.3, -h*0.6).LineTo(f*w*0.55, -h*0.5).LineTo(f*w*0.3, -h*0.42).ClosePath().Fill().Stroke()
+	case content.BehaviorBurrow:
+		if e.Hidden {
+			// Under the sand only its bulge shows, rising through the windup.
+			rise := float32(6)
+			if sg != nil {
+				rise += 30 * float32(sg.Age) / float32(max(sg.Windup, 1))
+			}
+			d.SetFillColor(colGround).BeginPath().
+				MoveTo(-w*0.7, -h).QuadTo(0, -h-rise*2, w*0.7, -h).ClosePath().Fill().Stroke()
+			return
+		}
+		// A flat ray with a whip tail.
+		d.SetFillColor(fill(colRay)).BeginPath().
+			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
+		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
+	}
+	if e.MaxHealth > 0 && e.Health < e.MaxHealth {
+		bw := max(w, 60)
+		d.SetStrokeColor(colInk).SetLineWidth(outline)
+		d.SetFillColor(colCloak).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
+		d.SetFillColor(colHealth).FillRect(-bw/2, -h-24, bw*float32(e.Health)/float32(e.MaxHealth), 10)
 		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
 	}
 }

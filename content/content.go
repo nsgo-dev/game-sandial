@@ -134,6 +134,16 @@ func (c *Content) Dummy(id string) *Dummy {
 	return nil
 }
 
+// Enemy returns the enemy of id, or nil.
+func (c *Content) Enemy(id string) *Enemy {
+	for i := range c.Enemies {
+		if c.Enemies[i].ID == id {
+			return &c.Enemies[i]
+		}
+	}
+	return nil
+}
+
 // dataPath is how errors name a table: by its path from the repository root, where it is edited.
 func dataPath(name string) string { return "data/" + name }
 

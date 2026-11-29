@@ -14,6 +14,7 @@ func tableRun(t *testing.T, tiles string, edit func(*content.Content)) *Run {
 	c := *content.Default()
 	c.Weapons = slices.Clone(c.Weapons)
 	c.Dummies = slices.Clone(c.Dummies)
+	c.Enemies = slices.Clone(c.Enemies)
 	c.Room = &content.Room{Version: 1, Name: "Test", TileSize: 60, Tiles: tiles}
 	if err := c.Room.Validate(); err != nil {
 		t.Fatal(err)

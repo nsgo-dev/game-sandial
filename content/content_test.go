@@ -120,6 +120,12 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a blade slower than the hero", WeaponsFile, "skillSpeed: 1300", "skillSpeed: 300", "rows[0].skillSpeed", "cannot catch", ""},
 		{"a slam with a windup longer than its cycle", DummiesFile, "windup: 800ms", "windup: 4s", "rows[1].windup", "does not fit", ""},
 		{"a dummy without a hurtbox", DummiesFile, "    width: 56\n", "    width: 0\n", "rows[0].width", "width 0 is not positive", ""},
+		{"an enemy windup longer than its interval", EnemiesFile, "windup: 450ms", "windup: 2s", "rows[0].windup", "does not fit", ""},
+		{"an enemy without parts", EnemiesFile, "    parts: 1\n", "    parts: -1\n", "rows[0].parts", "negative", ""},
+		{"an unknown enemy behavior", EnemiesFile, "behavior: leap", "behavior: hop", "rows[0].behavior", `unknown behavior "hop"`, ""},
+		{"a leap without its height", EnemiesFile, "    lungeY: 760\n", "", "rows[0].lungeY", "not positive", ""},
+		{"a guard without a shield", EnemiesFile, "    shielded: true\n    health: 60\n", "    health: 60\n", "rows[1].shielded", "no shield", ""},
+		{"a placed enemy without a behavior", EnemiesFile, "    behavior: burrow\n", "", "rows[3].behavior", "has no behavior", ""},
 		{"no auto-face range", PlayerFile, "autoFaceRange: 640", "autoFaceRange: 0", "rows[0].autoFaceRange", "not positive", ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
@@ -172,6 +178,17 @@ func TestTablesRoundTrip(t *testing.T) {
 	roundTrip(t, []Player{c.Player})
 	roundTrip(t, c.Weapons)
 	roundTrip(t, c.Dummies)
+	roundTrip(t, c.Enemies)
+}
+
+func TestTheRoomPlacesEveryZoneOneEnemy(t *testing.T) {
+	c := Default()
+	for _, g := range EnemyGlyphs() {
+		id, _ := EnemyFor(g)
+		if cols, _ := c.Room.FindAll(g); len(cols) == 0 || c.Enemy(id) == nil {
+			t.Errorf("the room places %d of %s, which enemies.yaml has: %v", len(cols), id, c.Enemy(id) != nil)
+		}
+	}
 }
 
 func TestTheRoomStandsBothKindsOfDummy(t *testing.T) {

@@ -33,8 +33,12 @@ const (
 	EventSkill
 	// EventHit is the hero's attack landing on Target; Source is the weapon, or the weapon and "/skill" for its skill.
 	EventHit
-	// EventBreak is a hit breaking Target.
+	// EventBreak is a hit breaking Target, a dummy.
 	EventBreak
+	// EventBlocked is the hero's attack stopped by Target's shield.
+	EventBlocked
+	// EventDefeat is a hit beating Target, an enemy, which drops Parts.
+	EventDefeat
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -56,6 +60,10 @@ func (k EventKind) String() string {
 		return "hit"
 	case EventBreak:
 		return "break"
+	case EventBlocked:
+		return "blocked"
+	case EventDefeat:
+		return "defeat"
 	}
 	return "unknown"
 }
@@ -64,7 +72,9 @@ func (k EventKind) String() string {
 type Event struct {
 	Kind   EventKind
 	Damage int
-	// Source names what struck, such as an enemy and its move or the hero's weapon.
+	// Parts is what a beaten enemy drops.
+	Parts int
+	// Source names what struck: an enemy and its move, such as "sand_flea/leap", or the hero's weapon.
 	Source string
 	// Target names what the hero struck, empty for what happened to the hero.
 	Target string

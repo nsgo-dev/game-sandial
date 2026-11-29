@@ -48,6 +48,16 @@ func (c *Content) check(l *loader) error {
 			return &loaderr.Error{File: dataPath(DummiesFile), Field: "rows", Problem: fmt.Sprintf("no dummy %q, which rooms place", id), Fix: "add a row with that id"}
 		}
 	}
+	for _, g := range EnemyGlyphs() {
+		id, _ := EnemyFor(g)
+		i, ok := enemies[id]
+		if !ok {
+			return &loaderr.Error{File: dataPath(EnemiesFile), Field: "rows", Problem: fmt.Sprintf("no enemy %q, which rooms place", id), Fix: "add a row with that id"}
+		}
+		if c.Enemies[i].Behavior == "" {
+			return l.locate(EnemiesFile, i, cellf("behavior", "give it a behavior", "%s is placed by rooms but has no behavior", id))
+		}
+	}
 	if err := c.checkBoomerangs(l); err != nil {
 		return err
 	}

@@ -74,7 +74,7 @@ type swing struct {
 	// queued is an attack pressed during a hit, which starts the next hit as soon as this one ends.
 	queued bool
 	dir    int
-	// struck marks the dummies the current hit has landed on, which it hits only once.
+	// struck marks the dummies, then the enemies, the current hit has landed on, which it hits only once.
 	struck []bool
 }
 
@@ -109,15 +109,12 @@ func (b *blade) box(size float32) physics.Box {
 	return physics.Box{X: b.x - size/2, Y: b.y - size/2, W: size, H: size}
 }
 
-// nearestFoe returns the horizontal direction to the nearest standing dummy within the auto-face range, or 0 when none is.
+// nearestFoe returns the horizontal direction to the nearest standing dummy or enemy within the auto-face range, or 0 when none is.
 func (r *Run) nearestFoe() int {
 	hx, hy := r.body.Bounds().Center()
 	best, dir := float32(r.autoFace)*float32(r.autoFace), 0
-	for _, d := range r.dummies {
-		if !d.standing() {
-			continue
-		}
-		dx, dy := d.box().Center()
+	consider := func(b physics.Box) {
+		dx, dy := b.Center()
 		dx, dy = dx-hx, dy-hy
 		if dist := dx*dx + dy*dy; dist <= best && dx != 0 {
 			best = dist
@@ -125,6 +122,16 @@ func (r *Run) nearestFoe() int {
 			if dx < 0 {
 				dir = -1
 			}
+		}
+	}
+	for _, d := range r.dummies {
+		if d.standing() {
+			consider(d.box())
+		}
+	}
+	for _, e := range r.enemies {
+		if e.hittable() {
+			consider(e.box())
 		}
 	}
 	return dir
@@ -232,28 +239,54 @@ func (r *Run) stepBlade() {
 	b.y += dy / dist * v
 }
 
-// strikeDummies lands the active hit and the blade on the dummies they touch, and returns the longest hit stop of what landed.
-func (r *Run) strikeDummies() (stop int) {
+// strikeFoes lands the active hit and the blade on the dummies and enemies they touch, and returns the longest hit stop of what landed. A shield that blocks a hit stops its damage but not its hit stop.
+func (r *Run) strikeFoes() (stop int) {
 	w := &r.weapon
-	land := func(d *dummy, dmg int, knockback float32, dir int, source string) {
-		broke := d.hurt(dmg, knockback, dir)
-		r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: d.row.ID})
-		if broke {
-			r.events = append(r.events, Event{Kind: EventBreak, Source: source, Target: d.row.ID})
-		}
-	}
 	active := r.swing.phase(w) == PhaseActive
 	box := r.hitbox()
 	size := float32(w.row.SkillSize)
-	for i, d := range r.dummies {
-		if !d.standing() {
-			continue
+	hx, hy := r.body.Bounds().Center()
+	n := len(r.dummies)
+	// land lands a hit on foe i, struck from x, y.
+	land := func(i, dmg int, knockback float32, dir int, x, y float32, source string) {
+		if i < n {
+			d := r.dummies[i]
+			r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: d.row.ID})
+			if d.hurt(dmg, knockback, dir) {
+				r.events = append(r.events, Event{Kind: EventBreak, Source: source, Target: d.row.ID})
+			}
+			return
 		}
-		hurt := d.box()
+		e := r.enemies[i-n]
+		blocked, defeated := e.hurt(dmg, knockback, dir, x, y)
+		switch {
+		case blocked:
+			r.events = append(r.events, Event{Kind: EventBlocked, Source: source, Target: e.row.ID})
+			return
+		case defeated:
+			r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: e.row.ID},
+				Event{Kind: EventDefeat, Parts: e.row.Parts, Source: source, Target: e.row.ID})
+		default:
+			r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: e.row.ID})
+		}
+	}
+	for i := range n + len(r.enemies) {
+		var hurt physics.Box
+		if i < n {
+			if !r.dummies[i].standing() {
+				continue
+			}
+			hurt = r.dummies[i].box()
+		} else {
+			if !r.enemies[i-n].hittable() {
+				continue
+			}
+			hurt = r.enemies[i-n].box()
+		}
 		if active && !r.swing.struck[i] && overlaps(box, hurt) {
 			r.swing.struck[i] = true
 			h := r.swing.hit
-			land(d, w.row.Damage[h], w.row.Knockback[h], r.swing.dir, w.row.ID)
+			land(i, w.row.Damage[h], w.row.Knockback[h], r.swing.dir, hx, hy, w.row.ID)
 			stop = max(stop, w.hitStop[h])
 		}
 		if b := &r.blade; b.live && !b.struck[i] && overlaps(b.box(size), hurt) {
@@ -262,7 +295,7 @@ func (r *Run) strikeDummies() (stop int) {
 			if b.back {
 				dir = -dir
 			}
-			land(d, w.row.SkillDamage, w.row.SkillKnockback, dir, w.row.ID+"/skill")
+			land(i, w.row.SkillDamage, w.row.SkillKnockback, dir, b.x, b.y, w.row.ID+"/skill")
 			stop = max(stop, w.skillHitStop)
 		}
 	}
@@ -279,12 +312,39 @@ func (r *Run) stepDummies() {
 	}
 }
 
-// collectSignals gathers the attack signal of every dummy winding up a slam.
+// placeEnemies places the pack of row that a room glyph at col and rowIdx stands: side by side about the tile, each ready to attack a little after the one before.
+func (r *Run) placeEnemies(row *content.Enemy, col, rowIdx int) {
+	floor := float32(rowIdx+1) * r.tile
+	center := float32(col)*r.tile + r.tile/2
+	n := row.Pack
+	for i := range n {
+		x := center + (float32(i)-float32(n-1)/2)*float32(row.Width)*1.6
+		interval := steps(row.AttackInterval)
+		r.enemies = append(r.enemies, newEnemy(row, x, floor, interval-i*interval/n))
+	}
+}
+
+// stepEnemies moves the enemies and lands the attacks that touch the hero.
+func (r *Run) stepEnemies() {
+	hero := r.body.Bounds()
+	for _, e := range r.enemies {
+		if e.step(hero, r.grid, r.gravity, r.maxFall) {
+			r.events = r.vitals.hit(Attack{Damage: e.row.Damage, Source: e.source()}, r.events)
+		}
+	}
+}
+
+// collectSignals gathers the attack signal of every dummy and enemy winding up a strike.
 func (r *Run) collectSignals() {
 	r.signals = r.signals[:0]
 	for _, d := range r.dummies {
 		if age, ok := d.winding(); ok {
-			r.signals = append(r.signals, Signal{Attacker: d.box(), Zone: d.zone(), Age: age, Windup: d.windup})
+			r.signals = append(r.signals, Signal{Attacker: d.box(), Zone: d.zone(), Age: age, Windup: d.windup, Source: d.row.ID})
+		}
+	}
+	for _, e := range r.enemies {
+		if age, ok := e.winding(); ok {
+			r.signals = append(r.signals, Signal{Attacker: e.box(), Zone: e.zone, Age: age, Windup: e.windup, Source: e.source()})
 		}
 	}
 }
