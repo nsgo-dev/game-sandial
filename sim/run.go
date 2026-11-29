@@ -104,6 +104,11 @@ type Run struct {
 	maxFall    float32
 	runSpeed   float32
 	dummyViews []Dummy
+	enemies    []*enemy
+	enemyViews []Enemy
+	// killedBy is the source of the hit that ended the run, and parts the parts beaten enemies dropped.
+	killedBy string
+	parts    int
 }
 
 // New starts a run of c.
@@ -158,8 +163,20 @@ func New(c *content.Content) (*Run, error) {
 			r.dummies = append(r.dummies, newDummy(row, cols[i], ys[i], r.tile))
 		}
 	}
-	r.swing.struck = make([]bool, len(r.dummies))
-	r.blade.struck = make([]bool, len(r.dummies))
+	for _, g := range content.EnemyGlyphs() {
+		id, _ := content.EnemyFor(g)
+		row := c.Enemy(id)
+		cols, ys := c.Room.FindAll(g)
+		if row == nil && len(cols) > 0 {
+			return nil, fmt.Errorf("sim: no enemy %q", id)
+		}
+		for i := range cols {
+			r.placeEnemies(row, cols[i], ys[i])
+		}
+	}
+	foes := len(r.dummies) + len(r.enemies)
+	r.swing.struck = make([]bool, foes)
+	r.blade.struck = make([]bool, foes)
 
 	ex, ey, _ := c.Room.Find(content.GlyphExit)
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
@@ -237,11 +254,20 @@ func (r *Run) Step(in Input) {
 
 	r.stepBlade()
 	r.stepDummies()
-	r.freeze = r.strikeDummies()
+	r.stepEnemies()
+	r.freeze = r.strikeFoes()
 	for _, a := range r.attacks {
 		r.events = r.vitals.hit(a, r.events)
 	}
 	r.attacks = r.attacks[:0]
+	for _, e := range r.events {
+		switch e.Kind {
+		case EventDeath:
+			r.killedBy = e.Source
+		case EventDefeat:
+			r.parts += e.Parts
+		}
+	}
 	r.collectSignals()
 	switch {
 	case r.vitals.health <= 0:
@@ -295,6 +321,23 @@ func (r *Run) Dummies() []Dummy {
 	}
 	return r.dummyViews
 }
+
+// Enemies returns what can be seen of the room's enemies still standing. The slice is reused by the next call.
+func (r *Run) Enemies() []Enemy {
+	r.enemyViews = r.enemyViews[:0]
+	for _, e := range r.enemies {
+		if !e.dead {
+			r.enemyViews = append(r.enemyViews, e.view())
+		}
+	}
+	return r.enemyViews
+}
+
+// KilledBy returns the enemy and move whose hit ended the run, such as "sand_flea/leap", or "" while the hero lives.
+func (r *Run) KilledBy() string { return r.killedBy }
+
+// Parts returns the parts the enemies beaten so far dropped.
+func (r *Run) Parts() int { return r.parts }
 
 // Signals returns the attack signals of every attacker winding up a strike. The slice is reused by the next step.
 func (r *Run) Signals() []Signal { return r.signals }

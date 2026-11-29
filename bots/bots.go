@@ -21,6 +21,7 @@ func NewSim(_ uint64, src replay.ActionSource, metrics *playtest.Collector) (pla
 	exitX, exitY := run.Exit().Center()
 	stats := &gamedebug.FrameStats{}
 	started := false
+	metrics.ConfigureSeries("hits_by_move", "Hits taken by enemy move", "hits", "sum", nil)
 
 	observe := func() any {
 		h := run.Hero()
@@ -43,6 +44,9 @@ func NewSim(_ uint64, src replay.ActionSource, metrics *playtest.Collector) (pla
 		x, y := h.Box.Center()
 		for _, e := range run.Events() {
 			metrics.Event(e.Kind.String(), float64(x), float64(y), e.Source)
+			if e.Kind == sim.EventHurt && e.Source != "" {
+				metrics.AddSeries("hits_by_move", e.Source, 1)
+			}
 		}
 		// A fixed frame-time readout keeps repeated headless runs byte-identical.
 		stats.Record(2400*time.Microsecond, 1800*time.Microsecond, 600*time.Microsecond)
@@ -51,7 +55,7 @@ func NewSim(_ uint64, src replay.ActionSource, metrics *playtest.Collector) (pla
 			metrics.StopTimer("clear_time")
 			metrics.Finish()
 		case sim.Dead:
-			metrics.Fail("died")
+			metrics.Fail("killed by " + run.KilledBy())
 		}
 	}
 	return playtest.Sim{Step: step, Observe: observe, FrameStats: stats}, nil

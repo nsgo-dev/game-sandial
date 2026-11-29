@@ -19,6 +19,11 @@ const (
 	// GlyphDummy and GlyphSparring stand a training dummy and a sparring dummy of data/dummies.yaml.
 	GlyphDummy    = 'D'
 	GlyphSparring = 'S'
+	// The enemy glyphs place the zone 1 enemies of data/enemies.yaml.
+	GlyphSandFlea      = 'f'
+	GlyphRustCrab      = 'c'
+	GlyphScavengerBird = 'b'
+	GlyphSandRay       = 'r'
 )
 
 // Room is a room table such as data/room.yaml: a grid of tiles drawn as text, one character per tile and one line per row.
@@ -26,8 +31,10 @@ const (
 //	.  empty    #  ground (solid)    =  ledge (one-way, jump up through it)
 //	P  where the hero starts         E  the exit
 //	D  a training dummy              S  a sparring dummy, which strikes back
+//	f  a pack of sand fleas          c  a rust crab guard
+//	b  a scavenger bird, above it    r  a sand ray, under the ground
 //
-// Every row has the same width, a room has exactly one P and one E, and they and the dummies stand on ground or a ledge.
+// Every row has the same width, a room has exactly one P and one E, and they, the dummies and the enemies stand on ground or a ledge.
 type Room struct {
 	// Version is the schema version; it must be 1.
 	Version int `yaml:"version"`
@@ -116,7 +123,7 @@ func (r *Room) Validate() error {
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
 			case GlyphEmpty, GlyphGround, GlyphLedge:
-			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring:
+			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay:
 				if y+1 >= len(rows) || (rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphLedge) {
 					return fmt.Errorf("room: row %d column %d: %q has no ground (#) or ledge (=) under it", y, x, row[x])
 				}

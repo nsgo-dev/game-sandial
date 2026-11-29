@@ -5,7 +5,20 @@ rows:
     health: 20
     damage: 6
     attackInterval: 1.2s
+    windup: 450ms
     speed: 260
+    parts: 1
+    behavior: leap
+    width: 44
+    height: 34
+    friction: 2400
+    reach: 360
+    zoneWidth: 140
+    zoneHeight: 60
+    lungeX: 520
+    lungeY: 760
+    recover: 400ms
+    pack: 3
     placeholder: true
   - id: rust_crab_guard
     name: 锈蟹守卫
@@ -14,28 +27,67 @@ rows:
     health: 60
     damage: 10
     attackInterval: 2s
+    windup: 700ms
     speed: 90
+    parts: 3
+    behavior: guard
+    width: 120
+    height: 80
+    friction: 3200
+    reach: 180
+    zoneWidth: 160
+    zoneHeight: 70
+    recover: 500ms
+    pack: 1
+    turnDelay: 1s
     placeholder: true
   - id: scavenger_bird
     name: 拾荒鸟
     health: 30
     damage: 8
     attackInterval: 2.5s
+    windup: 600ms
     speed: 300
+    parts: 2
+    behavior: dive
+    width: 70
+    height: 44
+    friction: 1800
+    reach: 300
+    zoneWidth: 600
+    zoneHeight: 70
+    lungeX: 900
+    recover: 400ms
+    pack: 1
+    altitude: 260
     placeholder: true
   - id: sand_ray
     name: 沙鳐
     health: 45
     damage: 12
     attackInterval: 3s
+    windup: 900ms
     speed: 200
+    parts: 2
+    behavior: burrow
+    width: 110
+    height: 40
+    friction: 2400
+    reach: 60
+    zoneWidth: 160
+    zoneHeight: 140
+    lungeY: 1000
+    recover: 1200ms
+    pack: 1
     placeholder: true
   - id: salt_lizard
     name: 盐晶蜥
     health: 50
     damage: 12
     attackInterval: 2.5s
+    windup: 800ms
     speed: 420
+    parts: 2
     placeholder: true
   - id: survey_drone
     name: 测量无人机
@@ -43,21 +95,27 @@ rows:
     health: 35
     damage: 8
     attackInterval: 1.8s
+    windup: 500ms
     speed: 160
+    parts: 2
     placeholder: true
   - id: salt_pillar_sentinel
     name: 盐柱哨兵
     health: 80
     damage: 10
     attackInterval: 3s
+    windup: 900ms
     speed: 0
+    parts: 2
     placeholder: true
   - id: mirror_shade
     name: 镜影
     health: 40
     damage: 10
     attackInterval: 2s
+    windup: 600ms
     speed: 180
+    parts: 2
     placeholder: true
   - id: salt_shell_beast
     name: 盐壳甲兽
@@ -66,7 +124,9 @@ rows:
     health: 300
     damage: 18
     attackInterval: 2.5s
+    windup: 800ms
     speed: 120
+    parts: 8
     placeholder: true
   - id: city_defense_mech
     name: 城防机械
@@ -74,28 +134,36 @@ rows:
     health: 120
     damage: 22
     attackInterval: 3s
+    windup: 900ms
     speed: 80
+    parts: 2
     placeholder: true
   - id: canyon_vulture
     name: 峡谷秃鹫
     health: 45
     damage: 10
     attackInterval: 2.2s
+    windup: 700ms
     speed: 320
+    parts: 2
     placeholder: true
   - id: cliff_worm
     name: 崖壁蠕虫
     health: 55
     damage: 12
     attackInterval: 2.5s
+    windup: 800ms
     speed: 0
+    parts: 2
     placeholder: true
   - id: runaway_gondola
     name: 失控吊篮
     health: 70
     damage: 16
     attackInterval: 3s
+    windup: 900ms
     speed: 360
+    parts: 2
     placeholder: true
   - id: city_guard_captain
     name: 城卫队长
@@ -104,7 +172,9 @@ rows:
     health: 360
     damage: 20
     attackInterval: 2.5s
+    windup: 800ms
     speed: 140
+    parts: 8
     placeholder: true
   - id: swarm_mech
     name: 虫群机械
@@ -112,21 +182,27 @@ rows:
     health: 15
     damage: 5
     attackInterval: 1s
+    windup: 300ms
     speed: 280
+    parts: 2
     placeholder: true
   - id: ambusher
     name: 伏击者
     health: 70
     damage: 18
     attackInterval: 3s
+    windup: 900ms
     speed: 240
+    parts: 2
     placeholder: true
   - id: spore_cap
     name: 孢子菇
     health: 40
     damage: 8
     attackInterval: 2.5s
+    windup: 800ms
     speed: 60
+    parts: 2
     placeholder: true
   - id: vine_mech
     name: 藤缠机甲
@@ -134,7 +210,9 @@ rows:
     health: 110
     damage: 14
     attackInterval: 3.5s
+    windup: 1000ms
     speed: 100
+    parts: 2
     placeholder: true
   - id: brood_mother
     name: 母巢
@@ -142,14 +220,18 @@ rows:
     health: 420
     damage: 10
     attackInterval: 4s
+    windup: 1200ms
     speed: 0
+    parts: 8
     placeholder: true
   - id: time_lagger
     name: 时滞者
     health: 90
     damage: 20
     attackInterval: 2.5s
+    windup: 800ms
     speed: 0
+    parts: 2
     placeholder: true
   - id: gatekeeper
     name: 守门人
@@ -157,5 +239,7 @@ rows:
     health: 480
     damage: 24
     attackInterval: 2s
+    windup: 600ms
     speed: 220
+    parts: 8
     placeholder: true

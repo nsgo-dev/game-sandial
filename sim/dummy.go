@@ -25,6 +25,8 @@ type Signal struct {
 	Zone physics.Box
 	// Age is how many steps the windup has run of its Windup.
 	Age, Windup int
+	// Source names the attacker and its move, as the hit will report it.
+	Source string
 }
 
 // dummy is one dummy of a room: a body that slides under knockback, breaks, stands up again and, for a sparring dummy, slams the ground on a timer.
