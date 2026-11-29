@@ -338,7 +338,32 @@ func TestEachJumpBindingJumps(t *testing.T) {
 	}
 }
 
-// TestEachButtonActionHasAKeyAControllerButtonAndATouchButton checks that attack, dodge and skill, which sim does not act on yet, each press from all three devices.
+func TestEachDodgeBindingDodges(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dev  device
+	}{
+		{"L", code("KeyL")},
+		{"left shift", code("ShiftLeft")},
+		{"east button", button(gamepad.ButtonEast)},
+		{"touch", touchButton(sim.ActionDodge)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, a := startGame(t)
+			if h := a.run.Hero(); h.Invulnerable || !h.DodgeReady {
+				t.Fatalf("the hero starts %+v, want dodge ready", h)
+			}
+			tc.dev.hold(app, a)
+			app.Advance(2 * frame)
+			if h := a.run.Hero(); !h.Invulnerable || h.DodgeReady {
+				t.Fatalf("pressing %s left the hero %+v, want dodging", tc.name, h)
+			}
+			tc.dev.release(app, a)
+		})
+	}
+}
+
+// TestEachButtonActionHasAKeyAControllerButtonAndATouchButton checks that every button action presses from all three devices.
 func TestEachButtonActionHasAKeyAControllerButtonAndATouchButton(t *testing.T) {
 	for _, tc := range []struct {
 		action string

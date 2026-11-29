@@ -39,11 +39,19 @@ func NewSim(_ uint64, src replay.ActionSource, metrics *playtest.Collector) (pla
 			x, y := h.Box.Center()
 			metrics.Event("jump", float64(x), float64(y), "")
 		}
+		h := run.Hero()
+		x, y := h.Box.Center()
+		for _, e := range run.Events() {
+			metrics.Event(e.Kind.String(), float64(x), float64(y), e.Source)
+		}
 		// A fixed frame-time readout keeps repeated headless runs byte-identical.
 		stats.Record(2400*time.Microsecond, 1800*time.Microsecond, 600*time.Microsecond)
-		if run.State() == sim.Cleared {
+		switch run.State() {
+		case sim.Cleared:
 			metrics.StopTimer("clear_time")
 			metrics.Finish()
+		case sim.Dead:
+			metrics.Fail("died")
 		}
 	}
 	return playtest.Sim{Step: step, Observe: observe, FrameStats: stats}, nil

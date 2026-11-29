@@ -21,9 +21,9 @@ type app struct {
 	viewport screen.Viewport
 	env      *core.Env
 	viewSize core.Size
-	// cleared counts the rooms cleared since launch; until rooms chain, clearing one starts it over.
-	cleared int
-	frame   *core.Signal[uint64]
+	// cleared and died count the rooms cleared and the deaths since launch; until rooms chain, either starts the room over.
+	cleared, died int
+	frame         *core.Signal[uint64]
 }
 
 // Root is the game's root NSGo component: the run drawn on a full-window Canvas by a fixed-step game.Loop, with the touch controls over it.
@@ -77,13 +77,17 @@ func (a *app) newRun() {
 	a.run = r
 }
 
-// update runs one fixed step: it samples the input and steps the run, starting it over once the room is cleared.
+// update runs one fixed step: it samples the input and steps the run, starting it over once the room is cleared or the hero dies.
 func (a *app) update(dt time.Duration) {
 	a.actions.Step()
 	a.touch.Update(dt)
 	a.run.Step(sim.ReadInput(a.actions))
-	if a.run.State() == sim.Cleared {
+	switch a.run.State() {
+	case sim.Cleared:
 		a.cleared++
+		a.newRun()
+	case sim.Dead:
+		a.died++
 		a.newRun()
 	}
 }

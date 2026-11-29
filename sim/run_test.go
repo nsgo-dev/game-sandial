@@ -144,3 +144,54 @@ func TestReadInputReadsEveryActionByName(t *testing.T) {
 		t.Fatalf("ReadInput = %+v, want %+v", got, want)
 	}
 }
+
+// fallOffLedge walks the hero off the right end of a raised floor and returns the run on the step it leaves the ground.
+func fallOffLedge(t *testing.T) *Run {
+	t.Helper()
+	r := testRun(t, "#..........#\n#..........#\n#..........#\n#P.........#\n####.......#\n#.........E#\n############\n")
+	stepUntil(t, r, Input{MoveX: 1}, 2*StepRate, func() bool { return !r.Hero().Grounded })
+	return r
+}
+
+func TestJumpingJustAfterLeavingALedgeStillJumps(t *testing.T) {
+	coyote := steps(content.Default().Player.CoyoteTime)
+	for _, tc := range []struct {
+		late  int
+		jumps bool
+	}{{0, true}, {coyote - 2, true}, {coyote + 2, false}} {
+		r := fallOffLedge(t)
+		for range tc.late {
+			r.Step(Input{MoveX: 1})
+		}
+		r.Step(Input{MoveX: 1, Jump: true})
+		if jumped := r.Hero().VY < 0; jumped != tc.jumps {
+			t.Errorf("jumping %d steps after leaving the ledge (coyote time %d steps): jumped %v, want %v", tc.late, coyote, jumped, tc.jumps)
+		}
+	}
+}
+
+func TestJumpPressedJustBeforeLandingJumpsOnLanding(t *testing.T) {
+	buffer := steps(content.Default().Player.JumpBuffer)
+	for _, tc := range []struct {
+		early int
+		jumps bool
+	}{{buffer - 2, true}, {buffer + 4, false}} {
+		r := fallOffLedge(t)
+		// Find how many steps the fall lasts, then replay it pressing jump tc.early steps before landing.
+		probe := fallOffLedge(t)
+		fall := 0
+		for ; !probe.Hero().Grounded; fall++ {
+			probe.Step(Input{})
+		}
+		jumped := false
+		for i := range fall + 2 {
+			r.Step(Input{Jump: i == fall-tc.early})
+			if i >= fall-1 && r.Hero().VY < 0 {
+				jumped = true
+			}
+		}
+		if jumped != tc.jumps {
+			t.Errorf("pressing jump %d steps before landing (jump buffer %d steps): jumped %v, want %v", tc.early, buffer, jumped, tc.jumps)
+		}
+	}
+}
