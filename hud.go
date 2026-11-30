@@ -209,15 +209,15 @@ func wrap(d *core.Drawing, text string, width float32, font core.Font) []string 
 }
 
 // drawQuicksand draws the quicksand dodges left as a sunken patch of sand.
-func drawQuicksand(d *core.Drawing, run *sim.Run) {
-	d.SetFillColor(colSand).SetStrokeColor(colInk).SetLineWidth(outline)
+func drawQuicksand(d *core.Drawing, run *sim.Run, g grade) {
+	d.SetFillColor(g.of(colSand)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	for _, b := range run.Quicksand() {
 		d.BeginPath().Ellipse(b.X+b.W/2, b.Bottom(), b.W/2, b.H).Fill().Stroke()
 	}
 }
 
 // drawStatuses marks what relics hold an enemy with, about its feet and over its health bar: a ring of sand while slowed, a thick one while rooted, and a rust pip for each stack.
-func drawStatuses(d *core.Drawing, e sim.Enemy) {
+func drawStatuses(d *core.Drawing, e sim.Enemy, g grade) {
 	b := e.Box
 	cx := b.X + b.W/2
 	if e.Slowed || e.Rooted {
@@ -225,10 +225,10 @@ func drawStatuses(d *core.Drawing, e sim.Enemy) {
 		if e.Rooted {
 			w *= 2.5
 		}
-		d.SetStrokeColor(colSand).SetLineWidth(w).BeginPath().Ellipse(cx, b.Bottom(), b.W*0.7, 10).Stroke()
+		d.SetStrokeColor(g.of(colSand)).SetLineWidth(w).BeginPath().Ellipse(cx, b.Bottom(), b.W*0.7, 10).Stroke()
 	}
 	if e.Rust > 0 {
-		d.SetFillColor(colRust).SetStrokeColor(colInk).SetLineWidth(2)
+		d.SetFillColor(g.of(colRust)).SetStrokeColor(g.of(colInk)).SetLineWidth(2)
 		x := cx - float32(e.Rust-1)*9
 		for i := range e.Rust {
 			d.BeginPath().Ellipse(x+float32(i)*18, b.Y-40, 6, 6).Fill().Stroke()

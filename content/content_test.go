@@ -35,7 +35,7 @@ func TestDefaultContentLoads(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -157,6 +157,10 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"an echo whose gaps grow", BossesFile, "echoShrink: 0.75", "echoShrink: 1.2", "rows[0].echoShrink", "does not shrink", ""},
 		{"a shockwave too tall to jump", BossesFile, "waveHeight: 60", "waveHeight: 300", "rows[0].waveHeight", "not lower than the hero's", ""},
 		{"sand that falls before the hero can run out", BossesFile, "backflowWindup: 1200ms", "backflowWindup: 100ms", "rows[0].backflowWindup", "to run out of", ""},
+		{"a palette stop of an unknown zone", PalettesFile, "zone: salt_flats", "zone: salt_flat", "rows[5].zone", `no zone "salt_flat"`, ""},
+		{"a palette color that is not hex", PalettesFile, `multiply: "#E4D6E2"`, `multiply: "E4D6E2"`, "rows[0].multiply", "not #RRGGBB", ""},
+		{"a negative saturation", PalettesFile, "saturation: 0.85", "saturation: -0.85", "rows[0].saturation", "negative", ""},
+		{"a repeated palette stop", PalettesFile, "id: coast_morning", "id: coast_dawn", "rows[1].id", `id "coast_dawn" repeats row 1`, ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -230,6 +234,33 @@ func TestTablesRoundTrip(t *testing.T) {
 	roundTrip(t, c.Dummies)
 	roundTrip(t, c.Enemies)
 	roundTrip(t, c.Encounters)
+	roundTrip(t, c.Palettes)
+}
+
+func TestLoadRefusesAZoneWithoutItsPalette(t *testing.T) {
+	b, err := fs.ReadFile(data.FS, PalettesFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := string(b[bytes.Index(b, []byte("  - id: center_dusk")):])
+	_, err = Load(edited(t, PalettesFile, center, ""))
+	le, ok := loaderr.As(err)
+	if !ok || le.File != dataPath(ZonesFile) || le.Field != "rows[4].id" || !strings.Contains(err.Error(), "center has 0 palette stops") {
+		t.Fatalf("Load = %v, want zones.yaml's center refused for having no stops", err)
+	}
+}
+
+func TestEveryZoneHasItsCard(t *testing.T) {
+	c := Default()
+	for _, z := range c.Zones {
+		stops := c.Palette(z.ID)
+		if len(stops) != 5 {
+			t.Errorf("zone %s has %d palette stops, want the 5 of its card in art/style/time/", z.ID, len(stops))
+		}
+	}
+	if got := c.Palette("coast")[0].Multiply.RGB(); got != (RGB{0xe4 / 255.0, 0xd6 / 255.0, 0xe2 / 255.0}) {
+		t.Errorf("coast dawn multiplies by %v, want #E4D6E2", got)
+	}
 }
 
 func TestCombatRoomsSendTwoOrThreeWaves(t *testing.T) {

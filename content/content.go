@@ -34,6 +34,7 @@ const (
 	EncountersFile = "encounters.yaml"
 	StatusesFile   = "statuses.yaml"
 	BossesFile     = "bosses.yaml"
+	PalettesFile   = "palettes.yaml"
 	// LayoutsDir holds the room tables a run's route is built of, each named by its file without the extension.
 	LayoutsDir = "rooms"
 )
@@ -56,6 +57,8 @@ type Content struct {
 	Economy  Economy
 	// Zones are in the order a run crosses them.
 	Zones []Zone
+	// Palettes are the time-of-day stops of every zone; Palette picks one zone's.
+	Palettes []PaletteStop
 	// Rewards is the document of rewards.yaml, and RewardLibrary its compiled tables that a loot.Roller rolls.
 	Rewards       *loot.Document
 	RewardLibrary *loot.Library
@@ -105,6 +108,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Zones, err = loadRows[Zone](l, ZonesFile); err != nil {
+		return nil, err
+	}
+	if c.Palettes, err = loadRows[PaletteStop](l, PalettesFile); err != nil {
 		return nil, err
 	}
 	b, err := l.read(RewardsFile)
