@@ -17,7 +17,7 @@ var (
 // zoneCard is how long the title card of a zone shows after the hero enters it.
 const zoneCard = 3 * sim.StepRate
 
-// drawTerrain draws the room's water, a pale pool with a line of sheen, and its salt crust: white slabs that crack while about to give way and leave a dark pit while open.
+// drawTerrain draws the room's water, a pale pool with a line of sheen, its salt pillars, and its salt crust: white slabs that crack while about to give way and leave a dark pit while open.
 func drawTerrain(d *core.Drawing, run *sim.Run, g grade) {
 	t := float32(run.Room().TileSize)
 	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
@@ -25,6 +25,9 @@ func drawTerrain(d *core.Drawing, run *sim.Run, g grade) {
 		d.SetFillColor(g.of(colWater)).BeginPath().Rect(w.X, w.Y, w.W, t*0.4).Fill().Stroke()
 		d.SetStrokeColor(g.of(colCloak)).BeginPath().MoveTo(w.X+t*0.3, w.Y+t*0.15).LineTo(w.Right()-t*0.3, w.Y+t*0.15).Stroke()
 		d.SetStrokeColor(g.of(colInk))
+	}
+	for _, p := range run.Pillars() {
+		drawPillar(d, p, g)
 	}
 	for _, c := range run.Crusts() {
 		b := c.Box

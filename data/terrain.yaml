@@ -4,4 +4,5 @@ rows:
     crustDamage: 8
     crustGone: 4s
     wadeHeight: 40
+    pillarHealth: 2
     placeholder: true

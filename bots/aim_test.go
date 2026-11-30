@@ -113,3 +113,31 @@ func TestIloDashesThroughACharge(t *testing.T) {
 		t.Fatal("the bot reads a charge as striking where its windup ends, not as flying into the hero")
 	}
 }
+
+func TestIloHidesFromAScanBehindThePillarItStopsAt(t *testing.T) {
+	g := physics.NewGrid(32, 18, 60, 60)
+	g.FillRect(0, 16, 32, 2, physics.TileSolid)
+	g.FillRect(7, 13, 1, 3, physics.TileSolid)
+	scan := sim.Signal{Attacker: box(950, 450, 56, 56), Zone: box(60, 360, 360, 600), Windup: 72, Source: "surveyor/scan"}
+	decide := func(x float32) playtest.InputState {
+		w := content.Default().Weapon("dagger")
+		obs := &Observation{
+			Grid:    g,
+			Hero:    sim.Hero{Box: box(x, 876, 44, 84), Facing: -1, Grounded: true, DodgeReady: true},
+			Weapon:  w,
+			Reach:   float32(w.Reach),
+			View:    box(0, 0, viewW, viewH),
+			Signals: []sim.Signal{scan},
+		}
+		return newBot(t, "").Decide(0, sim.StepDuration, obs, newStream())
+	}
+	if in := decide(200); in.Axes[sim.AxisMoveX] <= 0 {
+		t.Errorf("in the scan's way the bot pressed %v, want a run right toward the pillar", in)
+	}
+	if in := decide(350); in.Axes[sim.AxisMoveX] <= 0 || !in.Actions[sim.ActionJump] {
+		t.Errorf("before the pillar in the scan's way the bot pressed %v, want a jump over it to the right", in)
+	}
+	if in := decide(500); in.Axes[sim.AxisMoveX] < 0 {
+		t.Errorf("behind the pillar the bot pressed %v, want it to stay out of the scan's way", in)
+	}
+}

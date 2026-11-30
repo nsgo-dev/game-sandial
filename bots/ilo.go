@@ -46,6 +46,7 @@ type Ilo struct {
 	waves               []waveTrack
 	shadows             []shadowTrack
 	warnedAt, warnDelay int
+	scan                scanTrack
 }
 
 // track follows one dummy or enemy in sight from step to step, so the bot can tell how it moves and when it started to threaten the hero.
@@ -155,15 +156,19 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	b.follow(obs)
 	b.assess(obs, dt, rng)
 	b.watch(obs, dt, rng)
+	b.watchScan(obs, dt, rng)
 
 	var move, aim float32
 	var jump, attack, dodge, skill bool
 	var dash int
 	dodge, dash = b.wantDodge(obs, dt)
 	move, aim, jump, attack, skill = b.fight(obs)
-	if m, ok := b.escape(obs); ok {
+	if m, ok := b.cover(obs.Hero.Box); ok {
 		move, aim, attack, skill = m, 0, false, false
-	} else if move != 0 && b.shadowAhead(obs.Hero.Box, sign(move)) {
+		jump = b.hurdle(obs, sign(m))
+	} else if m, ok := b.escape(obs); ok {
+		move, aim, attack, skill = m, 0, false, false
+	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move))) {
 		move = 0
 	}
 	if skill && b.waveComing(obs.Hero, dt) {
@@ -517,9 +522,7 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	b.dir = dir
 
 	if move != 0 && h.Grounded && obs.Grid != nil {
-		tile, _ := obs.Grid.TileSize()
-		probe := playtest.ObservePlatformerGrid(obs.Grid, h.Box, h.VX, h.VY, h.Grounded, h.OnWall, hx+float32(dir)*1000, hy, nil, tile*1.5)
-		if !drop && (probe.WallAhead || probe.GapAhead) {
+		if !drop && b.hurdle(obs, dir) {
 			jump = true
 		}
 		if abs(hx-b.lastX) < 1 {
@@ -532,6 +535,18 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	}
 	b.lastX = hx
 	return move, aim, jump, attack, skill
+}
+
+// hurdle reports whether a wall or a gap stands ahead of the grounded hero running toward dir, to jump.
+func (b *Ilo) hurdle(obs *Observation, dir int) bool {
+	h := obs.Hero
+	if !h.Grounded || obs.Grid == nil {
+		return false
+	}
+	hx, hy := h.Box.Center()
+	tile, _ := obs.Grid.TileSize()
+	probe := playtest.ObservePlatformerGrid(obs.Grid, h.Box, h.VX, h.VY, h.Grounded, h.OnWall, hx+float32(dir)*1000, hy, nil, tile*1.5)
+	return probe.WallAhead || probe.GapAhead
 }
 
 // turnNudge is how far the bot pushes the stick to turn the hero without walking off.

@@ -10,13 +10,19 @@ import (
 // bossRun starts a run of zone 1's boss room alone, with the boss's row edited, and lets the hero settle onto the ground.
 func bossRun(t *testing.T, edit func(*content.Boss)) *Run {
 	t.Helper()
+	return zoneBossRun(t, 0, edit)
+}
+
+// zoneBossRun starts a run of the boss room of zone alone, with the boss's row edited, and lets the hero settle onto the ground.
+func zoneBossRun(t *testing.T, zone int, edit func(*content.Boss)) *Run {
+	t.Helper()
 	c := *content.Default()
 	c.Bosses = slices.Clone(c.Bosses)
-	row := c.Boss(c.Zones[0].Boss)
+	row := c.Boss(c.Zones[zone].Boss)
 	if edit != nil {
 		edit(row)
 	}
-	r, err := newRun(&c, 1, []Stop{{Kind: RoomBoss, Layout: c.Layouts[content.LayoutBoss]}})
+	r, err := newRun(&c, 1, []Stop{{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[row.Layout()]}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +223,7 @@ func TestRunningOutOfTheShadowAvoidsTheSand(t *testing.T) {
 
 func TestTheBellOpensToHitsOnlyWhileSunkAfterAStrike(t *testing.T) {
 	r := bossRun(t, only(content.MoveStrike))
-	bell := r.boss.bell.box()
+	bell := r.boss.core.box()
 	b := r.body.Bounds()
 	r.body.Translate(bell.X-30-b.Right(), 0)
 	var sinks []int
@@ -227,7 +233,7 @@ func TestTheBellOpensToHitsOnlyWhileSunkAfterAStrike(t *testing.T) {
 		frozen := r.HitStop() > 0
 		r.Step(Input{Attack: i%2 == 0})
 		boss, _ := r.Boss()
-		if boss.Sunk {
+		if boss.Open {
 			if !frozen {
 				sunk++
 			}
@@ -236,7 +242,7 @@ func TestTheBellOpensToHitsOnlyWhileSunkAfterAStrike(t *testing.T) {
 		}
 		for _, e := range r.Events() {
 			if e.Kind == EventHit && e.Target == boss.ID {
-				if boss.Sunk {
+				if boss.Open {
 					hitSunk++
 				} else {
 					hitAloft++
@@ -244,8 +250,8 @@ func TestTheBellOpensToHitsOnlyWhileSunkAfterAStrike(t *testing.T) {
 			}
 		}
 		for _, e := range r.Enemies() {
-			if e.Boss && e.Aloft == boss.Sunk {
-				t.Fatalf("the bell's view %+v disagrees with the boss sunk %v", e, boss.Sunk)
+			if e.Boss && e.Aloft == boss.Open {
+				t.Fatalf("the bell's view %+v disagrees with the boss sunk %v", e, boss.Open)
 			}
 		}
 	}
@@ -263,7 +269,7 @@ func TestBeatingTheBossOpensTheExitThatEndsTheZone(t *testing.T) {
 	if r.State() != Playing || r.ExitOpen() {
 		t.Fatalf("before the boss is beaten the run is %v with the exit open %v, want it playing behind a closed exit", r.State(), r.ExitOpen())
 	}
-	bell := r.boss.bell.box()
+	bell := r.boss.core.box()
 	b := r.body.Bounds()
 	r.body.Translate(bell.X-30-b.Right(), bell.Bottom()-b.Bottom())
 	cleared := false

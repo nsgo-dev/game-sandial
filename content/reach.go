@@ -25,7 +25,7 @@ const reachSteps = 4 * StepRate
 // reachHolds are the steps a move holds the stick to one side before letting go, so jumps land at every range from straight up to a full run.
 var reachHolds = []int{0, 2, 4, 6, 9, 12, 16, 20, 25, 30, 40, 50, reachSteps}
 
-// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust and water are solid and ledges are one-way.
+// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water and pillars are solid and ledges are one-way.
 func (r *Room) Grid() *physics.Grid {
 	rows := r.Rows()
 	tile := float32(r.TileSize)
@@ -33,7 +33,7 @@ func (r *Room) Grid() *physics.Grid {
 	for y, row := range rows {
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphGround, GlyphCrust, GlyphWater:
+			case GlyphGround, GlyphCrust, GlyphWater, GlyphPillar:
 				g.Set(x, y, physics.TileSolid)
 			case GlyphLedge:
 				g.Set(x, y, physics.TileOneWay)
@@ -137,7 +137,7 @@ func (c *Content) checkReach(l *loader) error {
 		for y, row := range r.Rows() {
 			for x := 0; x < len(row); x++ {
 				switch row[x] {
-				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater:
+				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar:
 					continue
 				}
 				if !reached[y][x] {

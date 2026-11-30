@@ -78,10 +78,18 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	signals := run.Signals()
 	boss, fighting := run.Boss()
 	if fighting {
-		drawTower(d, boss, signalOf(signals, boss.Lamp), g)
+		if boss.Behavior == content.BossSurveyor {
+			drawTripod(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot), g)
+		} else {
+			drawTower(d, boss, signalOf(signals, boss.Emitter), g)
+		}
 	}
 	for _, sg := range signals {
-		if fighting && sg.Attacker == boss.Lamp {
+		switch {
+		case !fighting:
+		case sg.Attacker == boss.Emitter && boss.Behavior == content.BossSurveyor:
+			drawSighting(d, boss, sg, g)
+		case sg.Attacker == boss.Emitter, sg.Attacker == boss.Foot:
 			drawShadow(d, sg, g)
 		}
 		drawDangerZone(d, sg, g)
@@ -321,6 +329,8 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 			QuadTo(w*0.3, -h, w*0.36, -h*0.6).QuadTo(w*0.42, -h*0.2, w/2, 0).ClosePath().Fill().Stroke()
 		d.BeginPath().MoveTo(-w*0.4, -h*0.22).LineTo(w*0.4, -h*0.22).Stroke()
 		d.SetFillColor(g.of(colInk)).BeginPath().Ellipse(0, -h*0.04, w*0.07, w*0.07).Fill()
+	case content.BossSurveyor:
+		drawSurveyorHead(d, w, h, fill, g)
 	case content.BehaviorBurrow:
 		if e.Hidden {
 			// Under the sand only its bulge shows, rising through the windup.
@@ -693,17 +703,17 @@ func abs(v float32) float32 {
 
 // drawTower draws the boss's stranded lighthouse: a tapering tower with an arch the bell hangs in, under a lamp room outlined by the attack signal while it pours.
 func drawTower(d *core.Drawing, b sim.Boss, sg *sim.Signal, g grade) {
-	t, l := b.Tower, b.Lamp
+	t, l := b.Frame, b.Emitter
 	cx := t.X + t.W/2
 	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	d.SetFillColor(g.of(colTower)).BeginPath().
 		MoveTo(t.X, t.Bottom()).LineTo(t.X+t.W*0.18, l.Bottom()).LineTo(t.Right()-t.W*0.18, l.Bottom()).LineTo(t.Right(), t.Bottom()).
 		ClosePath().Fill().Stroke()
 	// The dark arch the bell hangs in while aloft.
-	arch := b.Bell.W * 0.7
-	top := t.Bottom() - (t.Bottom()-b.Bell.Y)*1.15
-	if b.Sunk {
-		top = t.Bottom() - b.Bell.H*3.6
+	arch := b.Core.W * 0.7
+	top := t.Bottom() - (t.Bottom()-b.Core.Y)*1.15
+	if b.Open {
+		top = t.Bottom() - b.Core.H*3.6
 	}
 	d.SetFillColor(g.of(colDoor)).BeginPath().
 		MoveTo(cx-arch, t.Bottom()).LineTo(cx-arch, top+arch).QuadTo(cx-arch, top, cx, top).
@@ -724,8 +734,12 @@ func drawShadow(d *core.Drawing, sg sim.Signal, g grade) {
 	d.Restore()
 }
 
-// drawHazard draws a boss's hazard: a crest of sand running along the ground, or a column of sand pouring down.
+// drawHazard draws a boss's hazard: a crest of sand running along the ground, a column of sand pouring down, or a laser.
 func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
+	if laser(h.Source) {
+		drawLaser(d, h, g)
+		return
+	}
 	b := h.Box
 	d.SetFillColor(g.of(colSand)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	if h.VX == 0 {

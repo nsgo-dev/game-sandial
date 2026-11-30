@@ -92,7 +92,8 @@ func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) 
 	if z.EliteRooms > 0 && len(elite) == 0 {
 		return nil, fmt.Errorf("sim: zone %s has elite rooms but no elite encounter", z.ID)
 	}
-	if b := c.Boss(z.Boss); b == nil {
+	boss := c.Boss(z.Boss)
+	if boss == nil {
 		return nil, fmt.Errorf("sim: zone %s has no boss %s", z.ID, z.Boss)
 	}
 	random.Shuffle(rng, regular)
@@ -112,6 +113,6 @@ func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) 
 	random.Shuffle(rng, path)
 	return append(path,
 		Stop{Kind: RoomCamp, Zone: zone, Layout: c.Layouts[content.LayoutCamp]},
-		Stop{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[content.LayoutBoss]},
+		Stop{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[boss.Layout()]},
 	), nil
 }

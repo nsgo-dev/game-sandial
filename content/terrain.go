@@ -10,6 +10,8 @@ type Terrain struct {
 	CrustGone   time.Duration `table:"crustGone"`
 	// WadeHeight is how high above water the hero's feet may be and still stand in its reflection.
 	WadeHeight int `table:"wadeHeight"`
+	// PillarHealth is how many laser hits a salt pillar takes before it shatters.
+	PillarHealth int `table:"pillarHealth"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -18,6 +20,7 @@ func (t *Terrain) validate() error {
 	for _, f := range []cell{
 		{"crustWindup", float32(t.CrustWindup)}, {"crustDamage", float32(t.CrustDamage)},
 		{"crustGone", float32(t.CrustGone)}, {"wadeHeight", float32(t.WadeHeight)},
+		{"pillarHealth", float32(t.PillarHealth)},
 	} {
 		if f.v <= 0 {
 			return cellf(f.field, "set it to a positive number", "%s %v is not positive", f.field, f.v)
