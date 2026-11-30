@@ -82,6 +82,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkZones(l, enemies); err != nil {
 		return err
 	}
+	if err := c.checkPalettes(l, zones); err != nil {
+		return err
+	}
 	if err := c.checkBosses(l, bosses); err != nil {
 		return err
 	}

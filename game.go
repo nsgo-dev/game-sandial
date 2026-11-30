@@ -18,6 +18,7 @@ import (
 // app is the running game: the current run, the input it is played with, the on-screen controls and the canvas it is drawn on.
 type app struct {
 	content  *content.Content
+	palettes palettes
 	run      *sim.Run
 	actions  *input.Actions
 	touch    *input.TouchControls
@@ -59,6 +60,7 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		// Presentation may read the clock; sim only ever sees the seed it draws.
 		seed: uint64(time.Now().UnixNano()),
 	}
+	a.palettes = newPalettes(a.content)
 	a.newRun()
 	if path := os.Getenv(ReplayEnv); path != "" {
 		rec, err := replay.LoadFile(path)
@@ -178,7 +180,7 @@ func (a *app) view() core.Node {
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
-						drawRun(d, a.run, virtual)
+						drawRun(d, a.run, virtual, a.palettes.gradeOfRun(a.run))
 						if p := a.playback; p != nil {
 							drawPlayback(d, virtual, p.StepIndex(), p.TotalSteps())
 						}

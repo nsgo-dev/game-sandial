@@ -56,50 +56,50 @@ func camera(run *sim.Run, size core.Size) (x, y float32) {
 	return axis(cx, vw, rw), axis(cy, vh, rh)
 }
 
-// drawRun draws run on the virtual canvas of size.
-func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
+// drawRun draws run on the virtual canvas of size, grading the world by g and leaving the HUD over it as painted.
+func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	vw, vh := float32(size.Width), float32(size.Height)
 	camX, camY := camera(run, size)
 
-	d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
-	drawDunes(d, vw, vh, camX*0.2, vh*0.55, 260, colFar)
-	drawDunes(d, vw, vh, camX*0.5, vh*0.72, 180, colNear)
+	d.SetFillColor(g.of(colSky)).FillRect(0, 0, vw, vh)
+	drawDunes(d, vw, vh, camX*0.2, vh*0.55, 260, g.of(colFar), g)
+	drawDunes(d, vw, vh, camX*0.5, vh*0.72, 180, g.of(colNear), g)
 
 	d.Save()
 	d.Translate(-camX, -camY)
-	drawTiles(d, run, camX, camY, vw, vh)
-	drawExit(d, run.Exit(), run.ExitOpen())
+	drawTiles(d, run, camX, camY, vw, vh, g)
+	drawExit(d, run.Exit(), run.ExitOpen(), g)
 	if run.Location().Kind == sim.RoomCamp {
-		drawCampfire(d, run)
+		drawCampfire(d, run, g)
 	}
-	drawQuicksand(d, run)
+	drawQuicksand(d, run, g)
 	signals := run.Signals()
 	boss, fighting := run.Boss()
 	if fighting {
-		drawTower(d, boss, signalOf(signals, boss.Lamp))
+		drawTower(d, boss, signalOf(signals, boss.Lamp), g)
 	}
 	for _, sg := range signals {
 		if fighting && sg.Attacker == boss.Lamp {
-			drawShadow(d, sg)
+			drawShadow(d, sg, g)
 		}
-		drawDangerZone(d, sg)
+		drawDangerZone(d, sg, g)
 	}
 	for _, dm := range run.Dummies() {
-		drawDummy(d, dm, signalOf(signals, dm.Box))
+		drawDummy(d, dm, signalOf(signals, dm.Box), g)
 	}
 	for _, e := range run.Enemies() {
-		drawEnemy(d, e, signalOf(signals, e.Box))
-		drawStatuses(d, e)
+		drawEnemy(d, e, signalOf(signals, e.Box), g)
+		drawStatuses(d, e, g)
 	}
-	drawHero(d, run.Hero(), run.Weapon())
+	drawHero(d, run.Hero(), run.Weapon(), g)
 	for _, b := range run.Blades() {
-		drawBlade(d, b)
+		drawBlade(d, b, g)
 	}
 	for _, a := range run.Arrows() {
-		drawArrow(d, a)
+		drawArrow(d, a, g)
 	}
 	for _, h := range run.Hazards() {
-		drawHazard(d, h)
+		drawHazard(d, h, g)
 	}
 	d.Restore()
 	drawHealth(d, run.Hero())
@@ -165,14 +165,14 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 }
 
 // drawCampfire draws the camp's fire in the middle of the room: crossed logs under an outlined flame.
-func drawCampfire(d *core.Drawing, run *sim.Run) {
+func drawCampfire(d *core.Drawing, run *sim.Run, g grade) {
 	t := float32(run.Room().TileSize)
 	rw, _ := run.Size()
 	_, row, _ := run.Room().Find(content.GlyphStart)
 	x, ground := rw/2, float32(row+1)*t
-	d.SetStrokeColor(colInk).SetLineWidth(outline)
-	d.SetFillColor(colWood).BeginPath().Rect(x-t*0.7, ground-t*0.25, t*1.4, t*0.25).Fill().Stroke()
-	d.SetFillColor(colHealth).BeginPath().MoveTo(x-t*0.45, ground-t*0.25).
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetFillColor(g.of(colWood)).BeginPath().Rect(x-t*0.7, ground-t*0.25, t*1.4, t*0.25).Fill().Stroke()
+	d.SetFillColor(g.of(colHealth)).BeginPath().MoveTo(x-t*0.45, ground-t*0.25).
 		QuadTo(x-t*0.5, ground-t, x, ground-t*1.4).QuadTo(x+t*0.5, ground-t, x+t*0.45, ground-t*0.25).
 		ClosePath().Fill().Stroke()
 }
@@ -188,18 +188,18 @@ func signalOf(signals []sim.Signal, box physics.Box) *sim.Signal {
 }
 
 // signalOutline returns the outline color and width of an attacker: ink normally, and the signal color during a windup, flashing at its start.
-func signalOutline(sg *sim.Signal) (core.Color, float32) {
+func signalOutline(sg *sim.Signal, g grade) (core.Color, float32) {
 	switch {
 	case sg == nil:
-		return colInk, outline
+		return g.of(colInk), outline
 	case sg.Age < signalFlash:
-		return colFlash, outline * 2
+		return g.of(colFlash), outline * 2
 	}
-	return colSignal, outline * 1.5
+	return g.of(colSignal), outline * 1.5
 }
 
 // drawDangerZone hatches the ground a strike will land on, darkening as the windup runs out.
-func drawDangerZone(d *core.Drawing, sg sim.Signal) {
+func drawDangerZone(d *core.Drawing, sg sim.Signal, g grade) {
 	z := sg.Zone
 	if z.Empty() {
 		return
@@ -208,7 +208,7 @@ func drawDangerZone(d *core.Drawing, sg sim.Signal) {
 	d.Save()
 	d.BeginPath().Rect(z.X, z.Y, z.W, z.H).Clip()
 	d.SetAlpha(0.35 + 0.5*float32(sg.Age)/float32(max(sg.Windup, 1)))
-	d.SetStrokeColor(colSignal).SetLineWidth(outline).BeginPath()
+	d.SetStrokeColor(g.of(colSignal)).SetLineWidth(outline).BeginPath()
 	for x := z.X - z.H; x < z.Right(); x += gap {
 		d.MoveTo(x, z.Bottom()).LineTo(x+z.H, z.Y)
 	}
@@ -218,9 +218,9 @@ func drawDangerZone(d *core.Drawing, sg sim.Signal) {
 }
 
 // drawDummy draws a training dummy over its hurtbox: a stake in the ground with a crossbar and a stuffed sack, swaying after a hit and lying toppled while broken.
-func drawDummy(d *core.Drawing, dm sim.Dummy, sg *sim.Signal) {
+func drawDummy(d *core.Drawing, dm sim.Dummy, sg *sim.Signal, g grade) {
 	b := dm.Box
-	line, width := signalOutline(sg)
+	line, width := signalOutline(sg, g)
 	d.Save()
 	defer d.Restore()
 	foot := b.X + b.W/2
@@ -235,29 +235,29 @@ func drawDummy(d *core.Drawing, dm sim.Dummy, sg *sim.Signal) {
 	}
 	w, h := b.W, b.H
 	d.SetStrokeColor(line).SetLineWidth(width)
-	d.SetFillColor(colWood).BeginPath().Rect(-w*0.1, -h, w*0.2, h).Fill().Stroke()
+	d.SetFillColor(g.of(colWood)).BeginPath().Rect(-w*0.1, -h, w*0.2, h).Fill().Stroke()
 	d.BeginPath().Rect(-w*0.6, -h*0.72, w*1.2, h*0.08).Fill().Stroke()
-	fill := colSack
+	fill := g.of(colSack)
 	if dm.SinceHit >= 0 && dm.SinceHit < 4 {
-		fill = colFlash
+		fill = g.of(colFlash)
 	}
 	d.SetFillColor(fill).BeginPath().RoundRect(-w/2, -h*0.66, w, h*0.42, w*0.25).Fill().Stroke()
 	d.BeginPath().Ellipse(0, -h*0.84, w*0.26, w*0.26).Fill().Stroke()
 	// Stitches across the sack, drawn as lines in the same weight.
-	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline).BeginPath().
 		MoveTo(-w*0.3, -h*0.45).LineTo(w*0.3, -h*0.45).Stroke()
 	if dm.MaxHealth > 0 && !dm.Broken && dm.Health < dm.MaxHealth {
 		bw := w * 1.2
-		d.SetFillColor(colCloak).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
-		d.SetFillColor(colHealth).FillRect(-bw/2, -h-24, bw*float32(dm.Health)/float32(dm.MaxHealth), 10)
+		d.SetFillColor(g.of(colCloak)).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
+		d.SetFillColor(g.of(colHealth)).FillRect(-bw/2, -h-24, bw*float32(dm.Health)/float32(dm.MaxHealth), 10)
 		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
 	}
 }
 
 // drawEnemy draws an enemy over its hurtbox by its behavior, outlined by the attack signal while it winds up, flashing when hit, with a health bar once hurt.
-func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
+func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 	b := e.Box
-	line, width := signalOutline(sg)
+	line, width := signalOutline(sg, g)
 	d.Save()
 	defer d.Restore()
 	cx := b.X + b.W/2
@@ -267,7 +267,7 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 	flash := e.SinceHit >= 0 && e.SinceHit < 4
 	fill := func(c core.Color) core.Color {
 		if flash {
-			return colFlash
+			return g.of(colFlash)
 		}
 		return c
 	}
@@ -275,13 +275,13 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 	switch e.Behavior {
 	case content.BehaviorLeap:
 		// A hunched flea on bent legs.
-		d.SetFillColor(fill(colFlea))
+		d.SetFillColor(fill(g.of(colFlea)))
 		d.BeginPath().MoveTo(-w*0.4, -h*0.2).LineTo(-w*0.6, 0).MoveTo(w*0.1, -h*0.2).LineTo(-w*0.1, 0).Stroke()
 		d.BeginPath().Ellipse(0, -h*0.55, w/2, h*0.45).Fill().Stroke()
-		d.SetFillColor(colInk).BeginPath().Ellipse(f*w*0.28, -h*0.65, w*0.08, w*0.08).Fill()
+		d.SetFillColor(g.of(colInk)).BeginPath().Ellipse(f*w*0.28, -h*0.65, w*0.08, w*0.08).Fill()
 	case content.BehaviorGuard:
 		// A machine crab: a riveted shell on short legs, its shield plate held on its facing side.
-		d.SetFillColor(fill(colShell)).BeginPath().
+		d.SetFillColor(fill(g.of(colShell))).BeginPath().
 			MoveTo(-w/2, -h*0.25).QuadTo(-w/2, -h, 0, -h).QuadTo(w/2, -h, w/2, -h*0.25).ClosePath().Fill().Stroke()
 		d.BeginPath()
 		for _, x := range []float32{-0.35, -0.12, 0.12, 0.35} {
@@ -289,7 +289,7 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 		}
 		d.Stroke()
 		if e.Shielded {
-			d.SetFillColor(fill(colRust)).BeginPath().RoundRect(f*w*0.42-w*0.09, -h*1.05, w*0.18, h*0.9, w*0.05).Fill().Stroke()
+			d.SetFillColor(fill(g.of(colRust))).BeginPath().RoundRect(f*w*0.42-w*0.09, -h*1.05, w*0.18, h*0.9, w*0.05).Fill().Stroke()
 		}
 	case content.BehaviorDive:
 		// A ragged bird, wings swept back while it dives.
@@ -297,21 +297,21 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 		if e.Phase == sim.EnemyAttack {
 			up = 0.1
 		}
-		d.SetFillColor(fill(colFeather)).BeginPath().
+		d.SetFillColor(fill(g.of(colFeather))).BeginPath().
 			MoveTo(-f*w*0.1, -h*0.6).LineTo(-f*w*0.75, -h*(0.6-up)).LineTo(f*w*0.2, -h*0.45).ClosePath().Fill().Stroke()
 		d.BeginPath().Ellipse(0, -h*0.5, w*0.35, h*0.3).Fill().Stroke()
-		d.SetFillColor(colSack).BeginPath().
+		d.SetFillColor(g.of(colSack)).BeginPath().
 			MoveTo(f*w*0.3, -h*0.6).LineTo(f*w*0.55, -h*0.5).LineTo(f*w*0.3, -h*0.42).ClosePath().Fill().Stroke()
 	case content.BossTideBell:
 		// A bronze bell with a flared lip and a clapper, swinging while it winds up.
 		if sg != nil {
 			d.Rotate(0.08 * sway(sg.Age/2))
 		}
-		d.SetFillColor(fill(colBell)).BeginPath().
+		d.SetFillColor(fill(g.of(colBell))).BeginPath().
 			MoveTo(-w/2, 0).QuadTo(-w*0.42, -h*0.2, -w*0.36, -h*0.6).QuadTo(-w*0.3, -h, 0, -h).
 			QuadTo(w*0.3, -h, w*0.36, -h*0.6).QuadTo(w*0.42, -h*0.2, w/2, 0).ClosePath().Fill().Stroke()
 		d.BeginPath().MoveTo(-w*0.4, -h*0.22).LineTo(w*0.4, -h*0.22).Stroke()
-		d.SetFillColor(colInk).BeginPath().Ellipse(0, -h*0.04, w*0.07, w*0.07).Fill()
+		d.SetFillColor(g.of(colInk)).BeginPath().Ellipse(0, -h*0.04, w*0.07, w*0.07).Fill()
 	case content.BehaviorBurrow:
 		if e.Hidden {
 			// Under the sand only its bulge shows, rising through the windup.
@@ -319,20 +319,20 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 			if sg != nil {
 				rise += 30 * float32(sg.Age) / float32(max(sg.Windup, 1))
 			}
-			d.SetFillColor(colGround).BeginPath().
+			d.SetFillColor(g.of(colGround)).BeginPath().
 				MoveTo(-w*0.7, -h).QuadTo(0, -h-rise*2, w*0.7, -h).ClosePath().Fill().Stroke()
 			return
 		}
 		// A flat ray with a whip tail.
-		d.SetFillColor(fill(colRay)).BeginPath().
+		d.SetFillColor(fill(g.of(colRay))).BeginPath().
 			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
 		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
 	}
 	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
 		bw := max(w, 60)
-		d.SetStrokeColor(colInk).SetLineWidth(outline)
-		d.SetFillColor(colCloak).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
-		d.SetFillColor(colHealth).FillRect(-bw/2, -h-24, bw*float32(e.Health)/float32(e.MaxHealth), 10)
+		d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+		d.SetFillColor(g.of(colCloak)).BeginPath().Rect(-bw/2, -h-24, bw, 10).Fill()
+		d.SetFillColor(g.of(colHealth)).FillRect(-bw/2, -h-24, bw*float32(e.Health)/float32(e.MaxHealth), 10)
 		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
 	}
 }
@@ -347,16 +347,16 @@ func sway(age int) float32 {
 }
 
 // drawSlash draws the knife's swing in front of the hero: a raised blade during the windup, then a crescent over the hitbox, larger for the last hit.
-func drawSlash(d *core.Drawing, h sim.Hero) {
+func drawSlash(d *core.Drawing, h sim.Hero, g grade) {
 	if h.Phase == sim.PhaseNone {
 		return
 	}
 	b := h.Box
 	f := float32(h.Facing)
 	cx, cy := b.Center()
-	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	if h.Phase == sim.PhaseWindup {
-		d.SetFillColor(colSteel).BeginPath().
+		d.SetFillColor(g.of(colSteel)).BeginPath().
 			MoveTo(cx+f*b.W*0.3, cy).LineTo(cx-f*b.W*0.2, cy-b.H*0.55).LineTo(cx+f*b.W*0.05, cy-b.H*0.6).ClosePath().Fill().Stroke()
 		return
 	}
@@ -381,14 +381,14 @@ func drawSlash(d *core.Drawing, h sim.Hero) {
 	if h.Hit == 2 {
 		a0, a1 = -a1, -a0
 	}
-	d.SetFillColor(colSteel).BeginPath().
+	d.SetFillColor(g.of(colSteel)).BeginPath().
 		Arc(0, 0, r, a0, a1, false).
 		Arc(-r*0.1, 0, r*0.9, a1, a0, true).ClosePath().Fill().Stroke()
 	d.Restore()
 }
 
 // drawBlade draws the thrown boomerang blade as a spinning two-armed blade, faded when an afterimage threw it.
-func drawBlade(d *core.Drawing, bl sim.Blade) {
+func drawBlade(d *core.Drawing, bl sim.Blade, g grade) {
 	cx, cy := bl.Box.Center()
 	s := bl.Box.W / 2
 	d.Save()
@@ -397,7 +397,7 @@ func drawBlade(d *core.Drawing, bl sim.Blade) {
 	}
 	d.Translate(cx, cy)
 	d.Rotate(float32(bl.Age) * 0.55)
-	d.SetFillColor(colSteel).SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().
+	d.SetFillColor(g.of(colSteel)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline).BeginPath().
 		MoveTo(-s, -s*0.2).QuadTo(0, -s*0.7, s, -s*0.2).LineTo(s*0.2, s*0.25).QuadTo(0, -s*0.05, -s*0.2, s*0.25).ClosePath().Fill().Stroke()
 	d.BeginPath().Ellipse(0, 0, s*0.18, s*0.18).Stroke()
 	d.Restore()
@@ -446,10 +446,10 @@ func drawPlayback(d *core.Drawing, size core.Size, step, total int) {
 }
 
 // drawDunes draws a row of outlined dunes across the screen, scrolled by scroll for parallax.
-func drawDunes(d *core.Drawing, width, height, scroll, top, radius float32, c core.Color) {
+func drawDunes(d *core.Drawing, width, height, scroll, top, radius float32, c core.Color, g grade) {
 	span := radius * 2.4
 	start := -mod(scroll, span) - span
-	d.SetFillColor(c).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetFillColor(c).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	d.BeginPath()
 	d.MoveTo(start, height+outline)
 	for x := start; x < width+span; x += span {
@@ -468,7 +468,7 @@ func mod(a, b float32) float32 {
 }
 
 // drawTiles draws the room's tiles in view: ground filled, with an outline only along the edges open to the air, and ledges as outlined planks.
-func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
+func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32, g grade) {
 	room := run.Room()
 	rows := room.Rows()
 	t := float32(room.TileSize)
@@ -481,7 +481,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	c0, c1 := max(int(camX/t)-1, 0), min(int((camX+vw)/t)+1, len(rows[0])-1)
 	r0, r1 := max(int(camY/t)-1, 0), min(int((camY+vh)/t)+1, len(rows)-1)
 
-	d.SetFillColor(colGround)
+	d.SetFillColor(g.of(colGround))
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
 			if at(c, r) == content.GlyphGround {
@@ -490,7 +490,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 			}
 		}
 	}
-	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath()
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline).BeginPath()
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
 			if at(c, r) != content.GlyphGround {
@@ -514,7 +514,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	d.Stroke()
 
 	// Each run of ledge tiles is one plank.
-	d.SetFillColor(colLedge)
+	d.SetFillColor(g.of(colLedge))
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
 			if at(c, r) != content.GlyphLedge || (c > c0 && at(c-1, r) == content.GlyphLedge) {
@@ -530,16 +530,16 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 }
 
 // drawExit draws the exit as a dark doorway with an outlined arch, barred while it is closed.
-func drawExit(d *core.Drawing, b physics.Box, open bool) {
+func drawExit(d *core.Drawing, b physics.Box, open bool, g grade) {
 	r := b.W / 2
-	d.SetFillColor(colDoor).SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().
+	d.SetFillColor(g.of(colDoor)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline).BeginPath().
 		MoveTo(b.X, b.Bottom()).LineTo(b.X, b.Y+r).
 		QuadTo(b.X, b.Y, b.X+r, b.Y).QuadTo(b.Right(), b.Y, b.Right(), b.Y+r).
 		LineTo(b.Right(), b.Bottom()).ClosePath().Fill().Stroke()
 	if open {
 		return
 	}
-	d.SetStrokeColor(colSteel).SetLineWidth(outline * 2).BeginPath()
+	d.SetStrokeColor(g.of(colSteel)).SetLineWidth(outline * 2).BeginPath()
 	for i := 1; i <= 3; i++ {
 		x := b.X + b.W*float32(i)/4
 		d.MoveTo(x, b.Y+r/2).LineTo(x, b.Bottom())
@@ -548,7 +548,7 @@ func drawExit(d *core.Drawing, b physics.Box, open bool) {
 }
 
 // drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it, faded while a dodge makes it invulnerable.
-func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon) {
+func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon, g grade) {
 	if h.Invulnerable {
 		d.Save()
 		d.SetAlpha(0.45)
@@ -559,16 +559,16 @@ func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	cx := b.X + b.W/2
 	head := b.W * 0.42
 	headY := b.Y + head
-	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	// The scarf streams behind, higher when moving fast.
 	lift := min(abs(h.VX)/400, 1) * head * 0.8
-	d.SetFillColor(colScarf).BeginPath().
+	d.SetFillColor(g.of(colScarf)).BeginPath().
 		MoveTo(cx, headY+head*0.6).LineTo(cx-f*b.W*0.9, headY+head*0.9-lift).LineTo(cx-f*b.W*0.8, headY+head*1.5-lift).LineTo(cx, headY+head*1.2).
 		ClosePath().Fill().Stroke()
-	d.SetFillColor(colCloak).BeginPath().RoundRect(b.X, headY+head*0.4, b.W, b.H-head*1.4, b.W*0.3).Fill().Stroke()
+	d.SetFillColor(g.of(colCloak)).BeginPath().RoundRect(b.X, headY+head*0.4, b.W, b.H-head*1.4, b.W*0.3).Fill().Stroke()
 	d.BeginPath().Ellipse(cx, headY, head, head).Fill().Stroke()
 	// The eye shows where the hero faces.
-	d.SetFillColor(colInk).BeginPath().Ellipse(cx+f*head*0.45, headY, head*0.18, head*0.24).Fill()
+	d.SetFillColor(g.of(colInk)).BeginPath().Ellipse(cx+f*head*0.45, headY, head*0.18, head*0.24).Fill()
 	if h.Aim != sim.AimAhead {
 		// An up or down strike draws as a strike ahead turned toward it.
 		cx, cy := b.Center()
@@ -579,11 +579,11 @@ func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	}
 	switch {
 	case w.Attack == content.AttackArrow:
-		drawBow(d, h)
+		drawBow(d, h, g)
 	case w.Skill == content.SkillPoleVault:
-		drawThrust(d, h)
+		drawThrust(d, h, g)
 	default:
-		drawSlash(d, h)
+		drawSlash(d, h, g)
 	}
 }
 
@@ -603,11 +603,11 @@ func aimedAhead(h sim.Hero) sim.Hero {
 }
 
 // drawThrust draws the survey pole: held upright between hits, drawn back during the windup, then run out along the strike.
-func drawThrust(d *core.Drawing, h sim.Hero) {
+func drawThrust(d *core.Drawing, h sim.Hero, g grade) {
 	b := h.Box
 	f := float32(h.Facing)
 	cx, cy := b.Center()
-	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	switch h.Phase {
 	case sim.PhaseActive:
 		s := h.Strike
@@ -615,22 +615,22 @@ func drawThrust(d *core.Drawing, h sim.Hero) {
 		if f < 0 {
 			tip = s.X
 		}
-		d.SetFillColor(colSteel).BeginPath().Rect(min(cx, tip), cy-s.H/4, abs(tip-cx), s.H/2).Fill().Stroke()
+		d.SetFillColor(g.of(colSteel)).BeginPath().Rect(min(cx, tip), cy-s.H/4, abs(tip-cx), s.H/2).Fill().Stroke()
 		d.BeginPath().MoveTo(tip, cy-s.H/2).LineTo(tip+f*s.H, cy).LineTo(tip, cy+s.H/2).ClosePath().Fill().Stroke()
 	case sim.PhaseWindup:
-		d.SetFillColor(colSteel).BeginPath().Rect(min(cx-f*b.W, cx+f*b.W*0.8), cy-5, b.W*1.8, 10).Fill().Stroke()
+		d.SetFillColor(g.of(colSteel)).BeginPath().Rect(min(cx-f*b.W, cx+f*b.W*0.8), cy-5, b.W*1.8, 10).Fill().Stroke()
 	default:
 		// Upright, or leaning forward in the vault.
 		lean := float32(0)
 		if h.Hopping {
 			lean = f * b.W
 		}
-		d.SetFillColor(colSteel).BeginPath().MoveTo(cx+f*b.W*0.4, b.Y-b.H*0.3).LineTo(cx+f*b.W*0.4+lean, b.Bottom()).Stroke()
+		d.SetFillColor(g.of(colSteel)).BeginPath().MoveTo(cx+f*b.W*0.4, b.Y-b.H*0.3).LineTo(cx+f*b.W*0.4+lean, b.Bottom()).Stroke()
 	}
 }
 
 // drawBow draws the longbow before the hero, its string pulled back while a shot winds up or the piercing arrow charges.
-func drawBow(d *core.Drawing, h sim.Hero) {
+func drawBow(d *core.Drawing, h sim.Hero, g grade) {
 	b := h.Box
 	f := float32(h.Facing)
 	cx, cy := b.Center()
@@ -639,31 +639,31 @@ func drawBow(d *core.Drawing, h sim.Hero) {
 	if h.Phase == sim.PhaseWindup || h.Charging {
 		pull = b.W * 0.5
 	}
-	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	d.BeginPath().MoveTo(x, cy-b.H*0.45).QuadTo(x+f*b.W*0.6, cy, x, cy+b.H*0.45).Stroke()
 	d.SetLineWidth(2).BeginPath().MoveTo(x, cy-b.H*0.45).LineTo(x-f*pull, cy).LineTo(x, cy+b.H*0.45).Stroke()
 	if h.Charging {
-		d.SetStrokeColor(colScarf).SetLineWidth(outline).BeginPath().Ellipse(x, cy, b.W*0.4, b.W*0.4).Stroke()
+		d.SetStrokeColor(g.of(colScarf)).SetLineWidth(outline).BeginPath().Ellipse(x, cy, b.W*0.4, b.W*0.4).Stroke()
 	}
 }
 
 // drawArrow draws an arrow along its flight, the piercing one long and in the scarf color, faded when an afterimage loosed it.
-func drawArrow(d *core.Drawing, a sim.Arrow) {
+func drawArrow(d *core.Drawing, a sim.Arrow, g grade) {
 	cx, cy := a.Box.Center()
 	speed := float32(math.Hypot(float64(a.VX), float64(a.VY)))
 	if speed == 0 {
 		return
 	}
 	ux, uy := a.VX/speed, a.VY/speed
-	n, c := float32(40), colSteel
+	n, c := float32(40), g.of(colSteel)
 	if a.Piercing {
-		n, c = 90, colScarf
+		n, c = 90, g.of(colScarf)
 	}
 	d.Save()
 	if a.Echo {
 		d.SetAlpha(0.55)
 	}
-	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().MoveTo(cx-ux*n, cy-uy*n).LineTo(cx+ux*n*0.6, cy+uy*n*0.6).Stroke()
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline).BeginPath().MoveTo(cx-ux*n, cy-uy*n).LineTo(cx+ux*n*0.6, cy+uy*n*0.6).Stroke()
 	tx, ty := cx+ux*n*0.6, cy+uy*n*0.6
 	d.SetFillColor(c).BeginPath().MoveTo(tx+ux*16, ty+uy*16).LineTo(tx-uy*9, ty+ux*9).LineTo(tx+uy*9, ty-ux*9).ClosePath().Fill().Stroke()
 	d.Restore()
@@ -677,11 +677,11 @@ func abs(v float32) float32 {
 }
 
 // drawTower draws the boss's stranded lighthouse: a tapering tower with an arch the bell hangs in, under a lamp room outlined by the attack signal while it pours.
-func drawTower(d *core.Drawing, b sim.Boss, sg *sim.Signal) {
+func drawTower(d *core.Drawing, b sim.Boss, sg *sim.Signal, g grade) {
 	t, l := b.Tower, b.Lamp
 	cx := t.X + t.W/2
-	d.SetStrokeColor(colInk).SetLineWidth(outline)
-	d.SetFillColor(colTower).BeginPath().
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetFillColor(g.of(colTower)).BeginPath().
 		MoveTo(t.X, t.Bottom()).LineTo(t.X+t.W*0.18, l.Bottom()).LineTo(t.Right()-t.W*0.18, l.Bottom()).LineTo(t.Right(), t.Bottom()).
 		ClosePath().Fill().Stroke()
 	// The dark arch the bell hangs in while aloft.
@@ -690,29 +690,29 @@ func drawTower(d *core.Drawing, b sim.Boss, sg *sim.Signal) {
 	if b.Sunk {
 		top = t.Bottom() - b.Bell.H*3.6
 	}
-	d.SetFillColor(colDoor).BeginPath().
+	d.SetFillColor(g.of(colDoor)).BeginPath().
 		MoveTo(cx-arch, t.Bottom()).LineTo(cx-arch, top+arch).QuadTo(cx-arch, top, cx, top).
 		QuadTo(cx+arch, top, cx+arch, top+arch).LineTo(cx+arch, t.Bottom()).ClosePath().Fill().Stroke()
-	line, width := signalOutline(sg)
+	line, width := signalOutline(sg, g)
 	d.SetStrokeColor(line).SetLineWidth(width)
-	d.SetFillColor(colSand).BeginPath().RoundRect(l.X+l.W*0.12, l.Y+l.H*0.2, l.W*0.76, l.H*0.8, l.W*0.08).Fill().Stroke()
+	d.SetFillColor(g.of(colSand)).BeginPath().RoundRect(l.X+l.W*0.12, l.Y+l.H*0.2, l.W*0.76, l.H*0.8, l.W*0.08).Fill().Stroke()
 	d.BeginPath().MoveTo(l.X, l.Y+l.H*0.2).LineTo(cx, l.Y-l.H*0.25).LineTo(l.Right(), l.Y+l.H*0.2).ClosePath().Fill().Stroke()
 }
 
 // drawShadow darkens the ground under a strike falling from above, growing as its windup runs out.
-func drawShadow(d *core.Drawing, sg sim.Signal) {
+func drawShadow(d *core.Drawing, sg sim.Signal, g grade) {
 	z := sg.Zone
 	k := 0.4 + 0.6*float32(sg.Age)/float32(max(sg.Windup, 1))
 	d.Save()
 	d.SetAlpha(0.45)
-	d.SetFillColor(colInk).BeginPath().Ellipse(z.X+z.W/2, z.Bottom(), z.W/2*k, 14*k).Fill()
+	d.SetFillColor(g.of(colInk)).BeginPath().Ellipse(z.X+z.W/2, z.Bottom(), z.W/2*k, 14*k).Fill()
 	d.Restore()
 }
 
 // drawHazard draws a boss's hazard: a crest of sand running along the ground, or a column of sand pouring down.
-func drawHazard(d *core.Drawing, h sim.Hazard) {
+func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
 	b := h.Box
-	d.SetFillColor(colSand).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetFillColor(g.of(colSand)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
 	if h.VX == 0 {
 		d.Save()
 		d.SetAlpha(0.85)

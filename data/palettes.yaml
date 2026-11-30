@@ -1,0 +1,127 @@
+version: 1
+rows:
+  - id: coast_dawn
+    zone: coast
+    multiply: "#E4D6E2"
+    add: "#141A26"
+    saturation: 0.85
+  - id: coast_morning
+    zone: coast
+    multiply: "#E2F2F2"
+    add: "#0C1818"
+    saturation: 0.95
+  - id: coast_noon
+    zone: coast
+    multiply: "#FFFFFF"
+    add: "#080808"
+    saturation: 1
+  - id: coast_afternoon
+    zone: coast
+    multiply: "#F8EDD8"
+    add: "#0E0A04"
+    saturation: 1
+  - id: coast_dusk
+    zone: coast
+    multiply: "#F2C6A6"
+    add: "#1E0E16"
+    saturation: 1.05
+  - id: salt_flats_dawn
+    zone: salt_flats
+    multiply: "#E2DAEA"
+    add: "#1C1E2A"
+    saturation: 0.7
+  - id: salt_flats_morning
+    zone: salt_flats
+    multiply: "#E6F0FA"
+    add: "#222A32"
+    saturation: 0.75
+  - id: salt_flats_noon
+    zone: salt_flats
+    multiply: "#FFFFFF"
+    add: "#2C2C2E"
+    saturation: 0.7
+  - id: salt_flats_afternoon
+    zone: salt_flats
+    multiply: "#F4EFE6"
+    add: "#24221E"
+    saturation: 0.8
+  - id: salt_flats_dusk
+    zone: salt_flats
+    multiply: "#EEC6C2"
+    add: "#24161E"
+    saturation: 0.9
+  - id: canyon_city_dawn
+    zone: canyon_city
+    multiply: "#E6C6BC"
+    add: "#160A12"
+    saturation: 0.95
+  - id: canyon_city_morning
+    zone: canyon_city
+    multiply: "#F6DEC8"
+    add: "#120804"
+    saturation: 1
+  - id: canyon_city_noon
+    zone: canyon_city
+    multiply: "#FFEEDA"
+    add: "#0E0602"
+    saturation: 1.05
+  - id: canyon_city_afternoon
+    zone: canyon_city
+    multiply: "#FFD4A2"
+    add: "#160800"
+    saturation: 1.1
+  - id: canyon_city_dusk
+    zone: canyon_city
+    multiply: "#E89C78"
+    add: "#220A12"
+    saturation: 1.1
+  - id: rust_forest_dawn
+    zone: rust_forest
+    multiply: "#A6B0AC"
+    add: "#0C0E12"
+    saturation: 0.9
+  - id: rust_forest_morning
+    zone: rust_forest
+    multiply: "#BEC8B4"
+    add: "#0A0C06"
+    saturation: 0.95
+  - id: rust_forest_noon
+    zone: rust_forest
+    multiply: "#D4D4C0"
+    add: "#080806"
+    saturation: 1
+  - id: rust_forest_afternoon
+    zone: rust_forest
+    multiply: "#DEC69C"
+    add: "#120A00"
+    saturation: 1.05
+  - id: rust_forest_dusk
+    zone: rust_forest
+    multiply: "#DCA864"
+    add: "#1C0E00"
+    saturation: 1.1
+  - id: center_dusk
+    zone: center
+    multiply: "#E2A2A4"
+    add: "#26102A"
+    saturation: 1.05
+  - id: center_late_dusk
+    zone: center
+    multiply: "#B888AA"
+    add: "#1E1032"
+    saturation: 0.95
+  - id: center_twilight
+    zone: center
+    multiply: "#8C7CAA"
+    add: "#161032"
+    saturation: 0.85
+  - id: center_blue_hour
+    zone: center
+    multiply: "#6470A2"
+    add: "#0C0C2E"
+    saturation: 0.75
+  - id: center_night
+    zone: center
+    multiply: "#404C82"
+    add: "#060826"
+    saturation: 0.65
