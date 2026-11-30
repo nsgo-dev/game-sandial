@@ -22,8 +22,8 @@ What the art team delivers for the first release, in the order development needs
 
 ## 2. Protagonist
 
-- Ilo, in the look of [art/characters/ilo](../art/characters/ilo/README.md), drawn at game size: idle, run, jump (take-off, air, landing), dodge, hurt, death.
-- Attack and skill animations for each of the six weapons: salvage knife, survey pole, longbow, wreck hammer, hook chain, gnomon blade.
+- Ilo, in the look of [art/characters/ilo](../art/characters/ilo/README.md), drawn at game size: idle, run, jump (take-off, air, landing), dash, hurt, death.
+- Attack, up strike, air down strike and skill animations for each of the six weapons: salvage knife, survey pole, longbow, wreck hammer, hook chain, gnomon blade. The first three weapons are in [art/characters/ilo/frames](../art/characters/ilo/README.md#animation-frames).
 
 ## 3. Weapons and projectiles
 
