@@ -11,7 +11,7 @@ runs:
   maxDuration: 10m0s
 bot:
   profile: ilo
-  strategy: Skilled player, fights what is in sight, dodges 90% of read windups on time, takes relics at random
+  strategy: Skilled player, fights what is in sight, dashes from 90% of read windups on time, takes relics at random
   reactionMin: 180ms
   reactionMax: 260ms
   params:
@@ -97,6 +97,18 @@ metrics:
     measure:
       kind: event
       key: perfect_dodge
+      aggregate: mean
+  - name: up_strikes
+    label: Up strikes
+    measure:
+      kind: event
+      key: up_strike
+      aggregate: mean
+  - name: down_strikes
+    label: Down strikes
+    measure:
+      kind: event
+      key: down_strike
       aggregate: mean
   - name: defeated
     label: Enemies beaten

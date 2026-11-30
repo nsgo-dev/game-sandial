@@ -17,7 +17,7 @@ const (
 
 var skillKinds = map[string]bool{SkillBoomerang: true, SkillPoleVault: true, SkillPiercingArrow: true}
 
-// AttackArrow is the kind of basic attack that looses an arrow at the nearest foe in reach instead of striking in front, and lets the hero move while it shoots. A weapon whose attack is empty strikes in front.
+// AttackArrow is the kind of basic attack that looses an arrow where the hero faces instead of striking in front, and lets the hero move while it shoots. A weapon whose attack is empty strikes in front.
 const AttackArrow = "arrow"
 
 // Weapon is a row of data/weapons.yaml: one of the weapons a run holds one of at a time, with its own skill.
@@ -43,6 +43,15 @@ type Weapon struct {
 	Reach     int     `table:"reach"`
 	HitHeight int     `table:"hitHeight"`
 	ShotSpeed float32 `table:"shotSpeed"`
+	// The up strike, attacking with the stick held up, and the down strike, with it held down in the air, are single hits of the basic attack's timing and first hit stop. Each strikes Reach beyond the hero's top or bottom, Width wide about its middle; an arrow weapon shoots an arrow Width on a side that flies Reach up or down.
+	UpDamage      int     `table:"upDamage"`
+	UpKnockback   float32 `table:"upKnockback"`
+	UpReach       int     `table:"upReach"`
+	UpWidth       int     `table:"upWidth"`
+	DownDamage    int     `table:"downDamage"`
+	DownKnockback float32 `table:"downKnockback"`
+	DownReach     int     `table:"downReach"`
+	DownWidth     int     `table:"downWidth"`
 
 	// Skill names the kind of the weapon's skill; the skill columns hold its parameters.
 	Skill          string        `table:"skill"`
@@ -102,7 +111,7 @@ func (w *Weapon) validate() error {
 	for _, f := range []struct {
 		field string
 		v     int
-	}{{"reach", w.Reach}, {"hitHeight", w.HitHeight}} {
+	}{{"reach", w.Reach}, {"hitHeight", w.HitHeight}, {"upDamage", w.UpDamage}, {"upReach", w.UpReach}, {"upWidth", w.UpWidth}, {"downDamage", w.DownDamage}, {"downReach", w.DownReach}, {"downWidth", w.DownWidth}} {
 		if f.v <= 0 {
 			return cellf(f.field, "set it to a positive number", "%s %d is not positive", f.field, f.v)
 		}
@@ -120,6 +129,9 @@ func (w *Weapon) validate() error {
 	}
 	if w.Windup+w.Active >= w.AttackInterval {
 		return cellf("attackInterval", "make it longer than windup plus active", "attackInterval %v leaves no recovery after windup %v and active %v", w.AttackInterval, w.Windup, w.Active)
+	}
+	if w.UpKnockback < 0 || w.DownKnockback < 0 {
+		return cellf("upKnockback", "set upKnockback and downKnockback to zero or more", "upKnockback %v or downKnockback %v is negative", w.UpKnockback, w.DownKnockback)
 	}
 	if w.SkillDamage < 0 || w.SkillKnockback < 0 || w.SkillHitStop < 0 {
 		return cellf("skillDamage", "set skillDamage, skillKnockback and skillHitStop to zero or more", "a skill number is negative")

@@ -24,6 +24,9 @@ const (
 	// EventBossReached and EventBossDeath mark a run entering a boss room and dying in one.
 	EventBossReached = "boss_reached"
 	EventBossDeath   = "boss_death"
+	// EventUpStrike and EventDownStrike are the hero starting an up or down strike; the tag is the weapon.
+	EventUpStrike   = "up_strike"
+	EventDownStrike = "down_strike"
 	// SeriesAttacksByMove counts the attacks wound up at the hero by attacker and move; SeriesHitsByMove, SeriesDeathsByMove and SeriesDeathsByRoom count hits taken by enemy and move, and deaths by killer and by zone and room.
 	SeriesAttacksByMove = "attacks_by_move"
 	SeriesHitsByMove    = "hits_by_move"
@@ -102,6 +105,13 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		}
 		h := run.Hero()
 		x, y := h.Box.Center()
+		if h.Phase != sim.PhaseNone && h.SwingAge == 0 && h.Aim != sim.AimAhead {
+			name := EventUpStrike
+			if h.Aim == sim.AimDown {
+				name = EventDownStrike
+			}
+			metrics.Event(name, float64(x), float64(y), run.Weapon().ID)
+		}
 		if now := place(run.Location()); now != at {
 			metrics.SetSeries(SeriesEndsByRoom, at, 0)
 			metrics.SetSeries(SeriesEndsByRoom, now, 1)

@@ -160,6 +160,7 @@ func TestTheCrabsShieldBlocksHitsFromItsFrontOnly(t *testing.T) {
 	}
 	// It faces left when placed; a hero to its right is behind it until it turns.
 	behind := testRun(t, "#..........#\n#.c.P.....E#\n############\n")
+	behind.facing = -1
 	events := swingAt(behind)
 	if _, ok := eventOf(events, EventHit); !ok {
 		t.Fatalf("a hit on the crab's back did not land: %v", kinds(events))

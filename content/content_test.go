@@ -128,7 +128,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a piercing arrow that never charges", WeaponsFile, "skillCharge: 500ms", "skillCharge: 0s", "rows[2].skillCharge", "piercing_arrow needs a positive skillCharge", ""},
 		{"an arrow that does not fly", WeaponsFile, "shotSpeed: 1600", "shotSpeed: 0", "rows[2].shotSpeed", "positive shotSpeed", ""},
 		{"an unknown attack kind", WeaponsFile, "attack: arrow", "attack: spear", "rows[2].attack", `unknown attack kind "spear"`, ""},
-		{"a weapon with a skill but no text", WeaponsFile, "    text: 远程连射，能边走边射，自动瞄准最近的敌人。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭\n", "", "rows[2].text", "no text", ""},
+		{"a weapon with a skill but no text", WeaponsFile, "    text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭\n", "", "rows[2].text", "no text", ""},
 		{"a boss choice of more weapons than options", EconomyFile, "bossWeapons: 1", "bossWeapons: 4", "rows[0].bossWeapons", "outside 0 to relicChoices", ""},
 		{"a weapon shelf chance above one", EconomyFile, "weaponShelfChance: 0.5", "weaponShelfChance: 1.5", "rows[0].weaponShelfChance", "outside [0, 1]", ""},
 		{"a slam with a windup longer than its cycle", DummiesFile, "windup: 800ms", "windup: 4s", "rows[1].windup", "does not fit", ""},
@@ -139,7 +139,11 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a leap without its height", EnemiesFile, "    lungeY: 760\n", "", "rows[0].lungeY", "not positive", ""},
 		{"a guard without a shield", EnemiesFile, "    shielded: true\n    health: 60\n", "    health: 60\n", "rows[1].shielded", "no shield", ""},
 		{"a placed enemy without a behavior", EnemiesFile, "    behavior: burrow\n", "", "rows[3].behavior", "has no behavior", ""},
-		{"no auto-face range", PlayerFile, "autoFaceRange: 640", "autoFaceRange: 0", "rows[0].autoFaceRange", "not positive", ""},
+		{"no dash", PlayerFile, "dashDistance: 88", "dashDistance: 0", "rows[0].dashDistance", "not positive", ""},
+		{"a dash that outlasts its invulnerability", PlayerFile, "dashSpeed: 1100", "dashSpeed: 200", "rows[0].dashSpeed", "end vulnerable", ""},
+		{"an aim the stick cannot reach", PlayerFile, "aimThreshold: 0.5", "aimThreshold: 1.5", "rows[0].aimThreshold", "out of range", ""},
+		{"a weapon without an up strike", WeaponsFile, "    upDamage: 10\n", "", "rows[0].upDamage", "not positive", ""},
+		{"a weapon without a down strike", WeaponsFile, "    downWidth: 70\n", "", "rows[0].downWidth", "not positive", ""},
 		{"a combat room of one wave", EncountersFile, "    wave2: [sand_flea, scavenger_bird]\n", "", "rows[0].wave2", "wave2 is empty", ""},
 		{"an encounter of an unknown zone", EncountersFile, "zone: coast", "zone: moon", "rows[0].zone", `no zone "moon"`, ""},
 		{"an encounter on an unknown layout", EncountersFile, "layout: combat_flat", "layout: arena", "rows[0].layout", `no layout "arena"`, ""},
@@ -385,7 +389,7 @@ func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
 			"tiles: |\n  #......................................#\n  #......................................#\n",
 			"tiles: |\n  #.........x............................#\n  #.......=====..........................#\n",
 			dataPath(LayoutsDir + "/combat_ledges.yaml")},
-		{"a jump too low for the ledges", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 950", dataPath(LayoutsDir + "/combat_ledges.yaml")},
+		{"a jump too low for the ledges even with a dash", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 700", dataPath(LayoutsDir + "/combat_ledges.yaml")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Load(edited(t, tc.file, tc.old, tc.new))
@@ -397,10 +401,39 @@ func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
 	}
 }
 
+func TestTheDashReachesLedgesAJumpAloneCannot(t *testing.T) {
+	c := Default()
+	r := c.Layouts["combat_ledges"]
+	p := c.Player
+	p.JumpSpeed = 950
+	ledges := func() int {
+		reached, err := r.Reach(&p, p.movement())
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		cols, rows := r.FindAll(GlyphLedge)
+		for i := range cols {
+			if reached[rows[i]-1][cols[i]] {
+				n++
+			}
+		}
+		return n
+	}
+	all, _ := r.FindAll(GlyphLedge)
+	if n := ledges(); n != len(all) {
+		t.Fatalf("a lower jump with the dash stands on %d of %d ledge tiles, want all", n, len(all))
+	}
+	p.DashDistance = 1
+	if n := ledges(); n == len(all) {
+		t.Fatal("a lower jump with next to no dash still stands on every ledge tile")
+	}
+}
+
 func TestTheHeroCanStandOnEveryLedgeOfCombatLedges(t *testing.T) {
 	c := Default()
 	r := c.Layouts["combat_ledges"]
-	reached, err := r.Reach(c.Movement, c.Player.Width, c.Player.Height)
+	reached, err := r.Reach(&c.Player, c.Movement)
 	if err != nil {
 		t.Fatal(err)
 	}

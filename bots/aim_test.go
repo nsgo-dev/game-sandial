@@ -1,0 +1,74 @@
+package bots
+
+import (
+	"testing"
+
+	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/oneo-me/game-test-02/content"
+	"github.com/oneo-me/game-test-02/sim"
+)
+
+// fightOne returns the bot's first input against one sand flea at foe, the hero standing at hero facing facing with the dagger.
+func fightOne(t *testing.T, hero, foe physics.Box, facing int, grounded bool) playtest.InputState {
+	t.Helper()
+	w := content.Default().Weapon("dagger")
+	obs := &Observation{
+		Hero:    sim.Hero{Box: hero, Facing: facing, Grounded: grounded, DodgeReady: true},
+		Weapon:  w,
+		Reach:   float32(w.Reach),
+		View:    box(-960, -540, viewW, viewH),
+		Enemies: []sim.Enemy{{ID: "sand_flea", Box: foe, SinceHit: 1}},
+	}
+	return newBot(t, "").Decide(0, sim.StepDuration, obs, newStream())
+}
+
+func TestIloTurnsToFaceItsTargetBeforeAttacking(t *testing.T) {
+	hero, foe := box(100, 0, 44, 84), box(170, 50, 44, 34)
+	if in := fightOne(t, hero, foe, -1, true); in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveX] <= 0 {
+		t.Fatalf("facing away from a flea in reach the bot pressed %v, want a turn toward it before attacking", in)
+	}
+	if in := fightOne(t, hero, foe, 1, true); !in.Actions[sim.ActionAttack] {
+		t.Fatalf("facing a flea in reach the bot pressed %v, want an attack", in)
+	}
+}
+
+func TestIloStrikesUpAndDownAtWhatIsAboveAndBelow(t *testing.T) {
+	hero := box(100, 0, 44, 84)
+	in := fightOne(t, hero, box(100, -60, 44, 34), -1, true)
+	if !in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveY] <= 0 {
+		t.Fatalf("under a flea the bot pressed %v, want an up strike", in)
+	}
+	in = fightOne(t, hero, box(100, 120, 44, 34), -1, false)
+	if !in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveY] >= 0 {
+		t.Fatalf("over a flea in the air the bot pressed %v, want a down strike", in)
+	}
+}
+
+func TestIloDashesFromAWindupOutByItsZonesNearerEnd(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		zone physics.Box
+		want float64
+	}{
+		{"a zone running on past the hero, away", box(120, 24, 400, 60), -1},
+		{"a zone ending just behind the attacker, through", box(-200, 24, 360, 60), 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bot := newBot(t, "")
+			dummy := box(160, -26, 56, 110)
+			obs := &Observation{Hero: sim.Hero{Box: box(100, 0, 44, 84), Grounded: true, DodgeReady: true}, Reach: 90, View: box(-960, -540, viewW, viewH), Dummies: []sim.Dummy{{ID: "sparring_dummy", Box: dummy}}}
+			rng := newStream()
+			for age := range 48 {
+				obs.Signals = []sim.Signal{{Attacker: dummy, Zone: tc.zone, Age: age, Windup: 48, Source: "sparring_dummy"}}
+				if in := bot.Decide(age, sim.StepDuration, obs, rng); in.Actions[sim.ActionDodge] {
+					if got := in.Axes[sim.AxisMoveX]; got != tc.want {
+						t.Fatalf("the bot dashed with the stick at %v, want %v", got, tc.want)
+					}
+					return
+				}
+			}
+			t.Fatal("the bot never dodged")
+		})
+	}
+}

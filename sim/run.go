@@ -3,6 +3,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/nsgo-dev/game/pkg/loot"
 	"github.com/nsgo-dev/game/pkg/physics"
@@ -54,13 +55,14 @@ type Hero struct {
 	Facing int
 	// Health and MaxHealth are what the health bar shows.
 	Health, MaxHealth int
-	// Invulnerable reports that a dodge is avoiding hits, and DodgeReady that a dodge would start now.
-	Invulnerable, DodgeReady bool
+	// Invulnerable reports that a dodge is avoiding hits, DodgeReady that a dodge would start now, and Dashing that the dodge's dash is carrying the hero.
+	Invulnerable, DodgeReady, Dashing bool
 	// Hit is the hit of the basic combo under way, counting from 1, or 0 between hits; Phase and SwingAge are where it stands and how many steps it has run.
 	Hit      int
 	Phase    Phase
 	SwingAge int
-	// Strike is the box the hit strikes while it is active, and empty otherwise.
+	// Aim is where the hit strikes: AimAhead, AimUp or AimDown. Strike is the box it strikes while it is active, and empty otherwise.
+	Aim    int
 	Strike physics.Box
 	// SkillReady reports that the skill would start now, and SkillCharge how far its cooldown has run, from 0 to 1.
 	SkillReady  bool
@@ -104,11 +106,15 @@ type Run struct {
 	attacks []Attack
 	events  []Event
 
-	weapon   weapon
-	swing    swing
-	blades   []blade
-	arrows   []arrow
-	autoFace int
+	weapon weapon
+	swing  swing
+	blades []blade
+	arrows []arrow
+	// aimThreshold is how far the stick must be held up or down for a hit to strike that way.
+	aimThreshold float32
+	// dash counts the steps of the dodge's dash toward dashX, dashY, or is -1 when not dashing.
+	dash         int
+	dashX, dashY float32
 	// skillAge counts the steps since the skill was last used, or is -1 before the first.
 	skillAge int
 	// hop counts the steps of the skill's hop, or is -1 when not hopping; hopDir is the way it carries the hero, and vaulting reports a vault, which stabs where it lands with vaultBoost.
@@ -179,25 +185,26 @@ func Start(c *content.Content, seed uint64) (*Run, error) {
 func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 	rng := random.New(seed)
 	r := &Run{
-		content:    c,
-		route:      route,
-		waveRNG:    rng.Fork("waves"),
-		rewards:    loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
-		relicRNG:   rng.Fork("relics"),
-		shopRNG:    rng.Fork("shop"),
-		procs:      rng.Fork("procs"),
-		bossRNG:    rng.Fork("boss"),
-		build:      newBuild(c, nil),
-		movement:   c.Movement,
-		sinceSkill: -1,
-		facing:     1,
-		autoFace:   c.Player.AutoFaceRange,
-		skillAge:   -1,
-		hop:        -1,
-		charging:   -1,
-		gravity:    c.Movement.Gravity,
-		maxFall:    c.Movement.MaxFallSpeed,
-		runSpeed:   c.Movement.RunSpeed,
+		content:      c,
+		route:        route,
+		waveRNG:      rng.Fork("waves"),
+		rewards:      loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
+		relicRNG:     rng.Fork("relics"),
+		shopRNG:      rng.Fork("shop"),
+		procs:        rng.Fork("procs"),
+		bossRNG:      rng.Fork("boss"),
+		build:        newBuild(c, nil),
+		movement:     c.Movement,
+		sinceSkill:   -1,
+		facing:       1,
+		aimThreshold: c.Player.AimThreshold,
+		dash:         -1,
+		skillAge:     -1,
+		hop:          -1,
+		charging:     -1,
+		gravity:      c.Movement.Gravity,
+		maxFall:      c.Movement.MaxFallSpeed,
+		runSpeed:     c.Movement.RunSpeed,
 		vitals: vitals{
 			health:       c.Player.Health,
 			maxHealth:    c.Player.Health,
@@ -230,7 +237,7 @@ func (r *Run) enter(i int) error {
 	r.swing.cancel()
 	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop = nil, nil, nil, nil, nil, nil, nil
 	r.roomSkills = 0
-	r.hop, r.freeze, r.charging, r.vaulting, r.stop = -1, 0, -1, false, 0
+	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
@@ -352,6 +359,7 @@ func (r *Run) Step(in Input) {
 	if dodged {
 		r.swing.cancel()
 		r.charging = -1
+		r.startDash(in)
 		r.dodged()
 	}
 	if r.skillAge >= 0 {
@@ -379,9 +387,13 @@ func (r *Run) Step(in Input) {
 		move = 0
 	}
 	fall, wasGrounded := r.body.VY, r.body.Grounded
-	r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, nil, StepDuration)
-	if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && r.body.VY > g {
-		r.body.VY = g
+	if r.dash >= 0 {
+		r.stepDash()
+	} else {
+		r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, nil, StepDuration)
+		if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && r.body.VY > g {
+			r.body.VY = g
+		}
 	}
 	if r.body.Grounded && !wasGrounded {
 		r.landed(fall)
@@ -399,7 +411,7 @@ func (r *Run) Step(in Input) {
 			}
 		}
 	}
-	if r.hop < 0 && r.swing.age < 0 && r.charging < 0 {
+	if r.hop < 0 && r.swing.age < 0 && r.charging < 0 && r.dash < 0 {
 		switch {
 		case in.MoveX < -0.1:
 			r.facing = -1
@@ -440,6 +452,32 @@ func (r *Run) Step(in Input) {
 	}
 }
 
+// startDash sets the dodge's dash off toward the stick held in in, or where the hero faces with the stick at rest; on the ground it does not dash down. A dash ends the skill's hop.
+func (r *Run) startDash(in Input) {
+	dx, dy := in.MoveX, -in.MoveY
+	if r.body.Grounded {
+		dy = min(dy, 0)
+	}
+	l := float32(math.Hypot(float64(dx), float64(dy)))
+	if l == 0 {
+		dx, dy, l = float32(r.facing), 0, 1
+	}
+	r.dash, r.dashX, r.dashY = 0, dx/l, dy/l
+	r.hop, r.vaulting = -1, false
+	if r.dashX != 0 {
+		r.facing = sideOf(r.dashX)
+	}
+}
+
+// stepDash carries the hero a step of its dash.
+func (r *Run) stepDash() {
+	n, _ := r.content.Player.Dash()
+	r.content.Player.DashStep(r.ctrl.Body, r.grid, r.dashX, r.dashY, r.dash, r.runSpeed)
+	if r.dash++; r.dash >= n {
+		r.dash = -1
+	}
+}
+
 // end ends the run as s. Parts are spent within a run, so what is left of them is lost.
 func (r *Run) end(s State) {
 	r.state = s
@@ -461,13 +499,13 @@ func (r *Run) Hero() Hero {
 	h := Hero{
 		Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing,
 		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
-		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(),
+		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(), Dashing: r.dash >= 0,
 		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "" && r.charging < 0, SkillCharge: 1,
 		Hopping: r.hop >= 0, Charging: r.charging >= 0,
 		Shells: r.shells,
 	}
 	if h.Phase != PhaseNone {
-		h.Hit, h.SwingAge = r.swing.hit+1, r.swing.age
+		h.Hit, h.SwingAge, h.Aim = r.swing.hit+1, r.swing.age, r.swing.aim
 	}
 	if h.Phase == PhaseActive && r.weapon.row.Attack != content.AttackArrow {
 		h.Strike = r.hitbox()

@@ -144,8 +144,8 @@ func waveEta(w *waveTrack, hero sim.Hero, dt time.Duration) int {
 	return int(gap / (max(closing, 1) * float32(dt.Seconds())))
 }
 
-// overWave reports whether to jump a shockwave about to arrive, early or late by its offset, or to dodge it when caught too low in the air.
-func (b *Ilo) overWave(obs *Observation, dt time.Duration) (jump, dodge bool) {
+// overWave reports whether to jump a shockwave about to arrive, early or late by its offset, and the way to dash through it when caught too low in the air, or 0.
+func (b *Ilo) overWave(obs *Observation, dt time.Duration) (jump bool, dash int) {
 	h := obs.Hero
 	for i := range b.waves {
 		w := &b.waves[i]
@@ -161,10 +161,11 @@ func (b *Ilo) overWave(obs *Observation, dt time.Duration) (jump, dodge bool) {
 			// A jump still held lets go first, and the press comes a step later.
 			w.answered, jump = !b.jumpHeld, true
 		case h.Box.Bottom() > w.box.Y && k <= 2:
-			w.answered, dodge = true, true
+			// Too late to jump: dash through it, against the way it runs.
+			w.answered, dash = true, -sign(w.vx)
 		}
 	}
-	return jump, dodge
+	return jump, dash
 }
 
 // waveComing reports whether a noticed shockwave will reach the hero within the skill's hop back, which would carry the hero onto it.
@@ -256,14 +257,14 @@ func (b *Ilo) shadowAhead(hero physics.Box, dir int) bool {
 	return b.covered(hero.Translated(float32(dir)*24, 0), nil)
 }
 
-// shadowDodge reports whether to dodge the strike of the shadow the hero is still in as it falls, early or late by its offset.
-func (b *Ilo) shadowDodge(obs *Observation, dt time.Duration) bool {
+// shadowDodge returns the shadow the hero is still in when its strike is about to fall, early or late by its offset, for the bot to dash out of it, or nil.
+func (b *Ilo) shadowDodge(obs *Observation, dt time.Duration) *shadowTrack {
 	s := b.inShadow(obs.Hero.Box)
 	if s == nil || s.dodged || s.eta > toSteps(b.lead, dt)+s.offset {
-		return false
+		return nil
 	}
 	s.dodged = true
-	return true
+	return s
 }
 
 // waitFor returns how to move to wait standoff points from the boss's body, on the hero's side of it, for it to open to hits.

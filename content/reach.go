@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"time"
 
@@ -42,8 +43,8 @@ func (r *Room) Grid() *physics.Grid {
 	return g
 }
 
-// Reach returns, for every tile of the room, whether a hero of the given size moving with cfg can stand on it from the start: it plays every run, walk and jump from each tile reached so far with the platformer controller the run uses.
-func (r *Room) Reach(cfg platformer.Config, width, height int) ([][]bool, error) {
+// Reach returns, for every tile of the room, whether the hero of p moving with cfg can stand on it from the start: it plays every run, walk and jump from each tile reached so far with the platformer controller the run uses, each with and without a dash once airborne, straight or up toward where it moves.
+func (r *Room) Reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 	rows := r.Rows()
 	cols, tile := len(rows[0]), float32(r.TileSize)
 	grid := r.Grid()
@@ -54,41 +55,61 @@ func (r *Room) Reach(cfg platformer.Config, width, height int) ([][]bool, error)
 	sx, sy, _ := r.Find(GlyphStart)
 	reached[sy][sx] = true
 	queue := [][2]int{{sx, sy}}
-	pw, ph := float32(width), float32(height)
+	pw, ph := float32(p.Width), float32(p.Height)
+	dashSteps, _ := p.Dash()
 	for len(queue) > 0 {
 		from := queue[0]
 		queue = queue[1:]
 		for _, jump := range []bool{false, true} {
 			for _, dir := range []float32{-1, 0, 1} {
-				for _, hold := range reachHolds {
-					if dir == 0 && hold > 0 {
-						break
-					}
-					body := physics.NewBoxBody(float32(from[0])*tile+(tile-pw)/2, float32(from[1]+1)*tile-ph, pw, ph)
-					ch := physics.NewCharacterBody(body)
-					ch.Grounded, body.Grounded = true, true
-					ctrl, err := platformer.NewController(ch, cfg)
-					if err != nil {
-						return nil, err
-					}
-					airborne := false
-					for step := 0; step < reachSteps; step++ {
-						in := platformer.Input{JumpPressed: jump && step == 0, JumpHeld: jump}
-						if step < hold {
-							in.Move = dir
+				// The dashes tried: none, then along the move and up from it.
+				dashes := [][2]float32{{0, 0}, {dir, 0}, {dir * math.Sqrt2 / 2, -math.Sqrt2 / 2}}
+				if dir == 0 {
+					dashes = [][2]float32{{0, 0}, {0, -1}}
+				}
+				for _, dash := range dashes {
+					for _, hold := range reachHolds {
+						if dir == 0 && hold > 0 {
+							break
 						}
-						ctrl.Step(in, grid, nil, nil, StepDuration)
-						if !ch.Grounded {
-							airborne = true
-							continue
+						body := physics.NewBoxBody(float32(from[0])*tile+(tile-pw)/2, float32(from[1]+1)*tile-ph, pw, ph)
+						ch := physics.NewCharacterBody(body)
+						ch.Grounded, body.Grounded = true, true
+						ctrl, err := platformer.NewController(ch, cfg)
+						if err != nil {
+							return nil, err
 						}
-						b := body.Bounds()
-						x, y := int((b.X+b.W/2)/tile), int((b.Y+b.H)/tile+0.5)-1
-						if x >= 0 && x < cols && y >= 0 && y < len(rows) && !reached[y][x] {
-							reached[y][x] = true
-							queue = append(queue, [2]int{x, y})
+						airborne, dashAt := false, -1
+						for step := 0; step < reachSteps; step++ {
+							switch {
+							case dashAt >= 0 && step-dashAt < dashSteps:
+								p.DashStep(ch, grid, dash[0], dash[1], step-dashAt, cfg.RunSpeed)
+							case dash != [2]float32{} && dashAt < 0 && airborne && body.VY >= 0:
+								dashAt = step
+								p.DashStep(ch, grid, dash[0], dash[1], 0, cfg.RunSpeed)
+							default:
+								in := platformer.Input{JumpPressed: jump && step == 0, JumpHeld: jump}
+								if step < hold {
+									in.Move = dir
+								}
+								ctrl.Step(in, grid, nil, nil, StepDuration)
+							}
+							if !ch.Grounded {
+								airborne = true
+								continue
+							}
+							b := body.Bounds()
+							x, y := int((b.X+b.W/2)/tile), int((b.Y+b.H)/tile+0.5)-1
+							if x >= 0 && x < cols && y >= 0 && y < len(rows) && !reached[y][x] {
+								reached[y][x] = true
+								queue = append(queue, [2]int{x, y})
+							}
+							if airborne || step >= hold {
+								break
+							}
 						}
-						if airborne || step >= hold {
+						if dash != [2]float32{} && dashAt < 0 {
+							// A move that never left the ground has nothing to dash from; its holds after this one land where its walk did.
 							break
 						}
 					}
@@ -109,7 +130,7 @@ func (c *Content) checkReach(l *loader) error {
 	}
 	for _, file := range files {
 		r := rooms[file]
-		reached, err := r.Reach(c.Player.movement(), c.Player.Width, c.Player.Height)
+		reached, err := r.Reach(&c.Player, c.Player.movement())
 		if err != nil {
 			return err
 		}

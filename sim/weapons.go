@@ -39,7 +39,9 @@ type arrow struct {
 	source       string
 	pierce, air  bool
 	boost        float64
-	struck       []bool
+	// dir is the side it knocks foes toward.
+	dir    int
+	struck []bool
 	volley
 }
 
@@ -52,6 +54,7 @@ func (r *Run) useSkill() {
 	if !r.skillReady() || r.charging >= 0 {
 		return
 	}
+	r.dash = -1
 	switch r.weapon.row.Skill {
 	case content.SkillBoomerang:
 		r.throw()
@@ -59,15 +62,15 @@ func (r *Run) useSkill() {
 		r.vault()
 	case content.SkillPiercingArrow:
 		r.swing.cancel()
-		r.charging, r.chargeDir = 0, r.faceFoe()
+		r.charging, r.chargeDir = 0, r.facing
 	}
 }
 
-// vault starts the pole vault: the hero turns to the nearest enemy and leaps high toward it, to stab the ground where it lands.
+// vault starts the pole vault: the hero leaps high where it faces, to stab the ground where it lands.
 func (r *Run) vault() {
 	w := r.weapon.row
 	r.swing.cancel()
-	dir := r.faceFoe()
+	dir := r.facing
 	r.skillAge = 0
 	r.hop, r.hopDir, r.vaulting = 0, dir, true
 	r.body.VX = float32(dir) * w.SkillHopX
@@ -132,27 +135,28 @@ func (r *Run) loosePiercing(x, y float32, dir int, boost float64, air, echo bool
 	n := r.foes()
 	speed := w.SkillSpeed * float32(StepDuration.Seconds())
 	r.arrows = append(r.arrows, arrow{
-		live: true, x: x, y: y, vx: float32(dir) * speed, left: float32(w.SkillRange), size: float32(w.SkillSize),
+		live: true, x: x, y: y, dir: dir, vx: float32(dir) * speed, left: float32(w.SkillRange), size: float32(w.SkillSize),
 		damage: w.SkillDamage, knockback: w.SkillKnockback, stop: r.weapon.skillHitStop, source: w.ID + "/skill",
 		pierce: true, air: air, boost: boost, struck: make([]bool, n), volley: newVolley(n, echo),
 	})
 }
 
-// loose shoots the arrow of the basic attack's current hit at the nearest foe within reach, or straight ahead when none is.
+// loose shoots the arrow of the basic attack's current hit where the hero faces, or straight up or down for an up or down strike.
 func (r *Run) loose() {
 	w, s := r.weapon.row, &r.swing
 	cx, cy := r.body.Bounds().Center()
-	dx, dy := float32(s.dir), float32(0)
-	if x, y, ok := r.nearest(float32(w.Reach)); ok {
-		dx, dy = x-cx, y-cy
-		s.dir = sideOf(dx)
-		r.facing = s.dir
+	dmg, kb := r.weapon.hitNumbers(s.hit, s.aim)
+	dx, dy, reach, size := float32(s.dir), float32(0), w.Reach, w.HitHeight
+	switch s.aim {
+	case AimUp:
+		dx, dy, reach, size = 0, -1, w.UpReach, w.UpWidth
+	case AimDown:
+		dx, dy, reach, size = 0, 1, w.DownReach, w.DownWidth
 	}
-	l := float32(math.Sqrt(float64(dx*dx + dy*dy)))
 	speed := w.ShotSpeed * float32(StepDuration.Seconds())
 	r.arrows = append(r.arrows, arrow{
-		live: true, x: cx, y: cy, vx: dx / l * speed, vy: dy / l * speed, left: float32(w.Reach), size: float32(w.HitHeight),
-		damage: w.Damage[s.hit], knockback: w.Knockback[s.hit], stop: r.weapon.hitStop[s.hit], source: w.ID, air: s.air,
+		live: true, x: cx, y: cy, dir: s.dir, vx: dx * speed, vy: dy * speed, left: float32(reach), size: float32(size),
+		damage: dmg, knockback: kb, stop: r.weapon.hitStop[s.hit], source: w.ID, air: s.air,
 		struck: make([]bool, r.foes()),
 	})
 }

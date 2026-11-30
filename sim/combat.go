@@ -58,12 +58,23 @@ func newWeapon(w *content.Weapon) weapon {
 	return ws
 }
 
-// length returns the steps of combo hit i from its start to when the next hit can start; the last hit adds the combo's end lag.
-func (w *weapon) length(i int) int {
-	if i == w.row.Hits()-1 {
+// length returns the steps of combo hit i struck toward aim from its start to when the next hit can start; the last hit of the combo adds its end lag, and an up or down strike, a hit of its own, adds none.
+func (w *weapon) length(i, aim int) int {
+	if aim == AimAhead && i == w.row.Hits()-1 {
 		return w.interval + w.endLag
 	}
 	return w.interval
+}
+
+// hitNumbers returns the damage and knockback of combo hit i, or of the up or down strike when aim is one.
+func (w *weapon) hitNumbers(i, aim int) (int, float32) {
+	switch aim {
+	case AimUp:
+		return w.row.UpDamage, w.row.UpKnockback
+	case AimDown:
+		return w.row.DownDamage, w.row.DownKnockback
+	}
+	return w.row.Damage[i], w.row.Knockback[i]
 }
 
 // swing is the basic combo under way.
@@ -77,6 +88,8 @@ type swing struct {
 	// queued is an attack pressed during a hit, which starts the next hit as soon as this one ends.
 	queued bool
 	dir    int
+	// aim is where the current hit strikes: AimUp, AimDown or AimAhead.
+	aim int
 	// struck marks the dummies, then the enemies, the current hit has landed on, which it hits only once.
 	struck []bool
 	// air reports a hit started in the air, and whirled that its whirlwind has blown.
@@ -118,40 +131,6 @@ func (b *blade) box(size float32) physics.Box {
 	return physics.Box{X: b.x - size/2, Y: b.y - size/2, W: size, H: size}
 }
 
-// nearest returns the center of the nearest standing dummy or enemy whose center lies within reach of the hero's and off its vertical, and false when none does.
-func (r *Run) nearest(reach float32) (x, y float32, ok bool) {
-	hx, hy := r.body.Bounds().Center()
-	best := reach * reach
-	consider := func(b physics.Box) {
-		cx, cy := b.Center()
-		dx, dy := cx-hx, cy-hy
-		if dist := dx*dx + dy*dy; dist <= best && dx != 0 {
-			best, x, y, ok = dist, cx, cy, true
-		}
-	}
-	for _, d := range r.dummies {
-		if d.standing() {
-			consider(d.box())
-		}
-	}
-	for _, e := range r.enemies {
-		if e.hittable() {
-			consider(e.box())
-		}
-	}
-	return x, y, ok
-}
-
-// nearestFoe returns the horizontal direction to the nearest standing dummy or enemy within the auto-face range, or 0 when none is.
-func (r *Run) nearestFoe() int {
-	x, _, ok := r.nearest(float32(r.autoFace))
-	if !ok {
-		return 0
-	}
-	hx, _ := r.body.Bounds().Center()
-	return sideOf(x - hx)
-}
-
 // sideOf returns -1 for a negative v and 1 otherwise.
 func sideOf(v float32) int {
 	if v < 0 {
@@ -160,24 +139,20 @@ func sideOf(v float32) int {
 	return 1
 }
 
-// faceFoe turns the hero toward the nearest enemy, if one is in range, and returns where it faces.
-func (r *Run) faceFoe() int {
-	if dir := r.nearestFoe(); dir != 0 {
-		r.facing = dir
-	}
-	return r.facing
-}
-
 // stepSwing advances the combo by a step and starts a hit when attack is pressed: at once between hits, continuing the combo within its window, or as soon as the current hit ends.
 func (r *Run) stepSwing(attack bool) {
 	s, w := &r.swing, &r.weapon
 	switch {
 	case s.age >= 0:
-		if s.age++; s.age >= w.length(s.hit) {
+		if s.age++; s.age >= w.length(s.hit, s.aim) {
 			s.age, s.idle = -1, 0
 			if s.queued {
 				s.queued = false
-				r.startHit((s.hit + 1) % w.row.Hits())
+				next := (s.hit + 1) % w.row.Hits()
+				if s.aim != AimAhead {
+					next = 0
+				}
+				r.startHit(next)
 			}
 		}
 	default:
@@ -191,24 +166,47 @@ func (r *Run) stepSwing(attack bool) {
 		return
 	}
 	next := 0
-	if s.hit >= 0 && s.hit < w.row.Hits()-1 && s.idle <= w.window {
+	if s.aim == AimAhead && s.hit >= 0 && s.hit < w.row.Hits()-1 && s.idle <= w.window {
 		next = s.hit + 1
 	}
 	r.startHit(next)
 }
 
+// The ways a hit strikes: ahead of the hero, up, or down from the air.
+const (
+	AimAhead = 0
+	AimUp    = 1
+	AimDown  = -1
+)
+
+// startHit starts hit i of the combo where the hero faces, or an up or down strike in its place when the stick is held that way; down only strikes in the air.
 func (r *Run) startHit(i int) {
 	s := &r.swing
-	s.hit, s.age, s.dir = i, 0, r.faceFoe()
+	s.hit, s.age, s.dir, s.aim = i, 0, r.facing, AimAhead
+	switch y := r.held.MoveY; {
+	case y >= r.aimThreshold:
+		s.hit, s.aim = 0, AimUp
+	case y <= -r.aimThreshold && !r.body.Grounded:
+		s.hit, s.aim = 0, AimDown
+	}
 	s.air, s.whirled = !r.body.Grounded, false
 	clear(s.struck)
 }
 
-// hitbox returns the box the current hit strikes: from the hero's middle to reach beyond its front, hitHeight tall about its middle.
+// hitbox returns the box the current hit strikes: ahead, from the hero's middle to reach beyond its front, hitHeight tall about its middle; up or down, from its middle to the strike's reach beyond its top or bottom, the strike's width wide about its middle.
 func (r *Run) hitbox() physics.Box {
 	b := r.body.Bounds()
 	cx, cy := b.Center()
-	w, h := b.W/2+float32(r.weapon.row.Reach), float32(r.weapon.row.HitHeight)
+	row := r.weapon.row
+	switch r.swing.aim {
+	case AimUp:
+		w, h := float32(row.UpWidth), b.H/2+float32(row.UpReach)
+		return physics.Box{X: cx - w/2, Y: cy - h, W: w, H: h}
+	case AimDown:
+		w, h := float32(row.DownWidth), b.H/2+float32(row.DownReach)
+		return physics.Box{X: cx - w/2, Y: cy, W: w, H: h}
+	}
+	w, h := b.W/2+float32(row.Reach), float32(row.HitHeight)
 	x := cx
 	if r.swing.dir < 0 {
 		x = cx - w
@@ -216,11 +214,11 @@ func (r *Run) hitbox() physics.Box {
 	return physics.Box{X: x, Y: cy - h/2, W: w, H: h}
 }
 
-// throw starts the boomerang: the hero turns to the nearest enemy, throws the blade that way and hops back from it.
+// throw starts the boomerang: the hero throws the blade where it faces and hops back from it.
 func (r *Run) throw() {
 	w := r.weapon.row
 	r.swing.cancel()
-	dir := r.faceFoe()
+	dir := r.facing
 	cx, cy := r.body.Bounds().Center()
 	air := !r.body.Grounded
 	r.skillAge = 0
@@ -318,7 +316,8 @@ func (r *Run) strikeFoes() (stop int) {
 		if active && !r.swing.struck[i] && overlaps(box, hurt) {
 			r.swing.struck[i] = true
 			h := r.swing.hit
-			land(i, strike{damage: w.row.Damage[h], knockback: w.row.Knockback[h], dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air})
+			dmg, kb := w.hitNumbers(h, r.swing.aim)
+			land(i, strike{damage: dmg, knockback: kb, dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air})
 			stop = max(stop, w.hitStop[h])
 		}
 		for k := range r.blades {
@@ -340,7 +339,7 @@ func (r *Run) strikeFoes() (stop int) {
 				continue
 			}
 			a.struck[i] = true
-			s := strike{damage: a.damage, knockback: a.knockback, dir: sideOf(a.vx), x: a.x, y: a.y, source: a.source, skill: a.pierce, air: a.air, boost: a.boost}
+			s := strike{damage: a.damage, knockback: a.knockback, dir: a.dir, x: a.x, y: a.y, source: a.source, skill: a.pierce, air: a.air, boost: a.boost}
 			if a.pierce {
 				s.volley = &a.volley
 			} else {
