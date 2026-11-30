@@ -86,8 +86,18 @@ rows:
     damage: 12
     attackInterval: 2.5s
     windup: 800ms
-    speed: 420
+    speed: 200
     parts: 2
+    behavior: charge
+    width: 90
+    height: 44
+    friction: 2400
+    reach: 420
+    zoneWidth: 480
+    zoneHeight: 50
+    lungeX: 1100
+    recover: 700ms
+    pack: 1
     placeholder: true
   - id: survey_drone
     name: 测量无人机
@@ -95,9 +105,19 @@ rows:
     health: 35
     damage: 8
     attackInterval: 1.8s
-    windup: 500ms
+    windup: 700ms
     speed: 160
     parts: 2
+    behavior: shoot
+    width: 64
+    height: 40
+    friction: 1800
+    reach: 360
+    zoneWidth: 120
+    zoneHeight: 140
+    recover: 500ms
+    pack: 1
+    altitude: 130
     placeholder: true
   - id: salt_pillar_sentinel
     name: 盐柱哨兵
@@ -107,15 +127,33 @@ rows:
     windup: 900ms
     speed: 0
     parts: 2
+    behavior: pulse
+    width: 70
+    height: 170
+    friction: 4000
+    reach: 400
+    zoneWidth: 520
+    zoneHeight: 70
+    recover: 900ms
+    pack: 1
     placeholder: true
   - id: mirror_shade
     name: 镜影
     health: 40
     damage: 10
     attackInterval: 2s
-    windup: 600ms
+    windup: 700ms
     speed: 180
     parts: 2
+    behavior: mirror
+    width: 60
+    height: 90
+    friction: 2400
+    reach: 110
+    zoneWidth: 260
+    zoneHeight: 110
+    recover: 600ms
+    pack: 1
     placeholder: true
   - id: salt_shell_beast
     name: 盐壳甲兽
@@ -127,6 +165,18 @@ rows:
     windup: 800ms
     speed: 120
     parts: 8
+    behavior: shell
+    width: 150
+    height: 100
+    friction: 4000
+    reach: 200
+    zoneWidth: 200
+    zoneHeight: 80
+    recover: 900ms
+    pack: 1
+    turnDelay: 800ms
+    shellHealth: 160
+    shellLeak: 0.1
     placeholder: true
   - id: city_defense_mech
     name: 城防机械

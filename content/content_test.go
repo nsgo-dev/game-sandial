@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -35,7 +36,7 @@ func TestDefaultContentLoads(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -161,6 +162,13 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a palette color that is not hex", PalettesFile, `multiply: "#E4D6E2"`, `multiply: "E4D6E2"`, "rows[0].multiply", "not #RRGGBB", ""},
 		{"a negative saturation", PalettesFile, "saturation: 0.85", "saturation: -0.85", "rows[0].saturation", "negative", ""},
 		{"a repeated palette stop", PalettesFile, "id: coast_morning", "id: coast_dawn", "rows[1].id", `id "coast_dawn" repeats row 1`, ""},
+		{"a mirror shade without water to spawn on", EncountersFile, "    layout: salt_mirror\n    wave1: [mirror_shade]", "    layout: salt_crust\n    wave1: [mirror_shade]", "rows[6].layout", "no spawn point on water", ""},
+		{"an elite room of two elites", EncountersFile, "wave1: [salt_lizard, survey_drone]\n    wave2: [salt_shell_beast]", "wave1: [salt_shell_beast]\n    wave2: [salt_shell_beast]", "rows[9].wave1", "2 elites", ""},
+		{"a zone with elite rooms but no elite encounter", EncountersFile, "    wave2: [salt_shell_beast]\n", "    wave2: [salt_lizard]\n", "rows[1].eliteRooms", "no elite encounter", ZonesFile},
+		{"a charge too slow to dodge", EnemiesFile, "lungeX: 1100", "lungeX: 300", "rows[4].lungeX", "to pass the hero", ""},
+		{"a shell that lets every hit through", EnemiesFile, "shellLeak: 0.1", "shellLeak: 1", "rows[8].shellLeak", "outside [0, 1)", ""},
+		{"a pulse that walks", EnemiesFile, "    speed: 0\n    parts: 2\n    behavior: pulse", "    speed: 50\n    parts: 2\n    behavior: pulse", "rows[6].speed", "never moves", ""},
+		{"crust that never cracks", TerrainFile, "crustWindup: 700ms", "crustWindup: 0s", "rows[0].crustWindup", "not positive", ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -306,6 +314,9 @@ func TestTheRoomPlacesEveryZoneOneEnemy(t *testing.T) {
 	c := Default()
 	for _, g := range EnemyGlyphs() {
 		id, _ := EnemyFor(g)
+		if !slices.Contains(c.Zones[0].Enemies, id) {
+			continue
+		}
 		if cols, _ := c.Room.FindAll(g); len(cols) == 0 || c.Enemy(id) == nil {
 			t.Errorf("the room places %d of %s, which enemies.yaml has: %v", len(cols), id, c.Enemy(id) != nil)
 		}
@@ -379,13 +390,16 @@ func TestParseRoomRefusesBrokenRooms(t *testing.T) {
 		"ragged rows":    "  #P.E#\n  ####\n",
 		"unknown tile":   "  #P?E#\n  #####\n",
 		"floating dummy": "  #PDE#\n  ##.##\n",
+		"dry shade":      "  #PmE#\n  #####\n",
 	} {
 		if _, err := ParseRoom([]byte(head + tiles)); err == nil {
 			t.Errorf("%s: ParseRoom accepted it", name)
 		}
 	}
-	if _, err := ParseRoom([]byte(head + "  #P.E#\n  #####\n")); err != nil {
-		t.Errorf("a valid room was refused: %v", err)
+	for _, tiles := range []string{"  #P.E#\n  #####\n", "  #PmE#\n  #_~_#\n"} {
+		if _, err := ParseRoom([]byte(head + tiles)); err != nil {
+			t.Errorf("a valid room was refused: %v", err)
+		}
 	}
 	if _, err := ParseRoom([]byte(head + "  #P.E#\n  #####\nextra: 1\n")); err == nil {
 		t.Error("ParseRoom accepted an unknown field")

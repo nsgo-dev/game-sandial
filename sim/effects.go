@@ -114,9 +114,12 @@ func (r *Run) land(e *enemy, s strike) {
 		dmg *= r.content.Statuses.CritDamage
 		crit = true
 	}
-	n := max(1, int(math.Round(dmg)))
+	n, broke := e.absorb(max(1, int(math.Round(dmg))), r.weapon.row.ShellFactor())
 	defeated := e.hurt(n, s.knockback, s.dir)
 	r.events = append(r.events, Event{Kind: EventHit, Damage: n, Crit: crit, Source: s.source, Target: e.row.ID})
+	if broke {
+		r.events = append(r.events, Event{Kind: EventShieldBreak, Source: s.source, Target: e.row.ID})
+	}
 	r.afterHit(e, s)
 	if defeated {
 		r.defeat(e, s.source)
@@ -173,7 +176,16 @@ func (r *Run) harm(e *enemy, dmg int, source string) {
 	if dmg <= 0 || !e.hittable() {
 		return
 	}
+	r.wound(e, dmg, source)
+}
+
+// wound deals dmg to e from source through its shell, as rust and the area effects of relics do.
+func (r *Run) wound(e *enemy, dmg int, source string) {
+	dmg, broke := e.absorb(dmg, 1)
 	r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: source, Target: e.row.ID})
+	if broke {
+		r.events = append(r.events, Event{Kind: EventShieldBreak, Source: source, Target: e.row.ID})
+	}
 	if e.hurt(dmg, 0, 0) {
 		r.defeat(e, source)
 	}
@@ -205,7 +217,7 @@ func (r *Run) rust(e *enemy, n int) {
 	}
 	e.rust = min(r.content.Statuses.RustCap, e.rust+n)
 	if f := r.build.first("rust_break_armor"); f != nil && e.rust >= f.Limit && e.shieldUp() {
-		e.shieldBroken = true
+		e.breakShield()
 		r.events = append(r.events, Event{Kind: EventShieldBreak, Source: SourceRust, Target: e.row.ID})
 	}
 }
@@ -222,11 +234,7 @@ func (r *Run) stepRust() {
 			continue
 		}
 		e.rustAge = 0
-		dmg := int(math.Round(float64(e.rust*st.RustDamage) * (1 + r.build.sum("rust_damage"))))
-		r.events = append(r.events, Event{Kind: EventHit, Damage: dmg, Source: SourceRust, Target: e.row.ID})
-		if e.hurt(dmg, 0, 0) {
-			r.defeat(e, SourceRust)
-		}
+		r.wound(e, int(math.Round(float64(e.rust*st.RustDamage)*(1+r.build.sum("rust_damage")))), SourceRust)
 	}
 }
 

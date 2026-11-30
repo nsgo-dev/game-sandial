@@ -1,0 +1,7 @@
+version: 1
+rows:
+  - crustWindup: 700ms
+    crustDamage: 8
+    crustGone: 4s
+    wadeHeight: 40
+    placeholder: true

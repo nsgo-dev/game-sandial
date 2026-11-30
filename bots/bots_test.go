@@ -103,7 +103,7 @@ func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 	if n := tally(skilled, sim.EventPerfectDodge.String()); n == 0 {
 		t.Fatal("the skilled bot made no perfect dodge")
 	}
-	// Every clear passes the boss, which the skilled bot beats more often than it dies to it.
+	// Every clear passes the boss, and runs that die in a later zone passed it too; the boss the skilled bot beats more often than it dies to it.
 	clears, beaten := 0, 0
 	for _, r := range skilled.Runs {
 		if r.Outcome == playtest.OutcomeFinished {
@@ -113,7 +113,7 @@ func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 			beaten++
 		}
 	}
-	if clears == 0 || beaten != clears || tally(skilled, EventBossDeath) >= beaten {
+	if clears == 0 || beaten < clears || tally(skilled, EventBossDeath) >= beaten {
 		t.Fatalf("the skilled bot cleared %d runs, beat the boss in %d and died to it %d times; want it to beat the boss in every clear and more often than it dies to it", clears, beaten, tally(skilled, EventBossDeath))
 	}
 	nh, sh := tally(novice, sim.EventHurt.String()), tally(skilled, sim.EventHurt.String())

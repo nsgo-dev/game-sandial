@@ -19,13 +19,17 @@ const (
 	RoomShop
 	// RoomCamp restores some of the hero's health on entry and shows the hint of the zone's boss.
 	RoomCamp
-	// RoomBoss is where the zone's boss stands; its exit, which ends the zone, opens once the boss is beaten.
+	// RoomBoss is where the zone's boss stands; its exit, which ends the zone, opens once the boss is beaten. A boss without a behavior yet leaves its room open, a placeholder.
 	RoomBoss
+	// RoomElite sends the waves of an elite encounter, one elite and a few regulars, and gives the elite's reward once they are beaten.
+	RoomElite
 )
 
-// String returns "start", "combat", "shop", "camp" or "boss".
+// String returns "start", "combat", "elite", "shop", "camp" or "boss".
 func (k RoomKind) String() string {
 	switch k {
+	case RoomElite:
+		return "elite"
 	case RoomCombat:
 		return "combat"
 	case RoomShop:
@@ -48,37 +52,65 @@ type Stop struct {
 	Layout    *content.Room
 }
 
-// Route returns the rooms a run of seed crosses: the room it sets out from, then the first zone's main path of combat and shop rooms in an order the seed draws, its camp and its boss last. Each combat room draws its own encounter of the zone while they last.
+// Route returns the rooms a run of seed crosses: the room it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
 func Route(c *content.Content, seed uint64) ([]Stop, error) {
 	if len(c.Zones) == 0 {
 		return nil, fmt.Errorf("sim: no zones")
 	}
 	rng := random.New(seed).Fork("route")
 	route := []Stop{{Kind: RoomStart, Layout: c.Room}}
-	const zone = 0
+	for zone := range c.Zones {
+		path, err := zonePath(c, zone, rng)
+		if err != nil {
+			return nil, err
+		}
+		if path == nil {
+			if zone == 0 {
+				return nil, fmt.Errorf("sim: zone %s has no encounters", c.Zones[zone].ID)
+			}
+			break
+		}
+		route = append(route, path...)
+	}
+	return route, nil
+}
+
+// zonePath returns the rooms of zone's main path, its camp and its boss, or nil while the zone has no encounters to play.
+func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) {
 	z := &c.Zones[zone]
-	if z.EliteRooms > 0 {
-		return nil, fmt.Errorf("sim: zone %s has elite rooms, which runs cannot play yet", z.ID)
+	var regular, elite []*content.Encounter
+	for _, e := range c.ZoneEncounters(z.ID) {
+		if c.Elite(e) {
+			elite = append(elite, e)
+		} else {
+			regular = append(regular, e)
+		}
 	}
-	if b := c.Boss(z.Boss); b == nil || b.Behavior == "" {
-		return nil, fmt.Errorf("sim: zone %s's boss %s has no behavior, which runs cannot play yet", z.ID, z.Boss)
+	if len(regular) == 0 {
+		return nil, nil
 	}
-	encounters := c.ZoneEncounters(z.ID)
-	if len(encounters) == 0 {
-		return nil, fmt.Errorf("sim: zone %s has no encounters", z.ID)
+	if z.EliteRooms > 0 && len(elite) == 0 {
+		return nil, fmt.Errorf("sim: zone %s has elite rooms but no elite encounter", z.ID)
 	}
-	random.Shuffle(rng, encounters)
+	if b := c.Boss(z.Boss); b == nil {
+		return nil, fmt.Errorf("sim: zone %s has no boss %s", z.ID, z.Boss)
+	}
+	random.Shuffle(rng, regular)
+	random.Shuffle(rng, elite)
 	var path []Stop
 	for i := range z.CombatRooms {
-		e := encounters[i%len(encounters)]
+		e := regular[i%len(regular)]
 		path = append(path, Stop{Kind: RoomCombat, Zone: zone, Encounter: e, Layout: c.Layouts[e.Layout]})
+	}
+	for i := range z.EliteRooms {
+		e := elite[i%len(elite)]
+		path = append(path, Stop{Kind: RoomElite, Zone: zone, Encounter: e, Layout: c.Layouts[e.Layout]})
 	}
 	for range z.ShopRooms {
 		path = append(path, Stop{Kind: RoomShop, Zone: zone, Layout: c.Layouts[content.LayoutShop]})
 	}
 	random.Shuffle(rng, path)
-	route = append(route, path...)
-	return append(route,
+	return append(path,
 		Stop{Kind: RoomCamp, Zone: zone, Layout: c.Layouts[content.LayoutCamp]},
 		Stop{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[content.LayoutBoss]},
 	), nil

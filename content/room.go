@@ -24,11 +24,26 @@ const (
 	GlyphRustCrab      = 'c'
 	GlyphScavengerBird = 'b'
 	GlyphSandRay       = 'r'
+	// The salt flats enemy glyphs place the zone 2 enemies; a mirror shade stands on water.
+	GlyphSaltLizard     = 'l'
+	GlyphSurveyDrone    = 'u'
+	GlyphSaltPillar     = 'p'
+	GlyphMirrorShade    = 'm'
+	GlyphSaltShellBeast = 'k'
 	// GlyphSpawn is a spawn point, where the waves of a combat room arrive.
 	GlyphSpawn = 'x'
 	// GlyphBoss is where the zone's boss stands, in the boss room.
 	GlyphBoss = 'B'
+	// GlyphCrust is salt crust: ground that cracks once the hero stands on it and gives way, then grows back.
+	GlyphCrust = '_'
+	// GlyphWater is ground under shallow water, whose reflection the mirror shade lives in.
+	GlyphWater = '~'
 )
+
+// Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust or water.
+func Floor(g byte) bool {
+	return g == GlyphGround || g == GlyphLedge || g == GlyphCrust || g == GlyphWater
+}
 
 // Room is a room table such as data/room.yaml: a grid of tiles drawn as text, one character per tile and one line per row.
 //
@@ -37,9 +52,13 @@ const (
 //	D  a training dummy              S  a sparring dummy, which strikes back
 //	f  a pack of sand fleas          c  a rust crab guard
 //	b  a scavenger bird, above it    r  a sand ray, under the ground
+//	l  a salt crystal lizard         u  a survey drone, above it
+//	p  a salt pillar sentinel        m  a mirror shade, on water
+//	k  a salt shell beast
 //	x  a spawn point of the waves     B  where the zone's boss stands
+//	_  salt crust, which gives way    ~  ground under shallow water
 //
-// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground or a ledge.
+// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust or water.
 type Room struct {
 	// Version is the schema version; it must be 1.
 	Version int `yaml:"version"`
@@ -127,10 +146,14 @@ func (r *Room) Validate() error {
 		}
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphEmpty, GlyphGround, GlyphLedge:
-			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss:
-				if y+1 >= len(rows) || (rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphLedge) {
-					return fmt.Errorf("room: row %d column %d: %q has no ground (#) or ledge (=) under it", y, x, row[x])
+			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater:
+			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
+				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast:
+				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {
+					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_) or water (~) under it", y, x, row[x])
+				}
+				if row[x] == GlyphMirrorShade && rows[y+1][x] != GlyphWater {
+					return fmt.Errorf("room: row %d column %d: %q has no water (~) under it", y, x, row[x])
 				}
 				switch row[x] {
 				case GlyphStart:

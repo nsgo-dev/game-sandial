@@ -67,3 +67,15 @@ func (c *Content) ZoneEncounters(id string) []*Encounter {
 	}
 	return out
 }
+
+// Elite reports whether e is an elite room's encounter: one that sends an elite.
+func (c *Content) Elite(e *Encounter) bool {
+	for _, wave := range e.Waves() {
+		for _, id := range wave {
+			if row := c.Enemy(id); row != nil && row.Elite {
+				return true
+			}
+		}
+	}
+	return false
+}

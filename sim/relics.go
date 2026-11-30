@@ -185,6 +185,8 @@ func (r *Run) reward(table string) {
 			r.offerSupplies()
 		case content.RewardBossChoice:
 			r.offerBossChoice()
+		case content.RewardEliteRelicChoice:
+			r.offerEliteChoice()
 		}
 		if r.choice != nil {
 			return
@@ -225,6 +227,29 @@ func (r *Run) offerBossChoice() {
 	}
 	random.Shuffle(r.relicRNG, opts)
 	r.open(opts, content.RewardBossChoice)
+}
+
+// offerEliteChoice offers relicChoices relics, at least one of them rare while the pool holds a rare relic, and the rest drawn as any relic choice draws them.
+func (r *Run) offerEliteChoice() {
+	n := r.content.Economy.RelicChoices + r.build.count("extra_relic_choice")
+	pool := r.relicPool()
+	var relics []*content.Relic
+	if rares := rarest(pool); len(rares) > 0 && rares[0].Rarity != content.Common {
+		rare := rares[r.relicRNG.Intn(len(rares))]
+		relics = append(relics, rare)
+		pool = slices.DeleteFunc(slices.Clone(pool), func(rel *content.Relic) bool { return rel == rare })
+		n--
+	}
+	relics = append(relics, offerRelics(r.relicRNG, pool, n, r.build.counts)...)
+	if len(relics) == 0 {
+		return
+	}
+	opts := make([]Option, len(relics))
+	for i, rel := range relics {
+		opts[i] = Option{Kind: OptionRelic, Relic: rel}
+	}
+	random.Shuffle(r.relicRNG, opts)
+	r.open(opts, content.RewardEliteRelicChoice)
 }
 
 // rarest returns the rare relics of pool, or all of it while it holds none.

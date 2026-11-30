@@ -50,6 +50,13 @@ const (
 	SeriesTierZones    = "tier_zones"
 	// CounterWeaponChances counts the chances a run had to swap its weapon.
 	CounterWeaponChances = "weapon_chances"
+	// SeriesZonesReached counts the runs reaching each zone, and SeriesZoneTime the seconds runs spent in each zone they reached, until they left it or ended in it, so each zone's length stands against its targetTime.
+	SeriesZonesReached = "zones_reached"
+	SeriesZoneTime     = "zone_time"
+	// TimerEliteFight runs from entering an elite room until its waves are beaten.
+	TimerEliteFight = "elite_fight"
+	// CounterMemories counts the memories a run earned.
+	CounterMemories = "memories"
 )
 
 // tierTimer names the timer of when a run first filled a set tier of pieces, whichever tag it was: tier_2, tier_4 or tier_6.
@@ -81,7 +88,10 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesTierZones, "Runs filling a set tier first in each zone", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesWeapons, "Weapons swapped to", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesDefeatsByWeapon, "Enemies beaten by weapon held", "enemies", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesZonesReached, "Runs reaching each zone", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesZoneTime, "Time spent in each zone reached", "s", playtest.AggMean, nil)
 	metrics.Count(CounterWeaponChances, 0)
+	metrics.Count(CounterMemories, 0)
 	judge := newJudge(metrics)
 	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
 	earned, shop, shops := 0, "", map[string]int{}
@@ -89,6 +99,9 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.SetSeries(SeriesEndsByRoom, at, 1)
 	// offered is that the choice or shop on screen has counted as a weapon swap chance.
 	offered := false
+	// zoneAt is the zone the run is in and since the elapsed time it entered it.
+	zoneAt, since := run.Location().ZoneID, time.Duration(0)
+	metrics.AddSeries(SeriesZonesReached, zoneAt, 1)
 
 	step := func(time.Duration) {
 		src.Step()
@@ -124,8 +137,21 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				tag = e.Target
 			}
 			metrics.Event(e.Kind.String(), float64(x), float64(y), tag)
-			boss := run.Location().Kind == sim.RoomBoss
+			// A boss room without its boss yet is a placeholder, which neither counts as reaching a boss nor times a fight.
+			_, fighting := run.Boss()
+			boss := run.Location().Kind == sim.RoomBoss && fighting
+			elite := run.Location().Kind == sim.RoomElite
 			switch {
+			case e.Kind == sim.EventZone:
+				metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
+				zoneAt, since = e.Target, metrics.Elapsed()
+				metrics.AddSeries(SeriesZonesReached, e.Target, 1)
+			case e.Kind == sim.EventMemory:
+				metrics.Count(CounterMemories, float64(e.Memories))
+			case e.Kind == sim.EventEnter && elite:
+				metrics.StartTimer(TimerEliteFight)
+			case e.Kind == sim.EventClear && elite:
+				metrics.StopTimer(TimerEliteFight)
 			case e.Kind == sim.EventEnter && boss:
 				metrics.StartTimer(TimerBossFight)
 				metrics.Event(EventBossReached, float64(x), float64(y), run.Zone().Boss)
@@ -186,10 +212,12 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		stats.Record(2400*time.Microsecond, 1800*time.Microsecond, 600*time.Microsecond)
 		switch run.State() {
 		case sim.Cleared:
+			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			judge.end()
 			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:
+			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			metrics.StopTimer(TimerSurvival)
 			room := place(run.Location())
 			metrics.AddSeries(SeriesDeathsByMove, run.KilledBy(), 1)

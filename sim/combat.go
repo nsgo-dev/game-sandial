@@ -370,12 +370,18 @@ func (r *Run) placeEnemies(row *content.Enemy, col, rowIdx int) {
 	for i := range n {
 		x := center + (float32(i)-float32(n-1)/2)*float32(row.Width)*1.6
 		interval := steps(row.AttackInterval)
-		r.enemies = append(r.enemies, newEnemy(row, x, floor, interval-i*interval/n))
+		e := newEnemy(row, x, floor, interval-i*interval/n)
+		if row.Behavior == content.BehaviorMirror {
+			e.water, _ = r.waterAt(center, floor)
+			e.reflected = r.body == nil || !r.wading(r.body.Bounds(), e.water)
+		}
+		r.enemies = append(r.enemies, e)
 	}
 }
 
 // stepEnemies moves the enemies and lands the attacks that touch the hero.
 func (r *Run) stepEnemies() {
+	r.reflect()
 	hero := r.body.Bounds()
 	interval := r.slowedInterval()
 	for _, e := range r.enemies {
@@ -400,4 +406,5 @@ func (r *Run) collectSignals() {
 		}
 	}
 	r.bossSignals()
+	r.terrainSignals()
 }

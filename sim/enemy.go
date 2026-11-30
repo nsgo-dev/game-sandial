@@ -43,6 +43,10 @@ type Enemy struct {
 	Rust           int
 	// Boss reports a boss's body, such as the tide bell's bell, and Aloft one out of reach overhead, which hits cannot reach either.
 	Boss, Aloft bool
+	// Shell is what is left of a shelled enemy's shell, of MaxShell, and 0 once it is broken.
+	Shell, MaxShell int
+	// Reflected reports a mirror shade while the hero stands out of its water, when hits cannot reach it and it cannot strike.
+	Reflected bool
 }
 
 // The move each behavior attacks with, which hits on the hero report after the enemy's id.
@@ -51,6 +55,11 @@ var moves = map[string]string{
 	content.BehaviorGuard:  "snap",
 	content.BehaviorDive:   "dive",
 	content.BehaviorBurrow: "burst",
+	content.BehaviorCharge: "charge",
+	content.BehaviorShoot:  "shot",
+	content.BehaviorPulse:  "pulse",
+	content.BehaviorMirror: "rise",
+	content.BehaviorShell:  "slam",
 }
 
 // enemy is one enemy of a room, moved and attacking by its behavior.
@@ -91,13 +100,18 @@ type enemy struct {
 	shieldBroken  bool
 	// boss marks a boss's body, which its boss moves rather than its behavior, and aloft one hung out of reach.
 	boss, aloft bool
+	// shell is what is left of a shelled enemy's shell.
+	shell int
+	// water is the surface a mirror shade lives in, and reflected that the hero stands out of it.
+	water     physics.Box
+	reflected bool
 }
 
 func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
 	w, h := float32(row.Width), float32(row.Height)
 	y := floor - h
 	switch row.Behavior {
-	case content.BehaviorDive:
+	case content.BehaviorDive, content.BehaviorShoot:
 		y -= float32(row.Altitude)
 	case content.BehaviorBurrow:
 		y = floor
@@ -114,6 +128,7 @@ func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
 		recover:   steps(row.Recover),
 		turnDelay: stepsOrZero(row.TurnDelay),
 		ready:     ready,
+		shell:     row.ShellHealth,
 	}
 }
 
@@ -124,7 +139,7 @@ func (e *enemy) hidden() bool {
 	return e.row.Behavior == content.BehaviorBurrow && (e.phase == EnemyIdle || e.phase == EnemyWindup)
 }
 
-func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft }
+func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft && !e.reflected }
 
 // source names the enemy and its move, as hits on the hero report them.
 func (e *enemy) source() string { return e.row.ID + "/" + moves[e.row.Behavior] }
@@ -162,9 +177,27 @@ func (e *enemy) shove(speed float32) {
 	}
 }
 
-// shieldUp reports a guard whose shield still stands.
+// shieldUp reports a guard whose shield or a shelled enemy whose shell still stands.
 func (e *enemy) shieldUp() bool {
-	return e.row.Shielded && e.row.Behavior == content.BehaviorGuard && !e.shieldBroken
+	b := e.row.Behavior
+	return e.row.Shielded && (b == content.BehaviorGuard || b == content.BehaviorShell) && !e.shieldBroken
+}
+
+// breakShield breaks the shield or shell.
+func (e *enemy) breakShield() { e.shieldBroken, e.shell = true, 0 }
+
+// absorb takes a hit of dmg on a standing shell, which loses dmg times breakBy, and returns what of the hit reaches the body: its shellLeak share until the shell breaks, and all of it from an enemy without one. broke reports that this hit broke the shell.
+func (e *enemy) absorb(dmg int, breakBy float64) (body int, broke bool) {
+	if e.row.Behavior != content.BehaviorShell || !e.shieldUp() {
+		return dmg, false
+	}
+	e.shell -= int(math.Round(float64(dmg) * breakBy))
+	body = int(math.Round(float64(dmg) * e.row.ShellLeak))
+	if e.shell <= 0 {
+		e.breakShield()
+		return body, true
+	}
+	return body, false
 }
 
 // step moves the enemy one step toward or at hero and returns true on the step its attack lands on hero. A slow runs its movement and timers slower by its share, and a root holds it still; slowedInterval stretches the attack interval of a slowed enemy further.
@@ -228,7 +261,8 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 		return hit
 	}
 	switch e.row.Behavior {
-	case content.BehaviorLeap, content.BehaviorGuard:
+	case content.BehaviorPulse:
+	case content.BehaviorLeap, content.BehaviorGuard, content.BehaviorCharge, content.BehaviorShell:
 		b.VX = walk + e.push
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		e.body.Move(grid, nil, nil, dt)
@@ -288,7 +322,53 @@ func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval
 		if dist > reach*0.8 {
 			return float32(side) * speed
 		}
-	case content.BehaviorGuard:
+	case content.BehaviorCharge:
+		e.facing = side
+		if ready && dist <= float32(r.Reach) && b.Grounded {
+			// The zone is the ground it sweeps, from where it stands to the end of its charge.
+			x := box.X
+			if side < 0 {
+				x = box.X - float32(r.ZoneWidth)
+			}
+			e.startWindup(side, physics.Box{X: x, Y: box.Bottom() - float32(r.ZoneHeight), W: float32(r.ZoneWidth) + box.W, H: float32(r.ZoneHeight)})
+			return 0
+		}
+		if dist > float32(r.Reach)*0.8 {
+			return float32(side) * speed
+		}
+	case content.BehaviorShoot:
+		// It holds its altitude and drifts in to within its reach of the hero, then fires at the ground under the hero from up to twice that.
+		e.facing = side
+		ty := e.floor - float32(r.Altitude) - box.H
+		step := speed * secs
+		b.Translate(0, clampAbs(ty-box.Y, step))
+		if ready && dist <= 2*float32(r.Reach) {
+			e.startWindup(side, physics.Box{X: hx - float32(r.ZoneWidth)/2, Y: hero.Bottom() - float32(r.ZoneHeight), W: float32(r.ZoneWidth), H: float32(r.ZoneHeight)})
+			return 0
+		}
+		if dist > float32(r.Reach) {
+			return float32(side) * speed
+		}
+	case content.BehaviorPulse:
+		e.facing = side
+		if ready && dist <= float32(r.Reach) {
+			e.startWindup(side, physics.Box{X: cx - float32(r.ZoneWidth)/2, Y: box.Bottom() - float32(r.ZoneHeight), W: float32(r.ZoneWidth), H: float32(r.ZoneHeight)})
+		}
+		return 0
+	case content.BehaviorMirror:
+		// Out of its water the hero is out of its world: it waits.
+		if e.reflected {
+			return 0
+		}
+		e.facing = side
+		if ready && dist <= float32(r.Reach) {
+			e.startWindup(side, physics.Box{X: cx - float32(r.ZoneWidth)/2, Y: e.floor - float32(r.ZoneHeight), W: float32(r.ZoneWidth), H: float32(r.ZoneHeight)})
+			return 0
+		}
+		// It keeps to its water.
+		tx := max(e.water.X+box.W/2, min(hx, e.water.Right()-box.W/2))
+		return clampAbs(tx-cx, speed*secs) / secs
+	case content.BehaviorGuard, content.BehaviorShell:
 		if side != e.facing {
 			if e.behind++; e.behind >= e.turnDelay {
 				e.facing, e.behind = side, 0
@@ -347,10 +427,17 @@ func (e *enemy) attack(hero physics.Box) bool {
 	switch r.Behavior {
 	case content.BehaviorLeap:
 		b.VX, b.VY = e.lungeX, -r.LungeY
-	case content.BehaviorGuard:
+	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorShoot, content.BehaviorPulse:
+		// These strike their zone the moment the windup ends.
 		e.setPhase(EnemyRecover)
 		e.struck = overlaps(hero, e.zone)
 		return e.struck
+	case content.BehaviorMirror:
+		e.setPhase(EnemyRecover)
+		e.struck = !e.reflected && overlaps(hero, e.zone)
+		return e.struck
+	case content.BehaviorCharge:
+		e.travel = 0
 	case content.BehaviorDive:
 		e.travel = 0
 	case content.BehaviorBurrow:
@@ -386,6 +473,16 @@ func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxF
 			b.Translate(0, e.floor-b.Bounds().Bottom())
 			e.setPhase(EnemyRecover)
 		}
+	case content.BehaviorCharge:
+		x := b.Bounds().X
+		b.VX = float32(e.dir) * r.LungeX
+		b.VY = min(b.VY+gravity*secs, maxFall)
+		e.body.Move(grid, nil, nil, time.Duration(float64(StepDuration)*float64(pace)))
+		moved := abs(b.Bounds().X - x)
+		if e.travel += moved; e.travel >= float32(r.ZoneWidth) || moved < r.LungeX*secs/4 {
+			b.VX = 0
+			e.setPhase(EnemyRecover)
+		}
 	case content.BehaviorBurrow:
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		b.Translate(0, b.VY*secs)
@@ -409,7 +506,7 @@ func (e *enemy) winding() (age int, ok bool) {
 
 // blocks reports whether a guard's shield stops a hit struck from x, y: from its front and not from above it.
 func (e *enemy) blocks(x, y float32) bool {
-	if !e.shieldUp() {
+	if !e.shieldUp() || e.row.Behavior != content.BehaviorGuard {
 		return false
 	}
 	box := e.box()
@@ -437,8 +534,9 @@ func (e *enemy) view() Enemy {
 	return Enemy{
 		ID: e.row.ID, Behavior: e.row.Behavior, Box: e.box(), Facing: e.facing,
 		Health: e.health, MaxHealth: e.row.Health, Phase: e.phase, Age: e.age,
-		Hidden: e.hidden(), Shielded: e.shieldUp(), SinceHit: e.sinceHit,
+		Hidden: e.hidden(), Shielded: e.shieldUp() && e.row.Behavior == content.BehaviorGuard, SinceHit: e.sinceHit,
 		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
+		Shell: e.shell, MaxShell: e.row.ShellHealth, Reflected: e.reflected,
 	}
 }
 

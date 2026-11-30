@@ -267,9 +267,9 @@ func (b *Ilo) follow(obs *Observation) {
 	b.tracks = kept
 }
 
-// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap or a dive.
+// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive or a charge.
 func travels(source string) bool {
-	return strings.HasSuffix(source, "/leap") || strings.HasSuffix(source, "/dive")
+	return strings.HasSuffix(source, "/leap") || strings.HasSuffix(source, "/dive") || strings.HasSuffix(source, "/charge")
 }
 
 // eta returns how many steps until t's attack reaches the hero, and whether t threatens the hero at all; a threat whose timing cannot be read yet returns -1.
@@ -459,13 +459,16 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		}
 		dx := abs(ex - hx)
 		switch {
+		case target.view.Reflected:
+			// A mirror shade is out of reach until the hero wades into its water: walk in.
+			move = float32(dir)
 		case strikesUp(obs.Weapon, h.Box, target.box, dx):
 			attack, aim = true, 1
 		case !h.Grounded && strikesDown(obs.Weapon, h.Box, target.box, dx):
 			// From above it also strikes past a shield.
 			attack, aim = true, -1
-		case ranged && target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box):
-			// The bow shoots straight up: get under what flies above.
+		case target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box) && (ranged || target.view.Behavior == content.BehaviorShoot):
+			// The bow shoots straight up, and an up strike reaches a drone hovering low: get under what flies above.
 			move = float32(dir)
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
 			// It stands on a ledge above the target: step off the nearer end rather than strike the air over it.

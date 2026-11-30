@@ -16,44 +16,78 @@ func roomKinds(route []Stop) []RoomKind {
 	return out
 }
 
-func TestTheRouteCrossesZoneOneMainPathToCampAndBoss(t *testing.T) {
+func TestTheRouteCrossesEachBuiltZoneMainPathThenCampAndBoss(t *testing.T) {
 	c := content.Default()
-	z := c.Zones[0]
 	for seed := range uint64(20) {
 		route, err := Route(c, seed)
 		if err != nil {
 			t.Fatal(err)
 		}
-		k := roomKinds(route)
-		n := len(k)
-		if k[0] != RoomStart || k[n-2] != RoomCamp || k[n-1] != RoomBoss {
-			t.Fatalf("seed %d: route %v, want start first, then camp and boss last", seed, k)
+		if route[0].Kind != RoomStart {
+			t.Fatalf("seed %d: route %v, want the start first", seed, roomKinds(route))
 		}
-		path := k[1 : n-2]
-		combat, shop := 0, 0
-		for _, kind := range path {
-			switch kind {
-			case RoomCombat:
-				combat++
-			case RoomShop:
-				shop++
+		zones := 0
+		for i := 1; i < len(route); {
+			zone := route[i].Zone
+			if zone != zones {
+				t.Fatalf("seed %d: zone %d follows zone %d, want the zones in order", seed, zone, zones-1)
 			}
-		}
-		if combat != z.CombatRooms || shop != z.ShopRooms || len(path) != combat+shop {
-			t.Fatalf("seed %d: main path %v, want %d combat and %d shop rooms of zones.yaml", seed, path, z.CombatRooms, z.ShopRooms)
-		}
-		seen := map[string]bool{}
-		for _, s := range route {
-			if s.Layout == nil {
-				t.Fatalf("seed %d: a %v room has no layout", seed, s.Kind)
+			z := c.Zones[zone]
+			j := i
+			for j < len(route) && route[j].Zone == zone {
+				j++
 			}
-			if s.Kind == RoomCombat {
-				if seen[s.Encounter.ID] {
-					t.Errorf("seed %d: encounter %s repeats while others are left", seed, s.Encounter.ID)
+			k := roomKinds(route[i:j])
+			n := len(k)
+			if n < 2 || k[n-2] != RoomCamp || k[n-1] != RoomBoss {
+				t.Fatalf("seed %d: zone %s rooms %v, want camp and boss last", seed, z.ID, k)
+			}
+			counts := map[RoomKind]int{}
+			for _, kind := range k[:n-2] {
+				counts[kind]++
+			}
+			if counts[RoomCombat] != z.CombatRooms || counts[RoomElite] != z.EliteRooms || counts[RoomShop] != z.ShopRooms || n-2 != z.CombatRooms+z.EliteRooms+z.ShopRooms {
+				t.Fatalf("seed %d: zone %s main path %v, want %d combat, %d elite and %d shop rooms of zones.yaml", seed, z.ID, k[:n-2], z.CombatRooms, z.EliteRooms, z.ShopRooms)
+			}
+			seen := map[string]bool{}
+			for _, s := range route[i:j] {
+				if s.Layout == nil {
+					t.Fatalf("seed %d: a %v room has no layout", seed, s.Kind)
 				}
-				seen[s.Encounter.ID] = true
+				switch s.Kind {
+				case RoomCombat:
+					if c.Elite(s.Encounter) || seen[s.Encounter.ID] {
+						t.Errorf("seed %d: combat room drew %s, an elite one or a repeat", seed, s.Encounter.ID)
+					}
+					seen[s.Encounter.ID] = true
+				case RoomElite:
+					if !c.Elite(s.Encounter) {
+						t.Errorf("seed %d: elite room drew %s, which sends no elite", seed, s.Encounter.ID)
+					}
+				}
 			}
+			zones++
+			i = j
 		}
+		if zones < 2 {
+			t.Fatalf("seed %d: the route crosses %d zones, want the coast and the salt flats", seed, zones)
+		}
+	}
+}
+
+func TestTheRouteStopsBeforeTheFirstZoneWithoutEncounters(t *testing.T) {
+	c := content.Default()
+	route, err := Route(c, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range route {
+		if len(c.ZoneEncounters(c.Zones[s.Zone].ID)) == 0 {
+			t.Fatalf("the route enters %s, which has no encounters", c.Zones[s.Zone].ID)
+		}
+	}
+	if last := route[len(route)-1]; c.Zones[last.Zone].ID != "salt_flats" {
+		t.Fatalf("the route ends in %s, want the salt flats while later zones are unbuilt", c.Zones[last.Zone].ID)
 	}
 }
 
@@ -163,7 +197,7 @@ func TestTheCampRestoresHealthAndTheBossRoomEndsTheZone(t *testing.T) {
 	}
 	var entered []RoomKind
 	for r.State() == Playing {
-		if k := r.Location().Kind; k == RoomCombat || k == RoomBoss {
+		if k := r.Location().Kind; k == RoomCombat || k == RoomElite || k == RoomBoss {
 			beatWaves(t, r)
 		}
 		if r.Location().Kind == RoomShop {

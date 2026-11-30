@@ -16,6 +16,8 @@ type Location struct {
 	// Room is the room's place on the route, counting from 0, of Rooms.
 	Room, Rooms int
 	Kind        RoomKind
+	// ZoneSteps is how many steps ago the hero entered the zone, which the zone's title card shows for a while.
+	ZoneSteps int
 }
 
 // sendWave sends the room's next wave, its enemies at spawn points the run's seed draws.
@@ -33,6 +35,9 @@ func (r *Run) sendWave() error {
 			return fmt.Errorf("sim: no enemy %q", id)
 		}
 		p := points[i%len(points)]
+		if row.Behavior == content.BehaviorMirror {
+			p = r.waterSpawn(points, p)
+		}
 		before := len(r.enemies)
 		r.placeEnemies(row, r.spawnX[p], r.spawnY[p])
 		r.growFoes(len(r.enemies) - before)
@@ -55,7 +60,14 @@ func (r *Run) stepWaves() {
 		if r.wave == len(r.waves) {
 			r.exitOpen = true
 			r.events = append(r.events, Event{Kind: EventClear, Target: r.route[r.at].Encounter.ID})
-			r.earnRoom(r.content.Economy.CombatParts)
+			e := &r.content.Economy
+			if r.route[r.at].Kind == RoomElite {
+				r.earnRoom(e.EliteParts)
+				r.remember(e.EliteMemories)
+				r.reward(content.RewardsElite)
+				return
+			}
+			r.earnRoom(e.CombatParts)
 			r.reward(content.RewardsCombat)
 			return
 		}
@@ -80,4 +92,23 @@ func (v *vitals) restore(n int) int {
 	n = max(0, min(n, v.maxHealth-v.health))
 	v.health += n
 	return n
+}
+
+// waterSpawn returns the first of points whose spawn point stands on water, in their drawn order, or else fallback.
+func (r *Run) waterSpawn(points []int, fallback int) int {
+	for _, p := range points {
+		x := float32(r.spawnX[p])*r.tile + r.tile/2
+		if _, ok := r.waterAt(x, float32(r.spawnY[p]+1)*r.tile); ok {
+			return p
+		}
+	}
+	return fallback
+}
+
+// remember adds n memories to what the run brings back.
+func (r *Run) remember(n int) {
+	if n > 0 {
+		r.memories += n
+		r.events = append(r.events, Event{Kind: EventMemory, Memories: n})
+	}
 }

@@ -166,6 +166,12 @@ type Run struct {
 	// boss is the boss of a boss room, and nil elsewhere; bossRNG draws where its moves land.
 	boss    *boss
 	bossRNG *random.Stream
+	// slabs are the room's salt crust and waters its water.
+	slabs  []slab
+	waters []water
+	// memories are what the run will bring back when it ends, and zoneSteps the steps since the hero entered the zone it is in.
+	memories  int
+	zoneSteps int
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -240,6 +246,7 @@ func (r *Run) enter(i int) error {
 	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
+	r.buildTerrain(room)
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
 		id, _ := content.DummyFor(g)
 		row := c.Dummy(id)
@@ -262,7 +269,7 @@ func (r *Run) enter(i int) error {
 			r.placeEnemies(row, cols[i], ys[i])
 		}
 	}
-	if row := c.Boss(c.Zones[stop.Zone].Boss); stop.Kind == RoomBoss && row != nil {
+	if row := c.Boss(c.Zones[stop.Zone].Boss); stop.Kind == RoomBoss && row != nil && row.Behavior != "" {
 		bx, by, _ := room.Find(content.GlyphBoss)
 		r.boss = newBoss(row, bx, by, r.tile, r.bossRNG)
 		r.enemies = append(r.enemies, r.boss.bell)
@@ -286,8 +293,14 @@ func (r *Run) enter(i int) error {
 		return err
 	}
 	r.ctrl = ctrl
+	r.reflect()
 	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
-	r.enteredRoom(i > 0 && r.route[i-1].Zone != stop.Zone)
+	newZone := i > 0 && r.route[i-1].Zone != stop.Zone
+	if newZone {
+		r.zoneSteps = 0
+		r.events = append(r.events, Event{Kind: EventZone, Target: c.Zones[stop.Zone].ID})
+	}
+	r.enteredRoom(newZone)
 	switch stop.Kind {
 	case RoomCamp:
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
@@ -303,6 +316,7 @@ func (r *Run) enter(i int) error {
 // Step advances the run by one fixed step with in. A cleared or lost run no longer moves; during hit stop it holds still and keeps the presses for when it ends.
 func (r *Run) Step(in Input) {
 	r.steps++
+	r.zoneSteps++
 	r.events = r.events[:0]
 	press := Input{
 		Jump:   in.Jump && !r.held.Jump,
@@ -422,6 +436,7 @@ func (r *Run) Step(in Input) {
 
 	r.stepBlades()
 	r.stepArrows()
+	r.stepTerrain()
 	r.stepDummies()
 	r.stepEnemies()
 	r.stepBoss()
@@ -601,7 +616,7 @@ func (r *Run) Route() []Stop { return r.route }
 func (r *Run) Location() Location {
 	s := r.route[r.at]
 	z := &r.content.Zones[s.Zone]
-	return Location{Zone: s.Zone, ZoneID: z.ID, Room: r.at, Rooms: len(r.route), Kind: s.Kind}
+	return Location{Zone: s.Zone, ZoneID: z.ID, Room: r.at, Rooms: len(r.route), Kind: s.Kind, ZoneSteps: r.zoneSteps}
 }
 
 // Zone returns the zone the hero is in.
@@ -612,6 +627,9 @@ func (r *Run) Wave() (wave, waves int) { return r.wave, len(r.waves) }
 
 // State returns where the run stands.
 func (r *Run) State() State { return r.state }
+
+// Memories returns the memories the run has earned so far, which it brings back when it ends.
+func (r *Run) Memories() int { return r.memories }
 
 // Steps returns how many steps the run has played.
 func (r *Run) Steps() int { return r.steps }

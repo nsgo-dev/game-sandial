@@ -35,6 +35,7 @@ const (
 	StatusesFile   = "statuses.yaml"
 	BossesFile     = "bosses.yaml"
 	PalettesFile   = "palettes.yaml"
+	TerrainFile    = "terrain.yaml"
 	// LayoutsDir holds the room tables a run's route is built of, each named by its file without the extension.
 	LayoutsDir = "rooms"
 )
@@ -54,6 +55,7 @@ type Content struct {
 	Tags     []Tag
 	Sets     []SetTier
 	Statuses Statuses
+	Terrain  Terrain
 	Economy  Economy
 	// Zones are in the order a run crosses them.
 	Zones []Zone
@@ -102,6 +104,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Statuses, err = loadSingle[Statuses](l, StatusesFile); err != nil {
+		return nil, err
+	}
+	if c.Terrain, err = loadSingle[Terrain](l, TerrainFile); err != nil {
 		return nil, err
 	}
 	if c.Economy, err = loadSingle[Economy](l, EconomyFile); err != nil {
