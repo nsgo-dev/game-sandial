@@ -68,6 +68,10 @@ const (
 	EventReroll
 	// EventWeapon is a weapon taken in place of the one held; Target is its id.
 	EventWeapon
+	// EventZone is the hero entering the next zone along the route; Target is its id.
+	EventZone
+	// EventMemory is memories earned, such as by beating an elite room; Memories is how many.
+	EventMemory
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -123,6 +127,10 @@ func (k EventKind) String() string {
 		return "reroll"
 	case EventWeapon:
 		return "weapon"
+	case EventZone:
+		return "zone"
+	case EventMemory:
+		return "memory"
 	}
 	return "unknown"
 }
@@ -131,8 +139,8 @@ func (k EventKind) String() string {
 type Event struct {
 	Kind   EventKind
 	Damage int
-	// Parts is what a beaten enemy drops or a room gives, what a purchase costs, and Heal the health restored.
-	Parts, Heal int
+	// Parts is what a beaten enemy drops or a room gives, what a purchase costs, Heal the health restored and Memories the memories earned.
+	Parts, Heal, Memories int
 	// Crit reports a hit that struck critically.
 	Crit bool
 	// Source names what struck: an enemy and its move, such as "sand_flea/leap", or the hero's weapon.

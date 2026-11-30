@@ -123,6 +123,7 @@ func (r *Run) stepBoss() {
 		r.exitOpen = true
 		r.events = append(r.events, Event{Kind: EventClear, Target: b.row.ID})
 		r.earnRoom(r.content.Economy.BossParts)
+		r.remember(r.content.Economy.BossMemories)
 		r.reward(content.RewardsBoss)
 		return
 	}

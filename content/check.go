@@ -97,6 +97,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkEncounters(l, zones, enemies); err != nil {
 		return err
 	}
+	if err := c.checkCharges(l); err != nil {
+		return err
+	}
 	return c.checkRewards(l)
 }
 
@@ -275,6 +278,7 @@ func (c *Content) checkEncounters(l *loader, zones, enemies map[string]int) erro
 		} else if cols, _ := r.FindAll(GlyphSpawn); len(cols) == 0 {
 			return bad("layout", "mark where waves arrive with x in the layout", "layout %q has no spawn point", e.Layout)
 		}
+		elites := 0
 		for w, wave := range e.Waves() {
 			field := fmt.Sprintf("wave%d", w+1)
 			for _, id := range wave {
@@ -286,8 +290,58 @@ func (c *Content) checkEncounters(l *loader, zones, enemies map[string]int) erro
 					return bad(field, "send only enemies the zone lists in zones.yaml", "%s does not send %s", e.Zone, id)
 				case c.Enemies[j].Behavior == "":
 					return bad(field, "give the enemy a behavior in enemies.yaml first", "%s has no behavior", id)
+				case c.Enemies[j].Behavior == BehaviorMirror && !waterSpawn(c.Layouts[e.Layout]):
+					return bad("layout", "stand a spawn point (x) on water (~) for the mirror shade", "%s sends %s but layout %q has no spawn point on water", e.ID, id, e.Layout)
+				}
+				if c.Enemies[j].Elite {
+					elites++
 				}
 			}
+		}
+		if elites > 1 {
+			return bad("wave1", "send one elite; design.md's elite room is one elite and a few regulars", "%d elites", elites)
+		}
+	}
+	for i := range c.Zones {
+		z := &c.Zones[i]
+		regular, elite := 0, 0
+		for _, e := range c.ZoneEncounters(z.ID) {
+			if c.Elite(e) {
+				elite++
+			} else {
+				regular++
+			}
+		}
+		if regular > 0 && z.EliteRooms > 0 && elite == 0 {
+			return l.locate(ZonesFile, i, cellf("eliteRooms", "add an encounter sending one of its elites to encounters.yaml", "%s has %d elite rooms but no elite encounter", z.ID, z.EliteRooms))
+		}
+	}
+	return nil
+}
+
+// waterSpawn reports whether a spawn point of r stands on water.
+func waterSpawn(r *Room) bool {
+	rows := r.Rows()
+	cols, ys := r.FindAll(GlyphSpawn)
+	for i := range cols {
+		if ys[i]+1 < len(rows) && rows[ys[i]+1][cols[i]] == GlyphWater {
+			return true
+		}
+	}
+	return false
+}
+
+// checkCharges refuses a charge the hero could not dodge: one that takes longer to pass through the hero than a dodge stays invulnerable.
+func (c *Content) checkCharges(l *loader) error {
+	p := &c.Player
+	for i := range c.Enemies {
+		e := &c.Enemies[i]
+		if e.Behavior != BehaviorCharge {
+			continue
+		}
+		pass := time.Duration(float64(e.Width+p.Width) / float64(e.LungeX) * float64(time.Second))
+		if pass >= p.DodgeInvulnerable {
+			return l.locate(EnemiesFile, i, cellf("lungeX", "make the charge fast enough to pass the hero within a dodge", "the charge takes %v to pass the hero, not less than the %v a dodge avoids hits", pass.Round(time.Millisecond), p.DodgeInvulnerable))
 		}
 	}
 	return nil

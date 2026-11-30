@@ -68,6 +68,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	d.Save()
 	d.Translate(-camX, -camY)
 	drawTiles(d, run, camX, camY, vw, vh, g)
+	drawTerrain(d, run, g)
 	drawExit(d, run.Exit(), run.ExitOpen(), g)
 	if run.Location().Kind == sim.RoomCamp {
 		drawCampfire(d, run, g)
@@ -109,6 +110,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	drawRoute(d, run, vw)
 	drawParts(d, run.Parts(), vw)
 	drawNotice(d, run, vw, vh)
+	drawZoneCard(d, run, vw, vh)
 	if fighting && !boss.Beaten {
 		drawBossHealth(d, boss, vw)
 	}
@@ -138,8 +140,14 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	z := run.Zone()
 	var lines []string
-	switch run.Location().Kind {
-	case sim.RoomCamp:
+	switch {
+	case placeholderBoss(run):
+		name := z.Boss
+		if b := run.Content().Boss(z.Boss); b != nil {
+			name = b.Name
+		}
+		lines = []string{name + "还没有到来", "出口已经打开"}
+	case run.Location().Kind == sim.RoomCamp:
 		name := z.Boss
 		if b := run.Content().Boss(z.Boss); b != nil {
 			name = b.Name
@@ -327,6 +335,8 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 		d.SetFillColor(fill(g.of(colRay))).BeginPath().
 			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
 		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
+	default:
+		drawSaltEnemy(d, e, sg, fill, g)
 	}
 	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
 		bw := max(w, 60)
@@ -467,7 +477,7 @@ func mod(a, b float32) float32 {
 	return r
 }
 
-// drawTiles draws the room's tiles in view: ground filled, with an outline only along the edges open to the air, and ledges as outlined planks.
+// drawTiles draws the room's tiles in view: ground and the ground under water filled, with an outline only along the edges open to the air, and ledges as outlined planks. Salt crust and the water's surface are drawn over them by drawTerrain.
 func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32, g grade) {
 	room := run.Room()
 	rows := room.Rows()
@@ -481,10 +491,14 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32, g grad
 	c0, c1 := max(int(camX/t)-1, 0), min(int((camX+vw)/t)+1, len(rows[0])-1)
 	r0, r1 := max(int(camY/t)-1, 0), min(int((camY+vh)/t)+1, len(rows)-1)
 
+	solid := func(c, r int) bool {
+		gl := at(c, r)
+		return gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphCrust
+	}
 	d.SetFillColor(g.of(colGround))
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
-			if at(c, r) == content.GlyphGround {
+			if gl := at(c, r); gl == content.GlyphGround || gl == content.GlyphWater {
 				// Overlap neighbours by a hair so no seam shows between tiles.
 				d.FillRect(float32(c)*t, float32(r)*t, t+0.5, t+0.5)
 			}
@@ -497,16 +511,16 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32, g grad
 				continue
 			}
 			x, y := float32(c)*t, float32(r)*t
-			if at(c, r-1) != content.GlyphGround {
+			if !solid(c, r-1) {
 				d.MoveTo(x, y).LineTo(x+t, y)
 			}
-			if at(c, r+1) != content.GlyphGround {
+			if !solid(c, r+1) {
 				d.MoveTo(x, y+t).LineTo(x+t, y+t)
 			}
-			if at(c-1, r) != content.GlyphGround {
+			if !solid(c-1, r) {
 				d.MoveTo(x, y).LineTo(x, y+t)
 			}
-			if at(c+1, r) != content.GlyphGround {
+			if !solid(c+1, r) {
 				d.MoveTo(x+t, y).LineTo(x+t, y+t)
 			}
 		}

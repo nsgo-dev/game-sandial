@@ -1,6 +1,9 @@
 package content
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // The behaviors sim gives an enemy, by the behavior cell of data/enemies.yaml. An enemy without one is listed for its zone but cannot be placed yet.
 const (
@@ -12,14 +15,29 @@ const (
 	BehaviorDive = "dive"
 	// BehaviorBurrow swims under the ground, bulges the surface and bursts straight up out of it.
 	BehaviorBurrow = "burrow"
+	// BehaviorCharge walks up to the hero and charges straight along the ground across its danger zone.
+	BehaviorCharge = "charge"
+	// BehaviorShoot hovers at its altitude, keeping its reach from the hero, and fires at the ground the hero stood on as its windup began.
+	BehaviorShoot = "shoot"
+	// BehaviorPulse never moves and, whenever the hero is within its reach, sends a pulse out across the ground on both sides of it.
+	BehaviorPulse = "pulse"
+	// BehaviorMirror lives in the reflection of the water it stands on: it follows the hero along that water and rises to strike, and only while the hero wades in it can either reach the other.
+	BehaviorMirror = "mirror"
+	// BehaviorShell walks behind a thick shell that lets only shellLeak of a hit through until shellHealth of hits break it, and slams the ground in front of it.
+	BehaviorShell = "shell"
 )
 
 // The enemy glyphs of a room and the enemies they place, by id in data/enemies.yaml.
 var enemyGlyphs = map[byte]string{
-	GlyphSandFlea:      "sand_flea",
-	GlyphRustCrab:      "rust_crab_guard",
-	GlyphScavengerBird: "scavenger_bird",
-	GlyphSandRay:       "sand_ray",
+	GlyphSandFlea:       "sand_flea",
+	GlyphRustCrab:       "rust_crab_guard",
+	GlyphScavengerBird:  "scavenger_bird",
+	GlyphSandRay:        "sand_ray",
+	GlyphSaltLizard:     "salt_lizard",
+	GlyphSurveyDrone:    "survey_drone",
+	GlyphSaltPillar:     "salt_pillar_sentinel",
+	GlyphMirrorShade:    "mirror_shade",
+	GlyphSaltShellBeast: "salt_shell_beast",
 }
 
 // EnemyFor returns the id of the enemy glyph g places, or false when g places none.
@@ -30,7 +48,7 @@ func EnemyFor(g byte) (string, bool) {
 
 // EnemyGlyphs returns the enemy glyphs in a fixed order, so a run places its enemies the same way every time.
 func EnemyGlyphs() []byte {
-	return []byte{GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay}
+	return []byte{GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast}
 }
 
 // Enemy is a row of data/enemies.yaml: a kind of enemy that zones send, an elite or a regular one.
@@ -72,8 +90,11 @@ type Enemy struct {
 	Pack int `table:"pack"`
 	// Altitude is how high above the ground a diver hovers, to its feet.
 	Altitude int `table:"altitude"`
-	// TurnDelay is how long a guard takes to turn its shield to a hero behind it.
+	// TurnDelay is how long a guard takes to turn its shield to a hero behind it, or a shelled enemy its front.
 	TurnDelay time.Duration `table:"turnDelay"`
+	// ShellHealth is how much of hits a shell takes before it breaks, and ShellLeak the share of each hit that reaches the body through it.
+	ShellHealth int     `table:"shellHealth"`
+	ShellLeak   float64 `table:"shellLeak"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -136,8 +157,26 @@ func (e *Enemy) validateBehavior() error {
 		positive = append(positive, cell{"lungeX", e.LungeX}, cell{"altitude", float32(e.Altitude)})
 	case BehaviorBurrow:
 		positive = append(positive, cell{"lungeY", e.LungeY})
+	case BehaviorCharge:
+		positive = append(positive, cell{"lungeX", e.LungeX})
+	case BehaviorShoot:
+		positive = append(positive, cell{"altitude", float32(e.Altitude)})
+	case BehaviorPulse:
+		if e.Speed != 0 {
+			return cellf("speed", "set it to 0; a pulse enemy never moves", "speed %d is not 0", e.Speed)
+		}
+		positive = slices.DeleteFunc(positive, func(c cell) bool { return c.field == "speed" })
+	case BehaviorMirror:
+	case BehaviorShell:
+		if !e.Shielded {
+			return cellf("shielded", "set shielded: true for a shelled enemy", "a shelled enemy has no shell")
+		}
+		if e.ShellLeak < 0 || e.ShellLeak >= 1 {
+			return cellf("shellLeak", "write the share of a hit the shell lets through, from 0 up to but not 1", "shellLeak %v is outside [0, 1)", e.ShellLeak)
+		}
+		positive = append(positive, cell{"turnDelay", float32(e.TurnDelay)}, cell{"shellHealth", float32(e.ShellHealth)})
 	default:
-		return cellf("behavior", "use leap, guard, dive or burrow, or leave it out", "unknown behavior %q", e.Behavior)
+		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror or shell, or leave it out", "unknown behavior %q", e.Behavior)
 	}
 	for _, f := range positive {
 		if f.v <= 0 {

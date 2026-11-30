@@ -118,6 +118,7 @@ rows:
     downWidth: 140
     skillDamage: 45
     skillCooldown: 8s
+    shellBreak: 4
     placeholder: true
   - id: chain
     name: 钩链

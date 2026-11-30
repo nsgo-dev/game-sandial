@@ -8,7 +8,7 @@ runs:
   count: 100
   seedStart: 1
   rate: 60
-  maxDuration: 10m0s
+  maxDuration: 20m0s
 bot:
   profile: ilo
   strategy: Skilled player, fights what is in sight, dashes from 90% of read windups on time, takes relics at random
@@ -80,6 +80,26 @@ metrics:
       kind: timer
       key: boss_fight
       aggregate: median
+  - name: next_zone
+    label: Runs reaching the next zone
+    unit: '%'
+    measure:
+      kind: event
+      key: zone
+      aggregate: rate
+  - name: elite_fight
+    label: Elite fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: elite_fight
+      aggregate: median
+  - name: memories
+    label: Memories earned
+    measure:
+      kind: counter
+      key: memories
+      aggregate: mean
   - name: hurt
     label: Hits taken
     measure:

@@ -37,3 +37,39 @@ rows:
     wave2: [sand_ray, scavenger_bird]
     waveGap: 1s
     placeholder: true
+  - id: salt_crust_charge
+    zone: salt_flats
+    layout: salt_crust
+    wave1: [salt_lizard]
+    wave2: [survey_drone, salt_lizard]
+    waveGap: 1s
+    placeholder: true
+  - id: salt_mirror_pool
+    zone: salt_flats
+    layout: salt_mirror
+    wave1: [mirror_shade]
+    wave2: [survey_drone, mirror_shade]
+    waveGap: 1s
+    placeholder: true
+  - id: salt_pillars
+    zone: salt_flats
+    layout: salt_crust
+    wave1: [salt_pillar_sentinel]
+    wave2: [salt_lizard, survey_drone]
+    wave3: [salt_pillar_sentinel, salt_lizard]
+    waveGap: 1s
+    placeholder: true
+  - id: salt_survey
+    zone: salt_flats
+    layout: salt_mirror
+    wave1: [survey_drone, survey_drone]
+    wave2: [salt_lizard, mirror_shade]
+    waveGap: 1s
+    placeholder: true
+  - id: salt_shell_beast_den
+    zone: salt_flats
+    layout: salt_crust
+    wave1: [salt_lizard, survey_drone]
+    wave2: [salt_shell_beast]
+    waveGap: 1s
+    placeholder: true

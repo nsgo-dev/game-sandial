@@ -11,7 +11,15 @@ import (
 // lone is a test room of one enemy, the hero standing well clear of it with room to run left, and with packs of one.
 func lone(t *testing.T, g byte, edit func(*content.Enemy)) (*Run, *content.Enemy) {
 	t.Helper()
-	tiles := "#..........P......" + string(g) + "............E#\n" + "#################################\n"
+	// A pulse reaches only what stands close, and a mirror shade lives in water the hero wades in.
+	line, floor := "#..........P......"+string(g)+"............E#\n", "#################################\n"
+	switch g {
+	case content.GlyphSaltPillar:
+		line = "#..........P.." + string(g) + "................E#\n"
+	case content.GlyphMirrorShade:
+		floor = "#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##\n"
+	}
+	tiles := line + floor
 	tiles = "#...............................#\n#...............................#\n#...............................#\n#...............................#\n#...............................#\n" + tiles
 	id, _ := content.EnemyFor(g)
 	var row *content.Enemy
@@ -25,7 +33,7 @@ func lone(t *testing.T, g byte, edit func(*content.Enemy)) (*Run, *content.Enemy
 	return r, row
 }
 
-// enemyGlyphs are the four zone 1 enemies, by glyph.
+// enemyGlyphs are the enemies rooms place, by glyph.
 var enemyGlyphs = content.EnemyGlyphs()
 
 func TestEveryAttackShowsTheSignalForItsWindupAndReportsItsMove(t *testing.T) {
@@ -40,6 +48,10 @@ func TestEveryAttackShowsTheSignalForItsWindupAndReportsItsMove(t *testing.T) {
 				for _, s := range r.Signals() {
 					if s.Source != move || s.Windup != steps(row.Windup) || s.Zone.Empty() {
 						t.Fatalf("signal %+v, want %s winding up %d steps over a zone", s, move, steps(row.Windup))
+					}
+					if signalled == 0 {
+						// An enemy in reach from the start winds up while the test room settles.
+						signalled = s.Age
 					}
 					signalled++
 				}
@@ -108,7 +120,7 @@ func TestDodgingAsTheAttackArrivesAvoidsEveryAttack(t *testing.T) {
 			got := avoid(t, g, func(r *Run) Input {
 				// Dodge as the windup ends for a strike, or as a lunge closes in on the hero.
 				for _, s := range r.Signals() {
-					if s.Age >= s.Windup-2 && r.Enemies()[0].Behavior == content.BehaviorGuard {
+					if s.Age >= s.Windup-2 && strikesAtOnce[r.Enemies()[0].Behavior] {
 						return Input{Dodge: true}
 					}
 				}
@@ -125,6 +137,12 @@ func TestDodgingAsTheAttackArrivesAvoidsEveryAttack(t *testing.T) {
 			}
 		})
 	}
+}
+
+// strikesAtOnce are the behaviors that strike their zone as the windup ends, rather than flying into the hero.
+var strikesAtOnce = map[string]bool{
+	content.BehaviorGuard: true, content.BehaviorShoot: true, content.BehaviorPulse: true,
+	content.BehaviorMirror: true, content.BehaviorShell: true,
 }
 
 func grow(b physics.Box, by float32) physics.Box {

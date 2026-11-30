@@ -68,6 +68,8 @@ type Weapon struct {
 	SkillSize  int     `table:"skillSize"`
 	// SkillCharge is how long the piercing arrow charges, the hero standing still, before it flies.
 	SkillCharge time.Duration `table:"skillCharge"`
+	// ShellBreak multiplies what its hits deal to a shell, such as the salt shell beast's, for a weapon that breaks shields; a weapon without one deals its damage.
+	ShellBreak float64 `table:"shellBreak"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -99,6 +101,9 @@ func (w *Weapon) validate() error {
 		if f.n != len(w.Damage) {
 			return cellf(f.field, "give one entry for each hit listed in damage", "%s has %d entries for %d hits", f.field, f.n, len(w.Damage))
 		}
+	}
+	if w.ShellBreak < 0 {
+		return cellf("shellBreak", "set it to zero or more, such as 4 for a weapon that breaks shields", "shellBreak %v is negative", w.ShellBreak)
 	}
 	for i := range w.Damage {
 		if w.Knockback[i] < 0 {
@@ -170,3 +175,11 @@ func (w *Weapon) validate() error {
 
 // Offered reports whether runs may offer the weapon in rewards and shops: every weapon whose skill sim implements, until unlocks gate them.
 func (w *Weapon) Offered() bool { return w.Skill != "" }
+
+// ShellFactor returns how many times its damage the weapon's hits deal to a shell.
+func (w *Weapon) ShellFactor() float64 {
+	if w.ShellBreak > 0 {
+		return w.ShellBreak
+	}
+	return 1
+}

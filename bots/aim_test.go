@@ -72,3 +72,44 @@ func TestIloDashesFromAWindupOutByItsZonesNearerEnd(t *testing.T) {
 		})
 	}
 }
+
+func TestIloWadesIntoTheWaterOfAReflectedShade(t *testing.T) {
+	w := content.Default().Weapon("dagger")
+	obs := &Observation{
+		Hero:    sim.Hero{Box: box(100, 0, 44, 84), Facing: 1, Grounded: true, DodgeReady: true},
+		Weapon:  w,
+		Reach:   float32(w.Reach),
+		View:    box(-960, -540, viewW, viewH),
+		Enemies: []sim.Enemy{{ID: "mirror_shade", Behavior: content.BehaviorMirror, Box: box(180, -6, 60, 90), SinceHit: 1, Reflected: true}},
+	}
+	in := newBot(t, "").Decide(0, sim.StepDuration, obs, newStream())
+	if in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveX] <= 0 {
+		t.Fatalf("by a shade out of reach the bot pressed %v, want it to walk in to the shade's water", in)
+	}
+}
+
+func TestIloGetsUnderADroneToStrikeUp(t *testing.T) {
+	w := content.Default().Weapon("dagger")
+	decide := func(drone physics.Box) playtest.InputState {
+		obs := &Observation{
+			Hero:    sim.Hero{Box: box(100, 0, 44, 84), Facing: 1, Grounded: true, DodgeReady: true},
+			Weapon:  w,
+			Reach:   float32(w.Reach),
+			View:    box(-960, -540, viewW, viewH),
+			Enemies: []sim.Enemy{{ID: "survey_drone", Behavior: content.BehaviorShoot, Box: drone, SinceHit: 1}},
+		}
+		return newBot(t, "").Decide(0, sim.StepDuration, obs, newStream())
+	}
+	if in := decide(box(200, -86, 64, 40)); in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveX] <= 0 {
+		t.Fatalf("near a drone hovering above the bot pressed %v, want it to walk under it", in)
+	}
+	if in := decide(box(100, -86, 64, 40)); !in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveY] <= 0 {
+		t.Fatalf("under a drone the bot pressed %v, want an up strike", in)
+	}
+}
+
+func TestIloDashesThroughACharge(t *testing.T) {
+	if !travels("salt_lizard/charge") {
+		t.Fatal("the bot reads a charge as striking where its windup ends, not as flying into the hero")
+	}
+}
