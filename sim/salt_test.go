@@ -113,8 +113,8 @@ func TestTheSaltFlatsEndInTheSurveyorsArena(t *testing.T) {
 	}
 	beatWaves(t, r)
 	leave(r)
-	if r.State() != Cleared {
-		t.Fatalf("leaving past the beaten surveyor left the run %v, want it cleared", r.State())
+	if l := r.Location(); r.State() != Playing || l.ZoneID != "canyon_city" {
+		t.Fatalf("leaving the salt flats boss room left the run %v at %+v, want it in the canyon city", r.State(), l)
 	}
 }
 

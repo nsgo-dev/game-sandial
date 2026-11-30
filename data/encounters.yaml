@@ -73,3 +73,38 @@ rows:
     wave2: [salt_shell_beast]
     waveGap: 1s
     placeholder: true
+  - id: canyon_terrace_watch
+    zone: canyon_city
+    layout: canyon_terraces
+    wave1: [city_defense_mech]
+    wave2: [canyon_vulture, cliff_worm]
+    waveGap: 1s
+    placeholder: true
+  - id: canyon_bridges
+    zone: canyon_city
+    layout: canyon_dwellings
+    wave1: [runaway_gondola]
+    wave2: [canyon_vulture, city_defense_mech]
+    waveGap: 1s
+    placeholder: true
+  - id: canyon_walls
+    zone: canyon_city
+    layout: canyon_terraces
+    wave1: [cliff_worm, canyon_vulture]
+    wave2: [runaway_gondola, cliff_worm]
+    waveGap: 1s
+    placeholder: true
+  - id: canyon_market
+    zone: canyon_city
+    layout: canyon_dwellings
+    wave1: [canyon_vulture, canyon_vulture]
+    wave2: [cliff_worm, city_defense_mech]
+    waveGap: 1s
+    placeholder: true
+  - id: canyon_guard_square
+    zone: canyon_city
+    layout: canyon_square
+    wave1: [canyon_vulture, cliff_worm]
+    wave2: [city_guard_captain]
+    waveGap: 1s
+    placeholder: true

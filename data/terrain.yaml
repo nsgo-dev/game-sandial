@@ -5,4 +5,6 @@ rows:
     crustGone: 4s
     wadeHeight: 40
     pillarHealth: 2
+    basketSpeed: 180
+    basketPause: 1500ms
     placeholder: true

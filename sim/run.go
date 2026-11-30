@@ -178,6 +178,9 @@ type Run struct {
 	slabs   []slab
 	waters  []water
 	pillars []pillar
+	// baskets are the room's hanging baskets, and platforms their floors, which the hero rides.
+	baskets   []basket
+	platforms []*physics.MovingPlatform
 	// pulse counts the steps toward the next pulse of rust, and roomAirShells the shells air dodges grew in the room.
 	pulse, roomAirShells int
 	// airJump is a jump in the air a kill in the air gave back, until the hero lands.
@@ -273,6 +276,7 @@ func (r *Run) enter(i int) error {
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
 	r.buildTerrain(room)
+	r.buildBaskets(room)
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
 		id, _ := content.DummyFor(g)
 		row := c.Dummy(id)
@@ -430,11 +434,12 @@ func (r *Run) Step(in Input) {
 		r.airJump, jump = false, false
 		r.body.VY = -r.movement.JumpSpeed
 	}
+	r.stepBaskets()
 	fall, wasGrounded := r.body.VY, r.body.Grounded
 	if r.dash >= 0 {
 		r.stepDash()
 	} else {
-		r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, nil, StepDuration)
+		r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, r.platforms, StepDuration)
 		if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && r.body.VY > g {
 			r.body.VY = g
 		}
@@ -518,6 +523,10 @@ func (r *Run) startDash(in Input) {
 // stepDash carries the hero a step of its dash.
 func (r *Run) stepDash() {
 	n, _ := r.content.Player.Dash()
+	if p := r.ctrl.Body.Riding; p != nil {
+		// A dash along a basket's floor rides on with it.
+		r.body.Translate(0, p.DeltaY)
+	}
 	r.content.Player.DashStep(r.ctrl.Body, r.grid, r.dashX, r.dashY, r.dash, r.runSpeed)
 	if r.dash++; r.dash >= n {
 		r.dash = -1

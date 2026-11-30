@@ -40,11 +40,15 @@ const (
 	GlyphWater = '~'
 	// GlyphPillar is a tile of a salt pillar: solid cover a column of them tall, which lasers shatter.
 	GlyphPillar = 'I'
+	// GlyphBridge is a rope bridge: a one-way plank walk slung across a gap.
+	GlyphBridge = '-'
+	// GlyphShaft is the space a hanging basket rides through: a rectangle of these tiles, the basket as wide as each row of it. The basket's floor travels from the bottom of the shaft's lowest row up to the bottom of its highest, so the hero rides standing in the shaft.
+	GlyphShaft = '|'
 )
 
-// Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust or water.
+// Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust, water or a rope bridge.
 func Floor(g byte) bool {
-	return g == GlyphGround || g == GlyphLedge || g == GlyphCrust || g == GlyphWater
+	return g == GlyphGround || g == GlyphLedge || g == GlyphCrust || g == GlyphWater || g == GlyphBridge
 }
 
 // Room is a room table such as data/room.yaml: a grid of tiles drawn as text, one character per tile and one line per row.
@@ -60,8 +64,9 @@ func Floor(g byte) bool {
 //	x  a spawn point of the waves     B  where the zone's boss stands
 //	_  salt crust, which gives way    ~  ground under shallow water
 //	I  a salt pillar, on ground or on another I
+//	-  a rope bridge (one-way)        |  the shaft a hanging basket rides
 //
-// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust or water.
+// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust, water or a bridge. Each shaft is a rectangle.
 type Room struct {
 	// Version is the schema version; it must be 1.
 	Version int `yaml:"version"`
@@ -149,7 +154,7 @@ func (r *Room) Validate() error {
 		}
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater:
+			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater, GlyphBridge, GlyphShaft:
 			case GlyphPillar:
 				// Crust gives way and water hides a mirror shade, so a pillar stands on ground.
 				if y+1 >= len(rows) || rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphPillar {
@@ -158,7 +163,7 @@ func (r *Room) Validate() error {
 			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
 				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast:
 				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {
-					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_) or water (~) under it", y, x, row[x])
+					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_), water (~) or bridge (-) under it", y, x, row[x])
 				}
 				if row[x] == GlyphMirrorShade && rows[y+1][x] != GlyphWater {
 					return fmt.Errorf("room: row %d column %d: %q has no water (~) under it", y, x, row[x])
@@ -174,6 +179,9 @@ func (r *Room) Validate() error {
 			}
 		}
 	}
+	if _, err := r.shafts(); err != nil {
+		return err
+	}
 	if starts != 1 {
 		return fmt.Errorf("room: tiles have %d starts (P), want 1", starts)
 	}
@@ -181,4 +189,56 @@ func (r *Room) Validate() error {
 		return fmt.Errorf("room: tiles have %d exits (E), want 1", exits)
 	}
 	return nil
+}
+
+// Shaft is the tiles of one hanging basket's shaft: columns Col0 to Col1 and rows Row0, its top, to Row1, its bottom.
+type Shaft struct {
+	Col0, Col1, Row0, Row1 int
+}
+
+// Shafts returns the room's basket shafts, top first and left to right.
+func (r *Room) Shafts() []Shaft {
+	s, _ := r.shafts()
+	return s
+}
+
+// shafts finds each shaft from its top row and refuses one that is not a rectangle.
+func (r *Room) shafts() ([]Shaft, error) {
+	rows := r.Rows()
+	at := func(x, y int) bool {
+		return y >= 0 && y < len(rows) && x >= 0 && x < len(rows[y]) && rows[y][x] == GlyphShaft
+	}
+	var out []Shaft
+	for y, row := range rows {
+		for x := 0; x < len(row); x++ {
+			if !at(x, y) || at(x-1, y) {
+				continue
+			}
+			end := x
+			for at(end+1, y) {
+				end++
+			}
+			if at(x, y-1) {
+				x = end
+				continue
+			}
+			s := Shaft{Col0: x, Col1: end, Row0: y, Row1: y}
+			for at(x, s.Row1+1) {
+				s.Row1++
+			}
+			for sy := s.Row0; sy <= s.Row1; sy++ {
+				for sx := x - 1; sx <= end+1; sx++ {
+					if at(sx, sy) != (sx >= x && sx <= end) {
+						return nil, fmt.Errorf("room: row %d column %d: the basket shaft starting at row %d column %d is not a rectangle", sy, sx, y, x)
+					}
+				}
+			}
+			if s.Row1 == s.Row0 {
+				return nil, fmt.Errorf("room: row %d column %d: a basket shaft is one row tall, want at least 2", y, x)
+			}
+			out = append(out, s)
+			x = end
+		}
+	}
+	return out, nil
 }

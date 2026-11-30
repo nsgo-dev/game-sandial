@@ -25,7 +25,7 @@ const reachSteps = 4 * StepRate
 // reachHolds are the steps a move holds the stick to one side before letting go, so jumps land at every range from straight up to a full run.
 var reachHolds = []int{0, 2, 4, 6, 9, 12, 16, 20, 25, 30, 40, 50, reachSteps}
 
-// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water and pillars are solid and ledges are one-way.
+// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water and pillars are solid and ledges and bridges are one-way. A basket's shaft is open; the run moves the basket through it.
 func (r *Room) Grid() *physics.Grid {
 	rows := r.Rows()
 	tile := float32(r.TileSize)
@@ -35,7 +35,7 @@ func (r *Room) Grid() *physics.Grid {
 			switch row[x] {
 			case GlyphGround, GlyphCrust, GlyphWater, GlyphPillar:
 				g.Set(x, y, physics.TileSolid)
-			case GlyphLedge:
+			case GlyphLedge, GlyphBridge:
 				g.Set(x, y, physics.TileOneWay)
 			}
 		}
@@ -43,11 +43,26 @@ func (r *Room) Grid() *physics.Grid {
 	return g
 }
 
-// Reach returns, for every tile of the room, whether the hero of p moving with cfg can stand on it from the start: it plays every run, walk and jump from each tile reached so far with the platformer controller the run uses, each with and without a dash once airborne, straight or up toward where it moves.
+// reachGrid is Grid with a one-way floor under every row of each basket shaft: the basket passes every height of its shaft, so the hero may stand at any of them and jump off.
+func (r *Room) reachGrid() *physics.Grid {
+	g := r.Grid()
+	for _, s := range r.Shafts() {
+		for y := s.Row0 + 1; y <= s.Row1+1; y++ {
+			for x := s.Col0; x <= s.Col1; x++ {
+				if g.TileFlagsAt(x, y) == 0 {
+					g.Set(x, y, physics.TileOneWay)
+				}
+			}
+		}
+	}
+	return g
+}
+
+// Reach returns, for every tile of the room, whether the hero of p moving with cfg can stand on it from the start: it plays every run, walk and jump from each tile reached so far with the platformer controller the run uses, each with and without a dash once airborne, straight or up toward where it moves. A basket carries the hero to every height of its shaft, up or down.
 func (r *Room) Reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 	rows := r.Rows()
 	cols, tile := len(rows[0]), float32(r.TileSize)
-	grid := r.Grid()
+	grid := r.reachGrid()
 	reached := make([][]bool, len(rows))
 	for y := range reached {
 		reached[y] = make([]bool, cols)
@@ -55,6 +70,28 @@ func (r *Room) Reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 	sx, sy, _ := r.Find(GlyphStart)
 	reached[sy][sx] = true
 	queue := [][2]int{{sx, sy}}
+	shafts := r.Shafts()
+	// reach marks tile x, y reached and, for a tile of a shaft, every tile of it, which its basket carries the hero to up or down.
+	reach := func(x, y int) {
+		if reached[y][x] {
+			return
+		}
+		reached[y][x] = true
+		queue = append(queue, [2]int{x, y})
+		for _, s := range shafts {
+			if x < s.Col0 || x > s.Col1 || y < s.Row0 || y > s.Row1 {
+				continue
+			}
+			for sy := s.Row0; sy <= s.Row1; sy++ {
+				for sx := s.Col0; sx <= s.Col1; sx++ {
+					if !reached[sy][sx] {
+						reached[sy][sx] = true
+						queue = append(queue, [2]int{sx, sy})
+					}
+				}
+			}
+		}
+	}
 	pw, ph := float32(p.Width), float32(p.Height)
 	dashSteps, _ := p.Dash()
 	for len(queue) > 0 {
@@ -100,9 +137,8 @@ func (r *Room) Reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 							}
 							b := body.Bounds()
 							x, y := int((b.X+b.W/2)/tile), int((b.Y+b.H)/tile+0.5)-1
-							if x >= 0 && x < cols && y >= 0 && y < len(rows) && !reached[y][x] {
-								reached[y][x] = true
-								queue = append(queue, [2]int{x, y})
+							if x >= 0 && x < cols && y >= 0 && y < len(rows) {
+								reach(x, y)
 							}
 							if airborne || step >= hold {
 								break
@@ -137,7 +173,7 @@ func (c *Content) checkReach(l *loader) error {
 		for y, row := range r.Rows() {
 			for x := 0; x < len(row); x++ {
 				switch row[x] {
-				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar:
+				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar, GlyphBridge, GlyphShaft:
 					continue
 				}
 				if !reached[y][x] {

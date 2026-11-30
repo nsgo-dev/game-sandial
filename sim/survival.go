@@ -74,6 +74,10 @@ const (
 	EventMemory
 	// EventShatter is a laser shattering a salt pillar.
 	EventShatter
+	// EventSummon is Source, a captain, calling Target to its sides.
+	EventSummon
+	// EventRopeCut is a hit cutting the rope of Target, a basket, which falls and breaks.
+	EventRopeCut
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -135,6 +139,10 @@ func (k EventKind) String() string {
 		return "zone"
 	case EventMemory:
 		return "memory"
+	case EventSummon:
+		return "summon"
+	case EventRopeCut:
+		return "rope_cut"
 	}
 	return "unknown"
 }
