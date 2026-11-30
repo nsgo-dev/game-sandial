@@ -73,9 +73,16 @@ type Hero struct {
 	Shells int
 }
 
+// Unlocks is what progress outside runs adds to a run's pools.
+type Unlocks struct {
+	// AllRelics puts every relic in the pools, as playtests do until unlocks are earned.
+	AllRelics bool
+}
+
 // Run is one run: the hero running, jumping, dodging and fighting from room to room along its route.
 type Run struct {
 	content *content.Content
+	unlocks Unlocks
 	route   []Stop
 	// at is the room of the route the hero is in.
 	at int
@@ -115,8 +122,9 @@ type Run struct {
 	// dash counts the steps of the dodge's dash toward dashX, dashY, or is -1 when not dashing.
 	dash         int
 	dashX, dashY float32
-	// skillAge counts the steps since the skill was last used, or is -1 before the first.
-	skillAge int
+	// skillAge counts the steps of cooldown run since the skill was last used, banking up to one cooldown for each charge the relics store, or is -1 while every charge is ready; skillClock gathers the fractions of steps a faster cooldown runs.
+	skillAge   int
+	skillClock float64
 	// hop counts the steps of the skill's hop, or is -1 when not hopping; hopDir is the way it carries the hero, and vaulting reports a vault, which stabs where it lands with vaultBoost.
 	hop        int
 	hopDir     int
@@ -169,6 +177,13 @@ type Run struct {
 	// slabs are the room's salt crust and waters its water.
 	slabs  []slab
 	waters []water
+	// pulse counts the steps toward the next pulse of rust, and roomAirShells the shells air dodges grew in the room.
+	pulse, roomAirShells int
+	// airJump is a jump in the air a kill in the air gave back, until the hero lands.
+	airJump bool
+	// storms are the sandstorms skills left and the dust the hero trails, and trailX where the hero dropped its last dust.
+	storms []storm
+	trailX float32
 	// memories are what the run will bring back when it ends, and zoneSteps the steps since the hero entered the zone it is in.
 	memories  int
 	zoneSteps int
@@ -181,11 +196,21 @@ func New(c *content.Content) (*Run, error) {
 
 // Start starts a run of seed along its Route, which ends once the hero leaves the last room.
 func Start(c *content.Content, seed uint64) (*Run, error) {
+	return StartWith(c, seed, Unlocks{})
+}
+
+// StartWith starts a run of seed as Start does, with what u adds to its pools.
+func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
 	route, err := Route(c, seed)
 	if err != nil {
 		return nil, err
 	}
-	return newRun(c, seed, route)
+	r, err := newRun(c, seed, route)
+	if err != nil {
+		return nil, err
+	}
+	r.unlocks = u
+	return r, nil
 }
 
 func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
@@ -241,8 +266,8 @@ func (r *Run) enter(i int) error {
 	r.at, r.room = i, room
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
-	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop = nil, nil, nil, nil, nil, nil, nil
-	r.roomSkills = 0
+	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil
+	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
 	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
@@ -300,11 +325,13 @@ func (r *Run) enter(i int) error {
 		r.zoneSteps = 0
 		r.events = append(r.events, Event{Kind: EventZone, Target: c.Zones[stop.Zone].ID})
 	}
+	r.trailX = r.body.Bounds().X
 	r.enteredRoom(newZone)
 	switch stop.Kind {
 	case RoomCamp:
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
 	case RoomShop:
+		r.gainShell(len(r.build.all("shop_shell")))
 		r.openShop()
 	}
 	if stop.Encounter != nil {
@@ -352,7 +379,7 @@ func (r *Run) Step(in Input) {
 	var dodged bool
 	grounded := r.body.Grounded
 	if grounded {
-		r.airLeft = r.airDodges
+		r.airLeft, r.airJump = r.airDodges, false
 	}
 	r.events, dodged = r.vitals.step(press.Dodge, r.events)
 	if !dodged && press.Dodge && !r.vitals.invulnerableNow() {
@@ -376,9 +403,7 @@ func (r *Run) Step(in Input) {
 		r.startDash(in)
 		r.dodged()
 	}
-	if r.skillAge >= 0 {
-		r.skillAge++
-	}
+	r.tickSkill()
 	if r.sinceSkill >= 0 {
 		r.sinceSkill++
 	}
@@ -399,6 +424,10 @@ func (r *Run) Step(in Input) {
 	case (phase == PhaseWindup || phase == PhaseActive) && r.body.Grounded && r.weapon.row.Attack != content.AttackArrow:
 		// A strike in front roots the hero; arrows fly while it moves.
 		move = 0
+	}
+	if jump && r.airJump && !r.body.Grounded && r.hop < 0 && r.dash < 0 {
+		r.airJump, jump = false, false
+		r.body.VY = -r.movement.JumpSpeed
 	}
 	fall, wasGrounded := r.body.VY, r.body.Grounded
 	if r.dash >= 0 {
@@ -441,6 +470,7 @@ func (r *Run) Step(in Input) {
 	r.stepEnemies()
 	r.stepBoss()
 	r.stepDodgeEffects()
+	r.stepStorms()
 	r.freeze = r.strikeFoes()
 	for _, a := range r.attacks {
 		r.hurt(a)
@@ -493,9 +523,13 @@ func (r *Run) stepDash() {
 	}
 }
 
-// end ends the run as s. Parts are spent within a run, so what is left of them is lost.
+// end ends the run as s, adding the memories of the relics that bring more back. Parts are spent within a run, so what is left of them is lost.
 func (r *Run) end(s State) {
 	r.state = s
+	if n := r.build.count("run_end_memories"); n > 0 {
+		r.memories += n
+		r.events = append(r.events, Event{Kind: EventMemory, Memories: n})
+	}
 	r.parts, r.partsExact = 0, 0
 }
 
@@ -576,11 +610,20 @@ func (r *Run) Blades() []Blade {
 	return out
 }
 
-// Quicksand returns the quicksand that dodges have left in the room.
+// Quicksand returns the quicksand that dodges have left in the room and the sand traps still buried.
 func (r *Run) Quicksand() []physics.Box {
 	var out []physics.Box
 	for _, p := range r.pools {
 		out = append(out, p.box)
+	}
+	return out
+}
+
+// Sandstorms returns the sandstorms skills left and the dust the hero trails, which slow the enemies in them.
+func (r *Run) Sandstorms() []physics.Box {
+	var out []physics.Box
+	for _, s := range r.storms {
+		out = append(out, s.box)
 	}
 	return out
 }

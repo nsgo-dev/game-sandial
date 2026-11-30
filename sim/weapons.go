@@ -20,8 +20,9 @@ type Arrow struct {
 type volley struct {
 	hit  []bool
 	hits int
-	// refunded reports that it has given back cooldown, and echo a skill the afterimage repeated, which gives back none.
+	// refunded reports that it has given back cooldown, stormed that it has left a sandstorm, and echo a skill the afterimage repeated, which gives back none.
 	refunded bool
+	stormed  bool
 	echo     bool
 }
 
@@ -71,7 +72,7 @@ func (r *Run) vault() {
 	w := r.weapon.row
 	r.swing.cancel()
 	dir := r.facing
-	r.skillAge = 0
+	r.spendSkill()
 	r.hop, r.hopDir, r.vaulting = 0, dir, true
 	r.body.VX = float32(dir) * w.SkillHopX
 	r.body.VY = -w.SkillHopY
@@ -119,7 +120,7 @@ func (r *Run) stepCharge() {
 		return
 	}
 	r.charging = -1
-	r.skillAge = 0
+	r.spendSkill()
 	w := r.weapon.row
 	r.events = append(r.events, Event{Kind: EventSkill, Source: w.ID})
 	x, y := r.body.Bounds().Center()

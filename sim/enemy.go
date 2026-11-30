@@ -95,9 +95,11 @@ type enemy struct {
 	slowLeft int
 	root     int
 	clock    float32
-	// rust is its stacks of rust, and rustAge the steps since rust last dealt damage.
-	rust, rustAge int
-	shieldBroken  bool
+	// stacks counts the slows on it since its slow last wore off, toward the relics that root a full stack.
+	stacks int
+	// rust is its stacks of rust, rustAge the steps since rust last dealt damage, and slowRust the steps it has been slowed toward the rust of the relics that rust the slowed.
+	rust, rustAge, slowRust int
+	shieldBroken            bool
 	// boss marks a boss's body, which its boss moves rather than its behavior, and aloft one hung out of reach.
 	boss, aloft bool
 	// shell is what is left of a shelled enemy's shell.
@@ -210,7 +212,9 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 	}
 	pace := e.pace()
 	if e.slowLeft > 0 {
-		e.slowLeft--
+		if e.slowLeft--; e.slowLeft == 0 {
+			e.stacks = 0
+		}
 	}
 	if e.root > 0 {
 		e.root--

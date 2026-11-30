@@ -163,9 +163,9 @@ func (c *Content) checkRelics(l *loader, tags map[string]int) error {
 		switch {
 		case len(r.Tags) == 0 || len(r.Tags) > 2:
 			return bad("tags", "give a relic one tag, or two for a cross-tag or merge relic", "%d tags", len(r.Tags))
-		case r.Rarity == Legendary && r.Kind != "merge_tags":
+		case r.Rarity == Legendary && r.Kind != MergeTags:
 			return bad("rarity", "keep legendary for merge relics", "a legendary relic must merge two tags, not %s", r.Kind)
-		case r.Kind == "merge_tags" && r.Rarity != Legendary:
+		case r.Kind == MergeTags && r.Rarity != Legendary:
 			return bad("rarity", "make merge relics legendary", "a merge relic is %s", r.Rarity)
 		case r.Rarity == Legendary && len(r.Tags) != 2:
 			return bad("tags", "name the two tags the relic merges", "a merge relic has %d tags", len(r.Tags))

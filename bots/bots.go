@@ -57,19 +57,37 @@ const (
 	TimerEliteFight = "elite_fight"
 	// CounterMemories counts the memories a run earned.
 	CounterMemories = "memories"
+	// SeriesRelics counts the relics runs took, by id, and EventMergeRelic marks a run taking a merge relic; the tag is its id.
+	SeriesRelics    = "relics"
+	EventMergeRelic = "merge_relic"
 )
+
+// The bot param relicPool sets what a run's relic pools hold: poolStarting, the starting relics, by default, or poolAll, every relic, until unlocks are earned outside runs.
+const (
+	paramRelicPool = "relicPool"
+	poolStarting   = "starting"
+	poolAll        = "all"
+)
+
+// SimFor returns the playtest.SimFactory of cfg: NewSim, with the relic pools its bot's relicPool param sets.
+func SimFor(cfg *playtest.Config) playtest.SimFactory {
+	u := sim.Unlocks{AllRelics: cfg.Bot.Params[paramRelicPool] == poolAll}
+	return func(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
+		return newSim(content.Default(), seed, src, metrics, u)
+	}
+}
 
 // tierTimer names the timer of when a run first filled a set tier of pieces, whichever tag it was: tier_2, tier_4 or tier_6.
 func tierTimer(pieces string) string { return "tier_" + pieces }
 
-// NewSim is the playtest.SimFactory for the playtest files: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
+// NewSim is the playtest.SimFactory for the playtest files that keep the starting relic pool: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
 func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-	return newSim(content.Default(), seed, src, metrics)
+	return newSim(content.Default(), seed, src, metrics, sim.Unlocks{})
 }
 
-// newSim is NewSim for the content c.
-func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-	run, err := sim.Start(c, seed)
+// newSim is NewSim for the content c and the unlocks u.
+func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector, u sim.Unlocks) (playtest.Sim, error) {
+	run, err := sim.StartWith(c, seed, u)
 	if err != nil {
 		return playtest.Sim{}, err
 	}
@@ -85,6 +103,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesShopIncome, "Parts earned on the way to each shop", "parts", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesShopSpent, "Parts spent in each shop", "parts", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesRelicsByZone, "Relics taken in each zone", "relics", playtest.AggMean, nil)
+	metrics.ConfigureSeries(SeriesRelics, "Runs taking each relic", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesTierZones, "Runs filling a set tier first in each zone", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesWeapons, "Weapons swapped to", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesDefeatsByWeapon, "Enemies beaten by weapon held", "enemies", playtest.AggSum, nil)
@@ -180,6 +199,10 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			case e.Kind == sim.EventRelic:
 				judge.relics++
 				metrics.AddSeries(SeriesRelicsByZone, run.Location().ZoneID, 1)
+				metrics.SetSeries(SeriesRelics, e.Target, 1)
+				if rel := c.Relic(e.Target); rel != nil && rel.Kind == content.MergeTags {
+					metrics.Event(EventMergeRelic, float64(x), float64(y), e.Target)
+				}
 			case e.Kind == sim.EventTier:
 				metrics.AddSeries(SeriesTiers, e.Target, 1)
 				pieces := e.Target[strings.LastIndexByte(e.Target, '/')+1:]

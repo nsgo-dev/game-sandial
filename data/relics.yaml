@@ -52,7 +52,9 @@ rows:
     effect: room_sand_traps
     count: 2
     duration: 1.5s
+    radius: 90
     text: 每个房间开始时随机埋下 {count} 个沙坑，踩中的敌人被定住 {duration} 秒
+    placeholder: true
   - id: sand_heart
     name: 沙之心
     rarity: rare
@@ -311,8 +313,11 @@ rows:
     rarity: common
     tags: [gnomon]
     effect: perfect_dodge_slow_time
+    amount: 0.5
     duration: 1s
+    radius: 360
     text: 完美闪避时，周围的时间变慢 {duration} 秒
+    placeholder: true
   - id: double_scale
     name: 双刻度
     rarity: rare
@@ -404,21 +409,29 @@ rows:
     rarity: rare
     tags: [sand, gnomon]
     effect: skill_sandstorm
+    amount: 0.3
     duration: 3s
-    text: 技能命中后，在命中处留下 {duration} 秒的沙暴
+    radius: 160
+    text: 技能命中后，在命中处留下 {duration} 秒的沙暴，范围内的敌人减速 {amount}
+    placeholder: true
   - id: salt_sand_guard
     name: 盐沙护壁
     rarity: rare
     tags: [sand, salt]
     effect: slow_attackers
+    amount: 0.3
     duration: 3s
-    text: 受到攻击时，攻击者减速 {duration} 秒
+    text: 受到攻击时，攻击者减速 {amount}，持续 {duration} 秒
+    placeholder: true
   - id: dust_rider
     name: 沙尘骑手
     rarity: rare
     tags: [sand, wind]
     effect: dust_trail
-    text: 移动时身后留下沙尘带，经过的敌人减速
+    amount: 0.2
+    duration: 1s
+    text: 移动时身后留下沙尘带，经过的敌人减速 {amount}
+    placeholder: true
   - id: rust_wing
     name: 锈翼
     rarity: rare

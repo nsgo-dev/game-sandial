@@ -135,7 +135,7 @@ func TestTheRunOffersOnlyStartingRelicsItDoesNotHold(t *testing.T) {
 	r := tableRun(t, emptyFloor, nil)
 	give(t, r, "rust_nail", "corrosive_oil")
 	for range 200 {
-		r.offerRelicChoice()
+		r.offerRelicChoice(false)
 		ch, _ := r.Choice()
 		if len(ch.Options) != 3 {
 			t.Fatalf("%d options, want the economy table's 3", len(ch.Options))
@@ -153,7 +153,7 @@ func TestTheRunOffersOnlyStartingRelicsItDoesNotHold(t *testing.T) {
 		r.choice = nil
 	}
 	give(t, r, "scavenger_bag", "haggling", "treasure_compass", "piggy_bank", "old_map", "collector_badge")
-	r.offerRelicChoice()
+	r.offerRelicChoice(false)
 	if ch, _ := r.Choice(); len(ch.Options) != 4 {
 		t.Fatalf("with the 6-piece scavenge tier, %d options, want 4", len(ch.Options))
 	}
@@ -244,7 +244,7 @@ func TestRelicChoicesReplayExactly(t *testing.T) {
 	}
 }
 
-func TestSimHasTheLogicOfEveryStartingRelicAndSetTier(t *testing.T) {
+func TestSimHasTheLogicOfEveryRelicAndSetTier(t *testing.T) {
 	c := content.Default()
 	kinds := content.EffectKinds()
 	for _, k := range effectKinds {
@@ -253,8 +253,8 @@ func TestSimHasTheLogicOfEveryStartingRelicAndSetTier(t *testing.T) {
 		}
 	}
 	for _, r := range c.Relics {
-		if r.Initial && !slices.Contains(effectKinds, r.Kind) {
-			t.Errorf("starting relic %s is %s, which sim has no logic for", r.ID, r.Kind)
+		if !slices.Contains(effectKinds, r.Kind) {
+			t.Errorf("relic %s is %s, which sim has no logic for", r.ID, r.Kind)
 		}
 	}
 	for _, s := range c.Sets {

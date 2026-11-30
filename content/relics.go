@@ -9,6 +9,9 @@ const (
 	Legendary = "legendary"
 )
 
+// MergeTags is the effect kind of the legendary merge relics, which count their two tags as the larger of the two.
+const MergeTags = "merge_tags"
+
 // Relic is a row of data/relics.yaml. A relic with one tag counts toward that tag; a cross-tag relic, always rare, counts toward both of its tags; a legendary merge relic makes its two tags count as one.
 type Relic struct {
 	ID     string   `table:"id"`

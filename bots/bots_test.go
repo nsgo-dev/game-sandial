@@ -14,19 +14,25 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the novice and the skilled bot taking relics at random.
+// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the novice, the skilled bot taking relics at random and the skilled bot with every relic in the pools.
 const (
 	skilledPath = "../" + playtest.FileName
 	novicePath  = "../playtest.novice.yaml"
 	randomPath  = "../playtest.random.yaml"
+	allPath     = "../playtest.all-relics.yaml"
 )
 
 // TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
 func TestPlaytest(t *testing.T) {
-	if _, err := os.Stat(skilledPath); err != nil && os.Getenv(playtest.EnvConfig) == "" {
-		t.Skipf("playtest.yaml is not readable here: %v", err)
+	path := os.Getenv(playtest.EnvConfig)
+	if path == "" {
+		path = skilledPath
 	}
-	playtest.RunTest(t, skilledPath, NewSim)
+	cfg, err := playtest.LoadConfigFile(path)
+	if err != nil {
+		t.Skipf("%s is not readable here: %v", path, err)
+	}
+	playtest.RunTest(t, skilledPath, SimFor(cfg))
 }
 
 // load reads a playtest file and trims it to count runs, skipping the test where the file is not readable.
@@ -50,7 +56,7 @@ func load(t *testing.T, path string, count int) (*playtest.Config, []byte) {
 
 // TestBotReportsAreCanonicalAndDeterministic checks that the playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
 func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
-	for _, path := range []string{skilledPath, novicePath, randomPath} {
+	for _, path := range []string{skilledPath, novicePath, randomPath, allPath} {
 		raw, _ := os.ReadFile(path)
 		cfg, encoded := load(t, path, 4)
 		if !bytes.Equal(raw, encoded) {
@@ -58,7 +64,7 @@ func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
 		}
 		var reports [2][]byte
 		for i := range reports {
-			res, err := playtest.Run(cfg, NewSim, playtest.RunOptions{})
+			res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -357,6 +363,38 @@ func TestIloRefusesAnUnknownBuild(t *testing.T) {
 	}
 }
 
+func TestIloRefusesAnUnknownRelicPool(t *testing.T) {
+	if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{paramRelicPool: "rare"}}); err == nil {
+		t.Fatal("relicPool rare was accepted")
+	}
+}
+
+// TestTheRelicPoolParamUnlocksEveryRelic checks that runs of the file with every relic in the pools take relics the starting pool lacks, which the starting pool's runs never do.
+func TestTheRelicPoolParamUnlocksEveryRelic(t *testing.T) {
+	c := content.Default()
+	for _, tc := range []struct {
+		path     string
+		unlocked bool
+	}{{skilledPath, false}, {allPath, true}} {
+		cfg, _ := load(t, tc.path, 6)
+		res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		later := 0
+		for _, r := range res.Report.Runs {
+			for _, e := range r.Events {
+				if rel := c.Relic(e.Tag); e.Kind == sim.EventRelic.String() && rel != nil && !rel.Initial {
+					later++
+				}
+			}
+		}
+		if (later > 0) != tc.unlocked {
+			t.Errorf("%s: runs took %d relics outside the starting pool", tc.path, later)
+		}
+	}
+}
+
 // TestIloFightsWithEveryWeapon starts the skilled bot's runs with each weapon a run may offer: it beats enemies, uses the weapon's skill and gets past the boss with each.
 func TestIloFightsWithEveryWeapon(t *testing.T) {
 	cfg, _ := load(t, skilledPath, 8)
@@ -368,7 +406,7 @@ func TestIloFightsWithEveryWeapon(t *testing.T) {
 		c := *content.Default()
 		c.Player.StartWeapon = w.ID
 		res, err := playtest.Run(cfg, func(seed uint64, src replay.ActionSource, m *playtest.Collector) (playtest.Sim, error) {
-			return newSim(&c, seed, src, m)
+			return newSim(&c, seed, src, m, sim.Unlocks{})
 		}, playtest.RunOptions{})
 		if err != nil {
 			t.Fatal(err)

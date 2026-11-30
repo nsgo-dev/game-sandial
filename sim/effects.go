@@ -4,28 +4,40 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/oneo-me/game-test-02/content"
 )
 
-// effectKinds are the effect kinds sim has the logic of: those of the starting relics and of every set tier. A test keeps it in step with the tables.
+// effectKinds are the effect kinds sim has the logic of: those of every relic and set tier. A test keeps it in step with the tables.
 var effectKinds = []string{
 	// Sand
 	"dodge_attack_slow", "slowed_attack_interval", "skill_dust_slow", "crit_vs_slowed", "heal_on_slowed_kill",
+	"room_sand_traps", "slow_stacks", "skill_slow",
 	"attack_slow", "damage_vs_slowed", "dodge_quicksand",
 	// Rust
 	"attack_rust_chance", "rust_damage", "damage_vs_machines", "rust_vs_shielded", "dodge_rust_burst",
+	"parts_on_machine_kill", "rust_cap", "rust_pulse",
 	"attack_rust", "rust_break_armor", "rust_death_spread",
 	// Wind
 	"jump_height", "glide", "air_attack_whirlwind", "dodge_cooldown", "landing_impact",
+	"move_speed", "damage_after_dodge", "air_kill_refresh",
 	"air_dodges", "air_damage", "dodge_through_damage",
 	// Salt
 	"max_health", "damage_taken", "perfect_dodge_window", "heal_on_shell_break", "still_damage_taken",
+	"reflect_projectiles", "shell_cap", "damage_with_shell",
 	"room_shell", "shell_shards", "perfect_dodge_shell",
 	// Gnomon
 	"skill_cooldown", "attack_skill_cooldown", "first_skill_damage", "damage_taken_after_skill", "skill_multi_hit_refund",
+	"perfect_dodge_slow_time", "skill_charges", "low_health_skill_cooldown",
 	"skill_slow_nearby", "skill_echo",
 	// Scavenge: shops and side branches read theirs through the run once they land.
 	"parts_gain", "reroll_cost", "reveal_branches", "zone_interest", "extra_branches",
+	"damage_per_relics", "chest_extra_choice", "run_end_memories",
 	"shop_discount", "extra_relic_choice",
+	// Cross-tag
+	"slowed_rust", "skill_sandstorm", "slow_attackers", "dust_trail", "air_attack_rust",
+	"air_dodge_shell", "dodge_skill_cooldown", "shell_break_skill_cooldown", "parts_on_rusted_kill", "shop_shell",
+	// Merge: CountTags merges the tags.
+	content.MergeTags,
 }
 
 // Sources of the hero's hits that come from relics and set tiers rather than the weapon, as events name them.
@@ -34,6 +46,7 @@ const (
 	SourceShards    = "shell_shards"
 	SourceLanding   = "landing_impact"
 	SourceDodgePass = "dodge_through"
+	SourceReflect   = "reflect"
 )
 
 // strike is one of the hero's hits about to land on an enemy.
@@ -53,12 +66,21 @@ type strike struct {
 	foe    int
 }
 
-// pool is quicksand left by a dodge, which roots each enemy that steps in once.
+// pool is quicksand left by a dodge, which roots each enemy that steps in once until it sinks, or a sand trap, which lasts the room and roots the first enemy to step in.
 type pool struct {
 	box    physics.Box
 	left   int
 	root   int
+	trap   bool
 	caught map[*enemy]bool
+}
+
+// storm is sand that slows the enemies in it by slow, for hold steps after they leave, until left runs out: a sandstorm a skill left or the dust the hero trails.
+type storm struct {
+	box  physics.Box
+	left int
+	slow float64
+	hold int
 }
 
 // echo is a skill the afterimage will repeat once left reaches zero, from where the skill struck: x, y is the middle of a throw or a shot and the foot of a vault's stab.
@@ -108,6 +130,17 @@ func (r *Run) land(e *enemy, s strike) {
 	if e.row.Machine {
 		bonus += b.sum("damage_vs_machines")
 	}
+	for _, f := range b.all("damage_after_dodge") {
+		if r.vitals.dodgeAge >= 0 && r.vitals.dodgeAge <= steps(f.Window) {
+			bonus += f.Amount
+		}
+	}
+	if r.shells > 0 {
+		bonus += b.sum("damage_with_shell")
+	}
+	for _, f := range b.all("damage_per_relics") {
+		bonus += f.Amount * float64(len(b.relics)/max(1, f.Count))
+	}
 	dmg := float64(s.damage) * (1 + bonus)
 	crit := false
 	if c := b.sum("crit_vs_slowed"); slowed && c > 0 && r.procs.Chance(c) {
@@ -130,13 +163,18 @@ func (r *Run) land(e *enemy, s strike) {
 func (r *Run) afterHit(e *enemy, s strike) {
 	b := &r.build
 	for _, f := range b.all("attack_slow") {
-		e.slow(f.Amount, steps(f.Duration))
+		r.slow(e, f.Amount, steps(f.Duration))
 	}
 	if f := b.first("dodge_attack_slow"); f != nil && r.vitals.dodgeAge >= 0 && r.vitals.dodgeAge <= steps(f.Window) {
-		e.slow(f.Amount, steps(f.Duration))
+		r.slow(e, f.Amount, steps(f.Duration))
 	}
 	for _, f := range b.all("attack_rust") {
 		r.rust(e, f.Count)
+	}
+	if s.air {
+		for _, f := range b.all("air_attack_rust") {
+			r.rust(e, f.Count)
+		}
 	}
 	ex, ey := e.box().Center()
 	if !s.skill {
@@ -146,9 +184,7 @@ func (r *Run) afterHit(e *enemy, s strike) {
 			}
 		}
 		for _, f := range b.all("attack_skill_cooldown") {
-			if r.skillAge >= 0 {
-				r.skillAge = min(r.weapon.cooldown, r.skillAge+steps(f.Duration))
-			}
+			r.runSkill(steps(f.Duration))
 		}
 		if f := b.first("air_attack_whirlwind"); f != nil && s.air && !r.swing.whirled {
 			r.swing.whirled = true
@@ -157,7 +193,10 @@ func (r *Run) afterHit(e *enemy, s strike) {
 		return
 	}
 	for _, f := range b.all("skill_dust_slow") {
-		r.around(ex, ey, f.Radius, func(o *enemy) { o.slow(f.Amount, steps(f.Duration)) })
+		r.around(ex, ey, f.Radius, func(o *enemy) { r.slow(o, f.Amount, steps(f.Duration)) })
+	}
+	for _, f := range b.all("skill_slow") {
+		r.slow(e, f.Amount, steps(f.Duration))
 	}
 	if bl := s.volley; bl != nil {
 		if !bl.hit[s.foe] {
@@ -166,7 +205,12 @@ func (r *Run) afterHit(e *enemy, s strike) {
 		}
 		if f := b.first("skill_multi_hit_refund"); f != nil && !bl.refunded && !bl.echo && bl.hits >= f.Count {
 			bl.refunded = true
-			r.skillAge = min(r.weapon.cooldown, r.skillAge+int(math.Round(f.Amount*float64(r.weapon.cooldown))))
+			r.runSkill(int(math.Round(f.Amount * float64(r.weapon.cooldown))))
+		}
+		if f := b.first("skill_sandstorm"); f != nil && !bl.stormed {
+			bl.stormed = true
+			rad := float32(f.Radius)
+			r.storms = append(r.storms, storm{box: physics.Box{X: ex - rad, Y: ey - rad, W: 2 * rad, H: 2 * rad}, left: steps(f.Duration), slow: f.Amount, hold: 1})
 		}
 	}
 }
@@ -194,8 +238,19 @@ func (r *Run) wound(e *enemy, dmg int, source string) {
 // defeat drops e's parts, after the relics that raise them, and fires what the relics held do when an enemy falls.
 func (r *Run) defeat(e *enemy, source string) {
 	b := &r.build
-	parts := r.gain(float64(e.row.Parts))
+	drop := e.row.Parts
+	if e.row.Machine {
+		drop += b.count("parts_on_machine_kill")
+	}
+	if e.rust > 0 {
+		drop += b.count("parts_on_rusted_kill")
+	}
+	parts := r.gain(float64(drop))
 	r.events = append(r.events, Event{Kind: EventDefeat, Parts: parts, Source: source, Target: e.row.ID})
+	if b.first("air_kill_refresh") != nil && !r.body.Grounded {
+		r.airJump = true
+		r.spareDodges = max(r.spareDodges, 1)
+	}
 	if e.slowed() {
 		for _, f := range b.all("heal_on_slowed_kill") {
 			r.healFlat(int(f.Amount))
@@ -215,17 +270,48 @@ func (r *Run) rust(e *enemy, n int) {
 	if e.rust == 0 {
 		e.rustAge = 0
 	}
-	e.rust = min(r.content.Statuses.RustCap, e.rust+n)
+	e.rust = min(r.rustCap(), e.rust+n)
 	if f := r.build.first("rust_break_armor"); f != nil && e.rust >= f.Limit && e.shieldUp() {
 		e.breakShield()
 		r.events = append(r.events, Event{Kind: EventShieldBreak, Source: SourceRust, Target: e.row.ID})
 	}
 }
 
-// stepRust deals each rusted enemy its stacks' damage once a rust tick has passed.
+// rustCap is the most rust stacks an enemy carries, after the relics that raise it.
+func (r *Run) rustCap() int {
+	n := r.content.Statuses.RustCap
+	for _, f := range r.build.all("rust_cap") {
+		n = max(n, f.Limit)
+	}
+	return n
+}
+
+// stepRust adds the rust of the relics that rust over time, then deals each rusted enemy its stacks' damage once a rust tick has passed.
 func (r *Run) stepRust() {
 	st := &r.content.Statuses
 	tick := steps(st.RustTick)
+	b := &r.build
+	if f := b.first("rust_pulse"); f != nil {
+		if r.pulse++; r.pulse >= steps(f.Interval) {
+			r.pulse = 0
+			for _, e := range r.enemies {
+				if e.rust > 0 {
+					r.rust(e, b.count("rust_pulse"))
+				}
+			}
+		}
+	}
+	for _, e := range r.enemies {
+		f := b.first("slowed_rust")
+		if f == nil || e.dead || !e.slowed() {
+			e.slowRust = 0
+			continue
+		}
+		if e.slowRust++; e.slowRust >= steps(f.Interval) {
+			e.slowRust = 0
+			r.rust(e, b.count("slowed_rust"))
+		}
+	}
 	for _, e := range r.enemies {
 		if e.dead || e.rust == 0 {
 			continue
@@ -245,14 +331,32 @@ func (r *Run) healFlat(n int) {
 	}
 }
 
-// gainShell grows n salt shells, up to the cap.
-func (r *Run) gainShell(n int) {
+// gainShell grows n salt shells, up to the cap the relics raise, and reports whether one grew.
+func (r *Run) gainShell(n int) bool {
 	limit := r.content.Statuses.ShellCap
+	for _, f := range r.build.all("shell_cap") {
+		limit = max(limit, f.Limit)
+	}
 	if n <= 0 || r.shells >= limit {
-		return
+		return false
 	}
 	r.shells = min(limit, r.shells+n)
 	r.events = append(r.events, Event{Kind: EventShell})
+	return true
+}
+
+// slow slows e by by for n steps; with the relics that stack slows, each adds a stack, and a full stack roots it.
+func (r *Run) slow(e *enemy, by float64, n int) {
+	if e.dead {
+		return
+	}
+	e.slow(by, n)
+	if f := r.build.first("slow_stacks"); f != nil && e.root == 0 {
+		if e.stacks++; e.stacks >= f.Limit {
+			e.stacks = 0
+			e.root = steps(f.Duration)
+		}
+	}
 }
 
 // hurt resolves a on the hero: a dodge avoids it, a salt shell stops it, and otherwise it takes health after the relics that cut damage taken.
@@ -264,16 +368,38 @@ func (r *Run) hurt(a Attack) {
 	if v.invulnerableNow() {
 		n := len(r.events)
 		r.events = v.hit(a, r.events)
-		if len(r.events) > n && r.events[n].Kind == EventPerfectDodge && b.first("perfect_dodge_shell") != nil {
-			r.gainShell(1)
+		if len(r.events) > n && r.events[n].Kind == EventPerfectDodge {
+			if b.first("perfect_dodge_shell") != nil {
+				r.gainShell(1)
+			}
+			x, y := r.body.Bounds().Center()
+			for _, f := range b.all("perfect_dodge_slow_time") {
+				r.around(x, y, f.Radius, func(e *enemy) { r.slow(e, f.Amount, steps(f.Duration)) })
+			}
 		}
 		return
+	}
+	if a.from != nil && a.from.row.Behavior == content.BehaviorShoot {
+		for _, f := range b.all("reflect_projectiles") {
+			if r.procs.Chance(f.Chance) {
+				r.harm(a.from, a.Damage, SourceReflect)
+				return
+			}
+		}
+	}
+	if a.from != nil {
+		for _, f := range b.all("slow_attackers") {
+			r.slow(a.from, f.Amount, steps(f.Duration))
+		}
 	}
 	if r.shells > 0 {
 		r.shells--
 		r.events = append(r.events, Event{Kind: EventShellBreak, Source: a.Source})
 		for _, f := range b.all("heal_on_shell_break") {
 			r.healFlat(int(f.Amount))
+		}
+		for _, f := range b.all("shell_break_skill_cooldown") {
+			r.runSkill(steps(f.Duration))
 		}
 		if f := b.first("shell_shards"); f != nil {
 			x, y := r.body.Bounds().Center()
@@ -306,6 +432,12 @@ func (r *Run) dodged() {
 	for _, f := range b.all("dodge_rust_burst") {
 		r.around(x, y, f.Radius, func(e *enemy) { r.rust(e, f.Count) })
 	}
+	for _, f := range b.all("dodge_skill_cooldown") {
+		r.runSkill(steps(f.Duration))
+	}
+	if n := b.count("air_dodge_shell"); !r.body.Grounded && r.roomAirShells < n && r.gainShell(1) {
+		r.roomAirShells++
+	}
 	if f := b.first("dodge_quicksand"); f != nil {
 		rad := float32(f.Radius)
 		r.pools = append(r.pools, pool{
@@ -323,16 +455,24 @@ func (r *Run) dodged() {
 func (r *Run) stepDodgeEffects() {
 	kept := r.pools[:0]
 	for _, p := range r.pools {
-		if p.left--; p.left <= 0 {
-			continue
+		if !p.trap {
+			if p.left--; p.left <= 0 {
+				continue
+			}
 		}
+		sprung := false
 		for _, e := range r.enemies {
 			if e.hittable() && !p.caught[e] && overlaps(p.box, e.box()) {
 				p.caught[e] = true
 				e.root = max(e.root, p.root)
+				if sprung = p.trap; sprung {
+					break
+				}
 			}
 		}
-		kept = append(kept, p)
+		if !sprung {
+			kept = append(kept, p)
+		}
 	}
 	r.pools = kept
 	f := r.build.first("dodge_through_damage")
@@ -366,7 +506,7 @@ func (r *Run) thrown() (boost float64) {
 	r.roomSkills++
 	x, y := r.body.Bounds().Center()
 	for _, f := range b.all("skill_slow_nearby") {
-		r.around(x, y, f.Radius, func(e *enemy) { e.slow(f.Amount, steps(f.Duration)) })
+		r.around(x, y, f.Radius, func(e *enemy) { r.slow(e, f.Amount, steps(f.Duration)) })
 	}
 	return boost
 }
@@ -394,6 +534,9 @@ func (r *Run) landed(vy float32) {
 func (r *Run) enteredRoom(newZone bool) {
 	b := &r.build
 	r.gainShell(b.count("room_shell"))
+	for _, f := range b.all("room_sand_traps") {
+		r.layTraps(f)
+	}
 	if !newZone {
 		return
 	}
@@ -416,3 +559,92 @@ func (r *Run) glideSpeed() float32 {
 
 // slowedInterval is how much longer slowed enemies wait between attacks.
 func (r *Run) slowedInterval() float64 { return r.build.sum("slowed_attack_interval") }
+
+// layTraps buries f's sand traps on ground drawn at random, away from where the hero starts.
+func (r *Run) layTraps(f *content.Effect) {
+	start := r.body.Bounds()
+	var spots []physics.Box
+	rad := float32(f.Radius)
+	for row := range r.rows - 1 {
+		for col := range r.cols {
+			if r.grid.TileFlagsAt(col, row)&physics.TileSolid != 0 || r.grid.TileFlagsAt(col, row+1)&physics.TileSolid == 0 {
+				continue
+			}
+			x, floor := (float32(col)+0.5)*r.tile, float32(row+1)*r.tile
+			if abs(x-(start.X+start.W/2)) < 3*r.tile {
+				continue
+			}
+			spots = append(spots, physics.Box{X: x - rad, Y: floor - rad/2, W: 2 * rad, H: rad / 2})
+		}
+	}
+	for range min(f.Count, len(spots)) {
+		i := r.procs.Intn(len(spots))
+		r.pools = append(r.pools, pool{box: spots[i], trap: true, root: steps(f.Duration), caught: map[*enemy]bool{}})
+		spots = append(spots[:i], spots[i+1:]...)
+	}
+}
+
+// stepStorms drops the dust the hero trails as it runs, and slows the enemies in each storm and patch of dust until it settles.
+func (r *Run) stepStorms() {
+	hero := r.body.Bounds()
+	if f := r.build.first("dust_trail"); f != nil && r.body.Grounded && abs(hero.X-r.trailX) >= hero.W {
+		r.trailX = hero.X
+		h := hero.H / 4
+		r.storms = append(r.storms, storm{box: physics.Box{X: hero.X, Y: hero.Bottom() - h, W: hero.W, H: h}, left: steps(f.Duration), slow: f.Amount, hold: steps(f.Duration)})
+	}
+	kept := r.storms[:0]
+	for _, s := range r.storms {
+		if s.left--; s.left <= 0 {
+			continue
+		}
+		for _, e := range r.enemies {
+			// Lingering sand holds a slow on without stacking it, as a fresh slow would.
+			if e.hittable() && overlaps(s.box, e.box()) {
+				e.slow(s.slow, s.hold)
+			}
+		}
+		kept = append(kept, s)
+	}
+	r.storms = kept
+}
+
+// skillCharges is how many uses of the skill its cooldown banks: one, or the most the relics held store.
+func (r *Run) skillCharges() int {
+	n := 1
+	for _, f := range r.build.all("skill_charges") {
+		n = max(n, f.Limit)
+	}
+	return n
+}
+
+// runSkill runs the skill's cooldown n steps on, up to every charge banked.
+func (r *Run) runSkill(n int) {
+	if r.skillAge >= 0 {
+		r.skillAge = min(r.skillCharges()*r.weapon.cooldown, r.skillAge+n)
+	}
+}
+
+// tickSkill runs the skill's cooldown a step, faster below the health of the relics that speed it.
+func (r *Run) tickSkill() {
+	if r.skillAge < 0 {
+		return
+	}
+	cut := 0.0
+	for _, f := range r.build.all("low_health_skill_cooldown") {
+		if float64(r.vitals.health) < f.Threshold*float64(r.vitals.maxHealth) {
+			cut += f.Amount
+		}
+	}
+	r.skillClock += 1 / max(0.1, 1-cut)
+	n := int(r.skillClock)
+	r.skillClock -= float64(n)
+	r.runSkill(n)
+}
+
+// spendSkill uses a charge of the skill, once it is ready.
+func (r *Run) spendSkill() {
+	if r.skillAge < 0 {
+		r.skillAge = r.skillCharges() * r.weapon.cooldown
+	}
+	r.skillAge = max(0, r.skillAge-r.weapon.cooldown)
+}

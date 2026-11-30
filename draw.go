@@ -74,6 +74,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 		drawCampfire(d, run, g)
 	}
 	drawQuicksand(d, run, g)
+	drawSandstorms(d, run, g)
 	signals := run.Signals()
 	boss, fighting := run.Boss()
 	if fighting {
