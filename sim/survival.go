@@ -153,6 +153,8 @@ type Event struct {
 type Attack struct {
 	Damage int
 	Source string
+	// from is the enemy that struck, for the relics that answer it, or nil.
+	from *enemy
 }
 
 // vitals are the hero's health and dodge, timed in steps from the player table.

@@ -60,7 +60,7 @@ var paramNames = []struct {
 	{pDamage, "damage"}, {pRadius, "radius"}, {pSpeed, "speed"},
 }
 
-// effectKinds are the effects the tables may name, with the parameters each reads. sim has the code of every kind the starting relics and the set tiers name, which its tests keep so; the kinds of the relics unlocks add get theirs with the unlocks.
+// effectKinds are the effects the tables may name, with the parameters each reads. sim has the code of every kind, which its tests keep so.
 var effectKinds = map[string]param{
 	// Sand
 	"dodge_attack_slow":      pWindow | pAmount | pDuration,
@@ -68,7 +68,7 @@ var effectKinds = map[string]param{
 	"skill_dust_slow":        pAmount | pDuration | pRadius,
 	"crit_vs_slowed":         pAmount,
 	"heal_on_slowed_kill":    pAmount | pFlat,
-	"room_sand_traps":        pCount | pDuration,
+	"room_sand_traps":        pCount | pDuration | pRadius,
 	"slow_stacks":            pLimit | pDuration,
 	"skill_slow":             pAmount | pDuration,
 	"attack_slow":            pAmount | pDuration,
@@ -116,7 +116,7 @@ var effectKinds = map[string]param{
 	"first_skill_damage":        pAmount,
 	"damage_taken_after_skill":  pWindow | pAmount,
 	"skill_multi_hit_refund":    pCount | pAmount,
-	"perfect_dodge_slow_time":   pDuration,
+	"perfect_dodge_slow_time":   pAmount | pDuration | pRadius,
 	"skill_charges":             pLimit,
 	"low_health_skill_cooldown": pThreshold | pAmount,
 	"skill_slow_nearby":         pAmount | pDuration | pRadius,
@@ -134,9 +134,9 @@ var effectKinds = map[string]param{
 	"extra_relic_choice": pCount,
 	// Cross-tag
 	"slowed_rust":                pCount | pInterval,
-	"skill_sandstorm":            pDuration,
-	"slow_attackers":             pDuration,
-	"dust_trail":                 0,
+	"skill_sandstorm":            pAmount | pDuration | pRadius,
+	"slow_attackers":             pAmount | pDuration,
+	"dust_trail":                 pAmount | pDuration,
 	"air_attack_rust":            pCount,
 	"air_dodge_shell":            pCount,
 	"dodge_skill_cooldown":       pDuration,

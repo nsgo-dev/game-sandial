@@ -221,7 +221,7 @@ func (r *Run) throw() {
 	dir := r.facing
 	cx, cy := r.body.Bounds().Center()
 	air := !r.body.Grounded
-	r.skillAge = 0
+	r.spendSkill()
 	r.hop, r.hopDir, r.vaulting = 0, -dir, false
 	r.body.VX = -float32(dir) * w.SkillHopX
 	r.body.VY = -w.SkillHopY
@@ -386,7 +386,7 @@ func (r *Run) stepEnemies() {
 	interval := r.slowedInterval()
 	for _, e := range r.enemies {
 		if e.step(hero, r.grid, r.gravity, r.maxFall, interval) {
-			r.hurt(Attack{Damage: e.row.Damage, Source: e.source()})
+			r.hurt(Attack{Damage: e.row.Damage, Source: e.source(), from: e})
 		}
 	}
 	r.stepRust()

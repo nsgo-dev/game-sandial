@@ -12,12 +12,26 @@ import (
 // leanPieces is how many relics of a tag the player must hold before relic choices lean toward it, as design.md's reward rhythm sets.
 const leanPieces = 2
 
-// CountTags returns how many of relics count toward each tag; a cross-tag relic counts toward both of its tags.
+// CountTags returns how many of relics count toward each tag; a cross-tag or merge relic counts toward both of its tags, and a merge relic then counts its two tags as the larger of the two.
 func CountTags(relics []*content.Relic) map[string]int {
 	counts := map[string]int{}
+	var merges []*content.Relic
 	for _, r := range relics {
 		for _, t := range r.Tags {
 			counts[t]++
+		}
+		if r.Kind == content.MergeTags {
+			merges = append(merges, r)
+		}
+	}
+	// Merges that share a tag pass the larger count on until every merged pair agrees.
+	for changed := true; changed; {
+		changed = false
+		for _, r := range merges {
+			a, b := r.Tags[0], r.Tags[1]
+			if n := max(counts[a], counts[b]); counts[a] != n || counts[b] != n {
+				counts[a], counts[b], changed = n, n, true
+			}
 		}
 	}
 	return counts
@@ -158,12 +172,16 @@ func offerRelics(rng *random.Stream, pool []*content.Relic, n int, counts map[st
 	return offer
 }
 
-// relicPool returns the relics a choice may offer: the starting relics the run does not hold yet.
-func (r *Run) relicPool() []*content.Relic {
+// relicPool returns the relics a choice may offer: those of the run's pool it does not hold yet, the starting relics or, with Unlocks.AllRelics, every relic. Legendary relics join only when legendary is set, for the rewards that offer them.
+func (r *Run) relicPool(legendary bool) []*content.Relic {
 	var pool []*content.Relic
 	for i := range r.content.Relics {
 		rel := &r.content.Relics[i]
-		if rel.Initial && !slices.Contains(r.build.relics, rel) {
+		switch {
+		case !rel.Initial && !r.unlocks.AllRelics:
+		case rel.Rarity == content.Legendary && !legendary:
+		case slices.Contains(r.build.relics, rel):
+		default:
 			pool = append(pool, rel)
 		}
 	}
@@ -180,7 +198,7 @@ func (r *Run) reward(table string) {
 	for _, d := range drops {
 		switch d.Item {
 		case content.RewardRelicChoice:
-			r.offerRelicChoice()
+			r.offerRelicChoice(table == content.RewardsChest)
 		case content.RewardSupplies:
 			r.offerSupplies()
 		case content.RewardBossChoice:
@@ -194,10 +212,17 @@ func (r *Run) reward(table string) {
 	}
 }
 
-// offerRelicChoice offers the economy table's relicChoices relics, and more with the effects that add choices.
-func (r *Run) offerRelicChoice() {
+// offerRelicChoice offers the economy table's relicChoices relics, and more with the effects that add choices; a chest's choice may add those of the relics that widen chests.
+func (r *Run) offerRelicChoice(chest bool) {
 	n := r.content.Economy.RelicChoices + r.build.count("extra_relic_choice")
-	relics := offerRelics(r.relicRNG, r.relicPool(), n, r.build.counts)
+	if chest {
+		for _, f := range r.build.all("chest_extra_choice") {
+			if r.procs.Chance(f.Chance) {
+				n += f.Count
+			}
+		}
+	}
+	relics := offerRelics(r.relicRNG, r.relicPool(false), n, r.build.counts)
 	if len(relics) == 0 {
 		return
 	}
@@ -208,13 +233,13 @@ func (r *Run) offerRelicChoice() {
 	r.open(opts, content.RewardRelicChoice)
 }
 
-// offerBossChoice offers relicChoices options in a random order: bossWeapons weapons other than the one held, and rare relics for the rest, or common ones while the pool holds no rare. Options the pools run short of are left out.
+// offerBossChoice offers relicChoices options in a random order: bossWeapons weapons other than the one held, and rare or legendary relics for the rest, or common ones while the pool holds neither. Options the pools run short of are left out.
 func (r *Run) offerBossChoice() {
 	e := &r.content.Economy
 	weapons := r.weaponPool(nil)
 	random.Shuffle(r.relicRNG, weapons)
 	weapons = weapons[:min(e.BossWeapons, len(weapons))]
-	relics := offerRelics(r.relicRNG, rarest(r.relicPool()), e.RelicChoices-len(weapons), r.build.counts)
+	relics := offerRelics(r.relicRNG, rarest(r.relicPool(true)), e.RelicChoices-len(weapons), r.build.counts)
 	var opts []Option
 	for _, w := range weapons {
 		opts = append(opts, Option{Kind: OptionWeapon, Weapon: w})
@@ -232,7 +257,7 @@ func (r *Run) offerBossChoice() {
 // offerEliteChoice offers relicChoices relics, at least one of them rare while the pool holds a rare relic, and the rest drawn as any relic choice draws them.
 func (r *Run) offerEliteChoice() {
 	n := r.content.Economy.RelicChoices + r.build.count("extra_relic_choice")
-	pool := r.relicPool()
+	pool := r.relicPool(false)
 	var relics []*content.Relic
 	if rares := rarest(pool); len(rares) > 0 && rares[0].Rarity != content.Common {
 		rare := rares[r.relicRNG.Intn(len(rares))]
@@ -252,7 +277,7 @@ func (r *Run) offerEliteChoice() {
 	r.open(opts, content.RewardEliteRelicChoice)
 }
 
-// rarest returns the rare relics of pool, or all of it while it holds none.
+// rarest returns the rare and legendary relics of pool, or all of it while it holds neither.
 func rarest(pool []*content.Relic) []*content.Relic {
 	rares := slices.DeleteFunc(slices.Clone(pool), func(rel *content.Relic) bool { return rel.Rarity == content.Common })
 	if len(rares) == 0 {
@@ -334,11 +359,13 @@ func (r *Run) applyBuild() {
 	v.cooldown = scaled(c.Player.DodgeCooldown.Seconds(), 1-b.sum("dodge_cooldown"))
 	v.perfect = scaled(c.Player.PerfectDodgeWindow.Seconds(), 1+b.sum("perfect_dodge_window"))
 	r.weapon.cooldown = scaled(r.weapon.row.SkillCooldown.Seconds(), 1-b.sum("skill_cooldown"))
+	r.skillAge = min(r.skillAge, r.skillCharges()*r.weapon.cooldown)
 	r.airDodges = b.count("air_dodges")
 	m := c.Movement
 	// A jump rises to the square of its speed, so the speed grows by the root of the height.
 	m.JumpSpeed *= float32(math.Sqrt(1 + b.sum("jump_height")))
-	r.movement = m
+	m.RunSpeed *= float32(1 + b.sum("move_speed"))
+	r.movement, r.runSpeed = m, m.RunSpeed
 	// The content check validated the movement, which a faster jump keeps valid.
 	_ = r.ctrl.SetConfig(m)
 }

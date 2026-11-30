@@ -1,0 +1,238 @@
+# yaml-language-server: $schema=https://game.nsgo.dev/schemas/playtest.v1.json
+version: 1
+scope:
+  project: game-test-02
+  scene: coast
+  template: platformer2d
+runs:
+  count: 100
+  seedStart: 1
+  rate: 60
+  maxDuration: 20m0s
+bot:
+  profile: ilo
+  strategy: Skilled player, fights what is in sight, dashes from 90% of read windups on time, follows its main tag, with every relic in the pools
+  reactionMin: 180ms
+  reactionMax: 260ms
+  params:
+    build: focus
+    dodgeAccuracy: 0.9
+    dodgeLeadMs: 60
+    mistimeMs: 250
+    relicPool: all
+metrics:
+  - name: clear_rate
+    label: Clear rate
+    unit: '%'
+    measure:
+      kind: outcome
+      key: finished
+      aggregate: rate
+  - name: deaths
+    label: Deaths
+    measure:
+      kind: outcome
+      key: failed
+      aggregate: count
+  - name: timeouts
+    label: Timeouts
+    measure:
+      kind: outcome
+      key: timeout
+      aggregate: count
+  - name: rooms
+    label: Rooms entered
+    measure:
+      kind: event
+      key: enter
+      aggregate: mean
+  - name: survival_time
+    label: Survival time of deaths
+    unit: s
+    measure:
+      kind: timer
+      key: survival
+      aggregate: median
+  - name: run_length
+    label: Run length of clears
+    unit: s
+    measure:
+      kind: timer
+      key: run_length
+      aggregate: median
+  - name: boss_reached
+    label: Runs reaching the boss
+    unit: '%'
+    measure:
+      kind: event
+      key: boss_reached
+      aggregate: rate
+  - name: boss_deaths
+    label: Runs killed by the boss
+    unit: '%'
+    measure:
+      kind: event
+      key: boss_death
+      aggregate: rate
+  - name: boss_fight
+    label: Boss fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: boss_fight
+      aggregate: median
+  - name: next_zone
+    label: Runs reaching the next zone
+    unit: '%'
+    measure:
+      kind: event
+      key: zone
+      aggregate: rate
+  - name: elite_fight
+    label: Elite fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: elite_fight
+      aggregate: median
+  - name: memories
+    label: Memories earned
+    measure:
+      kind: counter
+      key: memories
+      aggregate: mean
+  - name: hurt
+    label: Hits taken
+    measure:
+      kind: event
+      key: hurt
+      aggregate: mean
+  - name: dodged
+    label: Hits dodged
+    measure:
+      kind: event
+      key: dodged
+      aggregate: mean
+  - name: perfect_dodges
+    label: Perfect dodges
+    measure:
+      kind: event
+      key: perfect_dodge
+      aggregate: mean
+  - name: up_strikes
+    label: Up strikes
+    measure:
+      kind: event
+      key: up_strike
+      aggregate: mean
+  - name: down_strikes
+    label: Down strikes
+    measure:
+      kind: event
+      key: down_strike
+      aggregate: mean
+  - name: defeated
+    label: Enemies beaten
+    measure:
+      kind: event
+      key: defeat
+      aggregate: mean
+  - name: relics
+    label: Relics taken
+    measure:
+      kind: event
+      key: relic
+      aggregate: mean
+  - name: merge_relics
+    label: Runs taking a merge relic
+    unit: '%'
+    measure:
+      kind: event
+      key: merge_relic
+      aggregate: rate
+  - name: weapons
+    label: Weapons swapped to
+    measure:
+      kind: event
+      key: weapon
+      aggregate: mean
+  - name: parts_earned
+    label: Parts earned
+    measure:
+      kind: counter
+      key: parts_earned
+      aggregate: mean
+  - name: parts_spent
+    label: Parts spent in shops
+    measure:
+      kind: counter
+      key: parts_spent
+      aggregate: mean
+  - name: purchases
+    label: Shelves bought
+    measure:
+      kind: event
+      key: buy
+      aggregate: mean
+  - name: rerolls
+    label: Shop rerolls
+    measure:
+      kind: event
+      key: reroll
+      aggregate: mean
+  - name: weapon_chances
+    label: Weapon swap chances
+    measure:
+      kind: counter
+      key: weapon_chances
+      aggregate: mean
+  - name: missed_relics
+    label: Runs off 22 to 26 relics
+    measure:
+      kind: counter
+      key: missed_relics
+      aggregate: count
+  - name: missed_tier_4
+    label: Runs without a 4-piece set by the end of zone 3
+    measure:
+      kind: counter
+      key: missed_tier_4
+      aggregate: count
+  - name: missed_weapon_chances
+    label: Runs off 2 to 4 weapon swap chances
+    measure:
+      kind: counter
+      key: missed_weapon_chances
+      aggregate: count
+  - name: tier_2
+    label: Time to the first 2-piece set
+    unit: s
+    measure:
+      kind: timer
+      key: tier_2
+      aggregate: median
+  - name: tier_4
+    label: Time to the first 4-piece set
+    unit: s
+    measure:
+      kind: timer
+      key: tier_4
+      aggregate: median
+  - name: tier_6
+    label: Time to the first 6-piece set
+    unit: s
+    measure:
+      kind: timer
+      key: tier_6
+      aggregate: median
+  - name: frame_time
+    label: Frame time
+    unit: ms
+    measure:
+      kind: perf
+      key: frame_ms
+      aggregate: median
+    goal:
+      summary: 16.7 ms at 60 Hz
+      source: game.yaml
+      max: 16.7

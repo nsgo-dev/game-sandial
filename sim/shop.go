@@ -77,7 +77,7 @@ func (r *Run) openShop() {
 // stock draws the relics of every unsold relic shelf, leaning toward the tags held as relic choices do, and for the weapon or rare shelf a weapon other than the one held at the economy table's weaponShelfChance, or else a rare relic, a common one while the pool holds no rare.
 func (r *Run) stock() {
 	s := r.shop
-	pool := r.relicPool()
+	pool := r.relicPool(false)
 	n := 0
 	for _, sh := range s.shelves {
 		if sh.kind == content.ShelfRelic && !sh.sold {
@@ -124,7 +124,7 @@ func (r *Run) weaponOnShelf(w *content.Weapon) bool {
 	return slices.ContainsFunc(r.shop.shelves, func(sh shelf) bool { return !sh.sold && sh.weapon == w })
 }
 
-// price returns what sh costs, after the discounts of the relics held.
+// price returns what sh costs, after the discounts of the relics held, which cut the heal shelf's further.
 func (r *Run) price(sh *shelf) int {
 	e := &r.content.Economy
 	base := e.HealPrice
@@ -138,7 +138,11 @@ func (r *Run) price(sh *shelf) int {
 		base = e.RareRelicPrice
 	}
 	discount, _ := r.ShopDiscount()
-	return int(math.Round(float64(base) * max(0, 1-discount)))
+	cut := max(0, 1-discount)
+	if sh.kind == content.ShelfHeal {
+		cut *= max(0, 1-r.build.sum("shop_shell"))
+	}
+	return int(math.Round(float64(base) * cut))
 }
 
 // shopHeal returns the health the heal shelf restores.

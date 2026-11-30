@@ -216,6 +216,14 @@ func drawQuicksand(d *core.Drawing, run *sim.Run, g grade) {
 	}
 }
 
+// drawSandstorms draws the sandstorms skills left and the dust the hero trails as rings of sand.
+func drawSandstorms(d *core.Drawing, run *sim.Run, g grade) {
+	d.SetStrokeColor(g.of(colSand)).SetLineWidth(outline)
+	for _, b := range run.Sandstorms() {
+		d.BeginPath().Ellipse(b.X+b.W/2, b.Y+b.H/2, b.W/2, b.H/2).Stroke()
+	}
+}
+
 // drawStatuses marks what relics hold an enemy with, about its feet and over its health bar: a ring of sand while slowed, a thick one while rooted, and a rust pip for each stack.
 func drawStatuses(d *core.Drawing, e sim.Enemy, g grade) {
 	b := e.Box
