@@ -111,9 +111,9 @@ func drawZoneCard(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	if age >= zoneCard {
 		return
 	}
-	d.Save()
-	defer d.Restore()
+	// The HUD follows the world's last Restore, so the card fades by alpha alone.
 	d.SetAlpha(min(1, 2*float32(zoneCard-age)/float32(zoneCard)))
+	defer d.SetAlpha(1)
 	title := core.Font{Size: 72, Weight: core.FontWeightSemibold, Language: "zh-CN"}
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
 	d.FillText(run.Zone().Name, vw/2, vh*0.32, title)
