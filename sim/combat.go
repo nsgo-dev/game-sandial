@@ -37,7 +37,7 @@ type weapon struct {
 	row                                      *content.Weapon
 	interval, windup, active, window, endLag int
 	hitStop                                  []int
-	cooldown, skillHitStop                   int
+	cooldown, skillHitStop, charge           int
 }
 
 func newWeapon(w *content.Weapon) weapon {
@@ -50,6 +50,7 @@ func newWeapon(w *content.Weapon) weapon {
 		endLag:       stepsOrZero(w.ComboEndLag),
 		cooldown:     steps(w.SkillCooldown),
 		skillHitStop: stepsOrZero(w.SkillHitStop),
+		charge:       stepsOrZero(w.SkillCharge),
 	}
 	for _, d := range w.HitStop {
 		ws.hitStop = append(ws.hitStop, stepsOrZero(d))
@@ -107,12 +108,8 @@ type blade struct {
 	back   bool
 	age    int
 	struck []bool
-	// hit marks every foe it has struck on either leg, hits counts them, and refunded reports that it has given back cooldown.
-	hit      []bool
-	hits     int
-	refunded bool
-	// echo reports a blade the afterimage threw; boost and air are its throw's extra damage and whether it was thrown in the air.
-	echo  bool
+	// volley marks every foe it has struck on either leg; boost and air are its throw's extra damage and whether it was thrown in the air.
+	volley
 	boost float64
 	air   bool
 }
@@ -121,19 +118,15 @@ func (b *blade) box(size float32) physics.Box {
 	return physics.Box{X: b.x - size/2, Y: b.y - size/2, W: size, H: size}
 }
 
-// nearestFoe returns the horizontal direction to the nearest standing dummy or enemy within the auto-face range, or 0 when none is.
-func (r *Run) nearestFoe() int {
+// nearest returns the center of the nearest standing dummy or enemy whose center lies within reach of the hero's and off its vertical, and false when none does.
+func (r *Run) nearest(reach float32) (x, y float32, ok bool) {
 	hx, hy := r.body.Bounds().Center()
-	best, dir := float32(r.autoFace)*float32(r.autoFace), 0
+	best := reach * reach
 	consider := func(b physics.Box) {
-		dx, dy := b.Center()
-		dx, dy = dx-hx, dy-hy
+		cx, cy := b.Center()
+		dx, dy := cx-hx, cy-hy
 		if dist := dx*dx + dy*dy; dist <= best && dx != 0 {
-			best = dist
-			dir = 1
-			if dx < 0 {
-				dir = -1
-			}
+			best, x, y, ok = dist, cx, cy, true
 		}
 	}
 	for _, d := range r.dummies {
@@ -146,7 +139,25 @@ func (r *Run) nearestFoe() int {
 			consider(e.box())
 		}
 	}
-	return dir
+	return x, y, ok
+}
+
+// nearestFoe returns the horizontal direction to the nearest standing dummy or enemy within the auto-face range, or 0 when none is.
+func (r *Run) nearestFoe() int {
+	x, _, ok := r.nearest(float32(r.autoFace))
+	if !ok {
+		return 0
+	}
+	hx, _ := r.body.Bounds().Center()
+	return sideOf(x - hx)
+}
+
+// sideOf returns -1 for a negative v and 1 otherwise.
+func sideOf(v float32) int {
+	if v < 0 {
+		return -1
+	}
+	return 1
 }
 
 // faceFoe turns the hero toward the nearest enemy, if one is in range, and returns where it faces.
@@ -205,42 +216,27 @@ func (r *Run) hitbox() physics.Box {
 	return physics.Box{X: x, Y: cy - h/2, W: w, H: h}
 }
 
-// throw starts the skill when it is ready: the hero turns to the nearest enemy, throws the blade that way and hops back from it.
+// throw starts the boomerang: the hero turns to the nearest enemy, throws the blade that way and hops back from it.
 func (r *Run) throw() {
 	w := r.weapon.row
-	if w.Skill != content.SkillBoomerang || !r.skillReady() {
-		return
-	}
 	r.swing.cancel()
 	dir := r.faceFoe()
 	cx, cy := r.body.Bounds().Center()
 	air := !r.body.Grounded
 	r.skillAge = 0
-	r.hop = 0
+	r.hop, r.hopDir, r.vaulting = 0, -dir, false
 	r.body.VX = -float32(dir) * w.SkillHopX
 	r.body.VY = -w.SkillHopY
 	r.events = append(r.events, Event{Kind: EventSkill, Source: w.ID})
-	r.throwBlade(cx, cy, dir, r.thrown(dir), air, false)
+	boost := r.thrown()
+	r.echoLater(cx, cy, dir, boost, air)
+	r.throwBlade(cx, cy, dir, boost, air, false)
 }
 
 // throwBlade sets a blade flying from x, y toward dir.
 func (r *Run) throwBlade(x, y float32, dir int, boost float64, air, echo bool) {
 	n := r.foes()
-	r.blades = append(r.blades, blade{live: true, x: x, y: y, dir: dir, struck: make([]bool, n), hit: make([]bool, n), boost: boost, air: air, echo: echo})
-}
-
-// stepEchoes throws the blades of afterimages whose wait is over, from where the hero threw.
-func (r *Run) stepEchoes() {
-	kept := r.echoes[:0]
-	for _, e := range r.echoes {
-		if e.left--; e.left > 0 {
-			kept = append(kept, e)
-			continue
-		}
-		r.events = append(r.events, Event{Kind: EventSkill, Source: r.weapon.row.ID + "/echo"})
-		r.throwBlade(e.x, e.y, e.dir, e.boost, e.air, true)
-	}
-	r.echoes = kept
+	r.blades = append(r.blades, blade{live: true, x: x, y: y, dir: dir, struck: make([]bool, n), volley: newVolley(n, echo), boost: boost, air: air})
 }
 
 func (r *Run) foes() int { return len(r.dummies) + len(r.enemies) }
@@ -281,39 +277,43 @@ func (r *Run) stepBlade(b *blade) {
 	b.y += dy / dist * v
 }
 
-// strikeFoes lands the active hit and the blade on the dummies and enemies they touch, and returns the longest hit stop of what landed. A shield that blocks a hit stops its damage but not its hit stop.
+// landOn lands s on foe i, counting the dummies, then the enemies.
+func (r *Run) landOn(i int, s strike) {
+	n := len(r.dummies)
+	if i < n {
+		d := r.dummies[i]
+		r.events = append(r.events, Event{Kind: EventHit, Damage: s.damage, Source: s.source, Target: d.row.ID})
+		if d.hurt(s.damage, s.knockback, s.dir) {
+			r.events = append(r.events, Event{Kind: EventBreak, Source: s.source, Target: d.row.ID})
+		}
+		return
+	}
+	s.foe = i
+	r.land(r.enemies[i-n], s)
+}
+
+// hurtbox returns the box hits strike foe i on, counting the dummies, then the enemies, and false when it cannot be hit.
+func (r *Run) hurtbox(i int) (physics.Box, bool) {
+	n := len(r.dummies)
+	if i < n {
+		return r.dummies[i].box(), r.dummies[i].standing()
+	}
+	return r.enemies[i-n].box(), r.enemies[i-n].hittable()
+}
+
+// strikeFoes lands the active hit, the blades and the arrows on the dummies and enemies they touch, and returns the longest hit stop of what landed, with that of the strikes landed earlier in the step. A shield that blocks a hit stops its damage but not its hit stop.
 func (r *Run) strikeFoes() (stop int) {
 	w := &r.weapon
-	active := r.swing.phase(w) == PhaseActive
+	active := r.swing.phase(w) == PhaseActive && w.row.Attack != content.AttackArrow
 	box := r.hitbox()
 	size := float32(w.row.SkillSize)
 	hx, hy := r.body.Bounds().Center()
-	n := len(r.dummies)
-	// land lands s on foe i.
-	land := func(i int, s strike) {
-		if i < n {
-			d := r.dummies[i]
-			r.events = append(r.events, Event{Kind: EventHit, Damage: s.damage, Source: s.source, Target: d.row.ID})
-			if d.hurt(s.damage, s.knockback, s.dir) {
-				r.events = append(r.events, Event{Kind: EventBreak, Source: s.source, Target: d.row.ID})
-			}
-			return
-		}
-		s.foe = i
-		r.land(r.enemies[i-n], s)
-	}
-	for i := range n + len(r.enemies) {
-		var hurt physics.Box
-		if i < n {
-			if !r.dummies[i].standing() {
-				continue
-			}
-			hurt = r.dummies[i].box()
-		} else {
-			if !r.enemies[i-n].hittable() {
-				continue
-			}
-			hurt = r.enemies[i-n].box()
+	land := r.landOn
+	stop, r.stop = r.stop, 0
+	for i := range r.foes() {
+		hurt, ok := r.hurtbox(i)
+		if !ok {
+			continue
 		}
 		if active && !r.swing.struck[i] && overlaps(box, hurt) {
 			r.swing.struck[i] = true
@@ -331,8 +331,23 @@ func (r *Run) strikeFoes() (stop int) {
 			if b.back {
 				dir = -dir
 			}
-			land(i, strike{damage: w.row.SkillDamage, knockback: w.row.SkillKnockback, dir: dir, x: b.x, y: b.y, source: w.row.ID + "/skill", skill: true, air: b.air, boost: b.boost, blade: b})
+			land(i, strike{damage: w.row.SkillDamage, knockback: w.row.SkillKnockback, dir: dir, x: b.x, y: b.y, source: w.row.ID + "/skill", skill: true, air: b.air, boost: b.boost, volley: &b.volley})
 			stop = max(stop, w.skillHitStop)
+		}
+		for k := range r.arrows {
+			a := &r.arrows[k]
+			if !a.live || a.struck[i] || !overlaps(a.box(), hurt) {
+				continue
+			}
+			a.struck[i] = true
+			s := strike{damage: a.damage, knockback: a.knockback, dir: sideOf(a.vx), x: a.x, y: a.y, source: a.source, skill: a.pierce, air: a.air, boost: a.boost}
+			if a.pierce {
+				s.volley = &a.volley
+			} else {
+				a.live = false
+			}
+			land(i, s)
+			stop = max(stop, a.stop)
 		}
 	}
 	return stop

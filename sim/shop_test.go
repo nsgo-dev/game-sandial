@@ -95,6 +95,10 @@ func TestAShopStocksTheDesignsShelvesAtTheTablesPrices(t *testing.T) {
 			if sh.Price != e.HealPrice || sh.Heal != int(e.ShopHeal*float64(r.vitals.maxHealth)) {
 				t.Errorf("the heal shelf sells %d health for %d, want %v of health for %d", sh.Heal, sh.Price, e.ShopHeal, e.HealPrice)
 			}
+		case sh.Weapon != nil:
+			if sh.Kind != content.ShelfWeaponOrRare || sh.Price != e.WeaponPrice || sh.Weapon == r.Weapon() {
+				t.Errorf("the %s shelf sells %s for %d, want a weapon other than the one held on the weapon or rare shelf for %d", sh.Kind, sh.Weapon.ID, sh.Price, e.WeaponPrice)
+			}
 		case sh.Relic == nil:
 			t.Errorf("the %s shelf is empty", sh.Kind)
 		case sh.Price != e.CommonRelicPrice:
@@ -121,6 +125,7 @@ func TestAShopStocksTheDesignsShelvesAtTheTablesPrices(t *testing.T) {
 
 func TestTheWeaponOrRareShelfSellsARareRelicAtTheRarePrice(t *testing.T) {
 	c := *content.Default()
+	c.Economy.WeaponShelfChance = 0
 	c.Relics = slices.Clone(c.Relics)
 	for i := range c.Relics {
 		if c.Relics[i].Rarity == content.Rare {
@@ -138,6 +143,31 @@ func TestTheWeaponOrRareShelfSellsARareRelicAtTheRarePrice(t *testing.T) {
 		if rare && sh.Price != c.Economy.RareRelicPrice {
 			t.Errorf("a rare relic costs %d, want %d", sh.Price, c.Economy.RareRelicPrice)
 		}
+	}
+}
+
+func TestTheWeaponOrRareShelfSellsAWeaponThatBuyingSwapsIn(t *testing.T) {
+	c := *content.Default()
+	c.Economy.WeaponShelfChance = 1
+	seen := map[string]bool{}
+	for seed := range uint64(12) {
+		r := enterShop(t, &c, seed+1)
+		s, _ := r.Shop()
+		i := slices.IndexFunc(s.Shelves, func(sh Shelf) bool { return sh.Kind == content.ShelfWeaponOrRare })
+		w := s.Shelves[i].Weapon
+		if w == nil || w == r.Weapon() || !w.Offered() || s.Shelves[i].Price != c.Economy.WeaponPrice {
+			t.Fatalf("seed %d: the weapon or rare shelf sells %v for %d, want another weapon with a skill for %d", seed+1, w, s.Shelves[i].Price, c.Economy.WeaponPrice)
+		}
+		seen[w.ID] = true
+		r.parts = c.Economy.WeaponPrice
+		moveTo(t, r, i)
+		press(t, r, Input{Attack: true})
+		if r.Weapon() != w || r.Parts() != 0 {
+			t.Fatalf("seed %d: buying %s left %s held and %d parts", seed+1, w.ID, r.Weapon().ID, r.Parts())
+		}
+	}
+	if !seen["pole"] || !seen["longbow"] {
+		t.Fatalf("the shelf sold only %v, want the pole and the longbow both", seen)
 	}
 }
 

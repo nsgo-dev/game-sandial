@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/oneo-me/game-test-02/content"
 )
 
 // Location is where on its route a run stands.
@@ -34,13 +35,7 @@ func (r *Run) sendWave() error {
 		p := points[i%len(points)]
 		before := len(r.enemies)
 		r.placeEnemies(row, r.spawnX[p], r.spawnY[p])
-		for range len(r.enemies) - before {
-			r.swing.struck = append(r.swing.struck, false)
-			for k := range r.blades {
-				r.blades[k].struck = append(r.blades[k].struck, false)
-				r.blades[k].hit = append(r.blades[k].hit, false)
-			}
-		}
+		r.growFoes(len(r.enemies) - before)
 	}
 	r.events = append(r.events, Event{Kind: EventWave, Target: r.route[r.at].Encounter.ID})
 	return nil
@@ -61,7 +56,7 @@ func (r *Run) stepWaves() {
 			r.exitOpen = true
 			r.events = append(r.events, Event{Kind: EventClear, Target: r.route[r.at].Encounter.ID})
 			r.earnRoom(r.content.Economy.CombatParts)
-			r.reward()
+			r.reward(content.RewardsCombat)
 			return
 		}
 		r.nextWave = r.waveGap

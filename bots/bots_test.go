@@ -356,3 +356,60 @@ func TestIloRefusesAnUnknownBuild(t *testing.T) {
 		t.Fatal("build greedy was accepted")
 	}
 }
+
+// TestIloFightsWithEveryWeapon starts the skilled bot's runs with each weapon a run may offer: it beats enemies, uses the weapon's skill and gets past the boss with each.
+func TestIloFightsWithEveryWeapon(t *testing.T) {
+	cfg, _ := load(t, skilledPath, 8)
+	for i := range content.Default().Weapons {
+		w := &content.Default().Weapons[i]
+		if !w.Offered() {
+			continue
+		}
+		c := *content.Default()
+		c.Player.StartWeapon = w.ID
+		res, err := playtest.Run(cfg, func(seed uint64, src replay.ActionSource, m *playtest.Collector) (playtest.Sim, error) {
+			return newSim(&c, seed, src, m)
+		}, playtest.RunOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		skills, beaten := 0, 0
+		for _, r := range res.Report.Runs {
+			for _, e := range r.Events {
+				if e.Kind == sim.EventSkill.String() && e.Tag == w.ID {
+					skills++
+				}
+			}
+			if _, ok := r.Timers[TimerBossFight]; ok {
+				beaten++
+			}
+		}
+		defeats := tally(res.Report, sim.EventDefeat.String())
+		t.Logf("%s: %d skills, %d enemies beaten, boss beaten in %d of %d runs", w.ID, skills, defeats, beaten, len(res.Report.Runs))
+		if skills == 0 || defeats == 0 || beaten == 0 {
+			t.Errorf("with the %s the bot used its skill %d times, beat %d enemies and the boss in %d runs; want all three", w.ID, skills, defeats, beaten)
+		}
+	}
+}
+
+func TestIloTakesWeaponsOverRelicsOffItsTag(t *testing.T) {
+	c := content.Default()
+	gnomon := c.Relic("old_pocket_watch").Tags[0]
+	s := sim.Shop{Shelves: []sim.Shelf{
+		{Kind: content.ShelfRelic, Relic: c.Relic("quicksand_bell"), Price: 100, Sold: true},
+		{Kind: content.ShelfWeaponOrRare, Weapon: c.Weapon("pole"), Price: 150},
+		{Kind: content.ShelfHeal, Heal: 25, Price: 60},
+	}, RerollPrice: 30, Ready: true}
+	if got := shopPick(t, buildFocus, s, 160, 100, held(c, gnomon, 2)); got != 1 {
+		t.Errorf("with 160 parts and no relic of its tag for sale, the focused bot pressed at %d, want the pole at 1", got)
+	}
+	ch := sim.Choice{Options: []sim.Option{
+		{Kind: sim.OptionRelic, Relic: c.Relic("quicksand_bell")},
+		{Kind: sim.OptionWeapon, Weapon: c.Weapon("longbow")},
+		{Kind: sim.OptionRelic, Relic: c.Relic("old_pocket_watch")},
+	}, Ready: true}
+	obs := &Observation{Hero: sim.Hero{Health: 100, MaxHealth: 100}, Choice: &ch, Tags: []sim.TagProgress{held(c, "rust", 2)}}
+	if got := pressAt(t, newBot(t, buildFocus), obs, &ch.Cursor, len(ch.Options), newStream()); got != 1 {
+		t.Errorf("holding rust, offered no rust relic, the focused bot took option %d, want the longbow at 1", got)
+	}
+}

@@ -3,6 +3,7 @@ package bots
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,6 +36,9 @@ const (
 	// SeriesShopIncome is the parts earned on the way to each shop since the one before, and SeriesShopSpent the parts spent in it, by zone and the shop's place among the zone's, such as "coast shop 1".
 	SeriesShopIncome = "shop_income"
 	SeriesShopSpent  = "shop_spent"
+	// SeriesWeapons counts the weapons runs swapped to, and SeriesDefeatsByWeapon the enemies beaten by the weapon held, so each weapon's share of the fighting stands out.
+	SeriesWeapons         = "weapons"
+	SeriesDefeatsByWeapon = "defeats_by_weapon"
 	// CounterPartsEarned and CounterPartsSpent count the parts a run earned and spent.
 	CounterPartsEarned = "parts_earned"
 	CounterPartsSpent  = "parts_spent"
@@ -50,7 +54,12 @@ func tierTimer(pieces string) string { return "tier_" + pieces }
 
 // NewSim is the playtest.SimFactory for the playtest files: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
 func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-	run, err := sim.Start(content.Default(), seed)
+	return newSim(content.Default(), seed, src, metrics)
+}
+
+// newSim is NewSim for the content c.
+func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
+	run, err := sim.Start(c, seed)
 	if err != nil {
 		return playtest.Sim{}, err
 	}
@@ -67,13 +76,16 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 	metrics.ConfigureSeries(SeriesShopSpent, "Parts spent in each shop", "parts", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesRelicsByZone, "Relics taken in each zone", "relics", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesTierZones, "Runs filling a set tier first in each zone", "runs", playtest.AggSum, nil)
-	// No weapon is offered yet, so the counter stays at zero until weapon swaps arrive.
+	metrics.ConfigureSeries(SeriesWeapons, "Weapons swapped to", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesDefeatsByWeapon, "Enemies beaten by weapon held", "enemies", playtest.AggSum, nil)
 	metrics.Count(CounterWeaponChances, 0)
 	judge := newJudge(metrics)
 	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
 	earned, shop, shops := 0, "", map[string]int{}
 	at := place(run.Location())
 	metrics.SetSeries(SeriesEndsByRoom, at, 1)
+	// offered is that the choice or shop on screen has counted as a weapon swap chance.
+	offered := false
 
 	step := func(time.Duration) {
 		src.Step()
@@ -114,6 +126,11 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:
 				earned += e.Parts
 				metrics.Count(CounterPartsEarned, float64(e.Parts))
+				if e.Kind == sim.EventDefeat {
+					metrics.AddSeries(SeriesDefeatsByWeapon, run.Weapon().ID, 1)
+				}
+			case e.Kind == sim.EventWeapon:
+				metrics.AddSeries(SeriesWeapons, e.Target, 1)
 			case e.Kind == sim.EventShop:
 				l := run.Location()
 				shops[l.ZoneID]++
@@ -137,6 +154,17 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 				}
 				judge.tier(pieces)
 			}
+		}
+		ch, choosing := run.Choice()
+		sh, shopping := run.Shop()
+		switch {
+		case !choosing && !shopping:
+			offered = false
+		case !offered && (slices.ContainsFunc(ch.Options, func(o sim.Option) bool { return o.Weapon != nil }) ||
+			slices.ContainsFunc(sh.Shelves, func(s sim.Shelf) bool { return s.Weapon != nil && !s.Sold })):
+			// A choice or a shop visit offering a weapon is one chance to swap, however often its shelves reroll.
+			offered = true
+			metrics.Count(CounterWeaponChances, 1)
 		}
 		for _, sg := range run.Signals() {
 			if sg.Age == 0 {

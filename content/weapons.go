@@ -5,16 +5,29 @@ import (
 	"time"
 )
 
-// SkillBoomerang is the salvage knife's skill: hop back while throwing a blade that flies out and returns.
-const SkillBoomerang = "boomerang"
+// The skill kinds sim implements; a weapon whose skill is empty has none yet.
+const (
+	// SkillBoomerang is the salvage knife's skill: hop back while throwing a blade that flies out and returns.
+	SkillBoomerang = "boomerang"
+	// SkillPoleVault is the survey pole's skill: leap high forward and stab the ground on landing.
+	SkillPoleVault = "pole_vault"
+	// SkillPiercingArrow is the longbow's skill: charge, then loose an arrow through every foe in its row.
+	SkillPiercingArrow = "piercing_arrow"
+)
 
-// skillKinds are the skills sim implements; a weapon whose skill is empty has none yet.
-var skillKinds = map[string]bool{SkillBoomerang: true}
+var skillKinds = map[string]bool{SkillBoomerang: true, SkillPoleVault: true, SkillPiercingArrow: true}
+
+// AttackArrow is the kind of basic attack that looses an arrow at the nearest foe in reach instead of striking in front, and lets the hero move while it shoots. A weapon whose attack is empty strikes in front.
+const AttackArrow = "arrow"
 
 // Weapon is a row of data/weapons.yaml: one of the weapons a run holds one of at a time, with its own skill.
 type Weapon struct {
 	ID   string `table:"id"`
 	Name string `table:"name"`
+	// Text is what choices and shops say the weapon does; every weapon with a skill, which runs may offer, needs one.
+	Text string `table:"text"`
+	// Attack names the kind of the basic attack.
+	Attack string `table:"attack"`
 	// Damage, Knockback and HitStop hold one entry for each hit of the basic combo, in order. Knockback is the speed a hit sends its target off at, in game points per second.
 	Damage    []int           `table:"damage"`
 	Knockback []float32       `table:"knockback"`
@@ -26,9 +39,10 @@ type Weapon struct {
 	// ComboWindow is how long after a hit an attack press still continues the combo, and ComboEndLag the extra recovery after its last hit.
 	ComboWindow time.Duration `table:"comboWindow"`
 	ComboEndLag time.Duration `table:"comboEndLag"`
-	// Reach is how far in front of the player the hitbox extends, and HitHeight how tall it is, in game points.
-	Reach     int `table:"reach"`
-	HitHeight int `table:"hitHeight"`
+	// Reach is how far in front of the player the hitbox extends, and HitHeight how tall it is, in game points. An arrow flies Reach before it falls, is HitHeight on a side and flies at ShotSpeed, in game points per second.
+	Reach     int     `table:"reach"`
+	HitHeight int     `table:"hitHeight"`
+	ShotSpeed float32 `table:"shotSpeed"`
 
 	// Skill names the kind of the weapon's skill; the skill columns hold its parameters.
 	Skill          string        `table:"skill"`
@@ -36,13 +50,15 @@ type Weapon struct {
 	SkillCooldown  time.Duration `table:"skillCooldown"`
 	SkillKnockback float32       `table:"skillKnockback"`
 	SkillHitStop   time.Duration `table:"skillHitStop"`
-	// SkillHopX and SkillHopY are the speeds of the hop back, in game points per second.
+	// SkillHopX and SkillHopY are the speeds of the boomerang's hop back or the vault's leap forward, in game points per second.
 	SkillHopX float32 `table:"skillHopX"`
 	SkillHopY float32 `table:"skillHopY"`
-	// SkillSpeed is how fast the thrown blade flies, SkillRange how far it goes before it turns back and SkillSize the side of its square hitbox.
+	// SkillSpeed is how fast the thrown blade or the piercing arrow flies, SkillRange how far it goes and SkillSize the side of its square hitbox. The vault's stab strikes SkillRange wide and SkillSize tall about where the hero lands.
 	SkillSpeed float32 `table:"skillSpeed"`
 	SkillRange int     `table:"skillRange"`
 	SkillSize  int     `table:"skillSize"`
+	// SkillCharge is how long the piercing arrow charges, the hero standing still, before it flies.
+	SkillCharge time.Duration `table:"skillCharge"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -108,18 +124,37 @@ func (w *Weapon) validate() error {
 	if w.SkillDamage < 0 || w.SkillKnockback < 0 || w.SkillHitStop < 0 {
 		return cellf("skillDamage", "set skillDamage, skillKnockback and skillHitStop to zero or more", "a skill number is negative")
 	}
+	if w.Attack != "" && w.Attack != AttackArrow {
+		return cellf("attack", fmt.Sprintf("use %s or leave it empty for a strike in front", AttackArrow), "unknown attack kind %q", w.Attack)
+	}
+	if w.Attack == AttackArrow && w.ShotSpeed <= 0 {
+		return cellf("shotSpeed", "set it to a positive number", "an %s attack needs a positive shotSpeed, not %v", AttackArrow, w.ShotSpeed)
+	}
 	if w.Skill != "" && !skillKinds[w.Skill] {
 		return cellf("skill", fmt.Sprintf("use a skill sim implements, such as %s, or leave it empty", SkillBoomerang), "unknown skill kind %q", w.Skill)
 	}
-	if w.Skill == SkillBoomerang {
-		for _, f := range []struct {
-			field string
-			v     float32
-		}{{"skillHopX", w.SkillHopX}, {"skillHopY", w.SkillHopY}, {"skillSpeed", w.SkillSpeed}, {"skillRange", float32(w.SkillRange)}, {"skillSize", float32(w.SkillSize)}} {
-			if f.v <= 0 {
-				return cellf(f.field, "set it to a positive number", "%s needs a positive %s, not %v", SkillBoomerang, f.field, f.v)
-			}
+	if w.Skill != "" && w.Text == "" {
+		return cellf("text", "say what the weapon and its skill do", "a weapon with a skill has no text")
+	}
+	if w.SkillCharge < 0 {
+		return cellf("skillCharge", "set it to zero or a positive duration", "skillCharge %v is negative", w.SkillCharge)
+	}
+	need := map[string][]string{
+		SkillBoomerang:     {"skillHopX", "skillHopY", "skillSpeed", "skillRange", "skillSize"},
+		SkillPoleVault:     {"skillHopX", "skillHopY", "skillRange", "skillSize"},
+		SkillPiercingArrow: {"skillSpeed", "skillRange", "skillSize", "skillCharge"},
+	}[w.Skill]
+	values := map[string]float64{
+		"skillHopX": float64(w.SkillHopX), "skillHopY": float64(w.SkillHopY), "skillSpeed": float64(w.SkillSpeed),
+		"skillRange": float64(w.SkillRange), "skillSize": float64(w.SkillSize), "skillCharge": w.SkillCharge.Seconds(),
+	}
+	for _, field := range need {
+		if values[field] <= 0 {
+			return cellf(field, "set it to a positive number", "%s needs a positive %s, not %v", w.Skill, field, values[field])
 		}
 	}
 	return nil
 }
+
+// Offered reports whether runs may offer the weapon in rewards and shops: every weapon whose skill sim implements, until unlocks gate them.
+func (w *Weapon) Offered() bool { return w.Skill != "" }

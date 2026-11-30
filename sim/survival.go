@@ -62,10 +62,12 @@ const (
 	EventShieldBreak
 	// EventShop is a shop opening.
 	EventShop
-	// EventBuy is a shelf bought for Parts; Target is the relic's id, or heal.
+	// EventBuy is a shelf bought for Parts; Target is the relic's or weapon's id, or heal.
 	EventBuy
 	// EventReroll is a shop's shelves rerolled for Parts.
 	EventReroll
+	// EventWeapon is a weapon taken in place of the one held; Target is its id.
+	EventWeapon
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -119,6 +121,8 @@ func (k EventKind) String() string {
 		return "buy"
 	case EventReroll:
 		return "reroll"
+	case EventWeapon:
+		return "weapon"
 	}
 	return "unknown"
 }

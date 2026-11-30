@@ -95,8 +95,15 @@ func optionText(tagRows []content.Tag, o sim.Option) (title, sub, body string) {
 		return "零件", "补给", fmt.Sprintf("获得 %d 个零件", o.Amount)
 	case sim.OptionHeal:
 		return "回复", "补给", fmt.Sprintf("回复 %d 点生命", o.Amount)
+	case sim.OptionWeapon:
+		return weaponText(o.Weapon)
 	}
 	return relicText(tagRows, o.Relic)
+}
+
+// weaponText returns a weapon's name, that taking it swaps the one held, and what it does.
+func weaponText(w *content.Weapon) (title, sub, body string) {
+	return w.Name, "武器 · 换下手上的", w.Text
 }
 
 // relicText returns a relic's name, its rarity and tags, and what it does.
@@ -146,6 +153,8 @@ func drawShop(d *core.Drawing, s sim.Shop, parts int, tags []content.Tag, vw, vh
 		switch {
 		case sh.Kind == content.ShelfHeal:
 			title, sub, body = "回复", "补给", fmt.Sprintf("回复 %d 点生命", sh.Heal)
+		case sh.Weapon != nil:
+			title, sub, body = weaponText(sh.Weapon)
 		case sh.Relic != nil:
 			title, sub, body = relicText(tags, sh.Relic)
 		}
@@ -159,7 +168,7 @@ func drawShop(d *core.Drawing, s sim.Shop, parts int, tags []content.Tag, vw, vh
 		switch {
 		case sh.Sold:
 			d.SetFillColor(colScarf).FillText("已售出", x+cw/2, y+chh-40, hudFont)
-		case sh.Kind == content.ShelfHeal || sh.Relic != nil:
+		case sh.Kind == content.ShelfHeal || sh.Relic != nil || sh.Weapon != nil:
 			d.SetFillColor(priceColor(sh.Price)).FillText(fmt.Sprintf("%d 零件", sh.Price), x+cw/2, y+chh-40, hudFont)
 		}
 	}

@@ -48,9 +48,9 @@ type strike struct {
 	// air reports a hit struck in the air; boost is extra damage, as a fraction, the strike carries.
 	air   bool
 	boost float64
-	// blade is the blade of a skill hit, and foe the dummies-then-enemies index of what it strikes.
-	blade *blade
-	foe   int
+	// volley is the use of the skill a skill hit belongs to, and foe the dummies-then-enemies index of what it strikes.
+	volley *volley
+	foe    int
 }
 
 // pool is quicksand left by a dodge, which roots each enemy that steps in once.
@@ -61,7 +61,7 @@ type pool struct {
 	caught map[*enemy]bool
 }
 
-// echo is a skill the afterimage will repeat once left reaches zero.
+// echo is a skill the afterimage will repeat once left reaches zero, from where the skill struck: x, y is the middle of a throw or a shot and the foot of a vault's stab.
 type echo struct {
 	left  int
 	x, y  float32
@@ -156,7 +156,7 @@ func (r *Run) afterHit(e *enemy, s strike) {
 	for _, f := range b.all("skill_dust_slow") {
 		r.around(ex, ey, f.Radius, func(o *enemy) { o.slow(f.Amount, steps(f.Duration)) })
 	}
-	if bl := s.blade; bl != nil {
+	if bl := s.volley; bl != nil {
 		if !bl.hit[s.foe] {
 			bl.hit[s.foe] = true
 			bl.hits++
@@ -348,8 +348,8 @@ func (r *Run) stepDodgeEffects() {
 	}
 }
 
-// thrown fires what the relics held do as the skill is used, and returns the extra damage its blade carries.
-func (r *Run) thrown(dir int) (boost float64) {
+// thrown fires what the relics held do as the skill is used, and returns the extra damage its strike carries.
+func (r *Run) thrown() (boost float64) {
 	b := &r.build
 	r.sinceSkill = 0
 	if r.roomSkills == 0 {
@@ -360,10 +360,14 @@ func (r *Run) thrown(dir int) (boost float64) {
 	for _, f := range b.all("skill_slow_nearby") {
 		r.around(x, y, f.Radius, func(e *enemy) { e.slow(f.Amount, steps(f.Duration)) })
 	}
-	if f := b.first("skill_echo"); f != nil {
-		r.echoes = append(r.echoes, echo{left: steps(f.Interval), x: x, y: y, dir: dir, boost: boost, air: !r.body.Grounded})
-	}
 	return boost
+}
+
+// echoLater has the afterimage of the relics held repeat the skill that struck from x, y toward dir.
+func (r *Run) echoLater(x, y float32, dir int, boost float64, air bool) {
+	if f := r.build.first("skill_echo"); f != nil {
+		r.echoes = append(r.echoes, echo{left: steps(f.Interval), x: x, y: y, dir: dir, boost: boost, air: air})
+	}
 }
 
 // landed fires what the relics held do as the hero lands after falling at vy.

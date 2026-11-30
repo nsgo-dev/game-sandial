@@ -65,8 +65,8 @@ type Hero struct {
 	// SkillReady reports that the skill would start now, and SkillCharge how far its cooldown has run, from 0 to 1.
 	SkillReady  bool
 	SkillCharge float32
-	// Hopping reports the hop back of the skill.
-	Hopping bool
+	// Hopping reports the skill's hop back or vault, and Charging the charge of the piercing arrow.
+	Hopping, Charging bool
 	// Shells is the salt shells the hero holds, each of which stops one hit.
 	Shells int
 }
@@ -107,11 +107,19 @@ type Run struct {
 	weapon   weapon
 	swing    swing
 	blades   []blade
+	arrows   []arrow
 	autoFace int
 	// skillAge counts the steps since the skill was last used, or is -1 before the first.
 	skillAge int
-	// hop counts the steps of the skill's hop back, or is -1 when not hopping.
-	hop int
+	// hop counts the steps of the skill's hop, or is -1 when not hopping; hopDir is the way it carries the hero, and vaulting reports a vault, which stabs where it lands with vaultBoost.
+	hop        int
+	hopDir     int
+	vaulting   bool
+	vaultBoost float64
+	// charging counts the steps of the piercing arrow's charge toward chargeDir, or is -1 when not charging.
+	charging, chargeDir int
+	// stop is the longest hit stop of the strikes landed this step outside strikeFoes, which adds it.
+	stop int
 	// freeze counts down the steps of hit stop, during which the run holds still.
 	freeze     int
 	dummies    []*dummy
@@ -186,6 +194,7 @@ func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 		autoFace:   c.Player.AutoFaceRange,
 		skillAge:   -1,
 		hop:        -1,
+		charging:   -1,
 		gravity:    c.Movement.Gravity,
 		maxFall:    c.Movement.MaxFallSpeed,
 		runSpeed:   c.Movement.RunSpeed,
@@ -219,9 +228,9 @@ func (r *Run) enter(i int) error {
 	r.at, r.room = i, room
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
-	r.blades, r.echoes, r.pools, r.passed, r.choice, r.shop = nil, nil, nil, nil, nil, nil
+	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop = nil, nil, nil, nil, nil, nil, nil
 	r.roomSkills = 0
-	r.hop, r.freeze = -1, 0
+	r.hop, r.freeze, r.charging, r.vaulting, r.stop = -1, 0, -1, false, 0
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
@@ -342,6 +351,7 @@ func (r *Run) Step(in Input) {
 	}
 	if dodged {
 		r.swing.cancel()
+		r.charging = -1
 		r.dodged()
 	}
 	if r.skillAge >= 0 {
@@ -350,18 +360,22 @@ func (r *Run) Step(in Input) {
 	if r.sinceSkill >= 0 {
 		r.sinceSkill++
 	}
+	r.stepCharge()
 	if press.Skill {
-		r.throw()
+		r.useSkill()
 	}
 	r.stepEchoes()
-	r.stepSwing(press.Attack && r.hop < 0)
+	r.stepSwing(press.Attack && r.hop < 0 && r.charging < 0)
 
 	move, jump := in.MoveX, press.Jump
 	switch phase := r.swing.phase(&r.weapon); {
 	case r.hop >= 0:
-		// The hop back holds its speed and ignores the stick and jump until it lands.
-		move, jump = -float32(r.facing)*r.weapon.row.SkillHopX/r.runSpeed, false
-	case (phase == PhaseWindup || phase == PhaseActive) && r.body.Grounded:
+		// The hop holds its speed and ignores the stick and jump until it lands.
+		move, jump = float32(r.hopDir)*r.weapon.row.SkillHopX/r.runSpeed, false
+	case r.charging >= 0:
+		move, jump = 0, false
+	case (phase == PhaseWindup || phase == PhaseActive) && r.body.Grounded && r.weapon.row.Attack != content.AttackArrow:
+		// A strike in front roots the hero; arrows fly while it moves.
 		move = 0
 	}
 	fall, wasGrounded := r.body.VY, r.body.Grounded
@@ -380,9 +394,12 @@ func (r *Run) Step(in Input) {
 	if r.hop >= 0 {
 		if r.hop++; r.hop > 1 && r.body.Grounded {
 			r.hop = -1
+			if r.vaulting {
+				r.landVault()
+			}
 		}
 	}
-	if r.hop < 0 && r.swing.age < 0 {
+	if r.hop < 0 && r.swing.age < 0 && r.charging < 0 {
 		switch {
 		case in.MoveX < -0.1:
 			r.facing = -1
@@ -392,6 +409,7 @@ func (r *Run) Step(in Input) {
 	}
 
 	r.stepBlades()
+	r.stepArrows()
 	r.stepDummies()
 	r.stepEnemies()
 	r.stepBoss()
@@ -444,13 +462,14 @@ func (r *Run) Hero() Hero {
 		Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing,
 		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
 		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(),
-		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "", SkillCharge: 1, Hopping: r.hop >= 0,
+		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "" && r.charging < 0, SkillCharge: 1,
+		Hopping: r.hop >= 0, Charging: r.charging >= 0,
 		Shells: r.shells,
 	}
 	if h.Phase != PhaseNone {
 		h.Hit, h.SwingAge = r.swing.hit+1, r.swing.age
 	}
-	if h.Phase == PhaseActive {
+	if h.Phase == PhaseActive && r.weapon.row.Attack != content.AttackArrow {
 		h.Strike = r.hitbox()
 	}
 	if !r.skillReady() {

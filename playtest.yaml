@@ -110,6 +110,12 @@ metrics:
       kind: event
       key: relic
       aggregate: mean
+  - name: weapons
+    label: Weapons swapped to
+    measure:
+      kind: event
+      key: weapon
+      aggregate: mean
   - name: parts_earned
     label: Parts earned
     measure:

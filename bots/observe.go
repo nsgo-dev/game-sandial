@@ -2,6 +2,7 @@ package bots
 
 import (
 	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
 
@@ -17,7 +18,8 @@ type Observation struct {
 	// View is the part of the room on screen.
 	View physics.Box
 	Hero sim.Hero
-	// Reach is how far the held weapon strikes beyond the hero's front.
+	// Weapon is the weapon held, which the HUD names, and Reach how far it strikes beyond the hero's front, or shoots.
+	Weapon  *content.Weapon
 	Reach   float32
 	Dummies []sim.Dummy
 	Enemies []sim.Enemy
@@ -45,7 +47,8 @@ func (o *observer) observe() *Observation {
 	ob := &o.obs
 	ob.Grid, ob.Exit, ob.ExitOpen, ob.Hero = r.Grid(), r.Exit(), r.ExitOpen(), r.Hero()
 	ob.View = view(r)
-	ob.Reach = float32(r.Weapon().Reach)
+	ob.Weapon = r.Weapon()
+	ob.Reach = float32(ob.Weapon.Reach)
 	ob.Choice = nil
 	if ch, ok := r.Choice(); ok {
 		o.choice = ch
