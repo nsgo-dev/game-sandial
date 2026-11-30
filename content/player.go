@@ -1,10 +1,12 @@
 package content
 
 import (
+	"math"
 	"strings"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/platformer"
 )
 
@@ -15,8 +17,11 @@ type Player struct {
 	DodgeCooldown      time.Duration `table:"dodgeCooldown"`
 	DodgeInvulnerable  time.Duration `table:"dodgeInvulnerable"`
 	PerfectDodgeWindow time.Duration `table:"perfectDodgeWindow"`
-	// AutoFaceRange is how near an enemy must be, in game points, for an attack to turn the player toward it.
-	AutoFaceRange int `table:"autoFaceRange"`
+	// The dodge dashes DashDistance game points at DashSpeed, in game points per second, all within its invulnerable time.
+	DashDistance int     `table:"dashDistance"`
+	DashSpeed    float32 `table:"dashSpeed"`
+	// AimThreshold is how far up or down, from 0 to 1, the stick must be held for an attack to strike up or down.
+	AimThreshold float32 `table:"aimThreshold"`
 	// StartWeapon is the id of the weapon every run starts with.
 	StartWeapon string `table:"startWeapon"`
 	// Width and Height are the collision box in game points.
@@ -79,8 +84,14 @@ func (p *Player) validate() error {
 	if p.DodgeInvulnerable > p.DodgeCooldown {
 		return cellf("dodgeInvulnerable", "keep it within dodgeCooldown", "dodgeInvulnerable %v outlasts dodgeCooldown %v, so the player could stay invulnerable", p.DodgeInvulnerable, p.DodgeCooldown)
 	}
-	if p.AutoFaceRange <= 0 {
-		return cellf("autoFaceRange", "set it to a positive number of game points", "autoFaceRange %d is not positive", p.AutoFaceRange)
+	if p.DashDistance <= 0 || p.DashSpeed <= 0 {
+		return cellf("dashDistance", "set dashDistance and dashSpeed to positive numbers", "dash of %d points at %v is not positive", p.DashDistance, p.DashSpeed)
+	}
+	if n, _ := p.Dash(); time.Duration(n)*StepDuration > p.DodgeInvulnerable {
+		return cellf("dashSpeed", "raise it or shorten dashDistance", "the dash lasts %v, past dodgeInvulnerable %v, so it would end vulnerable", time.Duration(n)*StepDuration, p.DodgeInvulnerable)
+	}
+	if p.AimThreshold <= 0 || p.AimThreshold > 1 {
+		return cellf("aimThreshold", "set it above 0 and at most 1, such as 0.5", "aimThreshold %v is out of range", p.AimThreshold)
 	}
 	if p.StartWeapon == "" {
 		return cellf("startWeapon", "name a weapon of weapons.yaml", "startWeapon is empty")
@@ -96,6 +107,23 @@ func (p *Player) validate() error {
 		return err
 	}
 	return nil
+}
+
+// Dash returns how many fixed steps a dash lasts and how far it carries the hero each step: DashDistance at DashSpeed, rounded to whole steps.
+func (p *Player) Dash() (steps int, perStep float32) {
+	steps = max(1, int(math.Round(float64(p.DashDistance)/float64(p.DashSpeed)*StepRate)))
+	return steps, float32(p.DashDistance) / float32(steps)
+}
+
+// DashStep moves ch through step i of a dash toward the unit direction dx, dy, dy positive down, ignoring gravity. Its last step leaves the hero running at runSpeed along dx, and still falling only after a dash down.
+func (p *Player) DashStep(ch *physics.CharacterBody, grid physics.TileGrid, dx, dy float32, i int, runSpeed float32) {
+	n, per := p.Dash()
+	b := ch.Body
+	b.VX, b.VY = dx*per*StepRate, dy*per*StepRate
+	ch.Move(grid, nil, nil, StepDuration)
+	if i == n-1 {
+		b.VX, b.VY = dx*runSpeed, max(0, dy)*runSpeed
+	}
 }
 
 // camel turns snake_case into camelCase: wall_jump_speed_x becomes wallJumpSpeedX.

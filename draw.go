@@ -569,6 +569,14 @@ func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	d.BeginPath().Ellipse(cx, headY, head, head).Fill().Stroke()
 	// The eye shows where the hero faces.
 	d.SetFillColor(colInk).BeginPath().Ellipse(cx+f*head*0.45, headY, head*0.18, head*0.24).Fill()
+	if h.Aim != sim.AimAhead {
+		// An up or down strike draws as a strike ahead turned toward it.
+		cx, cy := b.Center()
+		d.Save()
+		defer d.Restore()
+		d.Translate(cx, cy).Rotate(-f*float32(h.Aim)*math.Pi/2).Translate(-cx, -cy)
+		h = aimedAhead(h)
+	}
 	switch {
 	case w.Attack == content.AttackArrow:
 		drawBow(d, h)
@@ -577,6 +585,21 @@ func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	default:
 		drawSlash(d, h)
 	}
+}
+
+// aimedAhead returns h with its up or down strike box turned to lie ahead of the hero, as the weapon is drawn before turning.
+func aimedAhead(h sim.Hero) sim.Hero {
+	s := h.Strike
+	if s.Empty() {
+		return h
+	}
+	cx, cy := h.Box.Center()
+	x := cx
+	if h.Facing < 0 {
+		x = cx - s.H
+	}
+	h.Strike = physics.Box{X: x, Y: cy - s.W/2, W: s.H, H: s.W}
+	return h
 }
 
 // drawThrust draws the survey pole: held upright between hits, drawn back during the windup, then run out along the strike.

@@ -4,7 +4,9 @@ rows:
     dodgeCooldown: 1s
     dodgeInvulnerable: 300ms
     perfectDodgeWindow: 150ms
-    autoFaceRange: 640
+    dashDistance: 88
+    dashSpeed: 1100
+    aimThreshold: 0.5
     startWeapon: dagger
     width: 44
     height: 84

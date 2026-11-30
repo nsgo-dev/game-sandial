@@ -83,20 +83,30 @@ func TestThePoleVaultLeapsHighForwardAndStabsTheGroundOnLanding(t *testing.T) {
 	}
 }
 
-func TestTheLongbowShootsWhileMovingAtTheNearestFoeAbove(t *testing.T) {
+func TestTheLongbowShootsWhereTheHeroFacesWhileMoving(t *testing.T) {
 	w := content.Default().Weapon("longbow")
-	// The dummy stands on a ledge above and far to the right, out of any strike in front.
-	r := armed(t, "longbow", "#..........................#\n#.................D........#\n#.................=........#\n#..........................#\n#.......P.................E#\n############################\n")
+	r := armed(t, "longbow", "#..........................#\n#..........................#\n#........P.........D......E#\n############################\n")
 	start := r.Hero().Box.X
 	hits := hitsOf(r, StepRate, func(i int) Input { return Input{MoveX: -1, Attack: i%2 == 0} })
 	if len(hits) == 0 || hits[0].Source != "longbow" || hits[0].Damage != w.Damage[0] {
-		t.Fatalf("shooting landed %+v, want arrows of %d on the dummy", hits, w.Damage[0])
+		t.Fatalf("shooting landed %+v, want arrows of %d on the dummy ahead", hits, w.Damage[0])
 	}
 	if r.Hero().Box.X >= start {
 		t.Fatalf("the hero stood at %v from %v while shooting and pushing left, want it to walk", r.Hero().Box.X, start)
 	}
 	if !r.Hero().Strike.Empty() {
 		t.Fatal("the bow strikes in front of the hero")
+	}
+
+	// A foe off the hero's row is not aimed at: the arrow flies straight ahead under it.
+	r = armed(t, "longbow", "#..........................#\n#.................D........#\n#.................=........#\n#..........................#\n#.......P.................E#\n############################\n")
+	if hits := hitsOf(r, StepRate, func(i int) Input { return Input{Attack: i%2 == 0} }); len(hits) != 0 {
+		t.Fatalf("shooting ahead landed %+v on the dummy above, want no aim", hits)
+	}
+	for _, a := range r.Arrows() {
+		if a.VY != 0 || a.VX <= 0 {
+			t.Fatalf("an arrow flew at %v, %v, want straight ahead", a.VX, a.VY)
+		}
 	}
 }
 

@@ -159,35 +159,24 @@ func TestPressesDuringHitStopActWhenItEnds(t *testing.T) {
 	}
 }
 
-func TestAttacksTurnTowardTheNearestEnemyInRange(t *testing.T) {
+func TestAttacksStrikeWhereTheHeroFacesAndNeverTurnIt(t *testing.T) {
+	const behind = "#..........#\n#.D.P.....E#\n############\n"
 	for _, tc := range []struct {
-		name        string
-		tiles       string
-		start, want int
+		name   string
+		facing int
+		hit    bool
 	}{
-		{"a dummy behind", "#..........#\n#.D.P.....E#\n############\n", 1, -1},
-		{"the nearer of two", "#............#\n#..D.P..D...E#\n##############\n", 1, -1},
-		{"the nearer of two ahead", "#............#\n#D...P.D....E#\n##############\n", -1, 1},
-		{"no enemy", "#..........#\n#....P....E#\n############\n", -1, -1},
-		{"a dummy behind but out of range", "#..............#\n#D...........PE#\n################\n", 1, 1},
+		{"facing away", 1, false},
+		{"facing it", -1, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := testRun(t, tc.tiles)
-			r.facing = tc.start
-			r.Step(Input{Attack: true})
-			if f := r.Hero().Facing; f != tc.want {
-				t.Fatalf("attacking turned the hero facing %d to %d, want %d", tc.start, f, tc.want)
+			r := testRun(t, behind)
+			r.facing = tc.facing
+			_, hit := eventOf(swingAt(r), EventHit)
+			if hit != tc.hit || r.Hero().Facing != tc.facing {
+				t.Fatalf("attacking a dummy behind facing %d hit %v and left the hero facing %d, want hit %v facing %d", tc.facing, hit, r.Hero().Facing, tc.hit, tc.facing)
 			}
 		})
-	}
-}
-
-func TestAutoFacingLandsTheHitOnADummyBehind(t *testing.T) {
-	r := testRun(t, "#..........#\n#.D.P.....E#\n############\n")
-	r.facing = 1
-	stepUntil(t, r, Input{Attack: true}, 30, func() bool { return slices.Contains(kinds(r.Events()), EventHit) })
-	if r.Dummies()[0].Health == r.Dummies()[0].MaxHealth {
-		t.Fatal("the hit on the dummy behind took no health")
 	}
 }
 
@@ -195,10 +184,9 @@ func TestTheBoomerangFliesOutAndBackHittingOnBothLegs(t *testing.T) {
 	w := knife()
 	r := testRun(t, "#..............#\n#....P..D.....E#\n################\n")
 	start := r.Hero().Box.X
-	r.facing = -1
 	r.Step(Input{Skill: true})
 	if !slices.Contains(kinds(r.Events()), EventSkill) || r.Hero().Facing != 1 {
-		t.Fatalf("pressing skill reported %v facing %d, want the skill thrown toward the dummy on the right", kinds(r.Events()), r.Hero().Facing)
+		t.Fatalf("pressing skill reported %v facing %d, want the skill thrown where the hero faces, at the dummy on the right", kinds(r.Events()), r.Hero().Facing)
 	}
 	var hits []Event
 	flew, returned, hopped := false, false, false

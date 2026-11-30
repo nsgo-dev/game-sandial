@@ -13,6 +13,14 @@ rows:
     comboEndLag: 200ms
     reach: 90
     hitHeight: 80
+    upDamage: 10
+    upKnockback: 120
+    upReach: 90
+    upWidth: 80
+    downDamage: 12
+    downKnockback: 200
+    downReach: 90
+    downWidth: 70
     skill: boomerang
     skillDamage: 25
     skillCooldown: 6s
@@ -37,6 +45,14 @@ rows:
     comboEndLag: 0s
     reach: 220
     hitHeight: 30
+    upDamage: 12
+    upKnockback: 200
+    upReach: 200
+    upWidth: 30
+    downDamage: 12
+    downKnockback: 200
+    downReach: 160
+    downWidth: 30
     skill: pole_vault
     skillDamage: 30
     skillCooldown: 7s
@@ -49,7 +65,7 @@ rows:
     placeholder: true
   - id: longbow
     name: 长弓
-    text: 远程连射，能边走边射，自动瞄准最近的敌人。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭
+    text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭
     attack: arrow
     damage: [8]
     knockback: [60]
@@ -61,6 +77,14 @@ rows:
     comboEndLag: 0s
     reach: 900
     hitHeight: 20
+    upDamage: 8
+    upKnockback: 60
+    upReach: 900
+    upWidth: 20
+    downDamage: 8
+    downKnockback: 60
+    downReach: 700
+    downWidth: 20
     shotSpeed: 1600
     skill: piercing_arrow
     skillDamage: 40
@@ -84,6 +108,14 @@ rows:
     comboEndLag: 0s
     reach: 120
     hitHeight: 120
+    upDamage: 28
+    upKnockback: 700
+    upReach: 110
+    upWidth: 140
+    downDamage: 32
+    downKnockback: 700
+    downReach: 120
+    downWidth: 140
     skillDamage: 45
     skillCooldown: 8s
     placeholder: true
@@ -99,6 +131,14 @@ rows:
     comboEndLag: 0s
     reach: 260
     hitHeight: 40
+    upDamage: 14
+    upKnockback: 150
+    upReach: 240
+    upWidth: 40
+    downDamage: 14
+    downKnockback: 150
+    downReach: 200
+    downWidth: 40
     skillDamage: 15
     skillCooldown: 5s
     placeholder: true
@@ -114,6 +154,14 @@ rows:
     comboEndLag: 0s
     reach: 70
     hitHeight: 70
+    upDamage: 7
+    upKnockback: 80
+    upReach: 70
+    upWidth: 70
+    downDamage: 7
+    downKnockback: 80
+    downReach: 70
+    downWidth: 60
     skillDamage: 20
     skillCooldown: 7s
     placeholder: true

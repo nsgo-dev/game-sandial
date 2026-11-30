@@ -150,12 +150,13 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	b.assess(obs, dt, rng)
 	b.watch(obs, dt, rng)
 
-	var move float32
+	var move, aim float32
 	var jump, attack, dodge, skill bool
-	dodge = b.wantDodge(obs, dt)
-	move, jump, attack, skill = b.fight(obs)
+	var dash int
+	dodge, dash = b.wantDodge(obs, dt)
+	move, aim, jump, attack, skill = b.fight(obs)
 	if m, ok := b.escape(obs); ok {
-		move, attack, skill = m, false, false
+		move, aim, attack, skill = m, 0, false, false
 	} else if move != 0 && b.shadowAhead(obs.Hero.Box, sign(move)) {
 		move = 0
 	}
@@ -164,11 +165,13 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	}
 	if j, d := b.overWave(obs, dt); j {
 		jump, b.fullJump = true, true
-	} else if d {
-		dodge = dodge || b.canDodge(obs)
+	} else if d != 0 && !dodge && b.canDodge(obs) {
+		dodge, dash = true, d
 	}
-	if !dodge && b.canDodge(obs) && b.shadowDodge(obs, dt) {
-		dodge = true
+	if !dodge && b.canDodge(obs) {
+		if s := b.shadowDodge(obs, dt); s != nil {
+			dodge, dash = true, s.dir
+		}
 	}
 	if dodge {
 		b.dodgeLock = max(b.dodgeLock, toSteps(b.invulnerable, dt))
@@ -177,14 +180,19 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	if b.dodgeLock > 0 {
 		b.dodgeLock--
 	}
+	dodge = press(&b.dodgeHeld, dodge)
+	if dodge {
+		// The dash goes where the stick points, or where the hero faces with it at rest.
+		move, aim = float32(dash), 0
+	}
 	in := playtest.InputState{
 		Actions: map[string]bool{
 			sim.ActionJump:   b.holdJump(jump),
 			sim.ActionAttack: press(&b.attackHeld, attack),
-			sim.ActionDodge:  press(&b.dodgeHeld, dodge),
+			sim.ActionDodge:  dodge,
 			sim.ActionSkill:  press(&b.skillHeld, skill),
 		},
-		Axes: map[string]float64{sim.AxisMoveX: float64(move)},
+		Axes: map[string]float64{sim.AxisMoveX: float64(move), sim.AxisMoveY: float64(aim)},
 	}
 	return in
 }
@@ -335,10 +343,10 @@ func (b *Ilo) canDodge(obs *Observation) bool {
 	return b.dodgeLock == 0 && obs.Hero.DodgeReady && !obs.Hero.Invulnerable
 }
 
-// wantDodge reports whether to dodge now: when a noticed attack is about to land, early or late by its offset.
-func (b *Ilo) wantDodge(obs *Observation, dt time.Duration) bool {
+// wantDodge reports whether to dodge now, when a noticed attack is about to land, early or late by its offset, and the way to dash.
+func (b *Ilo) wantDodge(obs *Observation, dt time.Duration) (bool, int) {
 	if !b.canDodge(obs) {
-		return false
+		return false, 0
 	}
 	lead := toSteps(b.lead, dt)
 	for i := range b.tracks {
@@ -355,14 +363,45 @@ func (b *Ilo) wantDodge(obs *Observation, dt time.Duration) bool {
 			}
 			t.dodged = true
 			b.dodgeLock = toSteps(b.invulnerable, dt)
-			return true
+			return true, b.dashWay(t, obs)
 		}
 	}
-	return false
+	return false, 0
+}
+
+// dashLen is how far the bot has learned a dash carries the hero.
+const dashLen = 88
+
+// dashWay picks the way to dash from t's attack: through a leap or dive, which lands behind the hero, out of a danger zone by its nearer end, and otherwise away, unless a wall stands that way within a dash.
+func (b *Ilo) dashWay(t *track, obs *Observation) int {
+	h := obs.Hero.Box
+	hx, _ := h.Center()
+	tx, _ := t.box.Center()
+	toward := sign(tx - hx)
+	way := -toward
+	for _, s := range obs.Signals {
+		if s.Attacker != t.box {
+			continue
+		}
+		switch {
+		case travels(s.Source):
+			way = toward
+		case !s.Zone.Empty():
+			// Out by the zone's nearer end, which may lie through the attacker.
+			way = -1
+			if s.Zone.Right()-h.X < h.Right()-s.Zone.X {
+				way = 1
+			}
+		}
+	}
+	if obs.Grid != nil && blocked(obs.Grid, h.Translated(float32(way)*dashLen, 0)) {
+		way = -way
+	}
+	return way
 }
 
 // fight picks movement, jump, attack and skill: chase and strike the nearest enemy it can reach, or else wait by a boss out of reach, run for an open exit, or walk a closed room from wall to wall until its waves show up.
-func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
+func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bool) {
 	h := obs.Hero
 	hx, hy := h.Box.Center()
 	var target *track
@@ -371,8 +410,12 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		if !t.enemy || t.view.Hidden || t.view.Aloft || b.step < t.ignoreUntil {
 			continue
 		}
-		// What flies higher than a jump carries the strike waits until it comes down.
-		if t.box.Bottom() < h.Box.Top()-120 {
+		// What flies higher than a jump carries the strike, or an up shot flies, waits until it comes down.
+		high := float32(120)
+		if obs.Weapon != nil && obs.Weapon.Attack == content.AttackArrow {
+			high = float32(obs.Weapon.UpReach)
+		}
+		if t.box.Bottom() < h.Box.Top()-high {
 			continue
 		}
 		if target == nil || dist(t.box, hx) < dist(target.box, hx) {
@@ -391,7 +434,7 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		move, dir = b.waitFor(boss, h.Box)
 		if move == 0 {
 			b.dir = dir
-			return 0, false, false, false
+			return 0, 0, false, false, false
 		}
 	case target == nil && obs.ExitOpen:
 		ex, _ := obs.Exit.Center()
@@ -414,7 +457,16 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		if ranged {
 			reach = kiteGap
 		}
+		dx := abs(ex - hx)
 		switch {
+		case strikesUp(obs.Weapon, h.Box, target.box, dx):
+			attack, aim = true, 1
+		case !h.Grounded && strikesDown(obs.Weapon, h.Box, target.box, dx):
+			// From above it also strikes past a shield.
+			attack, aim = true, -1
+		case ranged && target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box):
+			// The bow shoots straight up: get under what flies above.
+			move = float32(dir)
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
 			// It stands on a ledge above the target: step off the nearer end rather than strike the air over it.
 			dir = dropSide(obs.Grid, h.Box)
@@ -441,7 +493,11 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		default:
 			attack = true
 		}
-		skill = h.SkillReady && !shield && skillFits(obs.Weapon, abs(ex-hx), gap, abs(ey-hy))
+		skill = h.SkillReady && !shield && skillFits(obs.Weapon, dx, gap, abs(ey-hy))
+		if (attack && aim == 0 || skill) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging {
+			// Attacks and skills go where the hero faces: turn to the target first with a nudge of the stick.
+			move, attack, skill = float32(dir)*turnNudge, false, false
+		}
 		if target.view.SinceHit == 0 {
 			target.engaged = 0
 		} else if target.engaged++; target.engaged > 8*sim.StepRate {
@@ -466,7 +522,20 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		}
 	}
 	b.lastX = hx
-	return move, jump, attack, skill
+	return move, aim, jump, attack, skill
+}
+
+// turnNudge is how far the bot pushes the stick to turn the hero without walking off.
+const turnNudge = 0.3
+
+// strikesUp reports whether w's up strike from hero would meet target, dx across from it.
+func strikesUp(w *content.Weapon, hero, target physics.Box, dx float32) bool {
+	return w != nil && target.Bottom() <= hero.Y+hero.H/4 && target.Bottom() >= hero.Y-float32(w.UpReach) && dx <= (float32(w.UpWidth)+target.W)/2
+}
+
+// strikesDown reports whether w's down strike from hero would meet target, dx across from it.
+func strikesDown(w *content.Weapon, hero, target physics.Box, dx float32) bool {
+	return w != nil && target.Y >= hero.Bottom()-hero.H/4 && target.Y <= hero.Bottom()+float32(w.DownReach) && dx <= (float32(w.DownWidth)+target.W)/2
 }
 
 // clearShot reports whether an arrow from x0, y0 to x1, y1 meets no solid ground on the way.
