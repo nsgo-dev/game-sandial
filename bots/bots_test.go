@@ -7,16 +7,18 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and the novice with -config.
+// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the novice and the skilled bot taking relics at random.
 const (
 	skilledPath = "../" + playtest.FileName
 	novicePath  = "../playtest.novice.yaml"
+	randomPath  = "../playtest.random.yaml"
 )
 
 // TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
@@ -46,9 +48,9 @@ func load(t *testing.T, path string, count int) (*playtest.Config, []byte) {
 	return cfg, encoded
 }
 
-// TestBotReportsAreCanonicalAndDeterministic checks that both playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
+// TestBotReportsAreCanonicalAndDeterministic checks that the playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
 func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
-	for _, path := range []string{skilledPath, novicePath} {
+	for _, path := range []string{skilledPath, novicePath, randomPath} {
 		raw, _ := os.ReadFile(path)
 		cfg, encoded := load(t, path, 4)
 		if !bytes.Equal(raw, encoded) {
@@ -212,29 +214,54 @@ func TestIloSeesALedgeOverAShield(t *testing.T) {
 	}
 }
 
-// shopPick plays the bot on a shop until it presses attack, stepping the cursor on each new push as sim does, and returns the cursor it pressed at.
-func shopPick(t *testing.T, s sim.Shop, parts, health int) int {
+// newBot builds the bot with the build param, or the default build when build is "".
+func newBot(t *testing.T, build string) playtest.Bot {
 	t.Helper()
-	bot, err := NewIlo(playtest.BotConfig{Profile: Profile})
+	cfg := playtest.BotConfig{Profile: Profile}
+	if build != "" {
+		cfg.Params = map[string]any{"build": build}
+	}
+	bot, err := NewIlo(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	obs := &Observation{Hero: sim.Hero{Health: health, MaxHealth: 100}, Shop: &s, Parts: parts}
-	rng := newStream()
+	return bot
+}
+
+// pressAt plays bot on obs until it presses attack, stepping the cursor of n entries on each new push as sim does, and returns the cursor it pressed at.
+func pressAt(t *testing.T, bot playtest.Bot, obs *Observation, cursor *int, n int, rng *random.Stream) int {
+	t.Helper()
 	pushed := false
 	for step := range 60 {
 		in := bot.Decide(step, sim.StepDuration, obs, rng)
 		if in.Actions[sim.ActionAttack] {
-			return s.Cursor
+			return *cursor
 		}
 		push := in.Axes[sim.AxisMoveX] >= 0.5
 		if push && !pushed {
-			s.Cursor = (s.Cursor + 1) % (len(s.Shelves) + 2)
+			*cursor = (*cursor + 1) % n
 		}
 		pushed = push
 	}
-	t.Fatal("the bot never pressed in the shop")
+	t.Fatal("the bot never pressed")
 	return -1
+}
+
+// shopPick plays the bot of build on a shop and returns the cursor it pressed at.
+func shopPick(t *testing.T, build string, s sim.Shop, parts, health int, tags ...sim.TagProgress) int {
+	t.Helper()
+	obs := &Observation{Hero: sim.Hero{Health: health, MaxHealth: 100}, Shop: &s, Parts: parts, Tags: tags}
+	return pressAt(t, newBot(t, build), obs, &s.Cursor, len(s.Shelves)+2, newStream())
+}
+
+// held is the HUD's progress of n relics of tag.
+func held(c *content.Content, tag string, n int) sim.TagProgress {
+	for i := range c.Tags {
+		if c.Tags[i].ID == tag {
+			return sim.TagProgress{Tag: &c.Tags[i], Count: n}
+		}
+	}
+	panic("no tag " + tag)
 }
 
 func TestIloBuysWhatItAffordsAndThenLeaves(t *testing.T) {
@@ -244,13 +271,88 @@ func TestIloBuysWhatItAffordsAndThenLeaves(t *testing.T) {
 		{Kind: content.ShelfRelic, Relic: c.Relic("hourglass_shard"), Price: 100},
 		{Kind: content.ShelfHeal, Heal: 25, Price: 60},
 	}, Ready: true}
-	if got := shopPick(t, s, 120, 100); got != 1 {
+	if got := shopPick(t, "", s, 120, 100); got != 1 {
 		t.Errorf("with 120 parts at full health the bot pressed at %d, want the unsold relic at 1", got)
 	}
-	if got := shopPick(t, s, 120, 40); got != 2 {
+	if got := shopPick(t, "", s, 120, 40); got != 2 {
 		t.Errorf("hurt, the bot pressed at %d, want the heal at 2", got)
 	}
-	if got := shopPick(t, s, 50, 40); got != s.Leave() {
+	if got := shopPick(t, "", s, 50, 40); got != s.Leave() {
 		t.Errorf("with 50 parts the bot pressed at %d, want leave at %d", got, s.Leave())
+	}
+}
+
+func TestFocusedIloRerollsForItsMainTag(t *testing.T) {
+	c := content.Default()
+	s := sim.Shop{Shelves: []sim.Shelf{
+		{Kind: content.ShelfRelic, Relic: c.Relic("quicksand_bell"), Price: 100},
+		{Kind: content.ShelfRelic, Relic: c.Relic("old_pocket_watch"), Price: 100},
+		{Kind: content.ShelfHeal, Heal: 25, Price: 60},
+	}, RerollPrice: 30, Ready: true}
+	gnomon, other := c.Relic("old_pocket_watch").Tags[0], c.Relic("kite_string").Tags[0]
+	if got := shopPick(t, buildFocus, s, 150, 100, held(c, gnomon, 2)); got != 1 {
+		t.Errorf("holding %s, the focused bot pressed at %d, want its relic at 1", gnomon, got)
+	}
+	if got := shopPick(t, buildFocus, s, 150, 100, held(c, other, 2)); got != s.Reroll() {
+		t.Errorf("holding %s with 150 parts, the focused bot pressed at %d, want reroll at %d", other, got, s.Reroll())
+	}
+	if got := shopPick(t, buildFocus, s, 110, 100, held(c, other, 2)); got != 0 {
+		t.Errorf("holding %s with 110 parts, too few to reroll and buy, the focused bot pressed at %d, want the first relic at 0", other, got)
+	}
+	if got := shopPick(t, buildRandom, s, 150, 100, held(c, other, 2)); got != 0 {
+		t.Errorf("the random bot pressed at %d, want the first relic at 0", got)
+	}
+}
+
+// choicePick plays bot on a choice of the relics ids and returns the option it took.
+func choicePick(t *testing.T, c *content.Content, bot playtest.Bot, rng *random.Stream, ids []string, tags ...sim.TagProgress) int {
+	t.Helper()
+	ch := sim.Choice{Ready: true}
+	for _, id := range ids {
+		ch.Options = append(ch.Options, sim.Option{Kind: sim.OptionRelic, Relic: c.Relic(id)})
+	}
+	obs := &Observation{Hero: sim.Hero{Health: 100, MaxHealth: 100}, Choice: &ch, Tags: tags}
+	got := pressAt(t, bot, obs, &ch.Cursor, len(ch.Options), rng)
+	// The choice closes once taken, which lets the bot settle anew on the next.
+	bot.Decide(0, sim.StepDuration, &Observation{}, rng)
+	return got
+}
+
+func TestIloPicksRelicsByItsBuild(t *testing.T) {
+	c := content.Default()
+	ids := []string{"quicksand_bell", "old_pocket_watch"}
+	gnomon := c.Relic("old_pocket_watch").Tags[0]
+	if got := choicePick(t, c, newBot(t, buildFocus), newStream(), ids, held(c, gnomon, 1)); got != 1 {
+		t.Errorf("holding %s, the focused bot took option %d, want its relic at 1", gnomon, got)
+	}
+	if got := choicePick(t, c, newBot(t, buildFocus), newStream(), ids); got != 0 {
+		t.Errorf("holding nothing, the focused bot took option %d, want the first at 0", got)
+	}
+	bot, rng := newBot(t, buildRandom), newStream()
+	seen := map[int]bool{}
+	for range 20 {
+		seen[choicePick(t, c, bot, rng, ids, held(c, gnomon, 1))] = true
+	}
+	if len(seen) != 2 {
+		t.Errorf("the random bot took only options %v over 20 choices, want both", seen)
+	}
+}
+
+func TestIloTakesHealFromSuppliesWhenHurt(t *testing.T) {
+	for _, tc := range []struct {
+		health int
+		want   sim.OptionKind
+	}{{100, sim.OptionParts}, {40, sim.OptionHeal}} {
+		ch := sim.Choice{Options: []sim.Option{{Kind: sim.OptionParts, Amount: 30}, {Kind: sim.OptionHeal, Amount: 15}}, Ready: true}
+		obs := &Observation{Hero: sim.Hero{Health: tc.health, MaxHealth: 100}, Choice: &ch}
+		if got := pressAt(t, newBot(t, ""), obs, &ch.Cursor, 2, newStream()); ch.Options[got].Kind != tc.want {
+			t.Errorf("at %d health the bot took option %d, want kind %d", tc.health, got, tc.want)
+		}
+	}
+}
+
+func TestIloRefusesAnUnknownBuild(t *testing.T) {
+	if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{"build": "greedy"}}); err == nil {
+		t.Fatal("build greedy was accepted")
 	}
 }
