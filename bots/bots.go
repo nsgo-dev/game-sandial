@@ -38,6 +38,11 @@ const (
 	// CounterPartsEarned and CounterPartsSpent count the parts a run earned and spent.
 	CounterPartsEarned = "parts_earned"
 	CounterPartsSpent  = "parts_spent"
+	// SeriesRelicsByZone counts the relics a run took in each zone, and SeriesTierZones the runs that first filled a set tier of any tag in each zone, by pieces and zone such as "4 in coast".
+	SeriesRelicsByZone = "relics_by_zone"
+	SeriesTierZones    = "tier_zones"
+	// CounterWeaponChances counts the chances a run had to swap its weapon.
+	CounterWeaponChances = "weapon_chances"
 )
 
 // tierTimer names the timer of when a run first filled a set tier of pieces, whichever tag it was: tier_2, tier_4 or tier_6.
@@ -60,6 +65,11 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 	metrics.ConfigureSeries(SeriesTiers, "Set tiers switched on by tag", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesShopIncome, "Parts earned on the way to each shop", "parts", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesShopSpent, "Parts spent in each shop", "parts", playtest.AggMean, nil)
+	metrics.ConfigureSeries(SeriesRelicsByZone, "Relics taken in each zone", "relics", playtest.AggMean, nil)
+	metrics.ConfigureSeries(SeriesTierZones, "Runs filling a set tier first in each zone", "runs", playtest.AggSum, nil)
+	// No weapon is offered yet, so the counter stays at zero until weapon swaps arrive.
+	metrics.Count(CounterWeaponChances, 0)
+	judge := newJudge(metrics)
 	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
 	earned, shop, shops := 0, "", map[string]int{}
 	at := place(run.Location())
@@ -84,6 +94,7 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 			metrics.SetSeries(SeriesEndsByRoom, at, 0)
 			metrics.SetSeries(SeriesEndsByRoom, now, 1)
 			at = now
+			judge.entered(run.Location().Zone)
 		}
 		for _, e := range run.Events() {
 			tag := e.Source
@@ -113,12 +124,18 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 			case e.Kind == sim.EventBuy || e.Kind == sim.EventReroll:
 				metrics.AddSeries(SeriesShopSpent, shop, float64(e.Parts))
 				metrics.Count(CounterPartsSpent, float64(e.Parts))
+			case e.Kind == sim.EventRelic:
+				judge.relics++
+				metrics.AddSeries(SeriesRelicsByZone, run.Location().ZoneID, 1)
 			case e.Kind == sim.EventTier:
 				metrics.AddSeries(SeriesTiers, e.Target, 1)
-				name := tierTimer(e.Target[strings.LastIndexByte(e.Target, '/')+1:])
+				pieces := e.Target[strings.LastIndexByte(e.Target, '/')+1:]
+				name := tierTimer(pieces)
 				if _, done := metrics.Timer(name); !done {
 					metrics.RecordTimer(name, metrics.Elapsed())
+					metrics.AddSeries(SeriesTierZones, pieces+" in "+run.Location().ZoneID, 1)
 				}
+				judge.tier(pieces)
 			}
 		}
 		for _, sg := range run.Signals() {
@@ -131,6 +148,7 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 		stats.Record(2400*time.Microsecond, 1800*time.Microsecond, 600*time.Microsecond)
 		switch run.State() {
 		case sim.Cleared:
+			judge.end()
 			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:

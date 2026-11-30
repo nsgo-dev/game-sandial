@@ -9,11 +9,10 @@ import (
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// Profile is the bot profile playtest files name to play as Ilo: run and jump through the room, fight what stands in sight, and dodge the attacks whose signals it reads.
+// Profile is the bot profile playtest files name to play as Ilo: run and jump through the room, fight what stands in sight, dodge the attacks whose signals it reads, and build from the relics offered and on the shelves.
 const Profile = "ilo"
 
 func init() { playtest.RegisterBot(Profile, NewIlo) }
@@ -32,7 +31,9 @@ type Ilo struct {
 	// The buttons held on the last step, to press each anew.
 	jumpHeld, attackHeld, dodgeHeld, skillHeld bool
 	jumpLeft, dodgeLock                        int
-	// pushed is that the stick was pushed on the last step, to step a shop's cursor once per push.
+	// build is how it picks relics, buildFocus or buildRandom; pick is the option it settled on for the choice on screen, or -1 before it has. pushed is that the stick was pushed on the last step, to step a cursor once per push.
+	build  string
+	pick   int
 	pushed bool
 	// fullJump holds the next jump to its full height, as over a shockwave.
 	fullJump bool
@@ -64,7 +65,7 @@ type track struct {
 	ignoreUntil int
 }
 
-// NewIlo builds the bot from a playtest file's bot section. Params: dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; and invulnerableMs, the dodge's invulnerable time the bot has learned.
+// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; and invulnerableMs, the dodge's invulnerable time the bot has learned.
 func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 	b := &Ilo{
 		reactionMin:  cfg.ReactionMin,
@@ -76,8 +77,17 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 		dir:          1,
 		patrol:       1,
 		warnedAt:     -1,
+		build:        buildFocus,
+		pick:         -1,
 	}
 	for name, v := range cfg.Params {
+		if name == "build" {
+			if v != buildFocus && v != buildRandom {
+				return nil, fmt.Errorf("bots: %s param build must be %s or %s", Profile, buildFocus, buildRandom)
+			}
+			b.build = v.(string)
+			continue
+		}
 		n, ok := number(v)
 		if !ok || n < 0 {
 			return nil, fmt.Errorf("bots: %s param %s must be a number of 0 or more", Profile, name)
@@ -129,8 +139,9 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	}
 	b.step = step
 	if obs.Choice != nil {
-		return b.choose(obs.Choice)
+		return b.choose(obs, rng)
 	}
+	b.pick = -1
 	if obs.Shop != nil {
 		return b.shop(obs)
 	}
@@ -175,46 +186,6 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		Axes: map[string]float64{sim.AxisMoveX: float64(move)},
 	}
 	return in
-}
-
-// choose takes the option under the cursor of a choice as soon as it is ready; learning which relics build toward a set is a later bot's work.
-func (b *Ilo) choose(ch *sim.Choice) playtest.InputState {
-	b.jumpHeld, b.jumpLeft = false, 0
-	return playtest.InputState{
-		Actions: map[string]bool{sim.ActionAttack: press(&b.attackHeld, ch.Ready)},
-		Axes:    map[string]float64{sim.AxisMoveX: 0},
-	}
-}
-
-// healBelow is the share of health under which the bot buys the shop's heal before relics.
-const healBelow = 0.6
-
-// shop buys what it can afford, once each step the shop is ready: the heal while hurt below healBelow, otherwise the first relic on the shelves. It never rerolls, and leaves once nothing it wants is affordable. Weighing relics against a build is a later bot's work.
-func (b *Ilo) shop(obs *Observation) playtest.InputState {
-	b.jumpHeld, b.jumpLeft = false, 0
-	s := obs.Shop
-	want := s.Leave()
-	afford := func(sh sim.Shelf) bool { return !sh.Sold && sh.Price <= obs.Parts }
-	hurt := float64(obs.Hero.Health) < healBelow*float64(obs.Hero.MaxHealth)
-	for i, sh := range s.Shelves {
-		if sh.Kind == content.ShelfHeal && hurt && afford(sh) {
-			want = i
-			break
-		}
-		if sh.Relic != nil && afford(sh) && want == s.Leave() {
-			want = i
-		}
-	}
-	// The stick steps the cursor once per push, so the bot lets it go between pushes.
-	var move float64
-	if want != s.Cursor && !b.pushed {
-		move = 1
-	}
-	b.pushed = move != 0
-	return playtest.InputState{
-		Actions: map[string]bool{sim.ActionAttack: press(&b.attackHeld, s.Ready && want == s.Cursor)},
-		Axes:    map[string]float64{sim.AxisMoveX: move},
-	}
 }
 
 // press turns wanting a button into presses: it lets the button go every other step so each want is a new press.
