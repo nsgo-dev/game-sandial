@@ -11,7 +11,7 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 | `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, the statuses relics put on, enemies, training dummies, bosses, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, the touch layout, and under `rooms/` the room layouts routes are built of |
 | root package | The NSGo app: drawing, camera, time-of-day palette, input and touch controls, HUD and screens |
 | `bots/` | Bot profiles that play `sim/` through inputs, and the playtest adapter that reports run metrics |
-| `art/` | Source art at 4K and the atlases built from it |
+| `art/` | Source art at 4K and the atlases built from it; the style rules in `art/style/` and Ilo's look in `art/characters/ilo/` |
 
 ## Boundaries
 
@@ -46,7 +46,6 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 
 ## Open questions
 
-- The details of Ilo's look (outfit, hair, colors); she is a girl of the mature, older-sister type.
 - Sound effects and music, which the design does not cover yet.
 - The moves of the echo 10 night phase, the 30+ side events and the story text.
 
