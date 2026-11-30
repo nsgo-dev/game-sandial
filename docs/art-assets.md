@@ -17,12 +17,12 @@ What the art team delivers for the first release, in the order development needs
 | Outline width spec | One width for characters and props, shown at 4K and at a quarter size |
 | Base palette | The neutral colors all assets use |
 | Time-of-day color cards | Dawn to dusk for each of the five zones, dusk to night for the center |
-| Protagonist sample | Ilo idle: a girl of the mature, older-sister type |
+| Protagonist sample | Ilo's chosen look, three views, idle and the salvage knife, in [art/characters/ilo](../art/characters/ilo/README.md) |
 | Scene sample | One wind-sand coast screen with all three parallax layers |
 
 ## 2. Protagonist
 
-- Ilo: idle, run, jump (take-off, air, landing), dodge, hurt, death.
+- Ilo, in the look of [art/characters/ilo](../art/characters/ilo/README.md), drawn at game size: idle, run, jump (take-off, air, landing), dodge, hurt, death.
 - Attack and skill animations for each of the six weapons: salvage knife, survey pole, longbow, wreck hammer, hook chain, gnomon blade.
 
 ## 3. Weapons and projectiles
