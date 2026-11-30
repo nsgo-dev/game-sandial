@@ -24,15 +24,43 @@ type slab struct {
 	age, gone int
 }
 
+// Pillar is what presentation and bots may see of a salt pillar standing in the room.
+type Pillar struct {
+	Box               physics.Box
+	Health, MaxHealth int
+}
+
+// pillar is one column of salt pillar tiles, solid cover until lasers shatter it; health counts the hits it can still take, 0 once shattered.
+type pillar struct {
+	col, row0, row1 int
+	box             physics.Box
+	health          int
+}
+
 // water is the surface of one run of water tiles in a row, whose reflection a mirror shade lives in.
 type water struct {
 	box physics.Box
 }
 
-// buildTerrain finds the room's slabs of crust and its waters.
+// buildTerrain finds the room's slabs of crust, its waters and its pillars.
 func (r *Run) buildTerrain(room *content.Room) {
-	r.slabs, r.waters = nil, nil
-	for y, line := range room.Rows() {
+	r.slabs, r.waters, r.pillars = nil, nil, nil
+	rows := room.Rows()
+	for x := range len(rows[0]) {
+		for y := 0; y < len(rows); y++ {
+			if rows[y][x] != content.GlyphPillar {
+				continue
+			}
+			end := y
+			for end+1 < len(rows) && rows[end+1][x] == content.GlyphPillar {
+				end++
+			}
+			box := physics.Box{X: float32(x) * r.tile, Y: float32(y) * r.tile, W: r.tile, H: float32(end-y+1) * r.tile}
+			r.pillars = append(r.pillars, pillar{col: x, row0: y, row1: end, box: box, health: r.content.Terrain.PillarHealth})
+			y = end
+		}
+	}
+	for y, line := range rows {
 		for x := 0; x < len(line); x++ {
 			g := line[x]
 			if g != content.GlyphCrust && g != content.GlyphWater {
@@ -142,6 +170,38 @@ func (r *Run) Crusts() []Crust {
 	out := make([]Crust, len(r.slabs))
 	for i, s := range r.slabs {
 		out[i] = Crust{Box: s.box, Cracking: s.age >= 0, Gone: s.gone > 0, Age: max(s.age, 0)}
+	}
+	return out
+}
+
+// pillarAt returns the standing pillar whose columns hold x across the height of box, or -1.
+func (r *Run) pillarAt(x float32, box physics.Box) int {
+	for i, p := range r.pillars {
+		if p.health > 0 && x >= p.box.X && x < p.box.Right() && p.box.Y < box.Bottom() && box.Y < p.box.Bottom() {
+			return i
+		}
+	}
+	return -1
+}
+
+// hitPillar lands a laser on pillar i, shattering it on its last hit, which opens its tiles, and reports whether it shattered.
+func (r *Run) hitPillar(i int) bool {
+	p := &r.pillars[i]
+	if p.health--; p.health > 0 {
+		return false
+	}
+	r.grid.FillRect(p.col, p.row0, 1, p.row1-p.row0+1, 0)
+	r.events = append(r.events, Event{Kind: EventShatter})
+	return true
+}
+
+// Pillars returns the room's salt pillars still standing. The slice is new on every call.
+func (r *Run) Pillars() []Pillar {
+	var out []Pillar
+	for _, p := range r.pillars {
+		if p.health > 0 {
+			out = append(out, Pillar{Box: p.box, Health: p.health, MaxHealth: r.content.Terrain.PillarHealth})
+		}
 	}
 	return out
 }

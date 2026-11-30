@@ -61,26 +61,46 @@ metrics:
       key: run_length
       aggregate: median
   - name: boss_reached
-    label: Runs reaching the boss
+    label: Runs reaching a boss
     unit: '%'
     measure:
       kind: event
       key: boss_reached
       aggregate: rate
   - name: boss_deaths
-    label: Runs killed by the boss
+    label: Runs killed by a boss
     unit: '%'
     measure:
       kind: event
       key: boss_death
       aggregate: rate
   - name: boss_fight
-    label: Boss fight length of wins
+    label: Last boss fight length of wins
     unit: s
     measure:
       kind: timer
       key: boss_fight
       aggregate: median
+  - name: tide_bell_fight
+    label: Tide Bell fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: boss_fight_tide_bell
+      aggregate: median
+  - name: surveyor_fight
+    label: Surveyor fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: boss_fight_surveyor
+      aggregate: median
+  - name: pillars_shattered
+    label: Salt pillars shattered
+    measure:
+      kind: event
+      key: shatter
+      aggregate: mean
   - name: next_zone
     label: Runs reaching the next zone
     unit: '%'

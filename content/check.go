@@ -373,7 +373,7 @@ func (c *Content) checkRewards(l *loader) error {
 	return nil
 }
 
-// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss room without exactly one place for the boss, and a boss move the hero has no way to avoid: a shockwave too tall to jump, or sand that falls before the hero can run out from under it.
+// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, and a scan that outruns the hero or finds no pillar to hide behind; the reach check keeps every pillar of a boss room within the hero's jumps.
 func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 	used := make([]bool, len(c.Bosses))
 	for i, z := range c.Zones {
@@ -393,18 +393,56 @@ func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 	}
 	p := &c.Player
 	jump := p.JumpSpeed * p.JumpSpeed / (2 * p.Gravity)
+	// runOut is the windup the hero needs to run out from under a strike width points wide.
+	runOut := func(width int) time.Duration {
+		return time.Duration(float64(float32(width+p.Width)/2/p.RunSpeed) * float64(time.Second))
+	}
 	for i := range c.Bosses {
 		b := &c.Bosses[i]
+		room := c.Layouts[b.Layout()]
+		if room == nil {
+			return l.locate(BossesFile, i, cellf("room", "name a room of data/rooms/ without its extension", "no layout %q", b.Layout()))
+		}
 		if b.Behavior == "" {
+			continue
+		}
+		if cols, _ := room.FindAll(GlyphBoss); len(cols) != 1 {
+			return l.locate(BossesFile, i, cellf("room", "mark the boss's place in its room with one B", "layout %q has %d boss places (B)", b.Layout(), len(cols)))
+		}
+		if b.Behavior == BossSurveyor {
+			if err := c.checkSurveyor(l, i, room, runOut); err != nil {
+				return err
+			}
 			continue
 		}
 		if float32(b.WaveHeight) >= jump {
 			return l.locate(BossesFile, i, cellf("waveHeight", "keep it below the hero's jump", "a %d-point shockwave is not lower than the hero's %.0f-point jump", b.WaveHeight, jump))
 		}
-		run := float32(b.PourWidth+p.Width) / 2 / p.RunSpeed
-		if need := time.Duration(float64(run) * float64(time.Second)); b.BackflowWindup <= need {
+		if need := runOut(b.PourWidth); b.BackflowWindup <= need {
 			return l.locate(BossesFile, i, cellf("backflowWindup", "make it longer than the run out from under a pour", "backflowWindup %v is not longer than the %v the hero takes to run out of a %d-point pour", b.BackflowWindup, need.Round(time.Millisecond), b.PourWidth))
 		}
+	}
+	return nil
+}
+
+// checkSurveyor refuses a surveyor row i whose moves the hero could not avoid in room.
+func (c *Content) checkSurveyor(l *loader, i int, room *Room, runOut func(int) time.Duration) error {
+	b := &c.Bosses[i]
+	p := &c.Player
+	bad := func(field, fix, format string, args ...any) error {
+		return l.locate(BossesFile, i, cellf(field, fix, format, args...))
+	}
+	if b.ScanSpeed >= p.RunSpeed {
+		return bad("scanSpeed", "keep it below the hero's runSpeed so the hero can reach cover ahead of it", "a scan at %v outruns the hero's %v", b.ScanSpeed, p.RunSpeed)
+	}
+	if need := runOut(b.TriangulateWidth); b.TriangulateWindup <= need {
+		return bad("triangulateWindup", "make it longer than the run out from under the laser", "triangulateWindup %v is not longer than the %v the hero takes to run out of a %d-point laser", b.TriangulateWindup, need.Round(time.Millisecond), b.TriangulateWidth)
+	}
+	if need := runOut(b.StompWidth); b.StompWindup <= need {
+		return bad("stompWindup", "make it longer than the run out from under the foot", "stompWindup %v is not longer than the %v the hero takes to run out of a %d-point foot", b.StompWindup, need.Round(time.Millisecond), b.StompWidth)
+	}
+	if cols, _ := room.FindAll(GlyphPillar); len(cols) == 0 && slices.Contains(b.Pattern, MoveScan) {
+		return bad("room", "stand salt pillars (I) in the room to hide behind", "layout %q has no pillar to hide from the scan behind", b.Layout())
 	}
 	return nil
 }

@@ -32,6 +32,34 @@ rows:
     placeholder: true
   - id: surveyor
     name: 测绘者
+    behavior: surveyor
+    room: surveyor
+    machine: true
+    health: 1300
+    width: 170
+    height: 110
+    aloft: 380
+    towerWidth: 420
+    towerHeight: 620
+    pattern: [scan, triangulate, stomp, triangulate, stomp]
+    opening: 2s
+    rest: 1s
+    scanWindup: 1200ms
+    scanDamage: 14
+    scanSpeed: 340
+    scanWidth: 240
+    scanHeight: 600
+    triangulateWindup: 1s
+    triangulateDamage: 12
+    triangulateWidth: 150
+    laserTime: 300ms
+    stompWindup: 1100ms
+    stompDamage: 14
+    stompWidth: 180
+    stompHeight: 160
+    collapse: 240
+    kneel: 2500ms
+    placeholder: true
   - id: floodgate
     name: 闸门
   - id: canopy

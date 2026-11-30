@@ -19,11 +19,14 @@ const (
 	// TimerSurvival runs from the start until the hero dies; TimerRunLength until the run is cleared.
 	TimerSurvival  = "survival"
 	TimerRunLength = "run_length"
-	// TimerBossFight runs from entering a boss room until its boss is beaten.
+	// TimerBossFight runs from entering a boss room until its boss is beaten, the last a run beat; bossTimer times each boss on its own.
 	TimerBossFight = "boss_fight"
-	// EventBossReached and EventBossDeath mark a run entering a boss room and dying in one.
+	// EventBossReached and EventBossDeath mark a run entering a boss room and dying in one; the tag is the boss, or the move that killed.
 	EventBossReached = "boss_reached"
 	EventBossDeath   = "boss_death"
+	// SeriesBossesReached and SeriesBossKills count the runs reaching each boss and those it killed, so each boss's kill share stands out.
+	SeriesBossesReached = "bosses_reached"
+	SeriesBossKills     = "boss_kills"
 	// EventUpStrike and EventDownStrike are the hero starting an up or down strike; the tag is the weapon.
 	EventUpStrike   = "up_strike"
 	EventDownStrike = "down_strike"
@@ -77,6 +80,9 @@ func SimFor(cfg *playtest.Config) playtest.SimFactory {
 	}
 }
 
+// bossTimer names the timer of the fight with boss id, such as boss_fight_surveyor.
+func bossTimer(id string) string { return TimerBossFight + "_" + id }
+
 // tierTimer names the timer of when a run first filled a set tier of pieces, whichever tag it was: tier_2, tier_4 or tier_6.
 func tierTimer(pieces string) string { return "tier_" + pieces }
 
@@ -109,6 +115,8 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesDefeatsByWeapon, "Enemies beaten by weapon held", "enemies", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesZonesReached, "Runs reaching each zone", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesZoneTime, "Time spent in each zone reached", "s", playtest.AggMean, nil)
+	metrics.ConfigureSeries(SeriesBossesReached, "Runs reaching each boss", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesBossKills, "Runs killed by each boss", "runs", playtest.AggSum, nil)
 	metrics.Count(CounterWeaponChances, 0)
 	metrics.Count(CounterMemories, 0)
 	judge := newJudge(metrics)
@@ -173,9 +181,12 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.StopTimer(TimerEliteFight)
 			case e.Kind == sim.EventEnter && boss:
 				metrics.StartTimer(TimerBossFight)
+				metrics.StartTimer(bossTimer(run.Zone().Boss))
 				metrics.Event(EventBossReached, float64(x), float64(y), run.Zone().Boss)
+				metrics.AddSeries(SeriesBossesReached, run.Zone().Boss, 1)
 			case e.Kind == sim.EventClear && boss:
 				metrics.StopTimer(TimerBossFight)
+				metrics.StopTimer(bossTimer(run.Zone().Boss))
 			case e.Kind == sim.EventHurt && e.Source != "":
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
 			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:
@@ -247,6 +258,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			metrics.AddSeries(SeriesDeathsByRoom, room, 1)
 			if run.Location().Kind == sim.RoomBoss {
 				metrics.Event(EventBossDeath, float64(x), float64(y), run.KilledBy())
+				metrics.AddSeries(SeriesBossKills, run.Zone().Boss, 1)
 			}
 			metrics.Fail("killed by " + run.KilledBy() + " in " + room)
 		}

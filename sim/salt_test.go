@@ -105,14 +105,16 @@ func TestTheEliteChoiceHoldsARareWhileThePoolHasOne(t *testing.T) {
 	}
 }
 
-func TestTheSalvageBossRoomStandsOpenUntilItsBossIsBuilt(t *testing.T) {
+func TestTheSaltFlatsEndInTheSurveyorsArena(t *testing.T) {
 	r := advanceTo(t, 6, 1, RoomBoss)
-	if _, ok := r.Boss(); ok || !r.ExitOpen() {
-		t.Fatalf("the salt flats boss room has a boss or a closed exit; want a placeholder standing open")
+	boss, ok := r.Boss()
+	if !ok || boss.ID != "surveyor" || r.ExitOpen() || len(r.Pillars()) == 0 {
+		t.Fatalf("the salt flats boss room has boss %+v (%v), exit open %v and %d pillars; want the surveyor behind a closed exit among pillars", boss, ok, r.ExitOpen(), len(r.Pillars()))
 	}
+	beatWaves(t, r)
 	leave(r)
 	if r.State() != Cleared {
-		t.Fatalf("leaving the last boss room left the run %v, want it cleared", r.State())
+		t.Fatalf("leaving past the beaten surveyor left the run %v, want it cleared", r.State())
 	}
 }
 

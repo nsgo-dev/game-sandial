@@ -1,6 +1,7 @@
 package bots
 
 import (
+	"strings"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/physics"
@@ -8,7 +9,7 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// How Ilo fights a boss: it waits standoff points from the boss's body for an opening, jumps the shockwaves running along the ground, and runs out from under the shadows of falling strikes, dodging when it cannot.
+// How Ilo fights a boss: it waits standoff points from the boss's body for an opening, jumps the shockwaves running along the ground, runs out from under the shadows of falling strikes, dodging when it cannot, and runs past the pillar a scan will stop at to hide behind it.
 const (
 	standoff float32 = 320
 	// waveLead is how many steps before a shockwave reaches the hero a well-timed jump leaves the ground, enough to rise over it.
@@ -35,6 +36,16 @@ type shadowTrack struct {
 	dir          int
 	dodged, seen bool
 }
+
+// scanTrack follows a scan the bot has noticed: the ground its laser will sweep, from its windup until the laser is gone.
+type scanTrack struct {
+	zone    physics.Box
+	alertAt int
+	seen    bool
+}
+
+// sweeps reports whether a move sweeps a laser along the ground that no jump or dodge passes, only cover.
+func sweeps(source string) bool { return strings.HasSuffix(source, "/scan") }
 
 // boss returns the track of a boss's body in sight, or nil.
 func (b *Ilo) boss() *track {
@@ -68,7 +79,7 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 		b.waves[i].seen = false
 	}
 	for _, h := range obs.Hazards {
-		if h.VX == 0 {
+		if h.VX == 0 || sweeps(h.Source) {
 			continue
 		}
 		step := h.VX * float32(dt.Seconds())
@@ -103,7 +114,7 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 		b.shadows[i].seen = false
 	}
 	for _, s := range obs.Signals {
-		if s.Zone.Empty() || travels(s.Source) || b.trackAt(s.Attacker) != nil {
+		if s.Zone.Empty() || travels(s.Source) || sweeps(s.Source) || b.trackAt(s.Attacker) != nil {
 			continue
 		}
 		var sh *shadowTrack
@@ -127,6 +138,46 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 	}
 	b.shadows = keptShadows
 }
+
+// watchScan notices a scan's windup after the bot's reaction time and keeps its zone in mind until its laser is gone.
+func (b *Ilo) watchScan(obs *Observation, dt time.Duration, rng *random.Stream) {
+	for _, s := range obs.Signals {
+		if sweeps(s.Source) {
+			if b.scan.zone != s.Zone {
+				delay, _ := b.notice(dt, rng)
+				b.scan = scanTrack{zone: s.Zone, alertAt: b.step + delay}
+			}
+			b.scan.seen = true
+			return
+		}
+	}
+	for _, h := range obs.Hazards {
+		if sweeps(h.Source) {
+			return
+		}
+	}
+	b.scan = scanTrack{}
+}
+
+// cover returns the way to run to hide from a noticed scan: right, past the pillar it stops at, while the hero stands in its way.
+func (b *Ilo) cover(hero physics.Box) (move float32, ok bool) {
+	if b.scan.zone.Empty() || b.step < b.scan.alertAt {
+		return 0, false
+	}
+	// The pillar is a tile wide; the hero hides once wholly past it.
+	if hero.X < b.scan.zone.Right()+tileW {
+		return 1, true
+	}
+	return 0, false
+}
+
+// scanAhead reports whether moving toward dir steps back into a noticed scan's way.
+func (b *Ilo) scanAhead(hero physics.Box, dir int) bool {
+	return !b.scan.zone.Empty() && b.step >= b.scan.alertAt && dir < 0 && hero.X-24 < b.scan.zone.Right()+tileW
+}
+
+// tileW is the width of a room's tile, the width of a salt pillar.
+const tileW = 60
 
 // waveEta returns how many steps until w reaches the hero, running at its speed now, 0 while it does, and -1 once it has passed.
 func waveEta(w *waveTrack, hero sim.Hero, dt time.Duration) int {

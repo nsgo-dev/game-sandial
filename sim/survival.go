@@ -72,6 +72,8 @@ const (
 	EventZone
 	// EventMemory is memories earned, such as by beating an elite room; Memories is how many.
 	EventMemory
+	// EventShatter is a laser shattering a salt pillar.
+	EventShatter
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -127,6 +129,8 @@ func (k EventKind) String() string {
 		return "reroll"
 	case EventWeapon:
 		return "weapon"
+	case EventShatter:
+		return "shatter"
 	case EventZone:
 		return "zone"
 	case EventMemory:

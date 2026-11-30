@@ -158,6 +158,13 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"an echo whose gaps grow", BossesFile, "echoShrink: 0.75", "echoShrink: 1.2", "rows[0].echoShrink", "does not shrink", ""},
 		{"a shockwave too tall to jump", BossesFile, "waveHeight: 60", "waveHeight: 300", "rows[0].waveHeight", "not lower than the hero's", ""},
 		{"sand that falls before the hero can run out", BossesFile, "backflowWindup: 1200ms", "backflowWindup: 100ms", "rows[0].backflowWindup", "to run out of", ""},
+		{"a surveyor never open to hits", BossesFile, "pattern: [scan, triangulate, stomp, triangulate, stomp]", "pattern: [scan, triangulate]", "rows[1].pattern", "never opens the head", ""},
+		{"a surveyor move of the tide bell", BossesFile, "pattern: [scan, triangulate, stomp, triangulate, stomp]", "pattern: [stomp, echo]", "rows[1].pattern", `unknown move "echo"`, ""},
+		{"a scan that outruns the hero", BossesFile, "scanSpeed: 340", "scanSpeed: 500", "rows[1].scanSpeed", "outruns", ""},
+		{"a laser that falls before the hero can run out", BossesFile, "triangulateWindup: 1s", "triangulateWindup: 100ms", "rows[1].triangulateWindup", "to run out of", ""},
+		{"a foot that lands before the hero can run out", BossesFile, "stompWindup: 1100ms", "stompWindup: 100ms", "rows[1].stompWindup", "to run out of", ""},
+		{"a scan with no pillar to hide behind", BossesFile, "room: surveyor", "room: boss", "rows[1].room", "no pillar", ""},
+		{"a boss in an unknown room", BossesFile, "room: surveyor", "room: arena", "rows[1].room", `no layout "arena"`, ""},
 		{"a palette stop of an unknown zone", PalettesFile, "zone: salt_flats", "zone: salt_flat", "rows[5].zone", `no zone "salt_flat"`, ""},
 		{"a palette color that is not hex", PalettesFile, `multiply: "#E4D6E2"`, `multiply: "E4D6E2"`, "rows[0].multiply", "not #RRGGBB", ""},
 		{"a negative saturation", PalettesFile, "saturation: 0.85", "saturation: -0.85", "rows[0].saturation", "negative", ""},
@@ -383,20 +390,22 @@ func edited(t *testing.T, file, old, new string) fs.FS {
 func TestParseRoomRefusesBrokenRooms(t *testing.T) {
 	const head = "version: 1\nname: Test\ntileSize: 60\ntiles: |\n"
 	for name, tiles := range map[string]string{
-		"no start":       "  #..E#\n  #####\n",
-		"no exit":        "  #P..#\n  #####\n",
-		"two starts":     "  #PPE#\n  #####\n",
-		"floating start": "  #P.E#\n  #.###\n",
-		"ragged rows":    "  #P.E#\n  ####\n",
-		"unknown tile":   "  #P?E#\n  #####\n",
-		"floating dummy": "  #PDE#\n  ##.##\n",
-		"dry shade":      "  #PmE#\n  #####\n",
+		"no start":        "  #..E#\n  #####\n",
+		"no exit":         "  #P..#\n  #####\n",
+		"two starts":      "  #PPE#\n  #####\n",
+		"floating start":  "  #P.E#\n  #.###\n",
+		"ragged rows":     "  #P.E#\n  ####\n",
+		"unknown tile":    "  #P?E#\n  #####\n",
+		"floating dummy":  "  #PDE#\n  ##.##\n",
+		"dry shade":       "  #PmE#\n  #####\n",
+		"pillar on crust": "  #.I.#\n  #PIE#\n  ##_##\n",
+		"floating pillar": "  #.I.#\n  #P.E#\n  #####\n",
 	} {
 		if _, err := ParseRoom([]byte(head + tiles)); err == nil {
 			t.Errorf("%s: ParseRoom accepted it", name)
 		}
 	}
-	for _, tiles := range []string{"  #P.E#\n  #####\n", "  #PmE#\n  #_~_#\n"} {
+	for _, tiles := range []string{"  #P.E#\n  #####\n", "  #PmE#\n  #_~_#\n", "  #.I.#\n  #PIE#\n  #####\n"} {
 		if _, err := ParseRoom([]byte(head + tiles)); err != nil {
 			t.Errorf("a valid room was refused: %v", err)
 		}

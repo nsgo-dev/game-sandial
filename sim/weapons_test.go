@@ -169,7 +169,7 @@ func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 		}
 		var parts int
 		stepUntil(t, r, Input{}, 10*StepRate, func() bool {
-			r.boss.bell.dead = true
+			r.boss.core.dead = true
 			for _, e := range r.Events() {
 				if e.Kind == EventParts {
 					parts += e.Parts

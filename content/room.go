@@ -38,6 +38,8 @@ const (
 	GlyphCrust = '_'
 	// GlyphWater is ground under shallow water, whose reflection the mirror shade lives in.
 	GlyphWater = '~'
+	// GlyphPillar is a tile of a salt pillar: solid cover a column of them tall, which lasers shatter.
+	GlyphPillar = 'I'
 )
 
 // Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust or water.
@@ -57,6 +59,7 @@ func Floor(g byte) bool {
 //	k  a salt shell beast
 //	x  a spawn point of the waves     B  where the zone's boss stands
 //	_  salt crust, which gives way    ~  ground under shallow water
+//	I  a salt pillar, on ground or on another I
 //
 // Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust or water.
 type Room struct {
@@ -147,6 +150,11 @@ func (r *Room) Validate() error {
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
 			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater:
+			case GlyphPillar:
+				// Crust gives way and water hides a mirror shade, so a pillar stands on ground.
+				if y+1 >= len(rows) || rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphPillar {
+					return fmt.Errorf("room: row %d column %d: %q stands on neither ground (#) nor another pillar tile", y, x, row[x])
+				}
 			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
 				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast:
 				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {

@@ -174,9 +174,10 @@ type Run struct {
 	// boss is the boss of a boss room, and nil elsewhere; bossRNG draws where its moves land.
 	boss    *boss
 	bossRNG *random.Stream
-	// slabs are the room's salt crust and waters its water.
-	slabs  []slab
-	waters []water
+	// slabs are the room's salt crust, waters its water and pillars its salt pillars.
+	slabs   []slab
+	waters  []water
+	pillars []pillar
 	// pulse counts the steps toward the next pulse of rust, and roomAirShells the shells air dodges grew in the room.
 	pulse, roomAirShells int
 	// airJump is a jump in the air a kill in the air gave back, until the hero lands.
@@ -297,7 +298,7 @@ func (r *Run) enter(i int) error {
 	if row := c.Boss(c.Zones[stop.Zone].Boss); stop.Kind == RoomBoss && row != nil && row.Behavior != "" {
 		bx, by, _ := room.Find(content.GlyphBoss)
 		r.boss = newBoss(row, bx, by, r.tile, r.bossRNG)
-		r.enemies = append(r.enemies, r.boss.bell)
+		r.enemies = append(r.enemies, r.boss.core)
 	}
 	r.swing.struck = make([]bool, r.foes())
 
