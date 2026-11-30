@@ -110,7 +110,7 @@ func (b *boss) setPhase(p EnemyPhase) { b.phase, b.age = p, 0 }
 // windup returns the steps of move's signal.
 func (b *boss) windup(move string) int { return steps(b.row.Windup(move)) }
 
-// stepBoss runs the boss one step: its moves, then the hazards they set loose, which strike on the step their windup ends. Beating its bell opens the room's exit.
+// stepBoss runs the boss one step: its moves, then the hazards they set loose, which strike on the step their windup ends. Beating its bell opens the room's exit, gives its parts and offers its reward.
 func (r *Run) stepBoss() {
 	b := r.boss
 	if b == nil || b.beaten {
@@ -122,6 +122,8 @@ func (r *Run) stepBoss() {
 		b.setPhase(EnemyIdle)
 		r.exitOpen = true
 		r.events = append(r.events, Event{Kind: EventClear, Target: b.row.ID})
+		r.earnRoom(r.content.Economy.BossParts)
+		r.reward(content.RewardsBoss)
 		return
 	}
 	r.act()

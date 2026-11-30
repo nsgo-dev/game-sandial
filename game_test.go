@@ -588,13 +588,13 @@ func TestTheHUDShowsEachTagsProgressTowardItsNextTier(t *testing.T) {
 	}
 }
 
-func TestTheChoiceShowsEachRelicsNameTagsAndEffect(t *testing.T) {
+func TestTheChoiceShowsEachOptionsNameKindAndEffect(t *testing.T) {
 	c := content.Default()
-	ch := sim.Choice{Options: []sim.Option{{Kind: sim.OptionRelic, Relic: c.Relic("quicksand_bell")}, {Kind: sim.OptionParts, Amount: 30}}, Ready: true}
+	ch := sim.Choice{Options: []sim.Option{{Kind: sim.OptionRelic, Relic: c.Relic("quicksand_bell")}, {Kind: sim.OptionParts, Amount: 30}, {Kind: sim.OptionWeapon, Weapon: c.Weapon("pole")}}, Ready: true}
 	d := &core.Drawing{}
 	drawChoice(d, ch, c.Tags, 1920, 1080)
 	text := strings.Join(drawnText(d), "|")
-	for _, want := range []string{"流沙铃", "普通 · 沙", "获得 30 个零件", "左右选择"} {
+	for _, want := range []string{"流沙铃", "普通 · 沙", "获得 30 个零件", "测杆", "武器", "撑杆跳", "左右选择"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the choice shows %q, want %q in it", text, want)
 		}
@@ -606,12 +606,13 @@ func TestTheShopShowsEachShelfsPriceAndTheButtons(t *testing.T) {
 	s := sim.Shop{Shelves: []sim.Shelf{
 		{Kind: content.ShelfRelic, Relic: c.Relic("quicksand_bell"), Price: 100},
 		{Kind: content.ShelfRelic, Relic: c.Relic("hourglass_shard"), Price: 100, Sold: true},
+		{Kind: content.ShelfWeaponOrRare, Weapon: c.Weapon("longbow"), Price: 150},
 		{Kind: content.ShelfHeal, Heal: 25, Price: 60},
 	}, RerollPrice: 45, Ready: true}
 	d := &core.Drawing{}
 	drawShop(d, s, 80, c.Tags, 1920, 1080)
 	text := strings.Join(drawnText(d), "|")
-	for _, want := range []string{"零件 80", "流沙铃", "100 零件", "已售出", "回复 25 点生命", "60 零件", "刷新 45 零件", "离开", "左右选择"} {
+	for _, want := range []string{"零件 80", "流沙铃", "100 零件", "已售出", "长弓", "150 零件", "回复 25 点生命", "60 零件", "刷新 45 零件", "离开", "左右选择"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the shop shows %q, want %q in it", text, want)
 		}

@@ -37,7 +37,7 @@ func (b *Ilo) fits(rel *content.Relic, main string) bool {
 // hurt reports whether the hero's health is below healBelow.
 func hurt(h sim.Hero) bool { return float64(h.Health) < healBelow*float64(h.MaxHealth) }
 
-// choose settles once on the option of the choice it wants and takes it when the choice is ready: the heal of supplies while hurt and their parts otherwise, and of relics a random one or, focused, the first of its main tag, a rare one first.
+// choose settles once on the option of the choice it wants and takes it when the choice is ready: the heal of supplies while hurt and their parts otherwise, and of relics and weapons a random one or, focused, the first rare relic of its main tag, then the first relic of it or weapon.
 func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 	ch := obs.Choice
 	if b.pick < 0 || b.pick >= len(ch.Options) {
@@ -47,6 +47,8 @@ func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 			switch {
 			case o.Kind == sim.OptionHeal && hurt(obs.Hero), o.Kind == sim.OptionParts && !hurt(obs.Hero):
 				return 3
+			case o.Kind == sim.OptionWeapon:
+				return 1
 			case o.Kind != sim.OptionRelic || !b.fits(o.Relic, main):
 				return 0
 			case o.Relic.Rarity != content.Common:
@@ -54,7 +56,7 @@ func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 			}
 			return 1
 		}
-		relics := !slices.ContainsFunc(ch.Options, func(o sim.Option) bool { return o.Kind != sim.OptionRelic })
+		relics := !slices.ContainsFunc(ch.Options, func(o sim.Option) bool { return o.Kind != sim.OptionRelic && o.Kind != sim.OptionWeapon })
 		if relics && b.build == buildRandom {
 			b.pick = rng.Intn(len(ch.Options))
 		} else {
@@ -68,7 +70,7 @@ func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 	return b.pointAt(ch.Cursor, b.pick, ch.Ready)
 }
 
-// shop picks what to press, once each step the shop is ready: the heal while hurt, then a relic its build wants, then a reroll while no relic left on the shelves fits and the parts pay for the reroll and a relic after it, then any relic, and leaves once nothing it wants is affordable.
+// shop picks what to press, once each step the shop is ready: the heal while hurt, then a relic its build wants, then a reroll while no relic left on the shelves fits and the parts pay for the reroll and a relic after it, then a weapon, then any relic, and leaves once nothing it wants is affordable.
 func (b *Ilo) shop(obs *Observation) playtest.InputState {
 	s := obs.Shop
 	main := mainTag(obs.Tags)
@@ -95,6 +97,7 @@ func (b *Ilo) shop(obs *Observation) playtest.InputState {
 	case pick(func(sh sim.Shelf) bool { return b.fits(sh.Relic, main) }):
 	case cheapest > 0 && obs.Parts >= s.RerollPrice+cheapest:
 		want = s.Reroll()
+	case pick(func(sh sim.Shelf) bool { return sh.Weapon != nil }):
 	case pick(func(sh sim.Shelf) bool { return sh.Relic != nil }):
 	}
 	return b.pointAt(s.Cursor, want, s.Ready)

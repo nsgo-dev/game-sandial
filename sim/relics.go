@@ -99,12 +99,15 @@ const (
 	OptionParts
 	// OptionHeal restores health.
 	OptionHeal
+	// OptionWeapon swaps the weapon held for another.
+	OptionWeapon
 )
 
 // Option is one thing a choice offers.
 type Option struct {
-	Kind  OptionKind
-	Relic *content.Relic
+	Kind   OptionKind
+	Relic  *content.Relic
+	Weapon *content.Weapon
 	// Amount is the parts or the health the option gives.
 	Amount int
 }
@@ -167,9 +170,9 @@ func (r *Run) relicPool() []*content.Relic {
 	return pool
 }
 
-// reward rolls the reward of a beaten combat room from its rewards table and offers it.
-func (r *Run) reward() {
-	drops, err := r.rewards.Roll(content.RewardsCombat)
+// reward rolls the reward of a beaten room from its rewards table, such as content.RewardsCombat, and offers it.
+func (r *Run) reward(table string) {
+	drops, err := r.rewards.Roll(table)
 	if err != nil {
 		// The content check made sure the table exists.
 		return
@@ -180,6 +183,8 @@ func (r *Run) reward() {
 			r.offerRelicChoice()
 		case content.RewardSupplies:
 			r.offerSupplies()
+		case content.RewardBossChoice:
+			r.offerBossChoice()
 		}
 		if r.choice != nil {
 			return
@@ -199,6 +204,36 @@ func (r *Run) offerRelicChoice() {
 		opts[i] = Option{Kind: OptionRelic, Relic: rel}
 	}
 	r.open(opts, content.RewardRelicChoice)
+}
+
+// offerBossChoice offers relicChoices options in a random order: bossWeapons weapons other than the one held, and rare relics for the rest, or common ones while the pool holds no rare. Options the pools run short of are left out.
+func (r *Run) offerBossChoice() {
+	e := &r.content.Economy
+	weapons := r.weaponPool(nil)
+	random.Shuffle(r.relicRNG, weapons)
+	weapons = weapons[:min(e.BossWeapons, len(weapons))]
+	relics := offerRelics(r.relicRNG, rarest(r.relicPool()), e.RelicChoices-len(weapons), r.build.counts)
+	var opts []Option
+	for _, w := range weapons {
+		opts = append(opts, Option{Kind: OptionWeapon, Weapon: w})
+	}
+	for _, rel := range relics {
+		opts = append(opts, Option{Kind: OptionRelic, Relic: rel})
+	}
+	if len(opts) == 0 {
+		return
+	}
+	random.Shuffle(r.relicRNG, opts)
+	r.open(opts, content.RewardBossChoice)
+}
+
+// rarest returns the rare relics of pool, or all of it while it holds none.
+func rarest(pool []*content.Relic) []*content.Relic {
+	rares := slices.DeleteFunc(slices.Clone(pool), func(rel *content.Relic) bool { return rel.Rarity == content.Common })
+	if len(rares) == 0 {
+		return pool
+	}
+	return rares
 }
 
 // offerSupplies offers a bundle of parts, scaled by the zone's income, or a heal.
@@ -237,6 +272,8 @@ func (r *Run) pick(i int) {
 	switch o.Kind {
 	case OptionRelic:
 		r.take(o.Relic)
+	case OptionWeapon:
+		r.equip(o.Weapon)
 	case OptionParts:
 		r.parts += o.Amount
 		r.events = append(r.events, Event{Kind: EventParts, Parts: o.Amount})

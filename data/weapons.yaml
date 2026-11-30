@@ -2,6 +2,7 @@ version: 1
 rows:
   - id: dagger
     name: 拾遗刀
+    text: 短刀快速三连。技能回旋投刃：向后跳开，同时掷出回旋刀，飞出后再飞回
     damage: [10, 10, 16]
     knockback: [120, 120, 480]
     hitStop: [40ms, 40ms, 90ms]
@@ -25,6 +26,7 @@ rows:
     placeholder: true
   - id: pole
     name: 测杆
+    text: 长距离突刺，刺中前方细长的一条。技能撑杆跳：向前高高跃起，落地时刺击地面
     damage: [12]
     knockback: [200]
     hitStop: [60ms]
@@ -35,11 +37,20 @@ rows:
     comboEndLag: 0s
     reach: 220
     hitHeight: 30
+    skill: pole_vault
     skillDamage: 30
     skillCooldown: 7s
+    skillKnockback: 400
+    skillHitStop: 90ms
+    skillHopX: 360
+    skillHopY: 1250
+    skillRange: 260
+    skillSize: 120
     placeholder: true
   - id: longbow
     name: 长弓
+    text: 远程连射，能边走边射，自动瞄准最近的敌人。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭
+    attack: arrow
     damage: [8]
     knockback: [60]
     hitStop: [20ms]
@@ -50,8 +61,16 @@ rows:
     comboEndLag: 0s
     reach: 900
     hitHeight: 20
+    shotSpeed: 1600
+    skill: piercing_arrow
     skillDamage: 40
     skillCooldown: 8s
+    skillKnockback: 250
+    skillHitStop: 60ms
+    skillSpeed: 1800
+    skillRange: 1400
+    skillSize: 40
+    skillCharge: 500ms
     placeholder: true
   - id: hammer
     name: 残骸锤

@@ -218,10 +218,10 @@ func TestShellShardsAndPerfectDodgesWithTheSaltTiers(t *testing.T) {
 func TestTheGnomonRelicsPlayOnTheSkill(t *testing.T) {
 	r, e := flea(t, "dawn_shard", "rewind_gear", "old_pocket_watch")
 	w := r.weapon.row
-	if boost := r.thrown(1); boost != 0.5 {
+	if boost := r.thrown(); boost != 0.5 {
 		t.Fatalf("the room's first skill carries %v, want the dawn shard's 50%%", boost)
 	}
-	if boost := r.thrown(1); boost != 0 {
+	if boost := r.thrown(); boost != 0 {
 		t.Fatalf("the second skill carries %v, want nothing", boost)
 	}
 	if d := hitFor(r, e, strike{damage: w.SkillDamage, skill: true, boost: 0.5}); d != int(math.Round(float64(w.SkillDamage)*1.5)) {
@@ -246,8 +246,8 @@ func TestASkillThatHitsThreeEnemiesGivesBackCooldown(t *testing.T) {
 	bl := &r.blades[0]
 	r.skillAge = 0
 	for i, e := range r.enemies {
-		r.land(e, strike{damage: 1, skill: true, blade: bl, foe: len(r.dummies) + i})
-		r.land(e, strike{damage: 1, skill: true, blade: bl, foe: len(r.dummies) + i})
+		r.land(e, strike{damage: 1, skill: true, volley: &bl.volley, foe: len(r.dummies) + i})
+		r.land(e, strike{damage: 1, skill: true, volley: &bl.volley, foe: len(r.dummies) + i})
 	}
 	if want := int(math.Round(0.3 * float64(r.weapon.cooldown))); r.skillAge != want {
 		t.Fatalf("cooldown run %d steps after three enemies hit, want %d given back once", r.skillAge, want)

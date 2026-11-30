@@ -6,6 +6,7 @@ rows:
     bossParts: 50
     eventPartsMax: 40
     relicChoices: 3
+    bossWeapons: 1
     choiceDelay: 400ms
     supplyHeal: 0.15
     campHeal: 0.35
@@ -17,6 +18,7 @@ rows:
     rerollPrice: 30
     rerollStep: 15
     shelves: [relic, relic, weapon_or_rare, heal]
+    weaponShelfChance: 0.5
     eliteMemories: 1
     bossMemories: 3
     finaleMemories: 10

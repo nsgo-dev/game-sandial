@@ -67,7 +67,7 @@ func (c *Content) check(l *loader) error {
 			return l.locate(EnemiesFile, i, cellf("behavior", "give it a behavior", "%s is placed by rooms but has no behavior", id))
 		}
 	}
-	if err := c.checkBoomerangs(l); err != nil {
+	if err := c.checkHops(l); err != nil {
 		return err
 	}
 	if err := c.checkHeroFits(l); err != nil {
@@ -122,16 +122,16 @@ func (c *Content) checkHeroFits(l *loader) error {
 	return nil
 }
 
-// checkBoomerangs refuses a boomerang skill whose hop back the hero could outrun or whose blade could not catch up with the running hero on its way back.
-func (c *Content) checkBoomerangs(l *loader) error {
+// checkHops refuses a boomerang or vault whose hop the hero's run could not hold, and a boomerang whose blade could not catch up with the running hero on its way back.
+func (c *Content) checkHops(l *loader) error {
 	for i, w := range c.Weapons {
-		if w.Skill != SkillBoomerang {
+		if w.Skill != SkillBoomerang && w.Skill != SkillPoleVault {
 			continue
 		}
 		if w.SkillHopX > c.Player.RunSpeed {
 			return l.locate(WeaponsFile, i, cellf("skillHopX", "keep it within the runSpeed of player.yaml", "skillHopX %v is faster than runSpeed %v, which a hop cannot hold", w.SkillHopX, c.Player.RunSpeed))
 		}
-		if w.SkillSpeed <= c.Player.RunSpeed {
+		if w.Skill == SkillBoomerang && w.SkillSpeed <= c.Player.RunSpeed {
 			return l.locate(WeaponsFile, i, cellf("skillSpeed", "make it faster than the runSpeed of player.yaml", "skillSpeed %v cannot catch a hero running at %v", w.SkillSpeed, c.Player.RunSpeed))
 		}
 	}

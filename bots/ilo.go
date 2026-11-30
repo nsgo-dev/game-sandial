@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
 
@@ -381,6 +382,10 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 
 	dir := b.dir
 	boss := b.boss()
+	ranged := obs.Weapon != nil && obs.Weapon.Attack == content.AttackArrow
+	// thin is a strike under half the hero's height, which must line up with what it strikes, and drop is stepping off a ledge with one, which jumping at the edge would carry back over the ledge, out of line with what is below.
+	thin := obs.Weapon != nil && float32(obs.Weapon.HitHeight) < h.Box.H/2
+	drop := false
 	switch {
 	case target == nil && boss != nil && !obs.ExitOpen:
 		move, dir = b.waitFor(boss, h.Box)
@@ -403,26 +408,40 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 		ex, ey := target.box.Center()
 		dir = sign(ex - hx)
 		gap := abs(ex-hx) - (target.box.W+h.Box.W)/2
-		// A shield faces the hero: strike from above it, or jump over to its back.
-		shield := target.view.Shielded && target.view.Facing == -dir
+		// A shield faces the hero: strike from above it, or jump over to its back. An archer closes in to jump it as a striker does.
+		shield := target.view.Shielded && target.view.Facing == -dir || ranged && b.shieldBetween(h.Box, ex, dir)
+		reach := obs.Reach
+		if ranged {
+			reach = kiteGap
+		}
 		switch {
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
 			// It stands on a ledge above the target: step off the nearer end rather than strike the air over it.
 			dir = dropSide(obs.Grid, h.Box)
 			move = float32(dir)
-		case shield && gap < obs.Reach && obs.Grid != nil && h.Grounded && overhead(obs.Grid, h.Box, target.box):
+			drop = thin
+		case shield && gap < reach && obs.Grid != nil && h.Grounded && overhead(obs.Grid, h.Box, target.box):
 			// A ledge over the shield would catch the jump: back off and let it follow into the open.
 			move = float32(-dir)
-		case shield && gap < obs.Reach:
+		case shield && gap < reach:
 			move = float32(dir)
 			jump = h.Grounded
 			attack = !h.Grounded && hy < target.box.Y
+		case shield && ranged, ranged && obs.Grid != nil && !clearShot(obs.Grid, hx, hy, ex, ey):
+			// Ground in the way stops arrows: close in, which jumps what stands in the way.
+			move = float32(dir)
 		case gap > obs.Reach*0.75:
 			move = float32(dir)
+		case ranged && gap < kiteGap && h.OnWall != -dir:
+			// The bow shoots on the move: back off from what comes close.
+			move, attack = float32(-dir), true
+		case thin && !ranged && h.Grounded && target.box.Bottom() < hy && !level(obs.Weapon, hy, target.box):
+			// A thin strike passes under what flies above it: jump to strike it level.
+			jump = true
 		default:
 			attack = true
 		}
-		skill = h.SkillReady && !shield && abs(ex-hx) < 480 && abs(ey-hy) < 60
+		skill = h.SkillReady && !shield && skillFits(obs.Weapon, abs(ex-hx), gap, abs(ey-hy))
 		if target.view.SinceHit == 0 {
 			target.engaged = 0
 		} else if target.engaged++; target.engaged > 8*sim.StepRate {
@@ -435,7 +454,7 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 	if move != 0 && h.Grounded && obs.Grid != nil {
 		tile, _ := obs.Grid.TileSize()
 		probe := playtest.ObservePlatformerGrid(obs.Grid, h.Box, h.VX, h.VY, h.Grounded, h.OnWall, hx+float32(dir)*1000, hy, nil, tile*1.5)
-		if probe.WallAhead || probe.GapAhead {
+		if !drop && (probe.WallAhead || probe.GapAhead) {
 			jump = true
 		}
 		if abs(hx-b.lastX) < 1 {
@@ -448,6 +467,59 @@ func (b *Ilo) fight(obs *Observation) (move float32, jump, attack, skill bool) {
 	}
 	b.lastX = hx
 	return move, jump, attack, skill
+}
+
+// clearShot reports whether an arrow from x0, y0 to x1, y1 meets no solid ground on the way.
+func clearShot(grid physics.TileGrid, x0, y0, x1, y1 float32) bool {
+	tile, _ := grid.TileSize()
+	n := int(max(abs(x1-x0), abs(y1-y0))/(tile/4)) + 1
+	for i := range n + 1 {
+		f := float32(i) / float32(n)
+		x, y := x0+(x1-x0)*f, y0+(y1-y0)*f
+		if grid.TileFlagsAt(int(x/tile), int(y/tile))&physics.TileSolid != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// shieldBetween reports whether a shield facing the hero stands between it and x, across its row, where it would stop arrows shot that way.
+func (b *Ilo) shieldBetween(hero physics.Box, x float32, dir int) bool {
+	hx, _ := hero.Center()
+	for i := range b.tracks {
+		t := &b.tracks[i]
+		cx, _ := t.box.Center()
+		if t.enemy && t.view.Shielded && t.view.Facing == -dir && (cx-hx)*float32(dir) > 0 && (x-cx)*float32(dir) > 0 && t.box.Y < hero.Bottom() && hero.Y < t.box.Bottom() {
+			return true
+		}
+	}
+	return false
+}
+
+// level reports whether a strike of w from the hero's middle at hy would meet box.
+func level(w *content.Weapon, hy float32, box physics.Box) bool {
+	if w == nil {
+		return true
+	}
+	half := float32(w.HitHeight) / 2
+	return box.Y < hy+half && hy-half < box.Bottom()
+}
+
+// kiteGap is how close the bot lets an enemy come before it backs off shooting with a bow.
+const kiteGap = 220
+
+// skillFits reports whether w's skill would land on an enemy dx across and dy apart from the hero, gap between them: the boomerang and the piercing arrow along the hero's row, and the vault where it comes down.
+func skillFits(w *content.Weapon, dx, gap, dy float32) bool {
+	if w == nil || dy >= 60 {
+		return false
+	}
+	switch w.Skill {
+	case content.SkillPoleVault:
+		return dx > 120 && dx < 420
+	case content.SkillPiercingArrow:
+		return gap > 80 && dx < float32(w.SkillRange)/2
+	}
+	return dx < 480
 }
 
 // overhead reports whether a ledge or ground hangs within a jump above the floor from hero across to target, where it would catch a jump over target.

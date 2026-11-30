@@ -11,8 +11,9 @@ import (
 type Shelf struct {
 	// Kind is the shelf's kind in the economy table, such as content.ShelfRelic.
 	Kind string
-	// Relic is the relic it sells, or nil on a heal shelf and on a relic shelf the pool ran out for.
-	Relic *content.Relic
+	// Relic is the relic it sells and Weapon the weapon, both nil on a heal shelf and on a shelf the pools ran out for.
+	Relic  *content.Relic
+	Weapon *content.Weapon
 	// Heal is the health a heal shelf restores.
 	Heal int
 	// Price is what it costs now, after the discounts of the relics held.
@@ -45,9 +46,15 @@ type shop struct {
 }
 
 type shelf struct {
-	kind  string
-	relic *content.Relic
-	sold  bool
+	kind   string
+	relic  *content.Relic
+	weapon *content.Weapon
+	sold   bool
+}
+
+// stocked reports whether sh has something to sell.
+func (sh *shelf) stocked() bool {
+	return sh.kind == content.ShelfHeal || sh.relic != nil || sh.weapon != nil
 }
 
 // openShop stocks the economy table's shelves, with an extra relic shelf for each that the relics held add, and opens the shop.
@@ -67,7 +74,7 @@ func (r *Run) openShop() {
 	r.events = append(r.events, Event{Kind: EventShop})
 }
 
-// stock draws the relics of every unsold relic shelf, leaning toward the tags held as relic choices do, and a rare relic for the weapon or rare shelf. Until the run can swap weapons, that shelf sells only relics, and a common one while the pool holds no rare.
+// stock draws the relics of every unsold relic shelf, leaning toward the tags held as relic choices do, and for the weapon or rare shelf a weapon other than the one held at the economy table's weaponShelfChance, or else a rare relic, a common one while the pool holds no rare.
 func (r *Run) stock() {
 	s := r.shop
 	pool := r.relicPool()
@@ -94,12 +101,13 @@ func (r *Run) stock() {
 		if sh.sold || sh.kind != content.ShelfWeaponOrRare {
 			continue
 		}
-		left := slices.DeleteFunc(slices.Clone(pool), func(rel *content.Relic) bool { return r.onShelf(rel) })
-		rares := slices.DeleteFunc(slices.Clone(left), func(rel *content.Relic) bool { return rel.Rarity == content.Common })
-		if len(rares) == 0 {
-			rares = left
+		sh.relic, sh.weapon = nil, nil
+		weapons := r.weaponPool(r.weaponOnShelf)
+		if len(weapons) > 0 && r.shopRNG.Chance(r.content.Economy.WeaponShelfChance) {
+			sh.weapon = weapons[r.shopRNG.Intn(len(weapons))]
+			continue
 		}
-		sh.relic = nil
+		rares := rarest(slices.DeleteFunc(slices.Clone(pool), func(rel *content.Relic) bool { return r.onShelf(rel) }))
 		if len(rares) > 0 {
 			sh.relic = rares[r.shopRNG.Intn(len(rares))]
 		}
@@ -111,12 +119,19 @@ func (r *Run) onShelf(rel *content.Relic) bool {
 	return slices.ContainsFunc(r.shop.shelves, func(sh shelf) bool { return !sh.sold && sh.relic == rel })
 }
 
+// weaponOnShelf reports whether an unsold shelf of the open shop sells w.
+func (r *Run) weaponOnShelf(w *content.Weapon) bool {
+	return slices.ContainsFunc(r.shop.shelves, func(sh shelf) bool { return !sh.sold && sh.weapon == w })
+}
+
 // price returns what sh costs, after the discounts of the relics held.
 func (r *Run) price(sh *shelf) int {
 	e := &r.content.Economy
 	base := e.HealPrice
 	switch {
 	case sh.kind == content.ShelfHeal:
+	case sh.weapon != nil:
+		base = e.WeaponPrice
 	case sh.relic != nil && sh.relic.Rarity == content.Common:
 		base = e.CommonRelicPrice
 	case sh.relic != nil:
@@ -160,7 +175,7 @@ func (r *Run) stepShop(in, prev, press Input) {
 func (r *Run) buy(i int) {
 	sh := &r.shop.shelves[i]
 	p := r.price(sh)
-	if sh.sold || (sh.kind != content.ShelfHeal && sh.relic == nil) || r.parts < p {
+	if sh.sold || !sh.stocked() || r.parts < p {
 		return
 	}
 	sh.sold = true
@@ -168,6 +183,11 @@ func (r *Run) buy(i int) {
 	if sh.kind == content.ShelfHeal {
 		r.events = append(r.events, Event{Kind: EventBuy, Parts: p, Target: content.ShelfHeal})
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.restore(r.shopHeal())})
+		return
+	}
+	if sh.weapon != nil {
+		r.events = append(r.events, Event{Kind: EventBuy, Parts: p, Target: sh.weapon.ID})
+		r.equip(sh.weapon)
 		return
 	}
 	r.events = append(r.events, Event{Kind: EventBuy, Parts: p, Target: sh.relic.ID})
@@ -210,7 +230,7 @@ func (r *Run) Shop() (Shop, bool) {
 	out := Shop{RerollPrice: r.RerollPrice(), Cursor: s.cursor, Ready: s.age >= stepsOrZero(r.content.Economy.ChoiceDelay)}
 	for i := range s.shelves {
 		sh := &s.shelves[i]
-		v := Shelf{Kind: sh.kind, Relic: sh.relic, Price: r.price(sh), Sold: sh.sold}
+		v := Shelf{Kind: sh.kind, Relic: sh.relic, Weapon: sh.weapon, Price: r.price(sh), Sold: sh.sold}
 		if sh.kind == content.ShelfHeal {
 			v.Heal = r.shopHeal()
 		}

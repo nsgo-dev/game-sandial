@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
@@ -90,16 +91,19 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size) {
 		drawEnemy(d, e, signalOf(signals, e.Box))
 		drawStatuses(d, e)
 	}
-	drawHero(d, run.Hero())
+	drawHero(d, run.Hero(), run.Weapon())
 	for _, b := range run.Blades() {
 		drawBlade(d, b)
+	}
+	for _, a := range run.Arrows() {
+		drawArrow(d, a)
 	}
 	for _, h := range run.Hazards() {
 		drawHazard(d, h)
 	}
 	d.Restore()
 	drawHealth(d, run.Hero())
-	drawSkill(d, run.Hero())
+	drawSkill(d, run.Hero(), run.Weapon())
 	drawShells(d, run.Hero())
 	drawTags(d, run.Tags(), run.Content().Sets)
 	drawRoute(d, run, vw)
@@ -399,8 +403,8 @@ func drawBlade(d *core.Drawing, bl sim.Blade) {
 	d.Restore()
 }
 
-// drawSkill draws the skill's cooldown beside the health bar: a dial that fills as it recharges, full and outlined in the scarf color when ready.
-func drawSkill(d *core.Drawing, h sim.Hero) {
+// drawSkill draws the skill's cooldown beside the health bar, a dial that fills as it recharges, full and outlined in the scarf color when ready, and the name of the weapon held beside it.
+func drawSkill(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	const x, y, r = 448, 54, 24
 	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
 	d.BeginPath().Ellipse(x, y, r, r).Fill()
@@ -412,6 +416,8 @@ func drawSkill(d *core.Drawing, h sim.Hero) {
 	if h.SkillReady {
 		d.SetStrokeColor(colScarf).BeginPath().Ellipse(x, y, r+8, r+8).Stroke()
 	}
+	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
+	d.SetFillColor(colInk).FillText(w.Name, x+r+20, y, hudFont)
 }
 
 // drawHealth draws the health bar in the top left corner.
@@ -542,7 +548,7 @@ func drawExit(d *core.Drawing, b physics.Box, open bool) {
 }
 
 // drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it, faded while a dodge makes it invulnerable.
-func drawHero(d *core.Drawing, h sim.Hero) {
+func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	if h.Invulnerable {
 		d.Save()
 		d.SetAlpha(0.45)
@@ -563,7 +569,81 @@ func drawHero(d *core.Drawing, h sim.Hero) {
 	d.BeginPath().Ellipse(cx, headY, head, head).Fill().Stroke()
 	// The eye shows where the hero faces.
 	d.SetFillColor(colInk).BeginPath().Ellipse(cx+f*head*0.45, headY, head*0.18, head*0.24).Fill()
-	drawSlash(d, h)
+	switch {
+	case w.Attack == content.AttackArrow:
+		drawBow(d, h)
+	case w.Skill == content.SkillPoleVault:
+		drawThrust(d, h)
+	default:
+		drawSlash(d, h)
+	}
+}
+
+// drawThrust draws the survey pole: held upright between hits, drawn back during the windup, then run out along the strike.
+func drawThrust(d *core.Drawing, h sim.Hero) {
+	b := h.Box
+	f := float32(h.Facing)
+	cx, cy := b.Center()
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	switch h.Phase {
+	case sim.PhaseActive:
+		s := h.Strike
+		tip := s.X + s.W
+		if f < 0 {
+			tip = s.X
+		}
+		d.SetFillColor(colSteel).BeginPath().Rect(min(cx, tip), cy-s.H/4, abs(tip-cx), s.H/2).Fill().Stroke()
+		d.BeginPath().MoveTo(tip, cy-s.H/2).LineTo(tip+f*s.H, cy).LineTo(tip, cy+s.H/2).ClosePath().Fill().Stroke()
+	case sim.PhaseWindup:
+		d.SetFillColor(colSteel).BeginPath().Rect(min(cx-f*b.W, cx+f*b.W*0.8), cy-5, b.W*1.8, 10).Fill().Stroke()
+	default:
+		// Upright, or leaning forward in the vault.
+		lean := float32(0)
+		if h.Hopping {
+			lean = f * b.W
+		}
+		d.SetFillColor(colSteel).BeginPath().MoveTo(cx+f*b.W*0.4, b.Y-b.H*0.3).LineTo(cx+f*b.W*0.4+lean, b.Bottom()).Stroke()
+	}
+}
+
+// drawBow draws the longbow before the hero, its string pulled back while a shot winds up or the piercing arrow charges.
+func drawBow(d *core.Drawing, h sim.Hero) {
+	b := h.Box
+	f := float32(h.Facing)
+	cx, cy := b.Center()
+	x := cx + f*b.W*0.6
+	pull := float32(0)
+	if h.Phase == sim.PhaseWindup || h.Charging {
+		pull = b.W * 0.5
+	}
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().MoveTo(x, cy-b.H*0.45).QuadTo(x+f*b.W*0.6, cy, x, cy+b.H*0.45).Stroke()
+	d.SetLineWidth(2).BeginPath().MoveTo(x, cy-b.H*0.45).LineTo(x-f*pull, cy).LineTo(x, cy+b.H*0.45).Stroke()
+	if h.Charging {
+		d.SetStrokeColor(colScarf).SetLineWidth(outline).BeginPath().Ellipse(x, cy, b.W*0.4, b.W*0.4).Stroke()
+	}
+}
+
+// drawArrow draws an arrow along its flight, the piercing one long and in the scarf color, faded when an afterimage loosed it.
+func drawArrow(d *core.Drawing, a sim.Arrow) {
+	cx, cy := a.Box.Center()
+	speed := float32(math.Hypot(float64(a.VX), float64(a.VY)))
+	if speed == 0 {
+		return
+	}
+	ux, uy := a.VX/speed, a.VY/speed
+	n, c := float32(40), colSteel
+	if a.Piercing {
+		n, c = 90, colScarf
+	}
+	d.Save()
+	if a.Echo {
+		d.SetAlpha(0.55)
+	}
+	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath().MoveTo(cx-ux*n, cy-uy*n).LineTo(cx+ux*n*0.6, cy+uy*n*0.6).Stroke()
+	tx, ty := cx+ux*n*0.6, cy+uy*n*0.6
+	d.SetFillColor(c).BeginPath().MoveTo(tx+ux*16, ty+uy*16).LineTo(tx-uy*9, ty+ux*9).LineTo(tx+uy*9, ty-ux*9).ClosePath().Fill().Stroke()
+	d.Restore()
 }
 
 func abs(v float32) float32 {
