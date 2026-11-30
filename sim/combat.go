@@ -296,7 +296,7 @@ func (r *Run) hurtbox(i int) (physics.Box, bool) {
 	if i < n {
 		return r.dummies[i].box(), r.dummies[i].standing()
 	}
-	return r.enemies[i-n].box(), r.enemies[i-n].hittable()
+	return r.enemies[i-n].hurtbox(), r.enemies[i-n].hittable()
 }
 
 // strikeFoes lands the active hit, the blades and the arrows on the dummies and enemies they touch, and returns the longest hit stop of what landed, with that of the strikes landed earlier in the step. A shield that blocks a hit stops its damage but not its hit stop.
@@ -371,7 +371,18 @@ func (r *Run) placeEnemies(row *content.Enemy, col, rowIdx int) {
 		x := center + (float32(i)-float32(n-1)/2)*float32(row.Width)*1.6
 		interval := steps(row.AttackInterval)
 		e := newEnemy(row, x, floor, interval-i*interval/n)
-		if row.Behavior == content.BehaviorMirror {
+		e.grid = r.grid
+		switch row.Behavior {
+		case content.BehaviorBurrow, content.BehaviorMirror:
+		default:
+			r.unstick(e)
+		}
+		switch row.Behavior {
+		case content.BehaviorWall:
+			r.anchorWall(e, x, floor)
+		case content.BehaviorCaptain:
+			e.sinceCall = steps(row.SummonInterval) / 2
+		case content.BehaviorMirror:
 			e.water, _ = r.waterAt(center, floor)
 			e.reflected = r.body == nil || !r.wading(r.body.Bounds(), e.water)
 		}
@@ -384,7 +395,17 @@ func (r *Run) stepEnemies() {
 	r.reflect()
 	hero := r.body.Bounds()
 	interval := r.slowedInterval()
-	for _, e := range r.enemies {
+	for i := 0; i < len(r.enemies); i++ {
+		e := r.enemies[i]
+		switch {
+		case e.dead:
+			continue
+		case e.cut:
+			r.stepFalling(e)
+			continue
+		case e.row.Behavior == content.BehaviorCaptain:
+			r.stepCaptain(e)
+		}
 		if e.step(hero, r.grid, r.gravity, r.maxFall, interval) {
 			r.hurt(Attack{Damage: e.row.Damage, Source: e.source(), from: e})
 		}

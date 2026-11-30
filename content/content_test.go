@@ -176,6 +176,13 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a shell that lets every hit through", EnemiesFile, "shellLeak: 0.1", "shellLeak: 1", "rows[8].shellLeak", "outside [0, 1)", ""},
 		{"a pulse that walks", EnemiesFile, "    speed: 0\n    parts: 2\n    behavior: pulse", "    speed: 50\n    parts: 2\n    behavior: pulse", "rows[6].speed", "never moves", ""},
 		{"crust that never cracks", TerrainFile, "crustWindup: 700ms", "crustWindup: 0s", "rows[0].crustWindup", "not positive", ""},
+		{"a basket that never moves", TerrainFile, "basketSpeed: 180", "basketSpeed: 0", "rows[0].basketSpeed", "not positive", ""},
+		{"armor that stops every hit", EnemiesFile, "armor: 0.4", "armor: 1", "rows[9].armor", "outside [0, 1)", ""},
+		{"a ram too slow to dodge", EnemiesFile, "lungeX: 900\n    recover: 1000ms", "lungeX: 300\n    recover: 1000ms", "rows[12].lungeX", "to pass the hero", ""},
+		{"a ram without a rope", EnemiesFile, "ropeLength: 240", "ropeLength: 0", "rows[12].ropeLength", "not positive", ""},
+		{"a captain calling no one", EnemiesFile, "    summon: city_defense_mech\n", "", "rows[13].summon", "calls no one", ""},
+		{"a captain calling an elite", EnemiesFile, "summon: city_defense_mech", "summon: city_guard_captain", "rows[13].summon", "elite or a captain", ""},
+		{"a captain calling an unknown enemy", EnemiesFile, "summon: city_defense_mech", "summon: city_drone", "rows[13].summon", `no enemy "city_drone"`, ""},
 		{"an unknown reward", RewardsFile, "item: weapon", "item: gold", "tables[3].entries[1].item", `unknown reward "gold"`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -400,12 +407,14 @@ func TestParseRoomRefusesBrokenRooms(t *testing.T) {
 		"dry shade":       "  #PmE#\n  #####\n",
 		"pillar on crust": "  #.I.#\n  #PIE#\n  ##_##\n",
 		"floating pillar": "  #.I.#\n  #P.E#\n  #####\n",
+		"ragged shaft":    "  #P.|E#\n  #.||.#\n  ######\n",
+		"flat shaft":      "  #P.||E#\n  #######\n",
 	} {
 		if _, err := ParseRoom([]byte(head + tiles)); err == nil {
 			t.Errorf("%s: ParseRoom accepted it", name)
 		}
 	}
-	for _, tiles := range []string{"  #P.E#\n  #####\n", "  #PmE#\n  #_~_#\n", "  #.I.#\n  #PIE#\n  #####\n"} {
+	for _, tiles := range []string{"  #P.E#\n  #####\n", "  #PmE#\n  #_~_#\n", "  #.I.#\n  #PIE#\n  #####\n", "  #P||E#\n  #-||-#\n  ######\n"} {
 		if _, err := ParseRoom([]byte(head + tiles)); err != nil {
 			t.Errorf("a valid room was refused: %v", err)
 		}
@@ -443,7 +452,7 @@ func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
 			"tiles: |\n  #......................................#\n  #......................................#\n",
 			"tiles: |\n  #.........x............................#\n  #.......=====..........................#\n",
 			dataPath(LayoutsDir + "/combat_ledges.yaml")},
-		{"a jump too low for the ledges even with a dash", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 700", dataPath(LayoutsDir + "/combat_ledges.yaml")},
+		{"a jump too low for the ledges even with a dash", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 700", dataPath(LayoutsDir + "/canyon_square.yaml")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := Load(edited(t, tc.file, tc.old, tc.new))

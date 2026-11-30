@@ -47,6 +47,14 @@ type Ilo struct {
 	shadows             []shadowTrack
 	warnedAt, warnDelay int
 	scan                scanTrack
+	// nav is the plan of the tall room the bot climbs; goal is the far node it walks to while looking around, explored the ones it has been to, chase where it last saw what it climbs after and linger the step until which it waits there, landX where the jump or drop under way lands and plan the path it follows.
+	nav      *navMap
+	goal     *node
+	chase    *node
+	linger   int
+	explored []node
+	landX    float32
+	plan     []edge
 }
 
 // track follows one dummy or enemy in sight from step to step, so the bot can tell how it moves and when it started to threaten the hero.
@@ -278,9 +286,14 @@ func (b *Ilo) follow(obs *Observation) {
 	b.tracks = kept
 }
 
-// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive or a charge.
+// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive, a charge, a swoop or a ram.
 func travels(source string) bool {
-	return strings.HasSuffix(source, "/leap") || strings.HasSuffix(source, "/dive") || strings.HasSuffix(source, "/charge")
+	for _, move := range []string{"/leap", "/dive", "/charge", "/swoop", "/ram"} {
+		if strings.HasSuffix(source, move) {
+			return true
+		}
+	}
+	return false
 }
 
 // eta returns how many steps until t's attack reaches the hero, and whether t threatens the hero at all; a threat whose timing cannot be read yet returns -1.
@@ -440,7 +453,15 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	// thin is a strike under half the hero's height, which must line up with what it strikes, and drop is stepping off a ledge with one, which jumping at the edge would carry back over the ledge, out of line with what is below.
 	thin := obs.Weapon != nil && float32(obs.Weapon.HitHeight) < h.Box.H/2
 	drop := false
+	climbed := false
+	if tall(obs) {
+		var m float32
+		if m, jump, drop, climbed = b.climb(obs, target); climbed && m != 0 {
+			move, dir = m, sign(m)
+		}
+	}
 	switch {
+	case climbed:
 	case target == nil && boss != nil && !obs.ExitOpen:
 		move, dir = b.waitFor(boss, h.Box)
 		if move == 0 {
@@ -478,7 +499,7 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		case !h.Grounded && strikesDown(obs.Weapon, h.Box, target.box, dx):
 			// From above it also strikes past a shield.
 			attack, aim = true, -1
-		case target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box) && (ranged || target.view.Behavior == content.BehaviorShoot):
+		case target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box) && (ranged || target.view.Behavior == content.BehaviorShoot || target.view.Behavior == content.BehaviorSwoop):
 			// The bow shoots straight up, and an up strike reaches a drone hovering low: get under what flies above.
 			move = float32(dir)
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
@@ -522,7 +543,7 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	b.dir = dir
 
 	if move != 0 && h.Grounded && obs.Grid != nil {
-		if !drop && b.hurdle(obs, dir) {
+		if !drop && !climbed && b.hurdle(obs, dir) {
 			jump = true
 		}
 		if abs(hx-b.lastX) < 1 {

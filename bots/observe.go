@@ -26,6 +26,8 @@ type Observation struct {
 	Signals []sim.Signal
 	// Hazards are the shockwaves and sand a boss has set loose in the view.
 	Hazards []sim.Hazard
+	// Baskets are the room's hanging baskets: every shaft, which the room's layout shows, and the basket's floor while it is in the view, empty otherwise.
+	Baskets []sim.Basket
 	// Choice is the reward on screen to pick from, or nil while none is; Shop is the shop on screen, or nil while none is open.
 	Choice *sim.Choice
 	Shop   *sim.Shop
@@ -78,6 +80,13 @@ func (o *observer) observe() *Observation {
 		if overlaps(s.Attacker, ob.View) || overlaps(s.Zone, ob.View) {
 			ob.Signals = append(ob.Signals, s)
 		}
+	}
+	ob.Baskets = ob.Baskets[:0]
+	for _, k := range r.Baskets() {
+		if !overlaps(k.Box, ob.View) {
+			k.Box = physics.Box{}
+		}
+		ob.Baskets = append(ob.Baskets, k)
 	}
 	ob.Hazards = ob.Hazards[:0]
 	for _, h := range r.Hazards() {

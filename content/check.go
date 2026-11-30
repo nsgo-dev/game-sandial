@@ -100,6 +100,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkCharges(l); err != nil {
 		return err
 	}
+	if err := c.checkSummons(l, enemies); err != nil {
+		return err
+	}
 	return c.checkRewards(l)
 }
 
@@ -331,12 +334,32 @@ func waterSpawn(r *Room) bool {
 	return false
 }
 
-// checkCharges refuses a charge the hero could not dodge: one that takes longer to pass through the hero than a dodge stays invulnerable.
+// checkSummons refuses a captain calling an enemy that is missing, elite, a captain itself or without a behavior to place it by.
+func (c *Content) checkSummons(l *loader, enemies map[string]int) error {
+	for i := range c.Enemies {
+		e := &c.Enemies[i]
+		if e.Behavior != BehaviorCaptain {
+			continue
+		}
+		j, ok := enemies[e.Summon]
+		switch {
+		case !ok:
+			return l.locate(EnemiesFile, i, cellf("summon", "name an enemy of enemies.yaml", "no enemy %q", e.Summon))
+		case c.Enemies[j].Elite || c.Enemies[j].Behavior == BehaviorCaptain:
+			return l.locate(EnemiesFile, i, cellf("summon", "call a regular enemy; design.md's elite room is one elite", "%s is an elite or a captain", e.Summon))
+		case c.Enemies[j].Behavior == "":
+			return l.locate(EnemiesFile, i, cellf("summon", "give the enemy a behavior in enemies.yaml first", "%s has no behavior", e.Summon))
+		}
+	}
+	return nil
+}
+
+// checkCharges refuses a charge, ram or swoop the hero could not dodge: one that takes longer to pass through the hero than a dodge stays invulnerable.
 func (c *Content) checkCharges(l *loader) error {
 	p := &c.Player
 	for i := range c.Enemies {
 		e := &c.Enemies[i]
-		if e.Behavior != BehaviorCharge {
+		if e.Behavior != BehaviorCharge && e.Behavior != BehaviorRam && e.Behavior != BehaviorSwoop {
 			continue
 		}
 		pass := time.Duration(float64(e.Width+p.Width) / float64(e.LungeX) * float64(time.Second))

@@ -1,0 +1,483 @@
+package bots
+
+import (
+	"container/heap"
+	"slices"
+
+	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/oneo-me/game-test-02/content"
+	"github.com/oneo-me/game-test-02/sim"
+)
+
+// A room taller than the view is climbed rather than walked: the bot plans a path over the tiles it can stand on, from the room's layout it has seen, to what it is after on another level, to the exit, or around the room to look for what is left.
+
+// node is a tile the hero stands in, its feet on the tile below.
+type node struct{ x, y int }
+
+// The ways from one node to the next.
+const (
+	edgeWalk = iota
+	edgeDrop
+	edgeJump
+	edgeRide
+)
+
+type edge struct {
+	to   node
+	kind int
+	cost int
+}
+
+// navMap is the graph of a room's nodes, built once per room.
+type navMap struct {
+	grid       physics.TileGrid
+	cols, rows int
+	tile       float32
+	shafts     []physics.Box
+	edges      map[node][]edge
+}
+
+// lingerSteps is how long the bot waits where it last saw what it went after.
+const lingerSteps = 4 * sim.StepRate
+
+// maxRise and maxReach bound the jumps the bot plans: up to three tiles up, and fewer across the higher it climbs.
+const (
+	maxRise  = 3
+	maxReach = 4
+)
+
+func newNavMap(grid physics.TileGrid, baskets []sim.Basket) *navMap {
+	tile, _ := grid.TileSize()
+	cols, rows := grid.GridSize()
+	m := &navMap{grid: grid, cols: cols, rows: rows, tile: tile, edges: map[node][]edge{}}
+	for _, b := range baskets {
+		m.shafts = append(m.shafts, b.Shaft)
+	}
+	for y := range rows {
+		for x := range cols {
+			if n := (node{x, y}); m.stand(n) {
+				m.edges[n] = m.link(n)
+			}
+		}
+	}
+	return m
+}
+
+func (m *navMap) flags(x, y int) physics.TileFlags {
+	if x < 0 || x >= m.cols || y >= m.rows {
+		return physics.TileSolid
+	}
+	if y < 0 {
+		return 0
+	}
+	return m.grid.TileFlagsAt(x, y)
+}
+
+func (m *navMap) solid(x, y int) bool { return m.flags(x, y)&physics.TileSolid != 0 }
+
+// shaftAt returns the shaft whose column x and row y lie in, as its top and bottom rows, or false.
+func (m *navMap) shaftAt(x, y int) (top, bottom int, ok bool) {
+	for _, s := range m.shafts {
+		c0, r0 := int(s.X/m.tile), int(s.Y/m.tile)
+		c1, r1 := c0+int(s.W/m.tile)-1, r0+int(s.H/m.tile)-1
+		if x >= c0 && x <= c1 && y >= r0 && y <= r1 {
+			return r0, r1, true
+		}
+	}
+	return 0, 0, false
+}
+
+// stand reports whether the hero may stand at n: two open tiles over ground, a ledge or a bridge, or at either end of a basket's shaft.
+func (m *navMap) stand(n node) bool {
+	if n.x < 0 || n.x >= m.cols || n.y < 1 || n.y >= m.rows || m.solid(n.x, n.y) || m.solid(n.x, n.y-1) {
+		return false
+	}
+	if top, bottom, ok := m.shaftAt(n.x, n.y); ok {
+		return n.y == top || n.y == bottom
+	}
+	return m.flags(n.x, n.y+1)&(physics.TileSolid|physics.TileOneWay) != 0
+}
+
+// clear reports whether the hero's two tiles could pass through every tile from column x0 to x1 and row y0 to y1.
+func (m *navMap) clear(x0, x1, y0, y1 int) bool {
+	for y := y0 - 1; y <= y1; y++ {
+		for x := min(x0, x1); x <= max(x0, x1); x++ {
+			if m.solid(x, y) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (m *navMap) link(n node) []edge {
+	var out []edge
+	for _, d := range []int{-1, 1} {
+		side := node{n.x + d, n.y}
+		switch {
+		case m.stand(side):
+			out = append(out, edge{side, edgeWalk, 1})
+		case !m.solid(side.x, side.y) && !m.solid(side.x, side.y-1):
+			// Off the edge it falls to the first floor below.
+			for y := n.y + 1; y < m.rows; y++ {
+				if m.solid(side.x, y) {
+					break
+				}
+				if f := (node{side.x, y}); m.stand(f) {
+					out = append(out, edge{f, edgeDrop, 1 + (y-n.y)/2})
+					break
+				}
+			}
+		}
+	}
+	for rise := 0; rise <= maxRise; rise++ {
+		for dx := -(maxReach - rise); dx <= maxReach-rise; dx++ {
+			if rise == 0 && abs32(dx) < 2 {
+				// A step to the side is a walk or a drop.
+				continue
+			}
+			to := node{n.x + dx, n.y - rise}
+			if !m.stand(to) || !m.clear(n.x, to.x, to.y-1, n.y) {
+				continue
+			}
+			if _, _, shaft := m.shaftAt(to.x, to.y); shaft {
+				continue
+			}
+			out = append(out, edge{to, edgeJump, 2 + rise + abs32(dx)})
+		}
+	}
+	if top, bottom, ok := m.shaftAt(n.x, n.y); ok {
+		other := node{n.x, top}
+		if n.y == top {
+			other.y = bottom
+		}
+		out = append(out, edge{other, edgeRide, 4 + bottom - top})
+	}
+	return out
+}
+
+func abs32(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// at returns the node the hero of box stands in: the tile under its middle, or else under the edge of it that stands on the floor; ok is false off every node, such as riding a basket between the ends of its shaft.
+func (m *navMap) at(box physics.Box) (n node, ok bool) {
+	cx, _ := box.Center()
+	y := int(box.Bottom()/m.tile+0.5) - 1
+	for _, x := range []float32{cx, box.X + 1, box.Right() - 1} {
+		n = node{int(x / m.tile), y}
+		if _, ok = m.edges[n]; ok {
+			return n, true
+		}
+	}
+	return node{int(cx / m.tile), y}, false
+}
+
+// near returns the node nearest the point x, y that the hero may stand at, weighing height more, or false when the room has none.
+func (m *navMap) near(x, y float32) (node, bool) {
+	tx, ty := int(x/m.tile), int(y/m.tile)
+	best, found := node{}, false
+	score := 0
+	for n := range m.edges {
+		s := abs32(n.x-tx) + 3*abs32(n.y-ty)
+		if !found || s < score || s == score && (n.y < best.y || n.y == best.y && n.x < best.x) {
+			best, score, found = n, s, true
+		}
+	}
+	return best, found
+}
+
+// path returns the cheapest path from a to b, a first, or nil when there is none. Ties go to the node first in reading order, so a plan replays exactly.
+func (m *navMap) path(a, b node) []edge {
+	type entry struct {
+		cost int
+		from node
+		via  edge
+	}
+	seen := map[node]entry{a: {}}
+	done := map[node]bool{}
+	q := &nodeQueue{{a, 0}}
+	for q.Len() > 0 {
+		cur := heap.Pop(q).(queued)
+		if done[cur.n] {
+			continue
+		}
+		done[cur.n] = true
+		if cur.n == b {
+			var out []edge
+			for n := b; n != a; n = seen[n].from {
+				out = append(out, seen[n].via)
+			}
+			slices.Reverse(out)
+			return out
+		}
+		for _, e := range m.edges[cur.n] {
+			c := cur.cost + e.cost
+			if old, ok := seen[e.to]; !done[e.to] && (!ok || c < old.cost) {
+				seen[e.to] = entry{cost: c, from: cur.n, via: e}
+				heap.Push(q, queued{e.to, c})
+			}
+		}
+	}
+	return nil
+}
+
+type queued struct {
+	n    node
+	cost int
+}
+
+// nodeQueue is a heap of nodes by cost, then reading order.
+type nodeQueue []queued
+
+func (q nodeQueue) Len() int { return len(q) }
+func (q nodeQueue) Less(i, j int) bool {
+	a, b := q[i], q[j]
+	if a.cost != b.cost {
+		return a.cost < b.cost
+	}
+	if a.n.y != b.n.y {
+		return a.n.y < b.n.y
+	}
+	return a.n.x < b.n.x
+}
+func (q nodeQueue) Swap(i, j int) { q[i], q[j] = q[j], q[i] }
+func (q *nodeQueue) Push(v any)   { *q = append(*q, v.(queued)) }
+func (q *nodeQueue) Pop() any {
+	old := *q
+	v := old[len(old)-1]
+	*q = old[:len(old)-1]
+	return v
+}
+
+// tall reports a room taller than the view, which the bot climbs by its plan.
+func tall(obs *Observation) bool {
+	if obs.Grid == nil {
+		return false
+	}
+	_, th := obs.Grid.TileSize()
+	_, rows := obs.Grid.GridSize()
+	return float32(rows)*th > viewH
+}
+
+// flies reports an enemy that comes to the hero through the air, whatever level the hero stands on.
+func flies(e sim.Enemy) bool {
+	switch e.Behavior {
+	case content.BehaviorSwoop, content.BehaviorDive, content.BehaviorShoot:
+		return true
+	}
+	return false
+}
+
+// climb picks the way toward what the bot is after in a tall room: an enemy on another level, else the open exit, else the far corners of the room in turn while its waves have not shown. It reports false when the bot should fight where it stands instead.
+func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, ok bool) {
+	h := obs.Hero
+	if b.nav == nil || b.nav.grid != obs.Grid {
+		b.nav, b.explored = newNavMap(obs.Grid, obs.Baskets), nil
+		b.goal, b.chase = nil, nil
+	}
+	m := b.nav
+	if !h.Grounded {
+		// In the air it steers for where the plan's jump or drop lands.
+		if b.landX == 0 {
+			return 0, false, false, target == nil
+		}
+		hx, _ := h.Box.Center()
+		if abs(b.landX-hx) > 6 {
+			move = float32(sign(b.landX - hx))
+		}
+		return move, false, false, true
+	}
+	b.landX = 0
+	if b.riding(obs) {
+		// On a basket between the ends of its shaft it rides on, whatever comes.
+		return 0, false, false, true
+	}
+	hx, _ := h.Box.Center()
+	level := func(box physics.Box) bool { return abs(box.Bottom()-h.Box.Bottom()) < m.tile*1.5 }
+	var goal *node
+	switch {
+	case target != nil && (level(target.box) || flies(target.view)):
+		return 0, false, false, false
+	case target != nil:
+		goal = b.chaseTo(target)
+	default:
+		if t := b.farEnemy(obs); t != nil {
+			goal = b.chaseTo(t)
+			break
+		}
+		if b.chase != nil {
+			// What it was after went out of sight: it goes where it saw it last.
+			goal = b.chase
+			break
+		}
+		if b.step < b.linger {
+			// Where it last saw something hide, it waits a while for it to show again.
+			return 0, false, false, true
+		}
+		if obs.ExitOpen {
+			ex, _ := obs.Exit.Center()
+			if n, found := m.near(ex, obs.Exit.Bottom()-m.tile/2); found {
+				goal = &n
+			}
+			break
+		}
+		here, _ := m.at(h.Box)
+		goal = b.explore(m, here)
+	}
+	if goal == nil {
+		return 0, false, false, false
+	}
+	from, on := m.at(h.Box)
+	if !on {
+		cx, _ := h.Box.Center()
+		if _, _, riding := m.shaftAt(int(cx/m.tile), from.y); riding {
+			// Riding a basket between the ends of its shaft: hold still.
+			return 0, false, false, true
+		}
+		return 0, false, false, false
+	}
+	if from == *goal {
+		if target == nil && !obs.ExitOpen {
+			b.goal = nil
+		}
+		if b.chase != nil && *goal == *b.chase {
+			b.linger = b.step + lingerSteps
+		}
+		b.chase = nil
+		return 0, false, false, target == nil
+	}
+	p := m.path(from, *goal)
+	if len(p) == 0 {
+		if target == nil && !obs.ExitOpen {
+			b.goal = nil
+		}
+		b.chase = nil
+		return 0, false, false, false
+	}
+	b.plan = p
+	e := p[0]
+	tx := (float32(e.to.x) + 0.5) * m.tile
+	dir := sign(tx - hx)
+	switch e.kind {
+	case edgeWalk:
+		if _, here := b.basketAt(obs, e.to); len(p) > 1 && p[1].kind == edgeRide && !here {
+			// Step into a basket's shaft only while the basket waits at this end.
+			return 0, false, false, true
+		}
+		return float32(dir), false, false, true
+	case edgeDrop:
+		b.landX = tx
+		return float32(dir), false, true, true
+	case edgeJump:
+		b.landX = tx
+		b.fullJump = true
+		if e.to.x == from.x {
+			return 0, true, false, true
+		}
+		return float32(dir), true, false, true
+	case edgeRide:
+		// Once the basket waits here, step onto the middle of it and ride.
+		if shaft, here := b.basketAt(obs, from); here {
+			if sx, _ := shaft.Center(); abs(sx-hx) > 8 {
+				return float32(sign(sx-hx)) * turnNudge, false, false, true
+			}
+		}
+		return 0, false, false, true
+	}
+	return 0, false, false, false
+}
+
+// basketAt returns the shaft whose end n stands in, and whether its basket, in sight, waits at that end.
+func (b *Ilo) basketAt(obs *Observation, n node) (shaft physics.Box, here bool) {
+	floor := float32(n.y+1) * b.nav.tile
+	x := (float32(n.x) + 0.5) * b.nav.tile
+	for _, k := range obs.Baskets {
+		if x >= k.Shaft.X && x <= k.Shaft.Right() {
+			return k.Shaft, !k.Box.Empty() && abs(k.Box.Y-floor) < 3
+		}
+	}
+	return physics.Box{}, false
+}
+
+// chaseTo returns the node nearest t, which the bot keeps going to after t goes out of sight: under it, or for a worm in a wall the floor in front of the wall level with it, where it bursts out.
+func (b *Ilo) chaseTo(t *track) *node {
+	x, y := t.box.Center()
+	y = t.box.Bottom() - b.nav.tile/2
+	if w := t.view.Wall; w != 0 {
+		x = t.box.X - b.nav.tile
+		if w > 0 {
+			x = t.box.Right() + b.nav.tile
+		}
+		y = t.box.Bottom() + b.nav.tile
+	}
+	n, found := b.nav.near(x, y)
+	if !found {
+		return nil
+	}
+	b.chase = &n
+	return b.chase
+}
+
+// riding reports whether the hero stands on a basket on its way between the ends of its shaft.
+func (b *Ilo) riding(obs *Observation) bool {
+	h := obs.Hero.Box
+	for _, k := range obs.Baskets {
+		if k.Box.Empty() || abs(k.Box.Y-h.Bottom()) > 3 || h.Right() <= k.Box.X || k.Box.Right() <= h.X {
+			continue
+		}
+		return abs(k.Box.Y-(k.Shaft.Y+b.nav.tile)) > 3 && abs(k.Box.Y-k.Shaft.Bottom()) > 3
+	}
+	return false
+}
+
+// farEnemy returns the nearest enemy in sight that the bot may fight but stands on another level, or nil.
+func (b *Ilo) farEnemy(obs *Observation) *track {
+	hx, hy := obs.Hero.Box.Center()
+	var best *track
+	bd := float32(0)
+	for i := range b.tracks {
+		t := &b.tracks[i]
+		if !t.enemy || t.view.Hidden || t.view.Aloft || t.view.Reflected || b.step < t.ignoreUntil || flies(t.view) {
+			continue
+		}
+		cx, cy := t.box.Center()
+		if d := abs(cx-hx) + 2*abs(cy-hy); best == nil || d < bd {
+			best, bd = t, d
+		}
+	}
+	return best
+}
+
+// explore returns the node the bot walks to while it looks for what is left to fight: the one farthest from where it stands and from the corners it has already been to, which it keeps until it gets there.
+func (b *Ilo) explore(m *navMap, from node) *node {
+	if b.goal != nil && *b.goal != from {
+		return b.goal
+	}
+	if b.goal != nil {
+		b.explored = append(b.explored, *b.goal)
+	}
+	far := func(n node) int {
+		d := abs32(n.x-from.x) + 2*abs32(n.y-from.y)
+		for _, e := range b.explored {
+			d = min(d, 2*(abs32(n.x-e.x)+2*abs32(n.y-e.y)))
+		}
+		return d
+	}
+	var best node
+	found, score := false, 0
+	for n := range m.edges {
+		if s := far(n); !found || s > score || s == score && (n.y < best.y || n.y == best.y && n.x < best.x) {
+			best, score, found = n, s, true
+		}
+	}
+	if !found || score < 8 {
+		b.explored = nil
+		return nil
+	}
+	b.goal = &best
+	return b.goal
+}

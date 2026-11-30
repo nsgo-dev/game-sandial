@@ -62,13 +62,18 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	camX, camY := camera(run, size)
 
 	d.SetFillColor(g.of(colSky)).FillRect(0, 0, vw, vh)
-	drawDunes(d, vw, vh, camX*0.2, vh*0.55, 260, g.of(colFar), g)
-	drawDunes(d, vw, vh, camX*0.5, vh*0.72, 180, g.of(colNear), g)
+	// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
+	_, rh := run.Size()
+	climb := max(0, rh-vh) - max(0, camY)
+	drawDunes(d, vw, vh, camX*0.2, vh*0.55+climb*0.6, 260, g.of(colFar), g)
+	drawDunes(d, vw, vh, camX*0.5, vh*0.72+climb*0.9, 180, g.of(colNear), g)
 
 	d.Save()
 	d.Translate(-camX, -camY)
 	drawTiles(d, run, camX, camY, vw, vh, g)
 	drawTerrain(d, run, g)
+	drawCanyon(d, run, g)
+	drawRopes(d, run, g)
 	drawExit(d, run.Exit(), run.ExitOpen(), g)
 	if run.Location().Kind == sim.RoomCamp {
 		drawCampfire(d, run, g)
@@ -347,7 +352,12 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
 		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
 	default:
-		drawSaltEnemy(d, e, sg, fill, g)
+		if !drawSaltEnemy(d, e, sg, fill, g) {
+			drawCanyonEnemy(d, e, sg, fill, g)
+		}
+	}
+	if e.Hidden && e.Wall != 0 {
+		return
 	}
 	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
 		bw := max(w, 60)

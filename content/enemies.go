@@ -25,6 +25,16 @@ const (
 	BehaviorMirror = "mirror"
 	// BehaviorShell walks behind a thick shell that lets only shellLeak of a hit through until shellHealth of hits break it, and slams the ground in front of it.
 	BehaviorShell = "shell"
+	// BehaviorHeavy plods up to the hero in armor that takes armor of every hit and shrugs off knockback, and smashes the ground in front of it after a long windup.
+	BehaviorHeavy = "heavy"
+	// BehaviorSwoop flies to altitude above the hero, whatever level it stands on, and swoops straight through where the hero stood as its windup began.
+	BehaviorSwoop = "swoop"
+	// BehaviorWall lives inside the wall nearest where it arrives, creeps along it to the hero's height and bursts out of it across its danger zone.
+	BehaviorWall = "wall"
+	// BehaviorRam hangs ropeLength under a rope across the room, rides it after the hero and rams along it; a hit on its rope cuts it, and it falls and breaks.
+	BehaviorRam = "ram"
+	// BehaviorCaptain is a guard that calls summonCount of the summon enemy to its sides whenever none of its last call stand and summonInterval has passed.
+	BehaviorCaptain = "captain"
 )
 
 // The enemy glyphs of a room and the enemies they place, by id in data/enemies.yaml.
@@ -95,6 +105,14 @@ type Enemy struct {
 	// ShellHealth is how much of hits a shell takes before it breaks, and ShellLeak the share of each hit that reaches the body through it.
 	ShellHealth int     `table:"shellHealth"`
 	ShellLeak   float64 `table:"shellLeak"`
+	// Armor is the share of each hit a heavy enemy's armor takes.
+	Armor float64 `table:"armor"`
+	// RopeLength is how far above a ram's basket its rope runs.
+	RopeLength int `table:"ropeLength"`
+	// Summon is the enemy a captain calls, SummonCount how many at a call and SummonInterval how long after the last call, or its arrival, the next may come.
+	Summon         string        `table:"summon"`
+	SummonCount    int           `table:"summonCount"`
+	SummonInterval time.Duration `table:"summonInterval"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -148,11 +166,27 @@ func (e *Enemy) validateBehavior() error {
 	switch e.Behavior {
 	case BehaviorLeap:
 		positive = append(positive, cell{"lungeX", e.LungeX}, cell{"lungeY", e.LungeY})
-	case BehaviorGuard:
+	case BehaviorGuard, BehaviorCaptain:
 		if !e.Shielded {
-			return cellf("shielded", "set shielded: true for a guard", "a guard has no shield")
+			return cellf("shielded", "set shielded: true for a "+e.Behavior, "a %s has no shield", e.Behavior)
 		}
 		positive = append(positive, cell{"turnDelay", float32(e.TurnDelay)})
+		if e.Behavior == BehaviorCaptain {
+			if e.Summon == "" {
+				return cellf("summon", "name the enemy of enemies.yaml it calls", "a captain calls no one")
+			}
+			positive = append(positive, cell{"summonCount", float32(e.SummonCount)}, cell{"summonInterval", float32(e.SummonInterval)})
+		}
+	case BehaviorHeavy:
+		if e.Armor < 0 || e.Armor >= 1 {
+			return cellf("armor", "write the share of a hit the armor takes, from 0 up to but not 1", "armor %v is outside [0, 1)", e.Armor)
+		}
+	case BehaviorSwoop:
+		positive = append(positive, cell{"lungeX", e.LungeX}, cell{"altitude", float32(e.Altitude)})
+	case BehaviorWall:
+		positive = append(positive, cell{"lungeX", e.LungeX})
+	case BehaviorRam:
+		positive = append(positive, cell{"lungeX", e.LungeX}, cell{"ropeLength", float32(e.RopeLength)})
 	case BehaviorDive:
 		positive = append(positive, cell{"lungeX", e.LungeX}, cell{"altitude", float32(e.Altitude)})
 	case BehaviorBurrow:
@@ -176,7 +210,7 @@ func (e *Enemy) validateBehavior() error {
 		}
 		positive = append(positive, cell{"turnDelay", float32(e.TurnDelay)}, cell{"shellHealth", float32(e.ShellHealth)})
 	default:
-		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror or shell, or leave it out", "unknown behavior %q", e.Behavior)
+		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror, shell, heavy, swoop, wall, ram or captain, or leave it out", "unknown behavior %q", e.Behavior)
 	}
 	for _, f := range positive {
 		if f.v <= 0 {

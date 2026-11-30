@@ -115,6 +115,11 @@ func (r *Run) land(e *enemy, s strike) {
 	if f := b.first("rust_vs_shielded"); f != nil && e.shieldUp() {
 		r.rust(e, f.Count)
 	}
+	if !e.rope().Empty() && s.y < e.box().Y {
+		// Struck above its basket, the hit cuts the rope.
+		r.cutRope(e, s.source)
+		return
+	}
 	if e.blocks(s.x, s.y) {
 		r.events = append(r.events, Event{Kind: EventBlocked, Source: s.source, Target: e.row.ID})
 		return

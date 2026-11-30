@@ -47,19 +47,29 @@ type Enemy struct {
 	Shell, MaxShell int
 	// Reflected reports a mirror shade while the hero stands out of its water, when hits cannot reach it and it cannot strike.
 	Reflected bool
+	// Rope is the line a ram's basket hangs from, from its rope down to the basket, and empty for every other enemy or once Cut, when the basket falls.
+	Rope physics.Box
+	Cut  bool
+	// Wall is the side a wall worm bursts out toward, -1 or 1, and 0 for every other enemy.
+	Wall int
 }
 
 // The move each behavior attacks with, which hits on the hero report after the enemy's id.
 var moves = map[string]string{
-	content.BehaviorLeap:   "leap",
-	content.BehaviorGuard:  "snap",
-	content.BehaviorDive:   "dive",
-	content.BehaviorBurrow: "burst",
-	content.BehaviorCharge: "charge",
-	content.BehaviorShoot:  "shot",
-	content.BehaviorPulse:  "pulse",
-	content.BehaviorMirror: "rise",
-	content.BehaviorShell:  "slam",
+	content.BehaviorLeap:    "leap",
+	content.BehaviorGuard:   "snap",
+	content.BehaviorDive:    "dive",
+	content.BehaviorBurrow:  "burst",
+	content.BehaviorCharge:  "charge",
+	content.BehaviorShoot:   "shot",
+	content.BehaviorPulse:   "pulse",
+	content.BehaviorMirror:  "rise",
+	content.BehaviorShell:   "slam",
+	content.BehaviorHeavy:   "smash",
+	content.BehaviorSwoop:   "swoop",
+	content.BehaviorWall:    "burst",
+	content.BehaviorRam:     "ram",
+	content.BehaviorCaptain: "strike",
 }
 
 // enemy is one enemy of a room, moved and attacking by its behavior.
@@ -107,13 +117,24 @@ type enemy struct {
 	// water is the surface a mirror shade lives in, and reflected that the hero stands out of it.
 	water     physics.Box
 	reflected bool
+	// home is the left edge a wall worm hides at inside its wall, face that wall's face and wallDir the way it bursts out.
+	home, face float32
+	wallDir    int
+	// cut reports a ram whose rope is cut, falling, and cutBy what cut it.
+	cut   bool
+	cutBy string
+	// called are the enemies a captain called last, and sinceCall the steps since that call or its arrival.
+	called    []*enemy
+	sinceCall int
+	// grid is the room's tiles, which a flyer keeps out of and a worm creeps inside.
+	grid physics.TileGrid
 }
 
 func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
 	w, h := float32(row.Width), float32(row.Height)
 	y := floor - h
 	switch row.Behavior {
-	case content.BehaviorDive, content.BehaviorShoot:
+	case content.BehaviorDive, content.BehaviorShoot, content.BehaviorSwoop, content.BehaviorRam:
 		y -= float32(row.Altitude)
 	case content.BehaviorBurrow:
 		y = floor
@@ -136,12 +157,32 @@ func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
 
 func (e *enemy) box() physics.Box { return e.body.Body.Bounds() }
 
-// hidden reports a burrower under the ground: between attacks, and while its bulge winds up.
+// hidden reports a burrower under the ground or a worm inside its wall: between attacks, and while its bulge winds up.
 func (e *enemy) hidden() bool {
-	return e.row.Behavior == content.BehaviorBurrow && (e.phase == EnemyIdle || e.phase == EnemyWindup)
+	b := e.row.Behavior
+	return (b == content.BehaviorBurrow || b == content.BehaviorWall) && (e.phase == EnemyIdle || e.phase == EnemyWindup)
 }
 
-func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft && !e.reflected }
+// rope returns the line a ram's basket hangs from, from its rope down to the basket, or an empty box.
+func (e *enemy) rope() physics.Box {
+	if e.row.Behavior != content.BehaviorRam || e.cut {
+		return physics.Box{}
+	}
+	box := e.box()
+	cx, _ := box.Center()
+	return physics.Box{X: cx - 2, Y: box.Y - float32(e.row.RopeLength), W: 4, H: float32(e.row.RopeLength)}
+}
+
+// hurtbox returns the box hits land on: its body, and for a hanging basket its rope too, as wide as the basket.
+func (e *enemy) hurtbox() physics.Box {
+	box := e.box()
+	if rope := e.rope(); !rope.Empty() {
+		box.Y, box.H = rope.Y, box.H+rope.H
+	}
+	return box
+}
+
+func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft && !e.reflected && !e.cut }
 
 // source names the enemy and its move, as hits on the hero report them.
 func (e *enemy) source() string { return e.row.ID + "/" + moves[e.row.Behavior] }
@@ -172,24 +213,32 @@ func (e *enemy) pace() float32 {
 	return 1
 }
 
-// shove pushes it at speed, unless it is attacking.
+// shove pushes it at speed, unless it is attacking or too heavy to push.
 func (e *enemy) shove(speed float32) {
-	if e.phase != EnemyAttack {
+	if e.phase != EnemyAttack && e.row.Behavior != content.BehaviorHeavy {
 		e.push = speed
 	}
 }
 
-// shieldUp reports a guard whose shield or a shelled enemy whose shell still stands.
+// shieldUp reports a guard or captain whose shield or a shelled enemy whose shell still stands.
 func (e *enemy) shieldUp() bool {
 	b := e.row.Behavior
-	return e.row.Shielded && (b == content.BehaviorGuard || b == content.BehaviorShell) && !e.shieldBroken
+	return e.row.Shielded && (frontShield(b) || b == content.BehaviorShell) && !e.shieldBroken
+}
+
+// frontShield reports a behavior that holds a shield on its front, which blocks hits from there.
+func frontShield(behavior string) bool {
+	return behavior == content.BehaviorGuard || behavior == content.BehaviorCaptain
 }
 
 // breakShield breaks the shield or shell.
 func (e *enemy) breakShield() { e.shieldBroken, e.shell = true, 0 }
 
-// absorb takes a hit of dmg on a standing shell, which loses dmg times breakBy, and returns what of the hit reaches the body: its shellLeak share until the shell breaks, and all of it from an enemy without one. broke reports that this hit broke the shell.
+// absorb takes a hit of dmg on a standing shell, which loses dmg times breakBy, and returns what of the hit reaches the body: its shellLeak share until the shell breaks, what armor leaves of it, and all of it from an enemy without either. broke reports that this hit broke the shell.
 func (e *enemy) absorb(dmg int, breakBy float64) (body int, broke bool) {
+	if e.row.Behavior == content.BehaviorHeavy {
+		return max(1, int(math.Round(float64(dmg)*(1-e.row.Armor)))), false
+	}
 	if e.row.Behavior != content.BehaviorShell || !e.shieldUp() {
 		return dmg, false
 	}
@@ -204,7 +253,7 @@ func (e *enemy) absorb(dmg int, breakBy float64) (body int, broke bool) {
 
 // step moves the enemy one step toward or at hero and returns true on the step its attack lands on hero. A slow runs its movement and timers slower by its share, and a root holds it still; slowedInterval stretches the attack interval of a slowed enemy further.
 func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall float32, slowedInterval float64) (hit bool) {
-	if e.dead || e.boss {
+	if e.dead || e.boss || e.cut {
 		return false
 	}
 	if e.sinceHit >= 0 {
@@ -256,8 +305,11 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 	case EnemyRecover:
 		if e.age >= e.recover {
 			e.setPhase(EnemyIdle)
-			if e.row.Behavior == content.BehaviorBurrow {
+			switch e.row.Behavior {
+			case content.BehaviorBurrow:
 				b.Translate(0, e.floor-b.Bounds().Y)
+			case content.BehaviorWall:
+				b.Translate(e.home-b.Bounds().X, 0)
 			}
 		}
 	}
@@ -265,8 +317,8 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 		return hit
 	}
 	switch e.row.Behavior {
-	case content.BehaviorPulse:
-	case content.BehaviorLeap, content.BehaviorGuard, content.BehaviorCharge, content.BehaviorShell:
+	case content.BehaviorPulse, content.BehaviorWall:
+	case content.BehaviorLeap, content.BehaviorGuard, content.BehaviorCharge, content.BehaviorShell, content.BehaviorHeavy, content.BehaviorCaptain:
 		b.VX = walk + e.push
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		e.body.Move(grid, nil, nil, dt)
@@ -372,7 +424,10 @@ func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval
 		// It keeps to its water.
 		tx := max(e.water.X+box.W/2, min(hx, e.water.Right()-box.W/2))
 		return clampAbs(tx-cx, speed*secs) / secs
-	case content.BehaviorGuard, content.BehaviorShell:
+	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorCaptain, content.BehaviorHeavy:
+		if r.Behavior == content.BehaviorHeavy {
+			e.facing = side
+		}
 		if side != e.facing {
 			if e.behind++; e.behind >= e.turnDelay {
 				e.facing, e.behind = side, 0
@@ -414,6 +469,21 @@ func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval
 			return 0
 		}
 		return clampAbs(dx, speed*secs) / secs
+	case content.BehaviorSwoop:
+		return e.idleSwoop(hero, side, speed*secs, ready) / secs
+	case content.BehaviorWall:
+		e.idleWall(hero, speed*secs, ready)
+	case content.BehaviorRam:
+		e.facing = side
+		zone := physics.Box{X: box.X, Y: box.Y, W: float32(r.ZoneWidth) + box.W, H: float32(r.ZoneHeight)}
+		if side < 0 {
+			zone.X = box.X - float32(r.ZoneWidth)
+		}
+		if ready && dist <= float32(r.Reach) && overlaps(hero, zone) {
+			e.startWindup(side, zone)
+			return 0
+		}
+		return clampAbs(dx, speed*secs) / secs
 	}
 	return 0
 }
@@ -431,7 +501,7 @@ func (e *enemy) attack(hero physics.Box) bool {
 	switch r.Behavior {
 	case content.BehaviorLeap:
 		b.VX, b.VY = e.lungeX, -r.LungeY
-	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorShoot, content.BehaviorPulse:
+	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorShoot, content.BehaviorPulse, content.BehaviorHeavy, content.BehaviorCaptain:
 		// These strike their zone the moment the windup ends.
 		e.setPhase(EnemyRecover)
 		e.struck = overlaps(hero, e.zone)
@@ -440,9 +510,7 @@ func (e *enemy) attack(hero physics.Box) bool {
 		e.setPhase(EnemyRecover)
 		e.struck = !e.reflected && overlaps(hero, e.zone)
 		return e.struck
-	case content.BehaviorCharge:
-		e.travel = 0
-	case content.BehaviorDive:
+	case content.BehaviorCharge, content.BehaviorDive, content.BehaviorSwoop, content.BehaviorWall, content.BehaviorRam:
 		e.travel = 0
 	case content.BehaviorBurrow:
 		b.Translate(0, e.floor-b.Bounds().Bottom())
@@ -487,6 +555,8 @@ func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxF
 			b.VX = 0
 			e.setPhase(EnemyRecover)
 		}
+	case content.BehaviorSwoop, content.BehaviorWall, content.BehaviorRam:
+		e.flying(grid, r.LungeX*secs)
 	case content.BehaviorBurrow:
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		b.Translate(0, b.VY*secs)
@@ -510,7 +580,7 @@ func (e *enemy) winding() (age int, ok bool) {
 
 // blocks reports whether a guard's shield stops a hit struck from x, y: from its front and not from above it.
 func (e *enemy) blocks(x, y float32) bool {
-	if !e.shieldUp() || e.row.Behavior != content.BehaviorGuard {
+	if !e.shieldUp() || !frontShield(e.row.Behavior) {
 		return false
 	}
 	box := e.box()
@@ -538,9 +608,10 @@ func (e *enemy) view() Enemy {
 	return Enemy{
 		ID: e.row.ID, Behavior: e.row.Behavior, Box: e.box(), Facing: e.facing,
 		Health: e.health, MaxHealth: e.row.Health, Phase: e.phase, Age: e.age,
-		Hidden: e.hidden(), Shielded: e.shieldUp() && e.row.Behavior == content.BehaviorGuard, SinceHit: e.sinceHit,
+		Hidden: e.hidden(), Shielded: e.shieldUp() && frontShield(e.row.Behavior), SinceHit: e.sinceHit,
 		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
 		Shell: e.shell, MaxShell: e.row.ShellHealth, Reflected: e.reflected,
+		Rope: e.rope(), Cut: e.cut, Wall: e.wallDir,
 	}
 }
 

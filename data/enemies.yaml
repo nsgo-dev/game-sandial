@@ -184,9 +184,19 @@ rows:
     health: 120
     damage: 22
     attackInterval: 3s
-    windup: 900ms
+    windup: 1100ms
     speed: 80
     parts: 2
+    behavior: heavy
+    width: 110
+    height: 120
+    friction: 4000
+    reach: 160
+    zoneWidth: 200
+    zoneHeight: 90
+    recover: 900ms
+    pack: 1
+    armor: 0.4
     placeholder: true
   - id: canyon_vulture
     name: 峡谷秃鹫
@@ -196,6 +206,17 @@ rows:
     windup: 700ms
     speed: 320
     parts: 2
+    behavior: swoop
+    width: 80
+    height: 50
+    friction: 1800
+    reach: 260
+    zoneWidth: 520
+    zoneHeight: 60
+    lungeX: 1000
+    recover: 500ms
+    pack: 1
+    altitude: 140
     placeholder: true
   - id: cliff_worm
     name: 崖壁蠕虫
@@ -203,8 +224,18 @@ rows:
     damage: 12
     attackInterval: 2.5s
     windup: 800ms
-    speed: 0
+    speed: 160
     parts: 2
+    behavior: wall
+    width: 140
+    height: 50
+    friction: 4000
+    reach: 600
+    zoneWidth: 200
+    zoneHeight: 90
+    lungeX: 1200
+    recover: 2s
+    pack: 1
     placeholder: true
   - id: runaway_gondola
     name: 失控吊篮
@@ -212,8 +243,20 @@ rows:
     damage: 16
     attackInterval: 3s
     windup: 900ms
-    speed: 360
+    speed: 160
     parts: 2
+    behavior: ram
+    width: 100
+    height: 70
+    friction: 3000
+    reach: 500
+    zoneWidth: 600
+    zoneHeight: 70
+    lungeX: 900
+    recover: 1000ms
+    pack: 1
+    altitude: 20
+    ropeLength: 240
     placeholder: true
   - id: city_guard_captain
     name: 城卫队长
@@ -225,6 +268,19 @@ rows:
     windup: 800ms
     speed: 140
     parts: 8
+    behavior: captain
+    width: 100
+    height: 130
+    friction: 4000
+    reach: 180
+    zoneWidth: 180
+    zoneHeight: 90
+    recover: 700ms
+    pack: 1
+    turnDelay: 900ms
+    summon: city_defense_mech
+    summonCount: 2
+    summonInterval: 14s
     placeholder: true
   - id: swarm_mech
     name: 虫群机械
