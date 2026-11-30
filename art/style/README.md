@@ -1,6 +1,6 @@
 # Art style
 
-The clean-line style every asset follows: ligne claire as in European comic albums (Hergé, Moebius). Signed off through #14; the protagonist sample waits until Ilo's look is decided.
+The clean-line style every asset follows: ligne claire as in European comic albums (Hergé, Moebius). Signed off through #14; the protagonist sample follows in its own issue.
 
 ## Look
 

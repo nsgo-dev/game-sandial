@@ -46,7 +46,7 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 
 ## Open questions
 
-- The look and gender of the protagonist, Ilo, which blocks the protagonist's art.
+- The details of Ilo's look (outfit, hair, colors); she is a girl of the mature, older-sister type.
 - Sound effects and music, which the design does not cover yet.
 - The moves of the echo 10 night phase, the 30+ side events and the story text.
 
