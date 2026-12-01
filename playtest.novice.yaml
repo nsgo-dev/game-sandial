@@ -8,7 +8,7 @@ runs:
   count: 100
   seedStart: 1
   rate: 60
-  maxDuration: 30m0s
+  maxDuration: 45m0s
 bot:
   profile: ilo
   strategy: Novice player, fights what is in sight, dashes from half of read windups on time, mashes out of holds slower, follows its main tag
@@ -126,6 +126,12 @@ metrics:
     measure:
       kind: event
       key: break_free
+      aggregate: mean
+  - name: blinks
+    label: Time-stalled figure blinks
+    measure:
+      kind: event
+      key: blink
       aggregate: mean
   - name: next_zone
     label: Runs reaching the next zone

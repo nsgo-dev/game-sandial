@@ -303,6 +303,7 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 		}
 		return c
 	}
+	drawEnhancedGlow(d, e, g)
 	d.SetStrokeColor(line).SetLineWidth(width)
 	kind := e.Behavior
 	if e.ID == canopyClaw {
@@ -372,8 +373,8 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
 		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
 	default:
-		if !drawSaltEnemy(d, e, sg, fill, g) && !drawCanyonEnemy(d, e, sg, fill, g) {
-			drawForestEnemy(d, e, sg, fill, g)
+		if !drawSaltEnemy(d, e, sg, fill, g) && !drawCanyonEnemy(d, e, sg, fill, g) && !drawForestEnemy(d, e, sg, fill, g) {
+			drawCenterEnemy(d, e, sg, fill, g)
 		}
 	}
 	if e.Hidden && (e.Wall != 0 || e.Behavior == content.BehaviorAmbush) {
@@ -386,6 +387,7 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 		d.SetFillColor(g.of(colHealth)).FillRect(-bw/2, -h-24, bw*float32(e.Health)/float32(e.MaxHealth), 10)
 		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
 	}
+	drawEnhancedMark(d, e, g)
 }
 
 // sway is a back-and-forth of period 8 steps.

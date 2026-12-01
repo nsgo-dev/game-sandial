@@ -30,6 +30,10 @@ func lone(t *testing.T, g byte, edit func(*content.Enemy)) (*Run, *content.Enemy
 			edit(row)
 		}
 	})
+	for _, e := range r.enemies {
+		// A time-stalled figure is woken, as a hit would wake it.
+		e.provoked = e.row.Behavior == content.BehaviorStalled
+	}
 	return r, row
 }
 
@@ -142,7 +146,7 @@ func TestDodgingAsTheAttackArrivesAvoidsEveryAttack(t *testing.T) {
 // strikesAtOnce are the behaviors that strike their zone as the windup ends, rather than flying into the hero.
 var strikesAtOnce = map[string]bool{
 	content.BehaviorGuard: true, content.BehaviorShoot: true, content.BehaviorPulse: true,
-	content.BehaviorMirror: true, content.BehaviorShell: true,
+	content.BehaviorMirror: true, content.BehaviorShell: true, content.BehaviorStalled: true,
 }
 
 func grow(b physics.Box, by float32) physics.Box {

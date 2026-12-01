@@ -229,8 +229,8 @@ func TestZoneFourEndsInAnOpenPlaceholderForTheCanopy(t *testing.T) {
 	}
 	beatWaves(t, r)
 	leave(r)
-	if r.State() != Cleared {
-		t.Fatalf("leaving the last boss room left the run %v, want it cleared", r.State())
+	if r.State() != Playing || r.Zone().ID != "center" {
+		t.Fatalf("leaving the rust forest's boss room left the run %v in %s, want it playing on in the continent center", r.State(), r.Zone().ID)
 	}
 }
 

@@ -144,3 +144,56 @@ rows:
     wave2: [brood_mother]
     waveGap: 1s
     placeholder: true
+  - id: center_fountain
+    zone: center
+    layout: center_plaza
+    wave1: [mirror_shade_enhanced, sand_flea_enhanced]
+    wave2: [salt_lizard_enhanced, scavenger_bird_enhanced]
+    wave3: [city_defense_mech_enhanced, spore_cap_enhanced]
+    waveGap: 1s
+    placeholder: true
+  - id: center_gallery_patrol
+    zone: center
+    layout: center_ring
+    wave1: [rust_crab_guard_enhanced, survey_drone_enhanced]
+    wave2: [canyon_vulture_enhanced, swarm_mech_enhanced]
+    wave3: [vine_mech_enhanced, sand_ray_enhanced]
+    waveGap: 1s
+    placeholder: true
+  - id: center_gallery_walls
+    zone: center
+    layout: center_ring
+    wave1: [cliff_worm_enhanced, ambusher_enhanced]
+    wave2: [runaway_gondola_enhanced, salt_pillar_sentinel_enhanced]
+    waveGap: 1s
+    placeholder: true
+  - id: center_still_pool
+    zone: center
+    layout: center_plaza
+    wave1: [sand_flea_enhanced, swarm_mech_enhanced]
+    wave2: [salt_pillar_sentinel_enhanced, mirror_shade_enhanced]
+    wave3: [ambusher_enhanced, runaway_gondola_enhanced]
+    waveGap: 1s
+    placeholder: true
+  - id: center_echoes
+    zone: center
+    layout: center_ring
+    wave1: [spore_cap_enhanced, salt_lizard_enhanced]
+    wave2: [cliff_worm_enhanced, vine_mech_enhanced]
+    wave3: [time_lagger, time_lagger]
+    waveGap: 1s
+    placeholder: true
+  - id: center_gate_east
+    zone: center
+    layout: center_gate
+    wave1: [scavenger_bird_enhanced, rust_crab_guard_enhanced]
+    wave2: [gatekeeper]
+    waveGap: 1s
+    placeholder: true
+  - id: center_gate_west
+    zone: center
+    layout: center_gate
+    wave1: [swarm_mech_enhanced, time_lagger]
+    wave2: [gatekeeper]
+    waveGap: 1s
+    placeholder: true

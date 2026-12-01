@@ -398,6 +398,16 @@ rows:
     windup: 800ms
     speed: 0
     parts: 2
+    behavior: stalled
+    width: 60
+    height: 120
+    friction: 4000
+    reach: 300
+    zoneWidth: 240
+    zoneHeight: 120
+    recover: 900ms
+    pack: 1
+    blinkGap: 40
     placeholder: true
   - id: gatekeeper
     name: 守门人
@@ -408,6 +418,20 @@ rows:
     windup: 600ms
     speed: 220
     parts: 8
+    behavior: copy
+    width: 90
+    height: 150
+    friction: 4000
+    reach: 200
+    zoneWidth: 220
+    zoneHeight: 110
+    lungeX: 1200
+    lungeY: 1100
+    recover: 700ms
+    pack: 1
+    riseHeight: 360
+    dashLength: 520
+    throwRange: 700
     placeholder: true
   - id: canopy_claw
     name: 林冠枝爪

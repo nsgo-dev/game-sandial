@@ -76,8 +76,10 @@ func TestTheRouteCrossesEachBuiltZoneMainPathThenCampAndBoss(t *testing.T) {
 }
 
 func TestTheRouteStopsBeforeTheFirstZoneWithoutEncounters(t *testing.T) {
-	c := content.Default()
-	route, err := Route(c, 1)
+	c := *content.Default()
+	// Take the encounters of the continent center away, as if it were not built yet.
+	c.Encounters = slices.DeleteFunc(slices.Clone(c.Encounters), func(e content.Encounter) bool { return e.Zone == "center" })
+	route, err := Route(&c, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
