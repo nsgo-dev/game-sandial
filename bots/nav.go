@@ -40,6 +40,9 @@ type navMap struct {
 // lingerSteps is how long the bot waits where it last saw what it went after.
 const lingerSteps = 4 * sim.StepRate
 
+// giveUpSteps is how long the bot keeps heading for one corner of the room, where it last saw something or an enemy it climbs after without getting nearer, or waits there, before it looks elsewhere.
+const giveUpSteps = 20 * sim.StepRate
+
 // maxRise and maxReach bound the jumps the bot plans: up to three tiles up, and fewer across the higher it climbs.
 const (
 	maxRise  = 3
@@ -276,7 +279,7 @@ func flies(e sim.Enemy) bool {
 func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, ok bool) {
 	h := obs.Hero
 	if b.nav == nil || b.nav.grid != obs.Grid {
-		b.nav, b.explored = newNavMap(obs.Grid, obs.Baskets), nil
+		b.nav, b.explored, b.plan = newNavMap(obs.Grid, obs.Baskets), nil, nil
 		b.goal, b.chase = nil, nil
 	}
 	m := b.nav
@@ -293,16 +296,21 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 	}
 	level := func(box physics.Box) bool { return abs(box.Bottom()-h.Box.Bottom()) < m.tile*1.5 }
 	var goal *node
+	// seeking is heading for a corner of the room or where something went out of sight, which the bot gives up on after a while.
+	seeking := false
+	// chased is the enemy in sight it climbs after, which it leaves be for a while once it gives up on reaching it.
+	var chased *track
 	switch {
 	case target != nil && (level(target.box) || flies(target.view)):
 		return 0, false, false, false
 	case target != nil:
-		goal = b.chaseTo(target)
+		chased, goal = target, b.chaseTo(target, h.Box)
 	default:
 		if t := b.farEnemy(obs); t != nil {
-			goal = b.chaseTo(t)
+			chased, goal = t, b.chaseTo(t, h.Box)
 			break
 		}
+		seeking = true
 		if b.chase != nil {
 			// What it was after went out of sight: it goes where it saw it last.
 			goal = b.chase
@@ -313,6 +321,7 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 			return 0, false, false, true
 		}
 		if obs.ExitOpen {
+			seeking = false
 			ex, _ := obs.Exit.Center()
 			if n, found := m.near(ex, obs.Exit.Bottom()-m.tile/2); found {
 				goal = &n
@@ -325,6 +334,18 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 	if goal == nil {
 		return 0, false, false, false
 	}
+	if (seeking || chased != nil) && b.heading == *goal && b.step-b.headingAt > giveUpSteps {
+		// A corner it cannot get to, the spot it last saw something, or an enemy it cannot get at or that does not come, it gives up on as a player would and looks elsewhere.
+		if goal == b.goal {
+			b.explored = append(b.explored, *b.goal)
+		}
+		if chased != nil {
+			chased.ignoreUntil = b.step + giveUpSteps/2
+		}
+		b.goal, b.chase = nil, nil
+		b.heading = node{-1, -1}
+		return 0, false, false, true
+	}
 	from, on := m.at(h.Box)
 	if !on {
 		cx, _ := h.Box.Center()
@@ -332,9 +353,16 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 			// Riding a basket between the ends of its shaft: hold still.
 			return 0, false, false, true
 		}
+		if len(b.plan) > 0 && b.plan[0].kind != edgeRide {
+			// Standing on the very end of a ledge, off every node, it keeps on to where its plan led.
+			hx, _ := h.Box.Center()
+			e := b.plan[0]
+			return float32(sign((float32(e.to.x)+0.5)*m.tile - hx)), false, e.kind == edgeDrop, true
+		}
 		return 0, false, false, false
 	}
 	if from == *goal {
+		b.progress(*goal, 0)
 		if target == nil && !obs.ExitOpen {
 			b.goal = nil
 		}
@@ -353,7 +381,15 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 		return 0, false, false, false
 	}
 	b.plan = p
+	b.progress(*goal, len(p))
 	return b.take(obs, from, p)
+}
+
+// progress notes that the bot heads for goal with left edges of its path to go, restarting the time it gives itself whenever the goal changes or it gets nearer.
+func (b *Ilo) progress(goal node, left int) {
+	if b.heading != goal || left < b.headingLeft {
+		b.heading, b.headingLeft, b.headingAt = goal, left, b.step
+	}
 }
 
 // steer returns the way to steer the hero in the air for where the plan's jump or drop lands.
@@ -413,23 +449,73 @@ func (b *Ilo) basketAt(obs *Observation, n node) (shaft physics.Box, here bool) 
 	return physics.Box{}, false
 }
 
-// chaseTo returns the node nearest t, which the bot keeps going to after t goes out of sight: under it, or for a worm in a wall the floor in front of the wall level with it, where it bursts out.
-func (b *Ilo) chaseTo(t *track) *node {
-	x, y := t.box.Center()
-	y = t.box.Bottom() - b.nav.tile/2
-	if w := t.view.Wall; w != 0 {
-		x = t.box.X - b.nav.tile
-		if w > 0 {
-			x = t.box.Right() + b.nav.tile
+// chaseTo returns the node nearest t, which the bot keeps going to after t goes out of sight: under it, or for a worm a spot in front of its wall, where it bursts out.
+func (b *Ilo) chaseTo(t *track, hero physics.Box) *node {
+	if t.view.Wall != 0 {
+		if n := b.wallSpot(t, hero); n != nil {
+			b.chase = n
+			return n
 		}
-		y = t.box.Bottom() + b.nav.tile
 	}
+	x, _ := t.box.Center()
+	y := t.box.Bottom() - b.nav.tile/2
 	n, found := b.nav.near(x, y)
 	if !found {
 		return nil
 	}
 	b.chase = &n
 	return b.chase
+}
+
+// wallSpot returns where to wait for the worm of t: a node right in front of its wall, nearest the hero's level, since the worm creeps along inside its wall to the hero's height and bursts out there. It keeps the spot it chose while that still stands in front of the wall, or returns nil when none does.
+func (b *Ilo) wallSpot(t *track, hero physics.Box) *node {
+	m := b.nav
+	w := t.view.Wall
+	cx, cy := t.box.Center()
+	front := m.wallFront(cx, cy, w)
+	// The worm creeps only along the stretch of its wall that runs unbroken from where it is, open in front.
+	face := func(y int) bool { return m.solid(front-w, y) && !m.solid(front, y) }
+	top, bottom := int(cy/m.tile), int(cy/m.tile)
+	for face(top - 1) {
+		top--
+	}
+	for face(bottom + 1) {
+		bottom++
+	}
+	spot := func(n node) bool {
+		return (n.x == front || n.x == front+w) && n.y-1 >= top && n.y <= bottom
+	}
+	if b.chase != nil && spot(*b.chase) {
+		return b.chase
+	}
+	row := int(hero.Bottom()/m.tile+0.5) - 1
+	var best node
+	found, score := false, 0
+	for n := range m.edges {
+		if !spot(n) {
+			continue
+		}
+		s := 3*abs32(n.y-row) + abs32(n.x-front)
+		if !found || s < score || s == score && (n.y < best.y || n.y == best.y && n.x < best.x) {
+			best, score, found = n, s, true
+		}
+	}
+	if !found {
+		return nil
+	}
+	return &best
+}
+
+// wallFront returns the column of open tiles just in front of the face of the wall a worm at x, y bursts out of toward dir: back along its row into the wall when it stands out of it, then out of the wall.
+func (m *navMap) wallFront(x, y float32, dir int) int {
+	col, row := int(x/m.tile), int(y/m.tile)
+	for !m.solid(col, row) {
+		col -= dir
+	}
+	for m.solid(col, row) && col >= 0 && col < m.cols {
+		col += dir
+	}
+	return col
 }
 
 // riding reports whether the hero stands on a basket on its way between the ends of its shaft.
@@ -451,7 +537,8 @@ func (b *Ilo) farEnemy(obs *Observation) *track {
 	bd := float32(0)
 	for i := range b.tracks {
 		t := &b.tracks[i]
-		if !t.enemy || t.view.Hidden || t.view.Aloft || t.view.Reflected || b.step < t.ignoreUntil || flies(t.view) {
+		// A worm inside its wall shows by the cracks in the wall's face.
+		if !t.enemy || t.view.Hidden && t.view.Wall == 0 || t.view.Aloft || t.view.Reflected || b.step < t.ignoreUntil || flies(t.view) {
 			continue
 		}
 		cx, cy := t.box.Center()

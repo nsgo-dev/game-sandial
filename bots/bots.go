@@ -63,6 +63,9 @@ const (
 	// SeriesRelics counts the relics runs took, by id, and EventMergeRelic marks a run taking a merge relic; the tag is its id.
 	SeriesRelics    = "relics"
 	EventMergeRelic = "merge_relic"
+	// EventStall marks a run still going on its last step, which the playtest ends as a timeout; the tag is its room, layout and the enemies still standing there, so a stall can be told from a slow clear. SeriesStallsByRoom counts those runs by zone and room.
+	EventStall         = "stall"
+	SeriesStallsByRoom = "stalls_by_room"
 )
 
 // The bot param relicPool sets what a run's relic pools hold: poolStarting, the starting relics, by default, or poolAll, every relic, until unlocks are earned outside runs.
@@ -76,7 +79,7 @@ const (
 func SimFor(cfg *playtest.Config) playtest.SimFactory {
 	u := sim.Unlocks{AllRelics: cfg.Bot.Params[paramRelicPool] == poolAll}
 	return func(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-		return newSim(content.Default(), seed, src, metrics, u)
+		return newSim(content.Default(), seed, src, metrics, u, cfg.Runs.MaxSteps())
 	}
 }
 
@@ -88,11 +91,11 @@ func tierTimer(pieces string) string { return "tier_" + pieces }
 
 // NewSim is the playtest.SimFactory for the playtest files that keep the starting relic pool: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
 func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-	return newSim(content.Default(), seed, src, metrics, sim.Unlocks{})
+	return newSim(content.Default(), seed, src, metrics, sim.Unlocks{}, 0)
 }
 
-// newSim is NewSim for the content c and the unlocks u.
-func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector, u sim.Unlocks) (playtest.Sim, error) {
+// newSim is NewSim for the content c and the unlocks u, reporting where a run stalls when it is still going after maxSteps, or never when maxSteps is 0.
+func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector, u sim.Unlocks, maxSteps int) (playtest.Sim, error) {
 	run, err := sim.StartWith(c, seed, u)
 	if err != nil {
 		return playtest.Sim{}, err
@@ -117,6 +120,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesZoneTime, "Time spent in each zone reached", "s", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesBossesReached, "Runs reaching each boss", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesBossKills, "Runs killed by each boss", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesStallsByRoom, "Runs timing out by zone and room", "runs", playtest.AggSum, nil)
 	metrics.Count(CounterWeaponChances, 0)
 	metrics.Count(CounterMemories, 0)
 	judge := newJudge(metrics)
@@ -262,8 +266,45 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			}
 			metrics.Fail("killed by " + run.KilledBy() + " in " + room)
 		}
+		if !metrics.Done() && maxSteps > 0 && metrics.Step() == maxSteps-1 {
+			metrics.Event(EventStall, float64(x), float64(y), stall(run))
+			metrics.AddSeries(SeriesStallsByRoom, place(run.Location()), 1)
+		}
 	}
 	return playtest.Sim{Step: step, Observe: func() any { return eyes.observe() }, FrameStats: stats}, nil
+}
+
+// stall describes where run is stuck: its room and layout, whether the exit is open, and each enemy still standing with where it stands, such as "canyon/5 combat canyon_square: scavenger at 1830,700".
+func stall(run *sim.Run) string {
+	l := run.Location()
+	var b strings.Builder
+	b.WriteString(place(l))
+	if s := run.Route()[l.Room]; s.Encounter != nil {
+		b.WriteString(" " + s.Encounter.Layout)
+	}
+	if run.ExitOpen() {
+		b.WriteString(", exit open")
+	}
+	b.WriteString(":")
+	for i, e := range run.Enemies() {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		cx, cy := e.Box.Center()
+		fmt.Fprintf(&b, " %s at %.0f,%.0f", e.ID, cx, cy)
+		for _, f := range []struct {
+			on   bool
+			name string
+		}{{e.Hidden, "hidden"}, {e.Aloft, "aloft"}, {e.Reflected, "reflected"}, {e.Still, "still"}, {e.Boss, "boss"}} {
+			if f.on {
+				b.WriteString(" " + f.name)
+			}
+		}
+	}
+	if len(run.Enemies()) == 0 {
+		b.WriteString(" none")
+	}
+	return b.String()
 }
 
 // place names a zone and room of the route, such as "coast/3 combat" for the third room after the start.
