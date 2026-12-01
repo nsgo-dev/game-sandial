@@ -11,7 +11,7 @@ import (
 // Boss is what presentation and bots may see of the room's boss.
 type Boss struct {
 	ID, Name, Behavior string
-	// Frame is what the hurtbox hangs in, the lighthouse, the tripod, the gate or the canopy's trunk; Emitter is where its sand, lasers or machines come from, Core its hurtbox, the bell, the head or the crown, and Foot the surveyor's stomping foot or the canopy's roots.
+	// Frame is what the hurtbox hangs in, the lighthouse, the tripod, the gate, the canopy's trunk or the sundial's pedestal; Emitter is where its sand, lasers, machines, light or bullets come from, the sundial's dial face, Core its hurtbox, the bell, the head, the crown or the dial's heart, and Foot the surveyor's stomping foot or the canopy's roots.
 	Frame, Emitter, Core, Foot physics.Box
 	// Arms are the floodgate's left and right arms, Arm the one whose turn it is to slam.
 	Arms              [2]physics.Box
@@ -21,10 +21,14 @@ type Boss struct {
 	Move  string
 	Phase EnemyPhase
 	Age   int
-	// Open reports the core down on the ground, open to hits: the bell sunk after a strike, the head kneeling after a stomp or dropped between the arms stuck after a slam, or the crown drooping after a sweep.
+	// Open reports the core down on the ground, open to hits: the bell sunk after a strike, the head kneeling after a stomp or dropped between the arms stuck after a slam, the crown drooping after a sweep, or the dial's heart down after a sweep of the gnomon or the last row of light.
 	Open bool
 	// Second reports the second phase under way.
 	Second bool
+	// Hour is the sundial's hour, and HourAge the steps since it began; Platforms are the floors its turning dial carries.
+	Hour      Hour
+	HourAge   int
+	Platforms []physics.Box
 	// Beaten reports the boss defeated, which opens the room's exit.
 	Beaten bool
 }
@@ -34,6 +38,8 @@ type Hazard struct {
 	Box physics.Box
 	// VX is how fast it runs, in game points per second, negative to the left; zero for what falls, which stays put.
 	VX float32
+	// VY is how fast a bullet falls, in game points per second, negative as it rises; zero for all else.
+	VY float32
 	// Source names the boss and move, as its hit reports it.
 	Source string
 	// Age is how many steps it has run.
@@ -53,9 +59,9 @@ type boss struct {
 	move      string
 	phase     EnemyPhase
 	age, wait int
-	// echoLeft is how many shockwaves of the echo are still to come, and gap the steps until the next.
+	// echoLeft is how many shockwaves of the echo are still to come, and echoGap the steps until the next.
 	echoLeft int
-	gap      float64
+	echoGap  float64
 	spots    []physics.Box
 	hazards  []hazard
 	rng      *random.Stream
@@ -71,11 +77,26 @@ type boss struct {
 	// claws are the canopy's claws its split sent off, and exposed that both are down, its trunk's weak point shown.
 	claws   []*enemy
 	exposed bool
+	// The sundial: hour is its hour and hourAge the steps since it began; shadeX is how far its shadow has moved and shadeTick the steps to its next drain; sweepsLeft are the gnomon's sweeps still to come, sweepDir the way the next runs and gap the steps since the last ended; rowsLeft are the rows of light still to fall and rowAt where the next lies; volley counts the volleys of the marks, which turn with the dial; dial are the platforms its dial turns and turn how far it has turned.
+	hour       Hour
+	hourAge    int
+	shadeX     float32
+	shadeTick  int
+	sweepsLeft int
+	sweepDir   int
+	gap        int
+	rowsLeft   int
+	rowAt      float32
+	volley     int
+	dial       []*physics.MovingPlatform
+	turn       float64
 }
 
 // hazard is a shockwave or a scan, which runs along the ground at speed, a gate, which grows from its wall at speed until its front reaches stop, or a pour of sand or a laser, which falls for left steps. A lingering hazard strikes only outside a dodge, so a dodge cannot pass it.
 type hazard struct {
-	box     physics.Box
+	box physics.Box
+	// vx and vy are a bullet's velocity in game points per second; a bullet flies until it leaves the room or meets ground.
+	vx, vy  float32
 	dir     int
 	speed   float32
 	left    int
@@ -113,6 +134,12 @@ func (b *boss) source(move string) string { return b.row.ID + "/" + move }
 
 // emitter is where the boss's strikes from above come from: the top of the lighthouse, where the sand pours from, or the surveyor's lens under its head.
 func (b *boss) emitter() physics.Box {
+	if b.row.Behavior == content.BossSundial {
+		// The dial face, round the heart's place.
+		x, y := b.dialMiddle()
+		half := float32(b.row.TowerWidth) / 2
+		return physics.Box{X: x - half, Y: y - half, W: 2 * half, H: 2 * half}
+	}
 	if b.row.Behavior == content.BossSurveyor {
 		c := b.core.box()
 		return physics.Box{X: b.x - c.W/6, Y: c.Bottom() - c.W/6, W: c.W / 3, H: c.W / 3}
@@ -151,6 +178,11 @@ func (r *Run) stepBoss() {
 		b.setPhase(EnemyIdle)
 		r.exitOpen = true
 		r.events = append(r.events, Event{Kind: EventClear, Target: b.row.ID})
+		if b.row.Behavior == content.BossSundial {
+			r.dropDial()
+			r.finale()
+			return
+		}
 		r.earnRoom(r.content.Economy.BossParts)
 		r.remember(r.content.Economy.BossMemories)
 		r.reward(content.RewardsBoss)
@@ -164,6 +196,8 @@ func (r *Run) stepBoss() {
 		r.guard()
 	case content.BossCanopy:
 		r.sway()
+	case content.BossSundial:
+		r.tell()
 	default:
 		r.act()
 	}
@@ -203,7 +237,7 @@ func (r *Run) act() {
 			b.setPhase(EnemyRecover)
 		case content.MoveEcho:
 			r.sendShockwave(content.MoveEcho)
-			b.echoLeft, b.gap = row.EchoWaves-1, float64(steps(row.EchoGap))
+			b.echoLeft, b.echoGap = row.EchoWaves-1, float64(steps(row.EchoGap))
 			b.setPhase(EnemyAttack)
 		case content.MoveBackflow:
 			for _, s := range b.spots {
@@ -215,12 +249,12 @@ func (r *Run) act() {
 	case EnemyAttack:
 		switch b.move {
 		case content.MoveEcho:
-			if float64(b.age) < math.Round(b.gap) {
+			if float64(b.age) < math.Round(b.echoGap) {
 				return
 			}
 			r.sendShockwave(content.MoveEcho)
 			b.age = 0
-			b.gap *= row.EchoShrink
+			b.echoGap *= row.EchoShrink
 			if b.echoLeft--; b.echoLeft > 0 {
 				return
 			}
@@ -291,7 +325,13 @@ func (r *Run) stepHazards() {
 	kept := b.hazards[:0]
 	for _, h := range b.hazards {
 		h.age++
-		if h.grows && h.dir != 0 {
+		if h.vx != 0 || h.vy != 0 {
+			secs := float32(StepDuration.Seconds())
+			h.box = h.box.Translated(h.vx*secs, h.vy*secs)
+			if !r.inRoom(h.box) || !free(r.grid, h.box) {
+				continue
+			}
+		} else if h.grows && h.dir != 0 {
 			if h.growGate() {
 				// Met in the middle, it strikes this step and is gone the next.
 				h.dir = 0
@@ -316,7 +356,7 @@ func (r *Run) stepHazards() {
 			continue
 		}
 		// What falls strikes only as it lands; what runs strikes whoever it runs into, and a lingering one whoever it touches outside a dodge.
-		if !h.struck && (h.dir != 0 || h.lingers || h.age == 1) && overlaps(hero, h.box) && (!h.lingers || !r.vitals.invulnerableNow()) {
+		if !h.struck && (h.dir != 0 || h.vx != 0 || h.vy != 0 || h.lingers || h.age == 1) && overlaps(hero, h.box) && (!h.lingers || !r.vitals.invulnerableNow()) {
 			h.struck = true
 			r.hurt(Attack{Damage: h.damage, Source: h.source})
 		}
@@ -328,7 +368,14 @@ func (r *Run) stepHazards() {
 // bossSignals adds the signals of the boss's windup: the bell's for a strike or an echo, over the ground the first shockwave leaves from; the lamp's over each spot the sand will pour on; the surveyor's lens over the ground its laser will sweep or fall on, and its foot over where it will land; the canopy's crown over the ground its sweep will run along or the spots its machines will land on, and its roots over where they will stab up.
 func (r *Run) bossSignals() {
 	b := r.boss
-	if b == nil || b.beaten || b.phase != EnemyWindup {
+	if b == nil || b.beaten {
+		return
+	}
+	if b.row.Behavior == content.BossSundial {
+		r.sundialSignals()
+		return
+	}
+	if b.phase != EnemyWindup {
 		return
 	}
 	windup := b.windup(b.move)
@@ -390,17 +437,27 @@ func (r *Run) Boss() (Boss, bool) {
 		Frame: b.tower, Emitter: b.emitter(), Core: b.core.box(), Foot: b.foot, Arms: b.arms, Arm: b.arm,
 		Health: b.core.health, MaxHealth: b.row.Health, Move: b.move, Phase: b.phase, Age: b.age,
 		Open: !b.core.aloft, Second: b.second, Beaten: b.beaten,
+		Hour: b.hour, HourAge: b.hourAge, Platforms: b.platforms(),
 	}, true
 }
 
-// Hazards returns the boss's shockwaves, scans, gates, sweeping branches, pours of sand, falling lasers and roots in the room. The slice is new on every call.
+// Hazards returns the boss's shockwaves, scans, gates, sweeping branches and gnomons, pours of sand, falling lasers and light, roots, bullets and the sundial's shadow in the room. The slice is new on every call.
 func (r *Run) Hazards() []Hazard {
 	if r.boss == nil {
 		return nil
 	}
 	var out []Hazard
 	for _, h := range r.boss.hazards {
-		out = append(out, Hazard{Box: h.box, VX: float32(h.dir) * h.speed, Source: h.source, Age: h.age})
+		vx := float32(h.dir) * h.speed
+		if h.vx != 0 || h.vy != 0 {
+			vx = h.vx
+		}
+		out = append(out, Hazard{Box: h.box, VX: vx, VY: h.vy, Source: h.source, Age: h.age})
+	}
+	if r.boss.row.Behavior == content.BossSundial && !r.boss.beaten {
+		for _, s := range r.shade() {
+			out = append(out, Hazard{Box: s, Source: r.boss.source(Shade)})
+		}
 	}
 	return out
 }

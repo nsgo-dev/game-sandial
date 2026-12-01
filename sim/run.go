@@ -74,6 +74,8 @@ type Hero struct {
 	// Grabbed reports the hero held by a vine mech, Struggle the presses of dodge made against the hold so far, and BreakFree the presses that free it.
 	Grabbed             bool
 	Struggle, BreakFree int
+	// Held reports the hero held where it stands by the sundial's stop of time.
+	Held bool
 }
 
 // Unlocks is what progress outside runs adds to a run's pools.
@@ -199,6 +201,8 @@ type Run struct {
 	grip *grip
 	// lastMove is the move of the hero's a gatekeeper copies, the last it made in the room, or "" before its first.
 	lastMove string
+	// hold counts the steps the sundial's stop of time still holds the hero.
+	hold int
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -279,7 +283,7 @@ func (r *Run) enter(i int) error {
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
 	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil
-	r.fogs, r.grip, r.lastMove = nil, nil, ""
+	r.fogs, r.grip, r.lastMove, r.hold = nil, nil, "", 0
 	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
 	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
@@ -390,7 +394,16 @@ func (r *Run) Step(in Input) {
 	}
 	r.buffered = Input{}
 
-	if r.grip != nil {
+	if r.hold > 0 {
+		// Time stopped holds the hero where it stands; its cooldowns and the world run on.
+		r.hold--
+		r.events, _ = r.vitals.step(false, r.events)
+		r.tickSkill()
+		if r.sinceSkill >= 0 {
+			r.sinceSkill++
+		}
+		r.stepBaskets()
+	} else if r.grip != nil {
 		// Held, the hero only struggles; its cooldowns run on.
 		r.events, _ = r.vitals.step(false, r.events)
 		r.tickSkill()
@@ -602,6 +615,7 @@ func (r *Run) Hero() Hero {
 	if g := r.grip; g != nil {
 		h.Grabbed, h.Struggle, h.BreakFree = true, g.struggle, g.by.row.BreakFree
 	}
+	h.Held = r.hold > 0
 	switch {
 	case r.body.OnLeftWall:
 		h.OnWall = -1

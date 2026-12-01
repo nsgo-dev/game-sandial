@@ -7,7 +7,7 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-func TestZoneFiveSendsEnhancedEnemiesTwoGatekeepersAndEndsInTheSundialPlaceholder(t *testing.T) {
+func TestZoneFiveSendsEnhancedEnemiesTwoGatekeepersAndEndsInTheSundial(t *testing.T) {
 	c := content.Default()
 	route, err := Route(c, 3)
 	if err != nil {
@@ -43,12 +43,8 @@ func TestZoneFiveSendsEnhancedEnemiesTwoGatekeepersAndEndsInTheSundialPlaceholde
 		t.Fatalf("the center has %d combat rooms, elite rooms %v and %d shops, want 3, two different and 1", combats, elites, shops)
 	}
 	r := advanceTo(t, 6, 4, RoomBoss)
-	if _, ok := r.Boss(); ok || !r.ExitOpen() || r.Zone().Boss != "giant_sundial" {
-		t.Fatal("the center's boss room has a boss or a closed exit; want the great sundial's placeholder standing open")
-	}
-	leave(r)
-	if r.State() != Cleared {
-		t.Fatalf("leaving the last boss room left the run %v, want it cleared", r.State())
+	if b, ok := r.Boss(); !ok || b.ID != "giant_sundial" || r.ExitOpen() || r.Location().Room != len(r.Route())-1 {
+		t.Fatal("the center's boss room has no sundial or an open exit, or is not the route's last room; want the great sundial ending the route")
 	}
 }
 
