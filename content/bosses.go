@@ -13,6 +13,8 @@ const (
 	BossSurveyor = "surveyor"
 	// BossFloodgate is zone 3's boss: a giant gatekeeper machine whose arms slam down in turn, breaking the ledges they hit, whose gates close in from both walls under the upper ledges, and which calls city defense machines; at half health the arena's highest ledges fall.
 	BossFloodgate = "floodgate"
+	// BossCanopy is zone 4's boss: a swarm machine of wrecks joined into one body whose branches sweep along the ground both ways, which scatters swarm machines from its crown and stabs roots up from the ground; at half health it splits into a slow trunk and two flying claws, and the trunk shows its weak point only once both claws are down.
+	BossCanopy = "canopy"
 )
 
 // The moves of the tide bell, which its pattern lists.
@@ -43,6 +45,16 @@ const (
 	MoveGates = "gates"
 	// MoveSummon opens the doors by the walls and lets out city defense machines, skipped while its last call still stands.
 	MoveSummon = "summon"
+)
+
+// The moves of the canopy, which its pattern lists.
+const (
+	// MoveSweep lashes a branch along the ground from the trunk toward each wall, low enough to jump; after it the crown droops to the ground, open to hits, unless claws of the split still fly.
+	MoveSweep = "sweep"
+	// MoveRoots stabs roots up from the ground at spots marked by shadows during its windup, one under the hero.
+	MoveRoots = "roots"
+	// MoveScatter drops swarm machines from the crown onto spots marked by shadows, one over the hero, skipped while machines of its last scatter still stand.
+	MoveScatter = "scatter"
 )
 
 // Boss is a row of data/bosses.yaml: the boss at the end of a zone. A boss without a behavior is named for its zone but cannot be fought yet.
@@ -121,8 +133,31 @@ type Boss struct {
 	SummonWindup time.Duration `table:"summonWindup"`
 	Summon       string        `table:"summon"`
 	SummonCount  int           `table:"summonCount"`
-	// SecondPhase is the share of its health below which the second phase starts and the highest ledges of the room fall for good.
+	// SecondPhase is the share of its health below which the second phase starts: the floodgate's highest ledges fall for good, and the canopy splits.
 	SecondPhase float64 `table:"secondPhase"`
+	// The sweep's branches run SweepWidth wide and SweepHeight tall along the ground at SweepSpeed in game points per second; after them the crown droops for Droop, open to hits.
+	SweepWindup time.Duration `table:"sweepWindup"`
+	SweepDamage int           `table:"sweepDamage"`
+	SweepSpeed  float32       `table:"sweepSpeed"`
+	SweepWidth  int           `table:"sweepWidth"`
+	SweepHeight int           `table:"sweepHeight"`
+	Droop       time.Duration `table:"droop"`
+	// Roots is how many spots the roots stab up at, each RootWidth wide and RootHeight tall from the ground, standing for RootTime.
+	RootWindup time.Duration `table:"rootWindup"`
+	Roots      int           `table:"roots"`
+	RootDamage int           `table:"rootDamage"`
+	RootWidth  int           `table:"rootWidth"`
+	RootHeight int           `table:"rootHeight"`
+	RootTime   time.Duration `table:"rootTime"`
+	// Scatter names the enemy of data/enemies.yaml the scatter drops, ScatterCount of them, each landing ScatterWidth wide.
+	ScatterWindup time.Duration `table:"scatterWindup"`
+	Scatter       string        `table:"scatter"`
+	ScatterCount  int           `table:"scatterCount"`
+	ScatterDamage int           `table:"scatterDamage"`
+	ScatterWidth  int           `table:"scatterWidth"`
+	// Claw names the flying enemy of data/enemies.yaml the split sends off as each of its two claws, and TrunkSpeed how fast the trunk then walks after the hero, in game points per second.
+	Claw       string  `table:"claw"`
+	TrunkSpeed float32 `table:"trunkSpeed"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -158,6 +193,12 @@ func (b *Boss) Windup(move string) time.Duration {
 		return b.GateWindup
 	case MoveSummon:
 		return b.SummonWindup
+	case MoveSweep:
+		return b.SweepWindup
+	case MoveRoots:
+		return b.RootWindup
+	case MoveScatter:
+		return b.ScatterWindup
 	}
 	return 0
 }
@@ -172,9 +213,9 @@ func (b *Boss) validate() error {
 	switch b.Behavior {
 	case "":
 		return nil
-	case BossTideBell, BossSurveyor, BossFloodgate:
+	case BossTideBell, BossSurveyor, BossFloodgate, BossCanopy:
 	default:
-		return cellf("behavior", "use tide_bell, surveyor or floodgate, or leave it out", "unknown behavior %q", b.Behavior)
+		return cellf("behavior", "use tide_bell, surveyor, floodgate or canopy, or leave it out", "unknown behavior %q", b.Behavior)
 	}
 	if err := positive([]cell{
 		{"health", float32(b.Health)}, {"width", float32(b.Width)}, {"height", float32(b.Height)}, {"aloft", float32(b.Aloft)},
@@ -193,6 +234,8 @@ func (b *Boss) validate() error {
 		return b.validateSurveyor()
 	case BossFloodgate:
 		return b.validateFloodgate()
+	case BossCanopy:
+		return b.validateCanopy()
 	}
 	if err := positive([]cell{
 		{"strikeWindup", float32(b.StrikeWindup)}, {"sink", float32(b.Sink)},
@@ -261,6 +304,36 @@ func (b *Boss) validateFloodgate() error {
 	// The arms stay stuck and the head down only after a slam, the floodgate's fixed window.
 	if !slices.Contains(b.Pattern, MoveSlam) {
 		return cellf("pattern", "include slam, after which the head drops open to hits", "the pattern never opens the head to hits")
+	}
+	return nil
+}
+
+func (b *Boss) validateCanopy() error {
+	if err := positive([]cell{
+		{"sweepWindup", float32(b.SweepWindup)}, {"sweepDamage", float32(b.SweepDamage)}, {"sweepSpeed", b.SweepSpeed},
+		{"sweepWidth", float32(b.SweepWidth)}, {"sweepHeight", float32(b.SweepHeight)}, {"droop", float32(b.Droop)},
+		{"rootWindup", float32(b.RootWindup)}, {"roots", float32(b.Roots)}, {"rootDamage", float32(b.RootDamage)},
+		{"rootWidth", float32(b.RootWidth)}, {"rootHeight", float32(b.RootHeight)}, {"rootTime", float32(b.RootTime)},
+		{"scatterWindup", float32(b.ScatterWindup)}, {"scatterCount", float32(b.ScatterCount)}, {"scatterDamage", float32(b.ScatterDamage)},
+		{"scatterWidth", float32(b.ScatterWidth)}, {"trunkSpeed", b.TrunkSpeed},
+	}); err != nil {
+		return err
+	}
+	if b.Scatter == "" {
+		return cellf("scatter", "name the enemy the scatter drops", "scatter is empty")
+	}
+	if b.Claw == "" {
+		return cellf("claw", "name the flying enemy the split sends off as its claws", "claw is empty")
+	}
+	if b.SecondPhase <= 0 || b.SecondPhase >= 1 {
+		return cellf("secondPhase", "set it between 0 and 1, such as 0.5 for half health", "secondPhase %v is outside 0 to 1", b.SecondPhase)
+	}
+	if err := b.checkPattern([]string{MoveSweep, MoveRoots, MoveScatter}); err != nil {
+		return err
+	}
+	// The crown droops open to hits only after a sweep, the canopy's fixed window.
+	if !slices.Contains(b.Pattern, MoveSweep) {
+		return cellf("pattern", "include sweep, after which the crown droops open to hits", "the pattern never opens the crown to hits")
 	}
 	return nil
 }

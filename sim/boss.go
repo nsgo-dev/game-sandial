@@ -11,7 +11,7 @@ import (
 // Boss is what presentation and bots may see of the room's boss.
 type Boss struct {
 	ID, Name, Behavior string
-	// Frame is what the hurtbox hangs in, the lighthouse, the tripod or the gate; Emitter is where its sand or lasers come from, Core its hurtbox, the bell or the head, and Foot the surveyor's stomping foot.
+	// Frame is what the hurtbox hangs in, the lighthouse, the tripod, the gate or the canopy's trunk; Emitter is where its sand, lasers or machines come from, Core its hurtbox, the bell, the head or the crown, and Foot the surveyor's stomping foot or the canopy's roots.
 	Frame, Emitter, Core, Foot physics.Box
 	// Arms are the floodgate's left and right arms, Arm the one whose turn it is to slam.
 	Arms              [2]physics.Box
@@ -21,7 +21,7 @@ type Boss struct {
 	Move  string
 	Phase EnemyPhase
 	Age   int
-	// Open reports the core down on the ground, open to hits: the bell sunk after a strike, the head kneeling after a stomp or dropped between the arms stuck after a slam.
+	// Open reports the core down on the ground, open to hits: the bell sunk after a strike, the head kneeling after a stomp or dropped between the arms stuck after a slam, or the crown drooping after a sweep.
 	Open bool
 	// Second reports the second phase under way.
 	Second bool
@@ -68,6 +68,9 @@ type boss struct {
 	called    []*enemy
 	second    bool
 	dropped   int
+	// claws are the canopy's claws its split sent off, and exposed that both are down, its trunk's weak point shown.
+	claws   []*enemy
+	exposed bool
 }
 
 // hazard is a shockwave or a scan, which runs along the ground at speed, a gate, which grows from its wall at speed until its front reaches stop, or a pour of sand or a laser, which falls for left steps. A lingering hazard strikes only outside a dodge, so a dodge cannot pass it.
@@ -159,6 +162,8 @@ func (r *Run) stepBoss() {
 	case content.BossFloodgate:
 		r.stepLedges()
 		r.guard()
+	case content.BossCanopy:
+		r.sway()
 	default:
 		r.act()
 	}
@@ -185,7 +190,7 @@ func (r *Run) act() {
 		b.next = (b.next + 1) % len(row.Pattern)
 		b.setPhase(EnemyWindup)
 		if b.move == content.MoveBackflow {
-			b.spots = r.pourSpots()
+			b.spots = r.groundSpots(row.Pours, float32(row.PourWidth), float32(row.PourHeight))
 		}
 	case EnemyWindup:
 		if b.age < b.windup(b.move) {
@@ -253,15 +258,14 @@ func (r *Run) sendShockwave(move string) {
 	b.hazards = append(b.hazards, hazard{box: physics.Box{X: x, Y: b.floor - h, W: w, H: h}, dir: dir, speed: b.row.WaveSpeed, damage: b.row.WaveDamage, source: b.source(move)})
 }
 
-// pourSpots draws where the backflow's sand falls: one spot under the hero and the rest elsewhere on the room's floor, no two overlapping.
-func (r *Run) pourSpots() []physics.Box {
+// groundSpots draws n spots w wide and h tall from the boss's floor where the backflow's sand falls, the canopy's roots stab up or its machines land: one under the hero and the rest elsewhere on the floor, no two overlapping.
+func (r *Run) groundSpots(n int, w, h float32) []physics.Box {
 	b := r.boss
-	w, h := float32(b.row.PourWidth), float32(b.row.PourHeight)
 	rw, _ := r.Size()
 	lo, hi := r.tile+w/2, rw-r.tile-w/2
 	hx, _ := r.body.Bounds().Center()
 	xs := []float32{max(lo, min(hx, hi))}
-	for tries := 0; len(xs) < b.row.Pours && tries < 64; tries++ {
+	for tries := 0; len(xs) < n && tries < 64; tries++ {
 		x := lo + float32(b.rng.Float64())*(hi-lo)
 		clear := true
 		for _, o := range xs {
@@ -321,7 +325,7 @@ func (r *Run) stepHazards() {
 	b.hazards = kept
 }
 
-// bossSignals adds the signals of the boss's windup: the bell's for a strike or an echo, over the ground the first shockwave leaves from; the lamp's over each spot the sand will pour on; the surveyor's lens over the ground its laser will sweep or fall on, and its foot over where it will land.
+// bossSignals adds the signals of the boss's windup: the bell's for a strike or an echo, over the ground the first shockwave leaves from; the lamp's over each spot the sand will pour on; the surveyor's lens over the ground its laser will sweep or fall on, and its foot over where it will land; the canopy's crown over the ground its sweep will run along or the spots its machines will land on, and its roots over where they will stab up.
 func (r *Run) bossSignals() {
 	b := r.boss
 	if b == nil || b.beaten || b.phase != EnemyWindup {
@@ -338,6 +342,21 @@ func (r *Run) bossSignals() {
 		}
 		for i, s := range b.spots {
 			r.signals = append(r.signals, Signal{Attacker: from[i], Zone: s, Age: b.age, Windup: windup, Source: src})
+		}
+		return
+	}
+	if b.row.Behavior == content.BossCanopy {
+		from, zones := b.core.box(), b.spots
+		switch b.move {
+		case content.MoveSweep:
+			zones = r.sweepZones()
+		case content.MoveRoots:
+			from = b.foot
+		case content.MoveScatter:
+			from = b.emitter()
+		}
+		for _, z := range zones {
+			r.signals = append(r.signals, Signal{Attacker: from, Zone: z, Age: b.age, Windup: windup, Source: src})
 		}
 		return
 	}
@@ -374,7 +393,7 @@ func (r *Run) Boss() (Boss, bool) {
 	}, true
 }
 
-// Hazards returns the boss's shockwaves, scans, gates, pours of sand and falling lasers in the room. The slice is new on every call.
+// Hazards returns the boss's shockwaves, scans, gates, sweeping branches, pours of sand, falling lasers and roots in the room. The slice is new on every call.
 func (r *Run) Hazards() []Hazard {
 	if r.boss == nil {
 		return nil

@@ -90,6 +90,8 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 			drawTripod(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot), g)
 		case content.BossFloodgate:
 			drawGateFrame(d, boss, signals, g)
+		case content.BossCanopy:
+			drawTrunk(d, boss, signalOf(signals, boss.Foot), g)
 		default:
 			drawTower(d, boss, signalOf(signals, boss.Emitter), g)
 		}
@@ -302,7 +304,15 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 		return c
 	}
 	d.SetStrokeColor(line).SetLineWidth(width)
-	switch e.Behavior {
+	kind := e.Behavior
+	if e.ID == canopyClaw {
+		kind = canopyClaw
+	}
+	switch kind {
+	case canopyClaw:
+		drawClaw(d, e, w, h, fill, g)
+	case content.BossCanopy:
+		drawCrown(d, e, w, h, fill, g)
 	case content.BehaviorLeap:
 		// A hunched flea on bent legs.
 		d.SetFillColor(fill(g.of(colFlea)))
@@ -758,7 +768,7 @@ func drawShadow(d *core.Drawing, sg sim.Signal, g grade) {
 	d.Restore()
 }
 
-// drawHazard draws a boss's hazard: a crest of sand running along the ground, a column of sand pouring down, or a laser.
+// drawHazard draws a boss's hazard: a crest of sand running along the ground, a column of sand pouring down, a laser, a gate, or the canopy's branches and roots.
 func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
 	if laser(h.Source) {
 		drawLaser(d, h, g)
@@ -766,6 +776,10 @@ func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
 	}
 	if gateLeaf(h.Source) {
 		drawGateLeaf(d, h, g)
+		return
+	}
+	if canopyHazard(h.Source) {
+		drawCanopyHazard(d, h, g)
 		return
 	}
 	b := h.Box

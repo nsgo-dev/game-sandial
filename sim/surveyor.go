@@ -5,8 +5,13 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-// plant sets the surveyor's stomping foot down under the middle of its tripod; the tide bell has none.
+// plant sets the surveyor's stomping foot down under the middle of its tripod, or the canopy's roots at the foot of its trunk; the other bosses have none.
 func (b *boss) plant() {
+	if b.row.Behavior == content.BossCanopy {
+		w := b.tower.W / 2
+		b.foot = physics.Box{X: b.x - w/2, Y: b.floor - w/4, W: w, H: w / 4}
+		return
+	}
 	if b.row.Behavior != content.BossSurveyor {
 		return
 	}

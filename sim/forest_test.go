@@ -224,9 +224,10 @@ func TestZoneFourEndsInAnOpenPlaceholderForTheCanopy(t *testing.T) {
 		t.Fatalf("the rust forest has %d combat, %d elite and %d shop rooms, want 4, 1 and 1", combats, elites, shops)
 	}
 	r := advanceTo(t, 6, 3, RoomBoss)
-	if _, ok := r.Boss(); ok || !r.ExitOpen() || r.Zone().Boss != "canopy" {
-		t.Fatal("the rust forest boss room has a boss or a closed exit; want the canopy's placeholder standing open")
+	if boss, ok := r.Boss(); !ok || boss.ID != "canopy" || r.ExitOpen() {
+		t.Fatalf("the rust forest boss room has boss %+v (%v) and exit open %v; want the canopy behind a closed exit", boss, ok, r.ExitOpen())
 	}
+	beatWaves(t, r)
 	leave(r)
 	if r.State() != Cleared {
 		t.Fatalf("leaving the last boss room left the run %v, want it cleared", r.State())

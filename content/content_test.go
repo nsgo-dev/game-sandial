@@ -21,8 +21,8 @@ func TestDefaultContentLoads(t *testing.T) {
 		t.Fatalf("Default() = %+v, want every table loaded", c)
 	}
 	// design.md's first release: six weapons, sixty relics, twenty-one enemies, five zones and their five bosses.
-	if len(c.Weapons) != 6 || len(c.Relics) != 60 || len(c.Enemies) != 21 || len(c.Zones) != 5 || len(c.Bosses) != 5 {
-		t.Errorf("%d weapons, %d relics, %d enemies, %d zones; want 6, 60, 21 and 5", len(c.Weapons), len(c.Relics), len(c.Enemies), len(c.Zones))
+	if len(c.Weapons) != 6 || len(c.Relics) != 60 || len(c.Enemies) != 22 || len(c.Zones) != 5 || len(c.Bosses) != 5 {
+		t.Errorf("%d weapons, %d relics, %d enemies, %d zones; want 6, 60, 22 and 5", len(c.Weapons), len(c.Relics), len(c.Enemies), len(c.Zones))
 	}
 	initial := 0
 	for _, r := range c.Relics {
@@ -176,6 +176,12 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"gates over every ledge left in the second phase", BossesFile, "gateHeight: 300", "gateHeight: 420", "rows[2].gateHeight", "no row of ledges above", ""},
 		{"a floodgate calling an unknown enemy", BossesFile, "summon: city_defense_mech", "summon: city_drone", "rows[2].summon", `no enemy "city_drone"`, ""},
 		{"a second phase that never starts", BossesFile, "secondPhase: 0.5", "secondPhase: 0", "rows[2].secondPhase", "outside 0 to 1", ""},
+		{"a canopy never open to hits", BossesFile, "pattern: [sweep, roots, scatter, sweep, roots]", "pattern: [roots, scatter]", "rows[3].pattern", "never opens the crown", ""},
+		{"a sweep too tall to jump", BossesFile, "sweepHeight: 80", "sweepHeight: 300", "rows[3].sweepHeight", "not lower than the hero's", ""},
+		{"roots that stab before the hero can run out", BossesFile, "rootWindup: 1100ms", "rootWindup: 100ms", "rows[3].rootWindup", "to run out of", ""},
+		{"machines that land before the hero can run out", BossesFile, "scatterWindup: 1200ms", "scatterWindup: 100ms", "rows[3].scatterWindup", "to run out of", ""},
+		{"a scatter of an unknown enemy", BossesFile, "scatter: swarm_mech", "scatter: swarm_bug", "rows[3].scatter", `no enemy "swarm_bug"`, ""},
+		{"claws that do not fly", BossesFile, "claw: canopy_claw", "claw: swarm_mech", "rows[3].claw", "does not fly", ""},
 		{"a palette stop of an unknown zone", PalettesFile, "zone: salt_flats", "zone: salt_flat", "rows[5].zone", `no zone "salt_flat"`, ""},
 		{"a palette color that is not hex", PalettesFile, `multiply: "#E4D6E2"`, `multiply: "E4D6E2"`, "rows[0].multiply", "not #RRGGBB", ""},
 		{"a negative saturation", PalettesFile, "saturation: 0.85", "saturation: -0.85", "rows[0].saturation", "negative", ""},
