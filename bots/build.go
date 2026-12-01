@@ -37,24 +37,81 @@ func (b *Ilo) fits(rel *content.Relic, main string) bool {
 // hurt reports whether the hero's health is below healBelow.
 func hurt(h sim.Hero) bool { return float64(h.Health) < healBelow*float64(h.MaxHealth) }
 
-// choose settles once on the option of the choice it wants and takes it when the choice is ready: the heal of supplies while hurt and their parts otherwise, and of relics and weapons a random one or, focused, the first rare relic of its main tag, then the first relic of it or weapon.
+// choose settles once on the option of the choice it wants and takes it when the choice is ready: at a fork it enters chests and events when revealed and otherwise branches while healthy; in events it avoids disabled options and heals while hurt; in rewards it takes the heal of supplies while hurt and parts otherwise, and of relics, memories and weapons a random one or, focused, the best fit for its main tag.
 func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 	ch := obs.Choice
 	if b.pick < 0 || b.pick >= len(ch.Options) {
 		b.pick = 0
+		for i, o := range ch.Options {
+			if !o.Disabled {
+				b.pick = i
+				break
+			}
+		}
 		main := mainTag(obs.Tags)
 		score := func(o sim.Option) int {
-			switch {
-			case o.Kind == sim.OptionHeal && hurt(obs.Hero), o.Kind == sim.OptionParts && !hurt(obs.Hero):
-				return 3
-			case o.Kind == sim.OptionWeapon:
-				return 1
-			case o.Kind != sim.OptionRelic || !b.fits(o.Relic, main):
-				return 0
-			case o.Relic.Rarity != content.Common:
-				return 2
+			if o.Disabled {
+				return -100
 			}
-			return 1
+			switch o.Kind {
+			case sim.OptionMainPath:
+				return 1
+			case sim.OptionBranch:
+				if o.BranchRevealed {
+					if o.BranchKind == sim.RoomChest || o.BranchKind == sim.RoomEvent {
+						return 2
+					}
+					if !hurt(obs.Hero) {
+						return 2
+					}
+					return 0
+				}
+				if !hurt(obs.Hero) {
+					return 2
+				}
+				return 0
+			case sim.OptionEvent:
+				switch {
+				case hurt(obs.Hero) && o.Health > 0:
+					return 5
+				case hurt(obs.Hero) && o.Health < 0:
+					return 0
+				case o.RelicRarity != "":
+					return 4
+				case o.Memories > 0:
+					return 3
+				case o.Parts > 0:
+					return 2
+				case o.WeaponOffer:
+					return 2
+				}
+				return 1
+			case sim.OptionHeal:
+				if hurt(obs.Hero) {
+					return 4
+				}
+				return 0
+			case sim.OptionParts:
+				if !hurt(obs.Hero) {
+					return 4
+				}
+				return 0
+			case sim.OptionMemory:
+				return 2
+			case sim.OptionSkip:
+				return 0
+			case sim.OptionWeapon:
+				return 1
+			case sim.OptionRelic:
+				if !b.fits(o.Relic, main) {
+					return 0
+				}
+				if o.Relic.Rarity != content.Common {
+					return 3
+				}
+				return 1
+			}
+			return 0
 		}
 		relics := !slices.ContainsFunc(ch.Options, func(o sim.Option) bool { return o.Kind != sim.OptionRelic && o.Kind != sim.OptionWeapon })
 		if relics && b.build == buildRandom {

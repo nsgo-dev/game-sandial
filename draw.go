@@ -77,8 +77,13 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	drawForest(d, run, g)
 	drawRopes(d, run, g)
 	drawExit(d, run.Exit(), run.ExitOpen(), g)
-	if run.Location().Kind == sim.RoomCamp {
+	switch run.Location().Kind {
+	case sim.RoomCamp:
 		drawCampfire(d, run, g)
+	case sim.RoomChest:
+		drawChestProp(d, run, g)
+	case sim.RoomEvent:
+		drawEventProp(d, run, g)
 	}
 	drawQuicksand(d, run, g)
 	drawSandstorms(d, run, g)
@@ -165,6 +170,14 @@ var hudFont = core.Font{Size: 32, Weight: core.FontWeightSemibold, Language: "zh
 func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	loc := run.Location()
 	text := fmt.Sprintf("%s  %d/%d", run.Zone().Name, loc.Room+1, loc.Rooms)
+	switch loc.Kind {
+	case sim.RoomChest:
+		text += "  宝箱"
+	case sim.RoomEvent:
+		text += "  事件"
+	case sim.RoomChallenge:
+		text += "  挑战"
+	}
 	if w, n := run.Wave(); n > 0 {
 		text += fmt.Sprintf("  第 %d/%d 波", w, n)
 	}
@@ -172,25 +185,36 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)
 }
 
-// drawNotice draws what a room that is not a fight tells the player across the top of the screen: the camp's hint about the zone's boss.
+// drawNotice draws what a room tells the player across the top of the screen: the camp's hint about the zone's boss, or a challenge room's condition.
 func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	z := run.Zone()
 	var lines []string
-	switch {
-	case placeholderBoss(run):
-		name := z.Boss
-		if b := run.Content().Boss(z.Boss); b != nil {
-			name = b.Name
+	if ch, ok := run.Challenge(); ok {
+		switch {
+		case ch.Failed:
+			lines = []string{"挑战失败"}
+		case ch.Kind == sim.ChallengeTimeLimit:
+			lines = []string{fmt.Sprintf("限时挑战  %.1f 秒", float64(ch.Left)/float64(sim.StepRate))}
+		case ch.Kind == sim.ChallengeNoDamage:
+			lines = []string{"无伤挑战：不受伤害击败全部敌人"}
 		}
-		lines = []string{name + "还没有到来", "出口已经打开"}
-	case run.Location().Kind == sim.RoomCamp:
-		name := z.Boss
-		if b := run.Content().Boss(z.Boss); b != nil {
-			name = b.Name
+	} else {
+		switch {
+		case placeholderBoss(run):
+			name := z.Boss
+			if b := run.Content().Boss(z.Boss); b != nil {
+				name = b.Name
+			}
+			lines = []string{name + "还没有到来", "出口已经打开"}
+		case run.Location().Kind == sim.RoomCamp:
+			name := z.Boss
+			if b := run.Content().Boss(z.Boss); b != nil {
+				name = b.Name
+			}
+			lines = []string{"营地：生命已回复", "下一个 Boss：" + name, z.BossHint}
+		default:
+			return
 		}
-		lines = []string{"营地：生命已回复", "下一个 Boss：" + name, z.BossHint}
-	default:
-		return
 	}
 	const lineH = 48
 	w := float32(0)
@@ -219,6 +243,30 @@ func drawCampfire(d *core.Drawing, run *sim.Run, g grade) {
 	d.SetFillColor(g.of(colHealth)).BeginPath().MoveTo(x-t*0.45, ground-t*0.25).
 		QuadTo(x-t*0.5, ground-t, x, ground-t*1.4).QuadTo(x+t*0.5, ground-t, x+t*0.45, ground-t*0.25).
 		ClosePath().Fill().Stroke()
+}
+
+// drawChestProp draws a placeholder chest in the middle of a chest room.
+func drawChestProp(d *core.Drawing, run *sim.Run, g grade) {
+	t := float32(run.Room().TileSize)
+	rw, _ := run.Size()
+	_, row, _ := run.Room().Find(content.GlyphStart)
+	x, ground := rw/2, float32(row+1)*t
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetFillColor(g.of(colWood)).BeginPath().Rect(x-t*0.75, ground-t*0.9, t*1.5, t*0.9).Fill().Stroke()
+	d.SetFillColor(g.of(colBell)).BeginPath().Rect(x-t*0.8, ground-t*1.1, t*1.6, t*0.3).Fill().Stroke()
+	d.SetFillColor(g.of(colSteel)).BeginPath().Rect(x-t*0.15, ground-t*0.8, t*0.3, t*0.25).Fill().Stroke()
+}
+
+// drawEventProp draws a placeholder weathered stele in the middle of an event room.
+func drawEventProp(d *core.Drawing, run *sim.Run, g grade) {
+	t := float32(run.Room().TileSize)
+	rw, _ := run.Size()
+	_, row, _ := run.Room().Find(content.GlyphStart)
+	x, ground := rw/2, float32(row+1)*t
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetFillColor(g.of(colTower)).BeginPath().
+		MoveTo(x-t*0.45, ground).LineTo(x-t*0.35, ground-t*2.1).
+		LineTo(x+t*0.2, ground-t*2.3).LineTo(x+t*0.45, ground).ClosePath().Fill().Stroke()
 }
 
 // signalOf returns the signal of the attacker at box, if it winds up.

@@ -42,7 +42,7 @@ func (r *Run) sendWave() error {
 		r.placeEnemies(row, r.spawnX[p], r.spawnY[p])
 		r.growFoes(len(r.enemies) - before)
 	}
-	r.events = append(r.events, Event{Kind: EventWave, Target: r.route[r.at].Encounter.ID})
+	r.events = append(r.events, Event{Kind: EventWave, Target: r.currentStop().Encounter.ID})
 	return nil
 }
 
@@ -59,16 +59,22 @@ func (r *Run) stepWaves() {
 		}
 		if r.wave == len(r.waves) {
 			r.exitOpen = true
-			r.events = append(r.events, Event{Kind: EventClear, Target: r.route[r.at].Encounter.ID})
+			stop := r.currentStop()
+			r.events = append(r.events, Event{Kind: EventClear, Target: stop.Encounter.ID})
 			e := &r.content.Economy
-			if r.route[r.at].Kind == RoomElite {
+			switch stop.Kind {
+			case RoomElite:
 				r.earnRoom(e.EliteParts)
 				r.remember(e.EliteMemories)
 				r.reward(content.RewardsElite)
-				return
+			case RoomChallenge:
+				if r.challenge != nil && !r.challenge.failed {
+					r.reward(content.RewardsChallenge)
+				}
+			default:
+				r.earnRoom(e.CombatParts)
+				r.reward(content.RewardsCombat)
 			}
-			r.earnRoom(e.CombatParts)
-			r.reward(content.RewardsCombat)
 			return
 		}
 		r.nextWave = r.waveGap

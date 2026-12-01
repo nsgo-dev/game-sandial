@@ -37,6 +37,7 @@ const (
 	BossesFile     = "bosses.yaml"
 	PalettesFile   = "palettes.yaml"
 	TerrainFile    = "terrain.yaml"
+	EventsFile     = "events.yaml"
 	// LayoutsDir holds the room tables a run's route is built of, each named by its file without the extension.
 	LayoutsDir = "rooms"
 )
@@ -67,6 +68,7 @@ type Content struct {
 	Rewards       *loot.Document
 	RewardLibrary *loot.Library
 	Encounters    []Encounter
+	Events        []Event
 	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
 	Layouts map[string]*Room
 	// baseEnemies is how many of Enemies come from enemies.yaml.
@@ -139,6 +141,11 @@ func Load(fsys fs.FS) (*Content, error) {
 	}
 	if c.Encounters, err = loadRows[Encounter](l, EncountersFile); err != nil {
 		return nil, err
+	}
+	if b, err := l.read(EventsFile); err != nil {
+		return nil, err
+	} else if c.Events, err = ParseEvents(b); err != nil {
+		return nil, loaderr.WithFile(err, dataPath(EventsFile))
 	}
 	if c.Layouts, err = l.layouts(); err != nil {
 		return nil, err

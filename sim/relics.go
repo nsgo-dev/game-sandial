@@ -115,6 +115,16 @@ const (
 	OptionHeal
 	// OptionWeapon swaps the weapon held for another.
 	OptionWeapon
+	// OptionMemory grants memories.
+	OptionMemory
+	// OptionSkip closes the choice without taking an item, such as keeping the current weapon.
+	OptionSkip
+	// OptionMainPath continues along the main path at a fork.
+	OptionMainPath
+	// OptionBranch enters the side branch at a fork.
+	OptionBranch
+	// OptionEvent resolves one choice of a side-branch event.
+	OptionEvent
 )
 
 // Option is one thing a choice offers.
@@ -122,23 +132,41 @@ type Option struct {
 	Kind   OptionKind
 	Relic  *content.Relic
 	Weapon *content.Weapon
-	// Amount is the parts or the health the option gives.
+	// Amount is the parts, health or memories the option gives.
 	Amount int
+	// BranchRevealed reports whether a fork's side room kind is known (from RevealBranches), and BranchKind is that kind when revealed.
+	BranchRevealed bool
+	BranchKind     RoomKind
+	// Event option fields: Label is the choice text, Parts/Health/Memories are its numeric outcomes, RelicRarity and WeaponOffer its item outcomes, and Disabled reports a cost the hero cannot pay.
+	Label       string
+	Parts       int
+	Health      int
+	Memories    int
+	RelicRarity string
+	WeaponOffer bool
+	Disabled    bool
 }
 
-// Choice is a reward the player picks one option of, which holds the run until they do.
+// Choice is a reward, fork or event the player picks one option of, which holds the run until they do.
 type Choice struct {
+	// Title and Body name the fork or event above its options, and are empty for standard reward choices.
+	Title   string
+	Body    string
 	Options []Option
 	// Cursor is the option a press would take; Ready reports that a press takes it now, once the choice has shown for the economy table's choiceDelay.
 	Cursor int
 	Ready  bool
 }
 
-// choice is the reward on offer and how long it has shown.
+// choice is the reward, fork or event on offer and how long it has shown.
 type choice struct {
+	title   string
+	body    string
 	options []Option
 	cursor  int
 	age     int
+	// branch is the side room a fork's OptionBranch leads to, kept hidden from Choice unless revealed.
+	branch *Stop
 }
 
 // offerRelics draws up to n relics of pool for a choice, without repeats. When the player holds leanPieces or more of some tags and pool has relics of them, at least one of the relics drawn belongs to those tags.
@@ -205,6 +233,10 @@ func (r *Run) reward(table string) {
 			r.offerBossChoice()
 		case content.RewardEliteRelicChoice:
 			r.offerEliteChoice()
+		case content.RewardWeapon:
+			r.offerWeaponChoice()
+		case content.RewardChallengeChoice:
+			r.offerChallengeChoice()
 		}
 		if r.choice != nil {
 			return
@@ -315,9 +347,13 @@ func (r *Run) stepChoice(in, prev Input, press Input) {
 	}
 }
 
-// pick takes option i of the choice on offer and closes it.
+// pick takes option i of the choice on offer and closes it, unless the option is disabled.
 func (r *Run) pick(i int) {
-	o := r.choice.options[i]
+	ch := r.choice
+	o := ch.options[i]
+	if o.Disabled {
+		return
+	}
 	r.choice = nil
 	switch o.Kind {
 	case OptionRelic:
@@ -330,6 +366,15 @@ func (r *Run) pick(i int) {
 	case OptionHeal:
 		n := r.vitals.restore(o.Amount)
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: n})
+	case OptionMemory:
+		r.remember(o.Amount)
+	case OptionSkip:
+	case OptionMainPath:
+		_ = r.enter(r.at + 1)
+	case OptionBranch:
+		_ = r.enterSide(ch.branch)
+	case OptionEvent:
+		r.resolveEventOption(o)
 	}
 }
 
@@ -402,13 +447,13 @@ func (r *Run) Tags() []TagProgress {
 	return out
 }
 
-// Choice returns the reward on offer, or false while none is.
+// Choice returns the reward, fork or event on offer, or false while none is.
 func (r *Run) Choice() (Choice, bool) {
 	ch := r.choice
 	if ch == nil {
 		return Choice{}, false
 	}
-	return Choice{Options: ch.options, Cursor: ch.cursor, Ready: ch.age >= stepsOrZero(r.content.Economy.ChoiceDelay)}, true
+	return Choice{Title: ch.title, Body: ch.body, Options: ch.options, Cursor: ch.cursor, Ready: ch.age >= stepsOrZero(r.content.Economy.ChoiceDelay)}, true
 }
 
 // RevealBranches reports whether the route shows the kind of room each side branch leads to.

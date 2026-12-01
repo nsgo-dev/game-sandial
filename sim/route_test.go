@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 
@@ -132,7 +133,7 @@ func beatWaves(t *testing.T, r *Run) {
 	})
 }
 
-// leave takes the first option of a choice on offer, walks out of a shop, puts the hero on the exit and steps once.
+// leave takes the first option of a choice on offer, walks out of a shop, puts the hero on the exit and steps once, taking the main path at any fork.
 func leave(r *Run) {
 	if r.choice != nil {
 		r.pick(0)
@@ -141,6 +142,9 @@ func leave(r *Run) {
 	b, x := r.body.Bounds(), r.exit
 	r.body.Translate(x.X-b.X, x.Bottom()-b.Bottom())
 	r.Step(Input{})
+	if r.choice != nil && len(r.choice.options) > 0 && r.choice.options[0].Kind == OptionMainPath {
+		r.pick(0)
+	}
 }
 
 func TestACombatRoomSendsItsWavesInTurnAndOpensItsExitAfterTheLast(t *testing.T) {
@@ -202,7 +206,10 @@ func TestTheCampRestoresHealthAndTheBossRoomEndsTheZone(t *testing.T) {
 		if k := r.Location().Kind; k == RoomCombat || k == RoomElite || k == RoomBoss {
 			beatWaves(t, r)
 		}
-		if r.Location().Kind == RoomShop {
+		if next := r.Location().Room + 1; next < len(r.Route()) && r.Route()[next].Kind == RoomCamp {
+			if r.choice != nil {
+				r.pick(0)
+			}
 			// A hit taken before the camp shows what it restores.
 			r.vitals.health = 50
 		}
@@ -212,7 +219,7 @@ func TestTheCampRestoresHealthAndTheBossRoomEndsTheZone(t *testing.T) {
 				entered = append(entered, r.Location().Kind)
 			}
 			if e.Kind == EventHeal {
-				want := int(c.Economy.CampHeal * float64(r.vitals.maxHealth))
+				want := int(math.Round(c.Economy.CampHeal * float64(r.vitals.maxHealth)))
 				if e.Heal != want || r.Hero().Health != 50+want {
 					t.Errorf("the camp restored %d to %d health, want %d to %d", e.Heal, r.Hero().Health, want, 50+want)
 				}

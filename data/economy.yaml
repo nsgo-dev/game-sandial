@@ -23,5 +23,6 @@ rows:
     bossMemories: 3
     finaleMemories: 10
     challengeMemories: 1
+    challengeTimeLimit: 45s
     eventMemoriesMin: 1
     eventMemoriesMax: 2

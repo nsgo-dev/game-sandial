@@ -66,6 +66,11 @@ const (
 	// EventStall marks a run still going on its last step, which the playtest ends as a timeout; the tag is its room, layout and the enemies still standing there, so a stall can be told from a slow clear. SeriesStallsByRoom counts those runs by zone and room.
 	EventStall         = "stall"
 	SeriesStallsByRoom = "stalls_by_room"
+	// SeriesSideRooms counts side-branch rooms entered per run by type (chest, event, challenge), and CounterSide* count each type for top-level playtest metrics.
+	SeriesSideRooms      = "side_rooms"
+	CounterSideChest     = "side_chest"
+	CounterSideEvent     = "side_event"
+	CounterSideChallenge = "side_challenge"
 )
 
 // The bot param relicPool sets what a run's relic pools hold: poolStarting, the starting relics, by default, or poolAll, every relic, until unlocks are earned outside runs.
@@ -121,8 +126,12 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesBossesReached, "Runs reaching each boss", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesBossKills, "Runs killed by each boss", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesStallsByRoom, "Runs timing out by zone and room", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesSideRooms, "Side rooms entered by type", "rooms", playtest.AggMean, nil)
 	metrics.Count(CounterWeaponChances, 0)
 	metrics.Count(CounterMemories, 0)
+	metrics.Count(CounterSideChest, 0)
+	metrics.Count(CounterSideEvent, 0)
+	metrics.Count(CounterSideChallenge, 0)
 	judge := newJudge(metrics)
 	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
 	earned, shop, shops := 0, "", map[string]int{}
@@ -179,6 +188,9 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.AddSeries(SeriesZonesReached, e.Target, 1)
 			case e.Kind == sim.EventMemory:
 				metrics.Count(CounterMemories, float64(e.Memories))
+			case e.Kind == sim.EventEnter && (e.Target == sim.RoomChest.String() || e.Target == sim.RoomEvent.String() || e.Target == sim.RoomChallenge.String()):
+				metrics.AddSeries(SeriesSideRooms, e.Target, 1)
+				metrics.Count("side_"+e.Target, 1)
 			case e.Kind == sim.EventEnter && elite:
 				metrics.StartTimer(TimerEliteFight)
 			case e.Kind == sim.EventClear && elite:
@@ -234,7 +246,9 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		switch {
 		case !choosing && !shopping:
 			offered = false
-		case !offered && (slices.ContainsFunc(ch.Options, func(o sim.Option) bool { return o.Weapon != nil }) ||
+		case !offered && (slices.ContainsFunc(ch.Options, func(o sim.Option) bool {
+			return o.Weapon != nil || (o.Kind == sim.OptionEvent && o.WeaponOffer && !o.Disabled)
+		}) ||
 			slices.ContainsFunc(sh.Shelves, func(s sim.Shelf) bool { return s.Weapon != nil && !s.Sold })):
 			// A choice or a shop visit offering a weapon is one chance to swap, however often its shelves reroll.
 			offered = true
@@ -279,7 +293,9 @@ func stall(run *sim.Run) string {
 	l := run.Location()
 	var b strings.Builder
 	b.WriteString(place(l))
-	if s := run.Route()[l.Room]; s.Encounter != nil {
+	if l.Kind == sim.RoomChallenge && run.Route()[l.Room].Branch != nil && run.Route()[l.Room].Branch.Encounter != nil {
+		b.WriteString(" " + run.Route()[l.Room].Branch.Encounter.Layout)
+	} else if s := run.Route()[l.Room]; s.Encounter != nil {
 		b.WriteString(" " + s.Encounter.Layout)
 	}
 	if run.ExitOpen() {

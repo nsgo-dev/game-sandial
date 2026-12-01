@@ -1,0 +1,39 @@
+version: 1
+events:
+  - id: wandering_tinker
+    name: 流浪修补匠
+    kind: character
+    text: 一名背着工具箱的修补匠停在沙丘背风处，正把拆下来的古机械零件摆在布上。
+    placeholder: true
+    choices:
+      - text: 用零件换一件遗物
+        parts: -40
+        relic: common
+      - text: 帮他整理工具箱
+        parts: 30
+      - text: 打个招呼后离开
+  - id: buried_sundial_shard
+    name: 半埋的残碑
+    kind: ruin
+    text: 沙下露出一截刻着时间刻度的石碑，碑面还留着微弱的余温，触碰时似乎能唤起模糊的记忆。
+    placeholder: true
+    choices:
+      - text: 触碰刻痕唤起回忆
+        health: -0.15
+        memories: 1
+      - text: 冒着风险掘出碑座下的遗物
+        health: -0.2
+        relic: rare
+      - text: 记下位置后离开
+  - id: forgotten_armory
+    name: 废弃工棚
+    kind: story
+    text: 棚架下挂着几件还能用的拾遗者装备，角落里还有一小瓶干净的饮水。
+    placeholder: true
+    choices:
+      - text: 挑一把武器换上
+        weapon: true
+      - text: 喝下饮水休息片刻
+        health: 0.2
+      - text: 带走散落的零件
+        parts: 25

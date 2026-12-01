@@ -40,12 +40,13 @@ type Economy struct {
 	// WeaponShelfChance is the chance the weapon or rare shelf stocks a weapon rather than a rare relic.
 	WeaponShelfChance float64 `table:"weaponShelfChance"`
 
-	EliteMemories     int `table:"eliteMemories"`
-	BossMemories      int `table:"bossMemories"`
-	FinaleMemories    int `table:"finaleMemories"`
-	ChallengeMemories int `table:"challengeMemories"`
-	EventMemoriesMin  int `table:"eventMemoriesMin"`
-	EventMemoriesMax  int `table:"eventMemoriesMax"`
+	EliteMemories      int           `table:"eliteMemories"`
+	BossMemories       int           `table:"bossMemories"`
+	FinaleMemories     int           `table:"finaleMemories"`
+	ChallengeMemories  int           `table:"challengeMemories"`
+	ChallengeTimeLimit time.Duration `table:"challengeTimeLimit"`
+	EventMemoriesMin   int           `table:"eventMemoriesMin"`
+	EventMemoriesMax   int           `table:"eventMemoriesMax"`
 }
 
 func (e *Economy) validate() error {
@@ -90,6 +91,9 @@ func (e *Economy) validate() error {
 	}
 	if e.ChoiceDelay < 0 {
 		return cellf("choiceDelay", "set it to zero or a positive duration", "choiceDelay %v is negative", e.ChoiceDelay)
+	}
+	if e.ChallengeTimeLimit <= 0 {
+		return cellf("challengeTimeLimit", "set it to a positive duration such as 45s", "challengeTimeLimit %v is not positive", e.ChallengeTimeLimit)
 	}
 	if e.RareRelicPrice <= e.CommonRelicPrice {
 		return cellf("rareRelicPrice", "price a rare relic above a common one", "rareRelicPrice %d is not above commonRelicPrice %d", e.RareRelicPrice, e.CommonRelicPrice)

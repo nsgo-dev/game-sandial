@@ -45,6 +45,24 @@ metrics:
       kind: event
       key: enter
       aggregate: mean
+  - name: side_chest
+    label: Chest side rooms entered
+    measure:
+      kind: counter
+      key: side_chest
+      aggregate: mean
+  - name: side_event
+    label: Event side rooms entered
+    measure:
+      kind: counter
+      key: side_event
+      aggregate: mean
+  - name: side_challenge
+    label: Challenge side rooms entered
+    measure:
+      kind: counter
+      key: side_challenge
+      aggregate: mean
   - name: survival_time
     label: Survival time of deaths
     unit: s

@@ -57,13 +57,34 @@ func drawShells(d *core.Drawing, h sim.Hero) {
 	}
 }
 
-// drawChoice draws the reward on offer as cards across the middle of the screen, the one under the cursor raised and outlined in the scarf color.
+// drawChoice draws the reward, fork or event on offer as cards across the middle of the screen, the one under the cursor raised and outlined in the scarf color.
 func drawChoice(d *core.Drawing, ch sim.Choice, tags []content.Tag, vw, vh float32) {
 	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
 	const cw, chh, gap = 400, 340, 36
 	n := float32(len(ch.Options))
 	x0 := (vw - n*cw - (n-1)*gap) / 2
 	y0 := (vh - chh) / 2
+	if ch.Body != "" {
+		y0 += 80
+	}
+	if ch.Title != "" {
+		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
+		ty := y0 - 64
+		if ch.Body != "" {
+			lines := wrap(d, ch.Body, 960, smallFont)
+			bh := float32(len(lines))*38 + 40
+			by := y0 - bh - 32
+			d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+			d.BeginPath().RoundRect((vw-1020)/2, by, 1020, bh, 12).Fill().Stroke()
+			d.SetFillColor(colInk)
+			for k, l := range lines {
+				d.FillText(l, vw/2, by+38+float32(k)*38, smallFont)
+			}
+			ty = by - 44
+			d.SetFillColor(colCloak)
+		}
+		d.FillText(ch.Title, vw/2, ty, titleFont)
+	}
 	for i, o := range ch.Options {
 		x, y := x0+float32(i)*(cw+gap), y0
 		line := colInk
@@ -74,12 +95,22 @@ func drawChoice(d *core.Drawing, ch sim.Choice, tags []content.Tag, vw, vh float
 		d.SetFillColor(colCloak).SetStrokeColor(line).SetLineWidth(outline * 1.5)
 		d.BeginPath().RoundRect(x, y, cw, chh, 12).Fill().Stroke()
 		title, sub, body := optionText(tags, o)
-		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
-		d.FillText(title, x+cw/2, y+56, titleFont)
-		d.SetFillColor(colScarf).FillText(sub, x+cw/2, y+104, smallFont)
-		d.SetFillColor(colInk)
+		titleCol := colInk
+		if o.Disabled {
+			titleCol = colScarf
+		}
+		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(titleCol)
+		for k, l := range wrap(d, title, cw-48, titleFont) {
+			d.FillText(l, x+cw/2, y+52+float32(k)*44, titleFont)
+		}
+		subCol := colScarf
+		if o.Disabled {
+			subCol = colHealth
+		}
+		d.SetFillColor(subCol).FillText(sub, x+cw/2, y+116, smallFont)
+		d.SetFillColor(titleCol)
 		for k, l := range wrap(d, body, cw-56, smallFont) {
-			d.FillText(l, x+cw/2, y+160+float32(k)*38, smallFont)
+			d.FillText(l, x+cw/2, y+168+float32(k)*38, smallFont)
 		}
 	}
 	if ch.Ready {
@@ -97,8 +128,72 @@ func optionText(tagRows []content.Tag, o sim.Option) (title, sub, body string) {
 		return "回复", "补给", fmt.Sprintf("回复 %d 点生命", o.Amount)
 	case sim.OptionWeapon:
 		return weaponText(o.Weapon)
+	case sim.OptionMemory:
+		return "回忆", "奖励", fmt.Sprintf("获得 %d 点回忆", o.Amount)
+	case sim.OptionSkip:
+		return "保留武器", "放弃", "继续使用手上的武器"
+	case sim.OptionMainPath:
+		return "主路", "继续前进", "沿主路进入下一个房间"
+	case sim.OptionBranch:
+		return branchOptionText(o)
+	case sim.OptionEvent:
+		return eventOptionText(o)
 	}
 	return relicText(tagRows, o.Relic)
+}
+
+func branchOptionText(o sim.Option) (title, sub, body string) {
+	if !o.BranchRevealed {
+		return "支线", "岔口", "通往未知的支线房间"
+	}
+	switch o.BranchKind {
+	case sim.RoomChest:
+		return "支线 · 宝箱", "岔口", "一次遗物 3 选 1，或换一把武器"
+	case sim.RoomEvent:
+		return "支线 · 事件", "岔口", "沿途的人物、遗迹或小故事"
+	case sim.RoomChallenge:
+		return "支线 · 挑战", "岔口", "带条件的战斗，奖励稀有遗物或回忆"
+	}
+	return "支线", "岔口", "通往支线房间"
+}
+
+func eventOptionText(o sim.Option) (title, sub, body string) {
+	sub = "选择"
+	if o.Disabled {
+		sub = "条件不足"
+	}
+	var parts []string
+	switch {
+	case o.Parts > 0:
+		parts = append(parts, fmt.Sprintf("获得 %d 零件", o.Parts))
+	case o.Parts < 0:
+		parts = append(parts, fmt.Sprintf("消耗 %d 零件", -o.Parts))
+	}
+	switch {
+	case o.Health > 0:
+		parts = append(parts, fmt.Sprintf("回复 %d 生命", o.Health))
+	case o.Health < 0:
+		parts = append(parts, fmt.Sprintf("失去 %d 生命", -o.Health))
+	}
+	if o.RelicRarity != "" {
+		if name, ok := rarityNames[o.RelicRarity]; ok {
+			parts = append(parts, "获得"+name+"遗物")
+		} else {
+			parts = append(parts, "获得随机遗物")
+		}
+	}
+	if o.WeaponOffer {
+		parts = append(parts, "换一把武器")
+	}
+	if o.Memories > 0 {
+		parts = append(parts, fmt.Sprintf("获得 %d 点回忆", o.Memories))
+	}
+	if len(parts) == 0 {
+		body = "继续前进"
+	} else {
+		body = strings.Join(parts, " · ")
+	}
+	return o.Label, sub, body
 }
 
 // weaponText returns a weapon's name, that taking it swaps the one held, and what it does.
