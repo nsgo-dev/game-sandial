@@ -32,6 +32,8 @@ type Ilo struct {
 	// The buttons held on the last step, to press each anew.
 	jumpHeld, attackHeld, dodgeHeld, skillHeld bool
 	jumpLeft, dodgeLock                        int
+	// airborne is that the hero has left the ground since the jump held began, so landing lets the button go for the next jump.
+	airborne bool
 	// build is how it picks relics, buildFocus or buildRandom; pick is the option it settled on for the choice on screen, or -1 before it has. pushed is that the stick was pushed on the last step, to step a cursor once per push.
 	build  string
 	pick   int
@@ -62,6 +64,9 @@ type Ilo struct {
 	explored []node
 	landX    float32
 	plan     []edge
+	// heading is the node the bot last headed for, headingLeft the fewest edges it has had left to it and headingAt the step it last got nearer.
+	heading                node
+	headingLeft, headingAt int
 }
 
 // track follows one dummy or enemy in sight from step to step, so the bot can tell how it moves and when it started to threaten the hero.
@@ -228,7 +233,7 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	}
 	in := playtest.InputState{
 		Actions: map[string]bool{
-			sim.ActionJump:   b.holdJump(jump),
+			sim.ActionJump:   b.holdJump(jump, obs.Hero.Grounded),
 			sim.ActionAttack: press(&b.attackHeld, attack),
 			sim.ActionDodge:  dodge,
 			sim.ActionSkill:  press(&b.skillHeld, skill),
@@ -244,13 +249,20 @@ func press(held *bool, want bool) bool {
 	return *held
 }
 
-// holdJump starts a jump when asked and holds it, a short while or to its full height over a shockwave, then lets go for a step before the next.
-func (b *Ilo) holdJump(want bool) bool {
+// holdJump starts a jump when asked and holds it, a short while or to its full height over a shockwave, then lets go for a step before the next. A jump that lands before its hold runs out lets go then, or the held button would swallow the jump that comes next.
+func (b *Ilo) holdJump(want, grounded bool) bool {
+	if b.jumpLeft > 0 && !grounded {
+		b.airborne = true
+	}
+	if b.jumpLeft > 0 && grounded && b.airborne {
+		b.jumpLeft = 0
+	}
 	switch {
 	case b.jumpLeft > 0:
 		b.jumpLeft--
 		b.jumpHeld = true
 	case want && !b.jumpHeld:
+		b.airborne = false
 		b.jumpLeft = 15
 		if b.fullJump {
 			b.jumpLeft = 40
@@ -569,6 +581,10 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			attack = true
 		}
 		skill = h.SkillReady && !shield && skillFits(obs.Weapon, dx, gap, abs(ey-hy))
+		if skill && obs.Weapon.Skill == content.SkillPoleVault && blocked(obs.Grid, h.Box.Translated(float32(dir)*dx, 0)) {
+			// The vault comes down by the target: not into a wall it bursts from, nor over a drop.
+			skill = false
+		}
 		if (attack && aim == 0 || skill) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging {
 			// Attacks and skills go where the hero faces: turn to the target first with a nudge of the stick.
 			move, attack, skill = float32(dir)*turnNudge, false, false
@@ -615,6 +631,14 @@ func edgeToward(grid physics.TileGrid, hero physics.Box, dir int) bool {
 	tile, _ := grid.TileSize()
 	cols, _ := grid.GridSize()
 	col, row := int(hero.X+hero.W/2)/int(tile), int(hero.Bottom()/tile+0.5)
+	if grid.TileFlagsAt(col, row)&(physics.TileSolid|physics.TileOneWay) == 0 {
+		// Its middle already hangs past an end of the floor: the end it hangs toward.
+		edge := hero.X
+		if dir > 0 {
+			edge = hero.Right()
+		}
+		return grid.TileFlagsAt(int(edge/tile), row)&(physics.TileSolid|physics.TileOneWay) == 0
+	}
 	for c := col + dir; c >= 0 && c < cols; c += dir {
 		if grid.TileFlagsAt(c, row-1)&physics.TileSolid != 0 {
 			return false
@@ -713,6 +737,13 @@ func dropSide(grid physics.TileGrid, hero physics.Box) int {
 	cols, _ := grid.GridSize()
 	col, row := int(hero.X+hero.W/2)/int(tile), int(hero.Bottom()/tile+0.5)
 	floor := func(c int) bool { return grid.TileFlagsAt(c, row)&(physics.TileSolid|physics.TileOneWay) != 0 }
+	if !floor(col) {
+		// Its middle already hangs past the end it stands on.
+		if floor(int(hero.X / tile)) {
+			return 1
+		}
+		return -1
+	}
 	for d := 1; d < cols; d++ {
 		if col-d >= 0 && !floor(col-d) {
 			return -1

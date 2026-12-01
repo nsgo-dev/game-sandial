@@ -3,6 +3,7 @@ package bots
 import (
 	"bytes"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -420,7 +421,7 @@ func TestIloFightsWithEveryWeapon(t *testing.T) {
 		c := *content.Default()
 		c.Player.StartWeapon = w.ID
 		res, err := playtest.Run(cfg, func(seed uint64, src replay.ActionSource, m *playtest.Collector) (playtest.Sim, error) {
-			return newSim(&c, seed, src, m, sim.Unlocks{})
+			return newSim(&c, seed, src, m, sim.Unlocks{}, 0)
 		}, playtest.RunOptions{})
 		if err != nil {
 			t.Fatal(err)
@@ -563,4 +564,28 @@ func TestIloStepsOffALedgeToWhatStandsUnderIt(t *testing.T) {
 		}
 	}
 	t.Fatalf("the hero stood at %v twenty seconds on, the figure under its ledge still standing", run.Hero().Box)
+}
+
+// TestPlaytestReportsWhereARunStalls checks that a run still going when its time runs out reports its room and the enemies still standing there.
+func TestPlaytestReportsWhereARunStalls(t *testing.T) {
+	t.Parallel()
+	cfg, _ := load(t, skilledPath, 1)
+	cfg.Runs.MaxDuration = 40 * time.Second
+	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.Report.Runs[0]
+	if r.Outcome != playtest.OutcomeTimeout {
+		t.Skipf("the run ended as %s before its time ran out", r.Outcome)
+	}
+	var tags []string
+	for _, e := range r.Events {
+		if e.Kind == EventStall {
+			tags = append(tags, e.Tag)
+		}
+	}
+	if len(tags) != 1 || !strings.Contains(tags[0], "/") || !strings.Contains(tags[0], ":") {
+		t.Fatalf("a timed out run reported stalls %q, want one naming its room and what stands in it", tags)
+	}
 }
