@@ -156,3 +156,26 @@ func BenchmarkGrade(b *testing.B) {
 		_ = g.of(colGround)
 	}
 }
+
+// BenchmarkDrawACrowdedRoom measures a frame's drawing with a crowd in view, as the rust forest's swarms bring, which the phone's 60 fps budget holds.
+func BenchmarkDrawACrowdedRoom(b *testing.B) {
+	c := *content.Default()
+	c.Room = &content.Room{Version: 1, Name: "Crowd", TileSize: 60, Tiles: "" +
+		"#..............................#\n" +
+		"#..............................#\n" +
+		"#...vv....=====.......=====....#\n" +
+		"#...vv.....v...........v.......#\n" +
+		"#.P.f.a.f.a.f.a.f.a.f.a.f.a..E.#\n" +
+		"#######T#########T#######T######\n" +
+		"################################\n"}
+	run, err := sim.New(&c)
+	if err != nil {
+		b.Fatal(err)
+	}
+	g := newPalettes(&c).at("rust_forest", 0.5)
+	size := core.Size{Width: 1920, Height: 1080}
+	b.ReportMetric(float64(len(run.Enemies())), "enemies")
+	for b.Loop() {
+		drawRun(&core.Drawing{}, run, size, g)
+	}
+}

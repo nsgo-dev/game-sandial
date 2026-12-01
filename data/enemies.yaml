@@ -287,19 +287,39 @@ rows:
     machine: true
     health: 15
     damage: 5
-    attackInterval: 1s
-    windup: 300ms
-    speed: 280
-    parts: 2
+    attackInterval: 1.6s
+    windup: 400ms
+    speed: 300
+    parts: 1
+    behavior: swarm
+    width: 40
+    height: 28
+    friction: 2400
+    reach: 200
+    zoneWidth: 120
+    zoneHeight: 40
+    lungeX: 900
+    recover: 400ms
+    pack: 4
     placeholder: true
   - id: ambusher
     name: 伏击者
     health: 70
     damage: 18
     attackInterval: 3s
-    windup: 900ms
+    windup: 700ms
     speed: 240
     parts: 2
+    behavior: ambush
+    width: 90
+    height: 110
+    friction: 3000
+    reach: 420
+    zoneWidth: 420
+    zoneHeight: 80
+    lungeX: 1100
+    recover: 900ms
+    pack: 1
     placeholder: true
   - id: spore_cap
     name: 孢子菇
@@ -309,16 +329,43 @@ rows:
     windup: 800ms
     speed: 60
     parts: 2
+    behavior: spore
+    width: 70
+    height: 80
+    friction: 2400
+    reach: 160
+    zoneWidth: 260
+    zoneHeight: 110
+    recover: 700ms
+    pack: 1
+    fogWidth: 300
+    fogHeight: 160
+    fogDuration: 4s
+    fogDamage: 4
+    fogInterval: 500ms
     placeholder: true
   - id: vine_mech
     name: 藤缠机甲
     machine: true
     health: 110
-    damage: 14
+    damage: 10
     attackInterval: 3.5s
     windup: 1000ms
     speed: 100
     parts: 2
+    behavior: grab
+    width: 110
+    height: 130
+    friction: 4000
+    reach: 220
+    zoneWidth: 200
+    zoneHeight: 110
+    recover: 1000ms
+    pack: 1
+    grabHold: 3s
+    breakFree: 6
+    squeezeDamage: 4
+    squeezeInterval: 500ms
     placeholder: true
   - id: brood_mother
     name: 母巢
@@ -329,6 +376,19 @@ rows:
     windup: 1200ms
     speed: 0
     parts: 8
+    behavior: brood
+    width: 180
+    height: 150
+    friction: 4000
+    reach: 200
+    zoneWidth: 360
+    zoneHeight: 80
+    recover: 1200ms
+    pack: 1
+    summon: swarm_mech
+    summonCount: 3
+    summonInterval: 5s
+    summonCap: 6
     placeholder: true
   - id: time_lagger
     name: 时滞者

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/nsgo-dev/game/pkg/loaderr"
@@ -25,7 +26,7 @@ const reachSteps = 4 * StepRate
 // reachHolds are the steps a move holds the stick to one side before letting go, so jumps land at every range from straight up to a full run.
 var reachHolds = []int{0, 2, 4, 6, 9, 12, 16, 20, 25, 30, 40, 50, reachSteps}
 
-// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water and pillars are solid and ledges and bridges are one-way. A basket's shaft is open; the run moves the basket through it.
+// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water, pillars and wreck trees are solid and ledges and bridges are one-way. A basket's shaft is open; the run moves the basket through it.
 func (r *Room) Grid() *physics.Grid {
 	rows := r.Rows()
 	tile := float32(r.TileSize)
@@ -33,7 +34,7 @@ func (r *Room) Grid() *physics.Grid {
 	for y, row := range rows {
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphGround, GlyphCrust, GlyphWater, GlyphPillar:
+			case GlyphGround, GlyphCrust, GlyphWater, GlyphPillar, GlyphWreck:
 				g.Set(x, y, physics.TileSolid)
 			case GlyphLedge, GlyphBridge:
 				g.Set(x, y, physics.TileOneWay)
@@ -58,8 +59,34 @@ func (r *Room) reachGrid() *physics.Grid {
 	return g
 }
 
+// reachCache keeps what Reach found for each room and hero, which depends on nothing else, so loading the content again skips playing every move once more.
+var reachCache sync.Map
+
 // Reach returns, for every tile of the room, whether the hero of p moving with cfg can stand on it from the start: it plays every run, walk and jump from each tile reached so far with the platformer controller the run uses, each with and without a dash once airborne, straight or up toward where it moves. A basket carries the hero to every height of its shaft, up or down.
 func (r *Room) Reach(p *Player, cfg platformer.Config) ([][]bool, error) {
+	key := fmt.Sprintf("%d|%q|%+v|%+v", r.TileSize, r.Tiles, *p, cfg)
+	if v, ok := reachCache.Load(key); ok {
+		return clone2(v.([][]bool)), nil
+	}
+	reached, err := r.reach(p, cfg)
+	if err != nil {
+		return nil, err
+	}
+	reachCache.Store(key, clone2(reached))
+	return reached, nil
+}
+
+// clone2 returns a copy of rows that shares nothing with it.
+func clone2(rows [][]bool) [][]bool {
+	out := make([][]bool, len(rows))
+	for i := range rows {
+		out[i] = slices.Clone(rows[i])
+	}
+	return out
+}
+
+// reach is Reach without the cache.
+func (r *Room) reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 	rows := r.Rows()
 	cols, tile := len(rows[0]), float32(r.TileSize)
 	grid := r.reachGrid()
@@ -173,7 +200,7 @@ func (c *Content) checkReach(l *loader) error {
 		for y, row := range r.Rows() {
 			for x := 0; x < len(row); x++ {
 				switch row[x] {
-				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar, GlyphBridge, GlyphShaft:
+				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar, GlyphBridge, GlyphShaft, GlyphWreck, GlyphVine:
 					continue
 				}
 				if !reached[y][x] {

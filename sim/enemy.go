@@ -52,6 +52,8 @@ type Enemy struct {
 	Cut  bool
 	// Wall is the side a wall worm bursts out toward, -1 or 1, and 0 for every other enemy.
 	Wall int
+	// Holding reports a vine mech holding the hero.
+	Holding bool
 }
 
 // The move each behavior attacks with, which hits on the hero report after the enemy's id.
@@ -70,6 +72,11 @@ var moves = map[string]string{
 	content.BehaviorWall:    "burst",
 	content.BehaviorRam:     "ram",
 	content.BehaviorCaptain: "strike",
+	content.BehaviorSwarm:   "dart",
+	content.BehaviorAmbush:  "lunge",
+	content.BehaviorSpore:   "puff",
+	content.BehaviorGrab:    "grab",
+	content.BehaviorBrood:   "slam",
 }
 
 // enemy is one enemy of a room, moved and attacking by its behavior.
@@ -123,9 +130,15 @@ type enemy struct {
 	// cut reports a ram whose rope is cut, falling, and cutBy what cut it.
 	cut   bool
 	cutBy string
-	// called are the enemies a captain called last, and sinceCall the steps since that call or its arrival.
+	// called are the enemies a captain called last, or those of a brood's calls still standing, and sinceCall the steps since that call or its arrival.
 	called    []*enemy
 	sinceCall int
+	// disguised reports an ambusher still posing as wreckage, spread how near a swarm member holds off from the hero as a share of its reach, and holding a vine mech holding the hero.
+	disguised bool
+	spread    float32
+	holding   bool
+	// hop is the speed a rust forest walker hops at to climb wreckage in its way, or 0 for one that does not.
+	hop float32
 	// grid is the room's tiles, which a flyer keeps out of and a worm creeps inside.
 	grid physics.TileGrid
 }
@@ -157,10 +170,10 @@ func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
 
 func (e *enemy) box() physics.Box { return e.body.Body.Bounds() }
 
-// hidden reports a burrower under the ground or a worm inside its wall: between attacks, and while its bulge winds up.
+// hidden reports a burrower under the ground or a worm inside its wall, between attacks and while its bulge winds up, and an ambusher posing as wreckage.
 func (e *enemy) hidden() bool {
 	b := e.row.Behavior
-	return (b == content.BehaviorBurrow || b == content.BehaviorWall) && (e.phase == EnemyIdle || e.phase == EnemyWindup)
+	return e.disguised || (b == content.BehaviorBurrow || b == content.BehaviorWall) && (e.phase == EnemyIdle || e.phase == EnemyWindup)
 }
 
 // rope returns the line a ram's basket hangs from, from its rope down to the basket, or an empty box.
@@ -215,7 +228,7 @@ func (e *enemy) pace() float32 {
 
 // shove pushes it at speed, unless it is attacking or too heavy to push.
 func (e *enemy) shove(speed float32) {
-	if e.phase != EnemyAttack && e.row.Behavior != content.BehaviorHeavy {
+	if e.phase != EnemyAttack && e.row.Behavior != content.BehaviorHeavy && e.row.Behavior != content.BehaviorBrood && !e.holding {
 		e.push = speed
 	}
 }
@@ -258,6 +271,10 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 	}
 	if e.sinceHit >= 0 {
 		e.sinceHit++
+	}
+	if e.holding {
+		// The run squeezes the hero it holds.
+		return false
 	}
 	pace := e.pace()
 	if e.slowLeft > 0 {
@@ -317,9 +334,13 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 		return hit
 	}
 	switch e.row.Behavior {
-	case content.BehaviorPulse, content.BehaviorWall:
-	case content.BehaviorLeap, content.BehaviorGuard, content.BehaviorCharge, content.BehaviorShell, content.BehaviorHeavy, content.BehaviorCaptain:
+	case content.BehaviorPulse, content.BehaviorWall, content.BehaviorBrood:
+	case content.BehaviorLeap, content.BehaviorGuard, content.BehaviorCharge, content.BehaviorShell, content.BehaviorHeavy, content.BehaviorCaptain,
+		content.BehaviorSwarm, content.BehaviorAmbush, content.BehaviorSpore, content.BehaviorGrab:
 		b.VX = walk + e.push
+		if e.hop > 0 && b.Grounded && (walk < 0 && b.OnLeftWall || walk > 0 && b.OnRightWall) {
+			b.VY = -e.hop
+		}
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		e.body.Move(grid, nil, nil, dt)
 	default:
@@ -378,7 +399,15 @@ func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval
 		if dist > reach*0.8 {
 			return float32(side) * speed
 		}
-	case content.BehaviorCharge:
+	case content.BehaviorCharge, content.BehaviorSwarm, content.BehaviorAmbush:
+		if e.disguised {
+			// It poses as wreckage until the hero comes within its reach, then lunges at once.
+			dy := hero.Bottom() - box.Bottom()
+			if dist*dist+dy*dy > float32(r.Reach*r.Reach) || !b.Grounded {
+				return 0
+			}
+			e.disguised, ready = false, true
+		}
 		e.facing = side
 		if ready && dist <= float32(r.Reach) && b.Grounded {
 			// The zone is the ground it sweeps, from where it stands to the end of its charge.
@@ -389,7 +418,35 @@ func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval
 			e.startWindup(side, physics.Box{X: x, Y: box.Bottom() - float32(r.ZoneHeight), W: float32(r.ZoneWidth) + box.W, H: float32(r.ZoneHeight)})
 			return 0
 		}
-		if dist > float32(r.Reach)*0.8 {
+		hold := float32(0.8)
+		if r.Behavior == content.BehaviorSwarm {
+			// Each member of a swarm holds off at its own distance, so a pack spreads around the hero.
+			hold = e.spread
+		}
+		if dist > float32(r.Reach)*hold {
+			return float32(side) * speed
+		}
+	case content.BehaviorSpore, content.BehaviorBrood:
+		// It puffs spores, or slams, over the ground about it.
+		e.facing = side
+		if ready && dist <= float32(r.Reach) {
+			e.startWindup(side, physics.Box{X: cx - float32(r.ZoneWidth)/2, Y: box.Bottom() - float32(r.ZoneHeight), W: float32(r.ZoneWidth), H: float32(r.ZoneHeight)})
+			return 0
+		}
+		if r.Behavior == content.BehaviorSpore && dist > float32(r.Reach)*0.6 {
+			return float32(side) * speed
+		}
+	case content.BehaviorGrab:
+		e.facing = side
+		if ready && dist <= float32(r.Reach) {
+			x := box.Right()
+			if side < 0 {
+				x = box.X - float32(r.ZoneWidth)
+			}
+			e.startWindup(side, physics.Box{X: x, Y: box.Bottom() - float32(r.ZoneHeight), W: float32(r.ZoneWidth), H: float32(r.ZoneHeight)})
+			return 0
+		}
+		if dist > float32(r.Reach)*0.7 {
 			return float32(side) * speed
 		}
 	case content.BehaviorShoot:
@@ -501,7 +558,8 @@ func (e *enemy) attack(hero physics.Box) bool {
 	switch r.Behavior {
 	case content.BehaviorLeap:
 		b.VX, b.VY = e.lungeX, -r.LungeY
-	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorShoot, content.BehaviorPulse, content.BehaviorHeavy, content.BehaviorCaptain:
+	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorShoot, content.BehaviorPulse, content.BehaviorHeavy, content.BehaviorCaptain,
+		content.BehaviorSpore, content.BehaviorGrab, content.BehaviorBrood:
 		// These strike their zone the moment the windup ends.
 		e.setPhase(EnemyRecover)
 		e.struck = overlaps(hero, e.zone)
@@ -510,7 +568,7 @@ func (e *enemy) attack(hero physics.Box) bool {
 		e.setPhase(EnemyRecover)
 		e.struck = !e.reflected && overlaps(hero, e.zone)
 		return e.struck
-	case content.BehaviorCharge, content.BehaviorDive, content.BehaviorSwoop, content.BehaviorWall, content.BehaviorRam:
+	case content.BehaviorCharge, content.BehaviorDive, content.BehaviorSwoop, content.BehaviorWall, content.BehaviorRam, content.BehaviorSwarm, content.BehaviorAmbush:
 		e.travel = 0
 	case content.BehaviorBurrow:
 		b.Translate(0, e.floor-b.Bounds().Bottom())
@@ -545,7 +603,7 @@ func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxF
 			b.Translate(0, e.floor-b.Bounds().Bottom())
 			e.setPhase(EnemyRecover)
 		}
-	case content.BehaviorCharge:
+	case content.BehaviorCharge, content.BehaviorSwarm, content.BehaviorAmbush:
 		x := b.Bounds().X
 		b.VX = float32(e.dir) * r.LungeX
 		b.VY = min(b.VY+gravity*secs, maxFall)
@@ -611,7 +669,7 @@ func (e *enemy) view() Enemy {
 		Hidden: e.hidden(), Shielded: e.shieldUp() && frontShield(e.row.Behavior), SinceHit: e.sinceHit,
 		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
 		Shell: e.shell, MaxShell: e.row.ShellHealth, Reflected: e.reflected,
-		Rope: e.rope(), Cut: e.cut, Wall: e.wallDir,
+		Rope: e.rope(), Cut: e.cut, Wall: e.wallDir, Holding: e.holding,
 	}
 }
 

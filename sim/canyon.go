@@ -266,12 +266,18 @@ func (r *Run) stepCaptain(e *enemy) {
 	if e.sinceCall++; e.sinceCall < steps(row.SummonInterval) {
 		return
 	}
+	e.called, e.sinceCall = nil, 0
+	r.call(e, row.SummonCount)
+}
+
+// call calls n of e's summons to its sides, standing on its floor, and adds them to those it called.
+func (r *Run) call(e *enemy, n int) {
+	row := e.row
 	summon := r.content.Enemy(row.Summon)
 	box := e.box()
 	cx, _ := box.Center()
 	floor := box.Bottom()
-	e.called, e.sinceCall = nil, 0
-	for i := range row.SummonCount {
+	for i := range n {
 		side := float32(1 - 2*(i%2))
 		x := cx + side*(box.W/2+float32(summon.Width)*(0.7+float32(i/2)))
 		w, h := float32(summon.Width), float32(summon.Height)
@@ -279,11 +285,14 @@ func (r *Run) stepCaptain(e *enemy) {
 			x = cx
 		}
 		c := newEnemy(summon, x, floor, steps(summon.AttackInterval)/2)
-		c.grid = r.grid
+		c.grid, c.spread = r.grid, spread(i, n)
+		if summon.Behavior == content.BehaviorSwarm {
+			c.hop = r.climbHop()
+		}
 		r.unstick(c)
 		e.called = append(e.called, c)
 		r.enemies = append(r.enemies, c)
 	}
-	r.growFoes(row.SummonCount)
+	r.growFoes(n)
 	r.events = append(r.events, Event{Kind: EventSummon, Source: row.ID, Target: summon.ID})
 }

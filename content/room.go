@@ -30,6 +30,8 @@ const (
 	GlyphSaltPillar     = 'p'
 	GlyphMirrorShade    = 'm'
 	GlyphSaltShellBeast = 'k'
+	// GlyphAmbusher places a rust forest ambusher, disguised as wreckage where the room stands it.
+	GlyphAmbusher = 'a'
 	// GlyphSpawn is a spawn point, where the waves of a combat room arrive.
 	GlyphSpawn = 'x'
 	// GlyphBoss is where the zone's boss stands, in the boss room.
@@ -44,11 +46,15 @@ const (
 	GlyphBridge = '-'
 	// GlyphShaft is the space a hanging basket rides through: a rectangle of these tiles, the basket as wide as each row of it. The basket's floor travels from the bottom of the shaft's lowest row up to the bottom of its highest, so the hero rides standing in the shaft.
 	GlyphShaft = '|'
+	// GlyphWreck is a tile of a wreck tree: an old machine's wreck standing like a trunk, solid like ground.
+	GlyphWreck = 'T'
+	// GlyphVine is a vine hanging in the air from the wreck trees, which the hero passes through.
+	GlyphVine = 'v'
 )
 
-// Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust, water or a rope bridge.
+// Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust, water, a rope bridge or a wreck tree.
 func Floor(g byte) bool {
-	return g == GlyphGround || g == GlyphLedge || g == GlyphCrust || g == GlyphWater || g == GlyphBridge
+	return g == GlyphGround || g == GlyphLedge || g == GlyphCrust || g == GlyphWater || g == GlyphBridge || g == GlyphWreck
 }
 
 // Room is a room table such as data/room.yaml: a grid of tiles drawn as text, one character per tile and one line per row.
@@ -65,8 +71,10 @@ func Floor(g byte) bool {
 //	_  salt crust, which gives way    ~  ground under shallow water
 //	I  a salt pillar, on ground or on another I
 //	-  a rope bridge (one-way)        |  the shaft a hanging basket rides
+//	T  a wreck tree (solid)           v  a hanging vine
+//	a  an ambusher, disguised as wreckage
 //
-// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust, water or a bridge. Each shaft is a rectangle.
+// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust, water, a bridge or a wreck tree. Each shaft is a rectangle.
 type Room struct {
 	// Version is the schema version; it must be 1.
 	Version int `yaml:"version"`
@@ -154,16 +162,16 @@ func (r *Room) Validate() error {
 		}
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater, GlyphBridge, GlyphShaft:
+			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater, GlyphBridge, GlyphShaft, GlyphWreck, GlyphVine:
 			case GlyphPillar:
 				// Crust gives way and water hides a mirror shade, so a pillar stands on ground.
 				if y+1 >= len(rows) || rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphPillar {
 					return fmt.Errorf("room: row %d column %d: %q stands on neither ground (#) nor another pillar tile", y, x, row[x])
 				}
 			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
-				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast:
+				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher:
 				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {
-					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_), water (~) or bridge (-) under it", y, x, row[x])
+					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_), water (~), bridge (-) or wreck tree (T) under it", y, x, row[x])
 				}
 				if row[x] == GlyphMirrorShade && rows[y+1][x] != GlyphWater {
 					return fmt.Errorf("room: row %d column %d: %q has no water (~) under it", y, x, row[x])

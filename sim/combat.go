@@ -380,8 +380,16 @@ func (r *Run) placeEnemies(row *content.Enemy, col, rowIdx int) {
 		switch row.Behavior {
 		case content.BehaviorWall:
 			r.anchorWall(e, x, floor)
-		case content.BehaviorCaptain:
+		case content.BehaviorCaptain, content.BehaviorBrood:
 			e.sinceCall = steps(row.SummonInterval) / 2
+		case content.BehaviorAmbush:
+			e.disguised = true
+		case content.BehaviorSwarm:
+			e.spread = spread(i, n)
+		}
+		switch row.Behavior {
+		case content.BehaviorSwarm, content.BehaviorAmbush, content.BehaviorSpore, content.BehaviorGrab:
+			e.hop = r.climbHop()
 		case content.BehaviorMirror:
 			e.water, _ = r.waterAt(center, floor)
 			e.reflected = r.body == nil || !r.wading(r.body.Bounds(), e.water)
@@ -405,9 +413,11 @@ func (r *Run) stepEnemies() {
 			continue
 		case e.row.Behavior == content.BehaviorCaptain:
 			r.stepCaptain(e)
+		case e.row.Behavior == content.BehaviorBrood:
+			r.stepBrood(e)
 		}
 		if e.step(hero, r.grid, r.gravity, r.maxFall, interval) {
-			r.hurt(Attack{Damage: e.row.Damage, Source: e.source(), from: e})
+			r.strikeHero(e)
 		}
 	}
 	r.stepRust()

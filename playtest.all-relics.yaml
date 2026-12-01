@@ -101,6 +101,18 @@ metrics:
       kind: event
       key: shatter
       aggregate: mean
+  - name: grabs
+    label: Vine mech grabs
+    measure:
+      kind: event
+      key: grab
+      aggregate: mean
+  - name: breaks_free
+    label: Grabs broken free
+    measure:
+      kind: event
+      key: break_free
+      aggregate: mean
   - name: next_zone
     label: Runs reaching the next zone
     unit: '%'

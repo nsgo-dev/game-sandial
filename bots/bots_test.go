@@ -24,6 +24,7 @@ const (
 
 // TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
 func TestPlaytest(t *testing.T) {
+	t.Parallel()
 	path := os.Getenv(playtest.EnvConfig)
 	if path == "" {
 		path = skilledPath
@@ -56,6 +57,7 @@ func load(t *testing.T, path string, count int) (*playtest.Config, []byte) {
 
 // TestBotReportsAreCanonicalAndDeterministic checks that the playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
 func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{skilledPath, novicePath, randomPath, allPath} {
 		raw, _ := os.ReadFile(path)
 		cfg, encoded := load(t, path, 4)
@@ -93,6 +95,7 @@ func tally(rep *playtest.Report, kind string) int {
 
 // TestSkilledBotOutplaysTheNovice checks that the two skill levels play apart: the skilled bot fights through the rooms and the boss, dodges and takes fewer hits than the novice.
 func TestSkilledBotOutplaysTheNovice(t *testing.T) {
+	t.Parallel()
 	var reps [2]*playtest.Report
 	for i, path := range []string{novicePath, skilledPath} {
 		cfg, _ := load(t, path, 30)
@@ -155,6 +158,7 @@ func TestIloTimesTheDodgeOfAReadWindup(t *testing.T) {
 
 // TestRecordingsReplayTheRun checks that a run's recording played back through sim alone ends where the playtest run ended.
 func TestRecordingsReplayTheRun(t *testing.T) {
+	t.Parallel()
 	cfg, _ := load(t, novicePath, 3)
 	res, err := playtest.Run(cfg, NewSim, playtest.RunOptions{})
 	if err != nil {
@@ -371,6 +375,7 @@ func TestIloRefusesAnUnknownRelicPool(t *testing.T) {
 
 // TestTheRelicPoolParamUnlocksEveryRelic checks that runs of the file with every relic in the pools take relics the starting pool lacks, which the starting pool's runs never do.
 func TestTheRelicPoolParamUnlocksEveryRelic(t *testing.T) {
+	t.Parallel()
 	c := content.Default()
 	for _, tc := range []struct {
 		path     string
@@ -397,6 +402,7 @@ func TestTheRelicPoolParamUnlocksEveryRelic(t *testing.T) {
 
 // TestIloFightsWithEveryWeapon starts the skilled bot's runs with each weapon a run may offer: it beats enemies, uses the weapon's skill and gets past the boss with each.
 func TestIloFightsWithEveryWeapon(t *testing.T) {
+	t.Parallel()
 	cfg, _ := load(t, skilledPath, 8)
 	for i := range content.Default().Weapons {
 		w := &content.Default().Weapons[i]
@@ -449,5 +455,33 @@ func TestIloTakesWeaponsOverRelicsOffItsTag(t *testing.T) {
 	obs := &Observation{Hero: sim.Hero{Health: 100, MaxHealth: 100}, Choice: &ch, Tags: []sim.TagProgress{held(c, "rust", 2)}}
 	if got := pressAt(t, newBot(t, buildFocus), obs, &ch.Cursor, len(ch.Options), newStream()); got != 1 {
 		t.Errorf("holding rust, offered no rust relic, the focused bot took option %d, want the longbow at 1", got)
+	}
+}
+
+func TestIloMashesDodgeToBreakAHold(t *testing.T) {
+	bot, err := NewIlo(playtest.BotConfig{Profile: Profile, ReactionMin: 200 * time.Millisecond, ReactionMax: 200 * time.Millisecond, Params: map[string]any{"mashPerSecond": 10}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	obs := &Observation{Hero: sim.Hero{Box: box(100, 0, 44, 84), Grounded: true, Grabbed: true, BreakFree: 6}, Reach: 90,
+		Enemies: []sim.Enemy{{ID: "vine_mech", Behavior: content.BehaviorGrab, Box: box(150, -46, 110, 130), Holding: true}}}
+	rng := newStream()
+	var presses []int
+	for step := range sim.StepRate {
+		in := bot.Decide(step, sim.StepDuration, obs, rng)
+		if in.Actions[sim.ActionDodge] {
+			presses = append(presses, step)
+		}
+		if in.Actions[sim.ActionAttack] || in.Actions[sim.ActionJump] || in.Axes[sim.AxisMoveX] != 0 {
+			t.Fatalf("held, the bot pressed %+v, want only dodge", in)
+		}
+	}
+	if len(presses) < 7 || len(presses) > 9 || presses[0] < 10 {
+		t.Fatalf("held for a second, the bot pressed dodge on steps %v, want about 10 presses a second after its reaction", presses)
+	}
+	for i := 1; i < len(presses); i++ {
+		if presses[i]-presses[i-1] < 2 {
+			t.Fatalf("presses on steps %v run together into a hold", presses)
+		}
 	}
 }

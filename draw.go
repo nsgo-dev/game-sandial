@@ -73,6 +73,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	drawTiles(d, run, camX, camY, vw, vh, g)
 	drawTerrain(d, run, g)
 	drawCanyon(d, run, g)
+	drawForest(d, run, g)
 	drawRopes(d, run, g)
 	drawExit(d, run.Exit(), run.ExitOpen(), g)
 	if run.Location().Kind == sim.RoomCamp {
@@ -106,7 +107,9 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 		drawEnemy(d, e, signalOf(signals, e.Box), g)
 		drawStatuses(d, e, g)
 	}
+	drawFogs(d, run, g)
 	drawHero(d, run.Hero(), run.Weapon(), g)
+	drawGrip(d, run, g)
 	for _, b := range run.Blades() {
 		drawBlade(d, b, g)
 	}
@@ -117,6 +120,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 		drawHazard(d, h, g)
 	}
 	d.Restore()
+	drawGripPrompt(d, run.Hero(), camX, camY)
 	drawHealth(d, run.Hero())
 	drawSkill(d, run.Hero(), run.Weapon())
 	drawShells(d, run.Hero())
@@ -352,11 +356,11 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 			MoveTo(-w/2, -h*0.4).QuadTo(0, -h*1.1, w/2, -h*0.4).QuadTo(0, 0, -w/2, -h*0.4).Fill().Stroke()
 		d.BeginPath().MoveTo(-f*w*0.4, -h*0.4).QuadTo(-f*w*0.7, -h*0.1, -f*w*0.9, -h*0.5).Stroke()
 	default:
-		if !drawSaltEnemy(d, e, sg, fill, g) {
-			drawCanyonEnemy(d, e, sg, fill, g)
+		if !drawSaltEnemy(d, e, sg, fill, g) && !drawCanyonEnemy(d, e, sg, fill, g) {
+			drawForestEnemy(d, e, sg, fill, g)
 		}
 	}
-	if e.Hidden && e.Wall != 0 {
+	if e.Hidden && (e.Wall != 0 || e.Behavior == content.BehaviorAmbush) {
 		return
 	}
 	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
