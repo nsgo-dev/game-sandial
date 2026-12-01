@@ -161,7 +161,7 @@ func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 		}
 	}
 	weapons := map[string]bool{}
-	for seed := range uint64(8) {
+	for seed := range uint64(32) {
 		c.Bosses = slices.Clone(c.Bosses)
 		r, err := newRun(&c, seed, []Stop{{Kind: RoomBoss, Layout: c.Layouts[content.LayoutBoss]}})
 		if err != nil {
@@ -200,8 +200,8 @@ func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 			t.Fatalf("seed %d: picking %s left %s held", seed, got[0].ID, r.Weapon().ID)
 		}
 	}
-	if len(weapons) != 2 {
-		t.Fatalf("the boss offered only %v, want both the pole and the longbow", weapons)
+	if len(weapons) != 4 {
+		t.Fatalf("the boss offered only %v, want the pole, longbow, hammer and chain", weapons)
 	}
 }
 
@@ -221,7 +221,7 @@ func TestSwappingDropsTheOldWeaponsSkillAndKeepsTheRelicsCooldownCut(t *testing.
 }
 
 func TestTheGnomonEchoRepeatsEveryWeaponsSkill(t *testing.T) {
-	for _, id := range []string{"pole", "longbow"} {
+	for _, id := range []string{"pole", "longbow", "hammer", "chain"} {
 		r := armed(t, id, "#...............................#\n#P.......D..D..D...............E#\n#################################\n")
 		give(t, r, "gnomon_pendant", "old_pocket_watch", "dawn_shard", "rewind_gear", "scale_stone", "slow_clock")
 		var echoes int
@@ -240,18 +240,143 @@ func TestTheGnomonEchoRepeatsEveryWeaponsSkill(t *testing.T) {
 }
 
 func TestEveryWeaponReplaysExactly(t *testing.T) {
-	for _, id := range []string{"pole", "longbow"} {
-		play := func() (Hero, []Arrow) {
+	for _, id := range []string{"pole", "longbow", "hammer", "chain"} {
+		play := func() (Hero, []Arrow, []Shockwave, []Hook) {
 			r := armed(t, id, "#...............................#\n#P.......D..D..D...............E#\n#################################\n")
 			for i := range 10 * StepRate {
 				r.Step(Input{MoveX: float32(i/90%2*2 - 1), Attack: i%7 < 2, Skill: i%200 == 3, Dodge: i%61 == 0, Jump: i%45 < 10})
 			}
-			return r.Hero(), r.Arrows()
+			return r.Hero(), r.Arrows(), r.Shockwaves(), r.Hooks()
 		}
-		h1, a1 := play()
-		h2, a2 := play()
-		if h1 != h2 || !slices.Equal(a1, a2) {
+		h1, a1, s1, k1 := play()
+		h2, a2, s2, k2 := play()
+		if h1 != h2 || !slices.Equal(a1, a2) || !slices.Equal(s1, s2) || !slices.Equal(k1, k2) {
 			t.Errorf("the %s played two different runs from the same inputs", id)
 		}
+	}
+}
+
+func TestTheHammerBreaksShieldsAndKnocksEnemiesBack(t *testing.T) {
+	w := content.Default().Weapon("hammer")
+	r := armed(t, "hammer", "#................#\n#.P.c...........E#\n##################\n")
+	startX := r.Enemies()[0].Box.X
+	if !r.Enemies()[0].Shielded {
+		t.Fatal("the guard did not start shielded")
+	}
+	var broke, hit bool
+	for i := range StepRate {
+		r.Step(Input{Attack: i == 0})
+		for _, e := range r.Events() {
+			if e.Kind == EventShieldBreak {
+				broke = true
+			}
+			if e.Kind == EventHit && e.Damage == w.Damage[0] {
+				hit = true
+			}
+		}
+	}
+	if !broke || !hit || r.Enemies()[0].Shielded {
+		t.Fatalf("hammer hit guard: broke=%v hit=%v shielded=%v, want shield broken and %d damage dealt", broke, hit, r.Enemies()[0].Shielded, w.Damage[0])
+	}
+	if r.Enemies()[0].Box.X <= startX+30 {
+		t.Fatalf("guard stood at %v from %v, want heavy knockback", r.Enemies()[0].Box.X, startX)
+	}
+}
+
+func TestGroundSlamSendsShockwavesLeftAndRight(t *testing.T) {
+	w := content.Default().Weapon("hammer")
+	r := armed(t, "hammer", "#......................#\n#..D.....P.....D......E#\n########################\n")
+	r.Step(Input{Skill: true})
+	waves := r.Shockwaves()
+	if len(waves) != 2 || waves[0].Dir == waves[1].Dir {
+		t.Fatalf("ground slam spawned %+v, want two shockwaves running left and right", waves)
+	}
+	hits := hitsOf(r, 2*StepRate, func(int) Input { return Input{} })
+	if len(hits) != 2 {
+		t.Fatalf("ground slam landed %d hits, want one on each dummy to the left and right", len(hits))
+	}
+	for _, e := range hits {
+		if e.Source != "hammer/skill" || e.Damage != w.SkillDamage {
+			t.Fatalf("ground slam hit %+v, want %d hammer/skill", e, w.SkillDamage)
+		}
+	}
+
+	// From the air, ground slam plunges down and sends its shockwaves on landing.
+	r = armed(t, "hammer", "#......................#\n#......................#\n#......................#\n#..D.....P.....D......E#\n########################\n")
+	for range 12 {
+		r.Step(Input{Jump: true})
+	}
+	if r.Hero().Grounded {
+		t.Fatal("hero did not leave the ground before airborne ground slam")
+	}
+	r.Step(Input{Skill: true})
+	if !r.Hero().Slamming || len(r.Shockwaves()) != 0 {
+		t.Fatalf("airborne ground slam: slamming=%v waves=%d, want plunging without waves yet", r.Hero().Slamming, len(r.Shockwaves()))
+	}
+	hits = hitsOf(r, 2*StepRate, func(int) Input { return Input{} })
+	if len(hits) != 2 {
+		t.Fatalf("airborne ground slam landed %d hits, want both dummies hit after landing", len(hits))
+	}
+}
+
+func TestTheHookChainPullsSmallEnemiesAndNotHeavyOnes(t *testing.T) {
+	// Small enemy (sand_flea) at mid-range is pulled closer to the hero.
+	r := armed(t, "chain", "#..................#\n#.P...f...........E#\n####################\n")
+	r.enemies[0].health = 200
+	hx, _ := r.Hero().Box.Center()
+	startDist := r.Enemies()[0].Box.X - hx
+	hits := hitsOf(r, StepRate, func(i int) Input { return Input{Attack: i == 0} })
+	if len(hits) == 0 {
+		t.Fatal("the hook chain did not hit the sand flea")
+	}
+	endDist := r.Enemies()[0].Box.X - hx
+	if endDist >= startDist-20 {
+		t.Fatalf("sand flea moved from %v to %v past hero, want it pulled closer", startDist, endDist)
+	}
+
+	// Large/elite enemy (salt_shell_beast) is not pulled toward the hero: knockback pushes it away (push >= 0).
+	r = armed(t, "chain", "#..................#\n#.P...k...........E#\n####################\n")
+	var landed bool
+	for i := range StepRate {
+		r.Step(Input{Attack: i == 0})
+		if _, ok := eventOf(r.Events(), EventHit); ok {
+			landed = true
+			if r.enemies[0].push < 0 {
+				t.Fatalf("salt shell beast received pull push %v, want large enemies not pulled", r.enemies[0].push)
+			}
+			break
+		}
+	}
+	if !landed {
+		t.Fatal("the hook chain did not hit the salt shell beast")
+	}
+}
+
+func TestFlyingHookHooksAWallOrEnemyAndPullsTheHero(t *testing.T) {
+	w := content.Default().Weapon("chain")
+	// Hook a wall ahead within skillRange: pulls the hero close to the wall.
+	r := armed(t, "chain", "#.......#\n#.P....E#\n#########\n")
+	startX := r.Hero().Box.X
+	r.Step(Input{Skill: true})
+	var latched bool
+	for range StepRate {
+		r.Step(Input{})
+		if r.Hero().Hooking {
+			latched = true
+		}
+	}
+	if !latched || r.Hero().Box.X <= startX+200 {
+		t.Fatalf("wall hook latched=%v, hero x=%v from %v, want hero pulled to the wall", latched, r.Hero().Box.X, startX)
+	}
+
+	// Hook an enemy ahead: pulls the hero to it and deals skillDamage on arrival.
+	r = armed(t, "chain", "#..................#\n#.P.....D.........E#\n####################\n")
+	startX = r.Hero().Box.X
+	hits := hitsOf(r, StepRate, func(i int) Input { return Input{Skill: i == 0} })
+	if len(hits) != 1 || hits[0].Source != "chain/skill" || hits[0].Damage != w.SkillDamage {
+		t.Fatalf("enemy hook landed %+v, want one %d chain/skill hit", hits, w.SkillDamage)
+	}
+	if r.Hero().Box.X <= startX+150 {
+		t.Fatalf("after enemy hook hero stood at %v from %v, want hero pulled to the dummy", r.Hero().Box.X, startX)
 	}
 }

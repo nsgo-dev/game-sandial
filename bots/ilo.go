@@ -536,8 +536,9 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		ex, ey := target.box.Center()
 		dir = sign(ex - hx)
 		gap := abs(ex-hx) - (target.box.W+h.Box.W)/2
-		// A shield faces the hero: strike from above it, or jump over to its back. An archer closes in to jump it as a striker does.
-		shield := target.view.Shielded && target.view.Facing == -dir || ranged && b.shieldBetween(h.Box, ex, dir)
+		// A shield faces the hero: strike from above it, or jump over to its back, unless the held weapon breaks shields. An archer closes in to jump it as a striker does.
+		breaks := obs.Weapon != nil && obs.Weapon.BreaksShield()
+		shield := !breaks && (target.view.Shielded && target.view.Facing == -dir || ranged && b.shieldBetween(h.Box, ex, dir))
 		reach := obs.Reach
 		if ranged {
 			reach = kiteGap
@@ -592,7 +593,10 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			// The vault comes down by the target: not into a wall it bursts from, nor over a drop.
 			skill = false
 		}
-		if (attack && aim == 0 || skill) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging {
+		if skill && obs.Weapon.Skill == content.SkillFlyingHook && obs.Grid != nil && !clearShot(obs.Grid, hx, hy, ex, ey) {
+			skill = false
+		}
+		if (attack && aim == 0 || skill && (obs.Weapon == nil || obs.Weapon.Skill != content.SkillGroundSlam)) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging && !h.Slamming && !h.Hooking {
 			// Attacks and skills go where the hero faces: turn to the target first with a nudge of the stick.
 			move, attack, skill = float32(dir)*turnNudge, false, false
 		}
@@ -709,7 +713,7 @@ func level(w *content.Weapon, hy float32, box physics.Box) bool {
 // kiteGap is how close the bot lets an enemy come before it backs off shooting with a bow.
 const kiteGap = 220
 
-// skillFits reports whether w's skill would land on an enemy dx across and dy apart from the hero, gap between them: the boomerang and the piercing arrow along the hero's row, and the vault where it comes down.
+// skillFits reports whether w's skill would land on an enemy dx across and dy apart from the hero, gap between them: the boomerang, piercing arrow, ground slam and flying hook along the hero's row, and the vault where it comes down.
 func skillFits(w *content.Weapon, dx, gap, dy float32) bool {
 	if w == nil || dy >= 60 {
 		return false
@@ -719,6 +723,10 @@ func skillFits(w *content.Weapon, dx, gap, dy float32) bool {
 		return dx > 120 && dx < 420
 	case content.SkillPiercingArrow:
 		return gap > 80 && dx < float32(w.SkillRange)/2
+	case content.SkillGroundSlam:
+		return dx < float32(w.SkillRange)*0.85
+	case content.SkillFlyingHook:
+		return gap > 80 && dx < float32(w.SkillRange)*0.85
 	}
 	return dx < 480
 }

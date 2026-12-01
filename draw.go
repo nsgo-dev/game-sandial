@@ -128,6 +128,12 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	for _, a := range run.Arrows() {
 		drawArrow(d, a, g)
 	}
+	for _, sw := range run.Shockwaves() {
+		drawShockwave(d, sw, g)
+	}
+	for _, hk := range run.Hooks() {
+		drawHook(d, hk, g)
+	}
 	for _, h := range run.Hazards() {
 		drawHazard(d, h, g)
 	}
@@ -651,6 +657,10 @@ func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon, g grade) {
 		drawBow(d, h, g)
 	case w.Skill == content.SkillPoleVault:
 		drawThrust(d, h, g)
+	case w.Skill == content.SkillGroundSlam:
+		drawHammer(d, h, g)
+	case w.Skill == content.SkillFlyingHook:
+		drawChain(d, h, g)
 	default:
 		drawSlash(d, h, g)
 	}
@@ -735,6 +745,98 @@ func drawArrow(d *core.Drawing, a sim.Arrow, g grade) {
 	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline).BeginPath().MoveTo(cx-ux*n, cy-uy*n).LineTo(cx+ux*n*0.6, cy+uy*n*0.6).Stroke()
 	tx, ty := cx+ux*n*0.6, cy+uy*n*0.6
 	d.SetFillColor(c).BeginPath().MoveTo(tx+ux*16, ty+uy*16).LineTo(tx-uy*9, ty+ux*9).LineTo(tx+uy*9, ty-ux*9).ClosePath().Fill().Stroke()
+	d.Restore()
+}
+
+// drawHammer draws the wreck hammer: a heavy salvage block on a shaft, raised back during windup and smashed across the strike box while active.
+func drawHammer(d *core.Drawing, h sim.Hero, g grade) {
+	b := h.Box
+	f := float32(h.Facing)
+	cx, cy := b.Center()
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	switch h.Phase {
+	case sim.PhaseActive:
+		s := h.Strike
+		tip := s.Right()
+		if f < 0 {
+			tip = s.X
+		}
+		d.BeginPath().MoveTo(cx, cy).LineTo(tip-f*26, cy).Stroke()
+		d.SetFillColor(g.of(colRust)).BeginPath().RoundRect(tip-f*26-22, cy-36, 44, 72, 6).Fill().Stroke()
+	case sim.PhaseWindup:
+		hx, hy := cx-f*b.W*0.7, b.Y-b.H*0.25
+		d.BeginPath().MoveTo(cx, cy).LineTo(hx, hy).Stroke()
+		d.SetFillColor(g.of(colRust)).BeginPath().RoundRect(hx-20, hy-24, 40, 48, 6).Fill().Stroke()
+	default:
+		hx, hy := cx-f*b.W*0.45, b.Y+b.H*0.15
+		d.BeginPath().MoveTo(cx+f*b.W*0.25, b.Bottom()-b.H*0.25).LineTo(hx, hy).Stroke()
+		d.SetFillColor(g.of(colRust)).BeginPath().RoundRect(hx-18, hy-16, 36, 32, 5).Fill().Stroke()
+	}
+}
+
+// drawChain draws the hook chain: coiled at the hero's side between hits, drawn back during windup and lashed across the strike box while active.
+func drawChain(d *core.Drawing, h sim.Hero, g grade) {
+	b := h.Box
+	f := float32(h.Facing)
+	cx, cy := b.Center()
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	switch h.Phase {
+	case sim.PhaseActive:
+		s := h.Strike
+		tip := s.Right()
+		if f < 0 {
+			tip = s.X
+		}
+		d.BeginPath().MoveTo(cx, cy).LineTo(tip-f*18, cy).Stroke()
+		d.SetFillColor(g.of(colSteel)).BeginPath().MoveTo(tip, cy).LineTo(tip-f*22, cy-14).LineTo(tip-f*14, cy).LineTo(tip-f*22, cy+14).ClosePath().Fill().Stroke()
+	case sim.PhaseWindup:
+		d.SetFillColor(g.of(colSteel)).BeginPath().Ellipse(cx-f*b.W*0.55, cy, 12, 12).Fill().Stroke()
+	default:
+		d.SetFillColor(g.of(colSteel)).BeginPath().Ellipse(cx+f*b.W*0.35, cy+b.H*0.1, 10, 10).Fill().Stroke()
+	}
+}
+
+// drawShockwave draws a ground slam's shockwave running along the floor, faded when an afterimage sent it.
+func drawShockwave(d *core.Drawing, sw sim.Shockwave, g grade) {
+	b := sw.Box
+	f := float32(sw.Dir)
+	cx := b.X + b.W/2
+	d.Save()
+	if sw.Echo {
+		d.SetAlpha(0.55)
+	}
+	d.SetFillColor(g.of(colRust)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.BeginPath().MoveTo(cx-f*b.W*0.7, b.Bottom()).
+		QuadTo(cx-f*b.W*0.2, b.Y+b.H*0.2, cx+f*b.W*0.4, b.Y).
+		QuadTo(cx+f*b.W*0.25, b.Y+b.H*0.55, cx+f*b.W*0.65, b.Bottom()).
+		ClosePath().Fill().Stroke()
+	d.Restore()
+}
+
+// drawHook draws the hook chain's flying hook line and barbed tip, faded when an afterimage threw it.
+func drawHook(d *core.Drawing, hk sim.Hook, g grade) {
+	dx, dy := hk.TipX-hk.FromX, hk.TipY-hk.FromY
+	dist := float32(math.Hypot(float64(dx), float64(dy)))
+	if dist < 1 {
+		return
+	}
+	ux, uy := dx/dist, dy/dist
+	d.Save()
+	if hk.Echo {
+		d.SetAlpha(0.55)
+	}
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.BeginPath().MoveTo(hk.FromX, hk.FromY).LineTo(hk.TipX, hk.TipY).Stroke()
+	c := g.of(colSteel)
+	if hk.Latched {
+		c = g.of(colScarf)
+	}
+	d.SetFillColor(c).BeginPath().
+		MoveTo(hk.TipX+ux*12, hk.TipY+uy*12).
+		LineTo(hk.TipX-ux*12-uy*12, hk.TipY-uy*12+ux*12).
+		LineTo(hk.TipX-ux*4, hk.TipY-uy*4).
+		LineTo(hk.TipX-ux*12+uy*12, hk.TipY-uy*12-ux*12).
+		ClosePath().Fill().Stroke()
 	d.Restore()
 }
 

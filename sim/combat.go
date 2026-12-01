@@ -325,8 +325,17 @@ func (r *Run) strikeFoes() (stop int) {
 			r.swing.struck[i] = true
 			h := r.swing.hit
 			dmg, kb := w.hitNumbers(h, r.swing.aim)
-			land(i, strike{damage: dmg, knockback: kb, dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air})
+			land(i, strike{damage: dmg, knockback: kb, dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air, breakShield: w.row.BreaksShield(), pull: w.row.PullMaxSize > 0})
 			stop = max(stop, w.hitStop[h])
+		}
+		for k := range r.shockwaves {
+			sw := &r.shockwaves[k]
+			if !sw.live || sw.struck[i] || !overlaps(sw.box(), hurt) {
+				continue
+			}
+			sw.struck[i] = true
+			land(i, strike{damage: sw.damage, knockback: sw.knockback, dir: sw.dir, x: sw.x, y: sw.foot - sw.size/2, source: sw.source, skill: true, boost: sw.boost, breakShield: w.row.BreaksShield(), volley: sw.volley})
+			stop = max(stop, sw.stop)
 		}
 		for k := range r.blades {
 			b := &r.blades[k]

@@ -7,6 +7,67 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
+// Shockwave is what presentation may see of a ground slam's shockwave running along the floor.
+type Shockwave struct {
+	Box physics.Box
+	// Dir is -1 running left and 1 running right.
+	Dir int
+	// Echo reports a shockwave an afterimage sent.
+	Echo bool
+}
+
+// Hook is what presentation may see of the hook chain's flying hook.
+type Hook struct {
+	FromX, FromY float32
+	TipX, TipY   float32
+	// Latched reports that the hook caught a wall or an enemy and is pulling the hero.
+	Latched bool
+	// Echo reports a hook an afterimage threw.
+	Echo bool
+}
+
+// shockwave is one of the two waves a ground slam sends left and right along the floor.
+type shockwave struct {
+	live      bool
+	x, foot   float32
+	dir       int
+	speed     float32
+	left      float32
+	size      float32
+	damage    int
+	knockback float32
+	stop      int
+	source    string
+	boost     float64
+	struck    []bool
+	volley    *volley
+}
+
+func (w *shockwave) box() physics.Box {
+	return physics.Box{X: w.x - w.size/2, Y: w.foot - w.size, W: w.size, H: w.size}
+}
+
+// hook is the hook chain's flying hook: extending along dx, dy until it catches a foe or a solid wall, then pulling the hero to it.
+type hook struct {
+	live         bool
+	fromX, fromY float32
+	x, y         float32
+	dx, dy       float32
+	left         float32
+	latched      bool
+	// target is the foe index (dummies then enemies) latched to, or -1 for a wall.
+	target    int
+	pullSteps int
+	boost     float64
+	air       bool
+	echo      bool
+	volley    volley
+}
+
+func (h *hook) box(size float32) physics.Box {
+	return physics.Box{X: h.x - size/2, Y: h.y - size/2, W: size, H: size}
+}
+
 // Arrow is what presentation may see of an arrow in flight.
 type Arrow struct {
 	Box physics.Box
@@ -52,12 +113,12 @@ func (a *arrow) box() physics.Box {
 
 // useSkill starts the held weapon's skill when it is ready.
 func (r *Run) useSkill() {
-	if !r.skillReady() || r.charging >= 0 {
+	if !r.skillReady() || r.charging >= 0 || r.slamming || r.hook.live {
 		return
 	}
 	r.dash = -1
 	r.lastMove = CopyThrow
-	if r.weapon.row.Skill == content.SkillPoleVault {
+	if r.weapon.row.Skill == content.SkillPoleVault || r.weapon.row.Skill == content.SkillGroundSlam {
 		r.lastMove = CopyPlunge
 	}
 	switch r.weapon.row.Skill {
@@ -68,6 +129,273 @@ func (r *Run) useSkill() {
 	case content.SkillPiercingArrow:
 		r.swing.cancel()
 		r.charging, r.chargeDir = 0, r.facing
+	case content.SkillGroundSlam:
+		r.groundSlam()
+	case content.SkillFlyingHook:
+		r.castHook()
+	}
+}
+
+// groundSlam starts the wreck hammer's ground slam: on the ground it sends shockwaves left and right at once; in the air it plunges straight down to slam on landing.
+func (r *Run) groundSlam() {
+	w := r.weapon.row
+	r.swing.cancel()
+	r.spendSkill()
+	r.events = append(r.events, Event{Kind: EventSkill, Source: w.ID})
+	boost := r.thrown()
+	if r.body.Grounded {
+		b := r.body.Bounds()
+		x, _ := b.Center()
+		r.echoLater(x, b.Bottom(), 0, boost, false)
+		r.sendGroundWaves(x, b.Bottom(), boost, false)
+		return
+	}
+	r.slamming, r.slamBoost = true, boost
+	r.body.VX, r.body.VY = 0, r.maxFall
+}
+
+// landSlam sends the shockwaves where an airborne ground slam met the floor.
+func (r *Run) landSlam() {
+	r.slamming = false
+	b := r.body.Bounds()
+	x, _ := b.Center()
+	r.echoLater(x, b.Bottom(), 0, r.slamBoost, false)
+	r.sendGroundWaves(x, b.Bottom(), r.slamBoost, false)
+}
+
+// sendGroundWaves sends two shockwaves from x, foot along the floor, one left and one right, sharing one volley.
+func (r *Run) sendGroundWaves(x, foot float32, boost float64, echo bool) {
+	w := r.weapon.row
+	n := r.foes()
+	speed := w.SkillSpeed * float32(StepDuration.Seconds())
+	v := newVolley(n, echo)
+	for _, dir := range []int{-1, 1} {
+		r.shockwaves = append(r.shockwaves, shockwave{
+			live: true, x: x, foot: foot, dir: dir, speed: speed, left: float32(w.SkillRange), size: float32(w.SkillSize),
+			damage: w.SkillDamage, knockback: w.SkillKnockback, stop: r.weapon.skillHitStop, source: w.ID + "/skill",
+			boost: boost, struck: make([]bool, n), volley: &v,
+		})
+	}
+}
+
+// stepShockwaves moves each ground slam shockwave along the floor, dropping those that have run their range or met a solid wall.
+func (r *Run) stepShockwaves() {
+	kept := r.shockwaves[:0]
+	for _, sw := range r.shockwaves {
+		if !sw.live {
+			continue
+		}
+		sw.x += float32(sw.dir) * sw.speed
+		sw.left -= sw.speed
+		frontX := sw.x + float32(sw.dir)*sw.size/2
+		col, row := int(frontX/r.tile), int((sw.foot-sw.size/2)/r.tile)
+		if sw.left <= 0 || col < 0 || row < 0 || col >= r.cols || row >= r.rows || r.grid.TileFlagsAt(col, row)&physics.TileSolid != 0 {
+			continue
+		}
+		kept = append(kept, sw)
+	}
+	r.shockwaves = kept
+}
+
+// canPull reports whether e is a small movable enemy that the hook chain's basic attack pulls toward the hero.
+func (r *Run) canPull(e *enemy) bool {
+	limit := r.weapon.row.PullMaxSize
+	if limit <= 0 || e.boss || e.row.Elite || e.row.Speed == 0 || e.holding {
+		return false
+	}
+	switch e.row.Behavior {
+	case content.BehaviorHeavy, content.BehaviorWall, content.BehaviorRam, content.BehaviorBrood, content.BehaviorStalled, content.BehaviorPulse:
+		return false
+	}
+	return e.row.Width <= limit && e.row.Height <= limit
+}
+
+// pullKnockback returns the shove speed and direction that pulls e to just in front of the hero without overshooting past it.
+func (r *Run) pullKnockback(e *enemy) (speed float32, dir int) {
+	hero := r.body.Bounds()
+	hx, _ := hero.Center()
+	eb := e.box()
+	ex, _ := eb.Center()
+	side := sideOf(ex - hx)
+	targetX := hx + float32(side)*(hero.W/2+eb.W/2+12)
+	dist := (ex - targetX) * float32(side)
+	if dist <= 0 {
+		return 0, 0
+	}
+	v := float32(math.Sqrt(float64(2 * e.row.Friction * dist)))
+	return min(v, r.weapon.row.PullSpeed), -side
+}
+
+// castHook throws the hook chain's flying hook where the hero faces, or upward when the stick is held up.
+func (r *Run) castHook() {
+	w := r.weapon.row
+	r.swing.cancel()
+	r.spendSkill()
+	cx, cy := r.body.Bounds().Center()
+	dx, dy := float32(r.facing), float32(0)
+	if r.held.MoveY >= r.aimThreshold {
+		if abs(r.held.MoveX) >= 0.3 {
+			dx, dy = float32(r.facing)*math.Sqrt2/2, -math.Sqrt2/2
+		} else {
+			dx, dy = 0, -1
+		}
+	}
+	air := !r.body.Grounded
+	r.events = append(r.events, Event{Kind: EventSkill, Source: w.ID})
+	boost := r.thrown()
+	if f := r.build.first("skill_echo"); f != nil {
+		r.echoes = append(r.echoes, echo{left: steps(f.Interval), x: cx, y: cy, dir: r.facing, dx: dx, dy: dy, boost: boost, air: air})
+	}
+	r.hook = hook{
+		live: true, fromX: cx, fromY: cy, x: cx, y: cy, dx: dx, dy: dy,
+		left: float32(w.SkillRange), target: -1, boost: boost, air: air, volley: newVolley(r.foes(), false),
+	}
+}
+
+// castEchoHook throws an afterimage's hook from x, y along dx, dy, which strikes the first foe it meets without pulling the hero.
+func (r *Run) castEchoHook(x, y, dx, dy float32, boost float64, air bool) {
+	w := r.weapon.row
+	if dx == 0 && dy == 0 {
+		dx = 1
+	}
+	r.echoHooks = append(r.echoHooks, hook{
+		live: true, fromX: x, fromY: y, x: x, y: y, dx: dx, dy: dy,
+		left: float32(w.SkillRange), target: -1, boost: boost, air: air, echo: true, volley: newVolley(r.foes(), true),
+	})
+}
+
+// stepHook extends an unlatched flying hook until it catches a foe or solid wall, and advances any echo hooks.
+func (r *Run) stepHook() {
+	w := r.weapon.row
+	speed := w.SkillSpeed * float32(StepDuration.Seconds())
+	size := float32(w.SkillSize)
+	if r.hook.live && !r.hook.latched {
+		r.extendHook(&r.hook, speed, size)
+	}
+	kept := r.echoHooks[:0]
+	for i := range r.echoHooks {
+		h := &r.echoHooks[i]
+		if !h.live {
+			continue
+		}
+		r.extendHook(h, speed, size)
+		if h.live {
+			kept = append(kept, *h)
+		}
+	}
+	r.echoHooks = kept
+}
+
+// extendHook moves h forward by speed in small substeps so it never skips a thin foe or wall.
+func (r *Run) extendHook(h *hook, speed, size float32) {
+	sub := min(r.tile/4, max(8, size/2))
+	rem := speed
+	for rem > 0 && h.live && !h.latched {
+		step := min(rem, sub)
+		rem -= step
+		h.x += h.dx * step
+		h.y += h.dy * step
+		h.left -= step
+		hb := h.box(size)
+		for i := range r.foes() {
+			hurt, ok := r.hurtbox(i)
+			if !ok || !overlaps(hb, hurt) {
+				continue
+			}
+			if h.echo {
+				w := r.weapon.row
+				r.landOn(i, strike{
+					damage: w.SkillDamage, knockback: w.SkillKnockback, dir: sideOf(h.dx),
+					x: h.fromX, y: h.fromY, source: w.ID + "/skill", skill: true, air: h.air, boost: h.boost, volley: &h.volley,
+				})
+				r.stop = max(r.stop, r.weapon.skillHitStop)
+				h.live = false
+				return
+			}
+			h.latched, h.target, h.pullSteps = true, i, 0
+			h.x, h.y = hurt.Center()
+			return
+		}
+		col, row := int(h.x/r.tile), int(h.y/r.tile)
+		if col < 0 || row < 0 || col >= r.cols || row >= r.rows {
+			h.live = false
+			return
+		}
+		if r.grid.TileFlagsAt(col, row)&physics.TileSolid != 0 {
+			if h.echo {
+				h.live = false
+				return
+			}
+			h.latched, h.target, h.pullSteps = true, -1, 0
+			return
+		}
+		if h.left <= 0 {
+			h.live = false
+			return
+		}
+	}
+}
+
+// stepHookPull pulls the hero toward the latched wall or enemy, striking the enemy on arrival.
+func (r *Run) stepHookPull() {
+	h := &r.hook
+	w := r.weapon.row
+	if h.target >= 0 {
+		hurt, ok := r.hurtbox(h.target)
+		if !ok {
+			h.live = false
+			r.body.VX, r.body.VY = 0, 0
+			return
+		}
+		h.x, h.y = hurt.Center()
+	}
+	hero := r.body.Bounds()
+	hx, hy := hero.Center()
+	vx, vy := h.x-hx, h.y-hy
+	dist := float32(math.Hypot(float64(vx), float64(vy)))
+	arrive := func() bool {
+		if h.target >= 0 {
+			hurt, ok := r.hurtbox(h.target)
+			if ok && (overlaps(r.body.Bounds(), hurt) || dist <= (hero.W+hurt.W)/2+16) {
+				r.landOn(h.target, strike{
+					damage: w.SkillDamage, knockback: w.SkillKnockback, dir: sideOf(vx),
+					x: hx, y: hy, source: w.ID + "/skill", skill: true, air: !r.body.Grounded, boost: h.boost, volley: &h.volley,
+				})
+				r.stop = max(r.stop, r.weapon.skillHitStop)
+				h.live = false
+				r.body.VX, r.body.VY = 0, -240
+				return true
+			}
+			return false
+		}
+		if dist <= max(hero.W, hero.H)/2+16 {
+			h.live = false
+			r.body.VX, r.body.VY = 0, 0
+			return true
+		}
+		return false
+	}
+	if arrive() || dist < 1 {
+		h.live = false
+		return
+	}
+	prevX, prevY := hero.X, hero.Y
+	r.body.VX = vx / dist * w.SkillSpeed
+	r.body.VY = vy / dist * w.SkillSpeed
+	r.ctrl.Body.Move(r.grid, nil, nil, StepDuration)
+	now := r.body.Bounds()
+	hx, hy = now.Center()
+	vx, vy = h.x-hx, h.y-hy
+	dist = float32(math.Hypot(float64(vx), float64(vy)))
+	if arrive() {
+		return
+	}
+	moved := float32(math.Hypot(float64(now.X-prevX), float64(now.Y-prevY)))
+	h.pullSteps++
+	maxSteps := int(float32(w.SkillRange)/w.SkillSpeed*StepRate) + 15
+	if moved < 1 || h.pullSteps >= maxSteps {
+		h.live = false
+		r.body.VX, r.body.VY = 0, 0
 	}
 }
 
@@ -204,6 +532,10 @@ func (r *Run) stepEchoes() {
 			r.stab(e.x, e.y, e.boost, true)
 		case content.SkillPiercingArrow:
 			r.loosePiercing(e.x, e.y, e.dir, e.boost, e.air, true)
+		case content.SkillGroundSlam:
+			r.sendGroundWaves(e.x, e.y, e.boost, true)
+		case content.SkillFlyingHook:
+			r.castEchoHook(e.x, e.y, e.dx, e.dy, e.boost, e.air)
 		}
 	}
 	r.echoes = kept
@@ -221,14 +553,27 @@ func (r *Run) growFoes(n int) {
 		r.arrows[k].struck = grow(r.arrows[k].struck)
 		r.arrows[k].hit = grow(r.arrows[k].hit)
 	}
+	for k := range r.shockwaves {
+		r.shockwaves[k].struck = grow(r.shockwaves[k].struck)
+		if len(r.shockwaves[k].volley.hit) < r.foes() {
+			r.shockwaves[k].volley.hit = grow(r.shockwaves[k].volley.hit)
+		}
+	}
+	if r.hook.live {
+		r.hook.volley.hit = grow(r.hook.volley.hit)
+	}
+	for k := range r.echoHooks {
+		r.echoHooks[k].volley.hit = grow(r.echoHooks[k].volley.hit)
+	}
 }
 
 // equip swaps the held weapon for w, which drops what the old one had under way and starts w's skill ready.
 func (r *Run) equip(w *content.Weapon) {
 	r.weapon = newWeapon(w)
 	r.swing.cancel()
-	r.blades, r.arrows, r.echoes = nil, nil, nil
-	r.hop, r.charging, r.skillAge, r.vaulting = -1, -1, -1, false
+	r.blades, r.arrows, r.shockwaves, r.echoHooks, r.echoes = nil, nil, nil, nil, nil
+	r.hook = hook{}
+	r.hop, r.charging, r.skillAge, r.vaulting, r.slamming = -1, -1, -1, false, false
 	r.applyBuild()
 	r.events = append(r.events, Event{Kind: EventWeapon, Target: w.ID})
 }
@@ -243,6 +588,34 @@ func (r *Run) weaponPool(skip func(*content.Weapon) bool) []*content.Weapon {
 		}
 	}
 	return pool
+}
+
+// Shockwaves returns the ground slam's shockwaves running along the floor. The slice is new on every call.
+func (r *Run) Shockwaves() []Shockwave {
+	var out []Shockwave
+	for i := range r.shockwaves {
+		sw := &r.shockwaves[i]
+		if sw.live {
+			out = append(out, Shockwave{Box: sw.box(), Dir: sw.dir, Echo: sw.volley.echo})
+		}
+	}
+	return out
+}
+
+// Hooks returns the flying hooks in flight or pulling: the hero's and those of its afterimages. The slice is new on every call.
+func (r *Run) Hooks() []Hook {
+	var out []Hook
+	if r.hook.live {
+		hx, hy := r.body.Bounds().Center()
+		out = append(out, Hook{FromX: hx, FromY: hy, TipX: r.hook.x, TipY: r.hook.y, Latched: r.hook.latched})
+	}
+	for i := range r.echoHooks {
+		h := &r.echoHooks[i]
+		if h.live {
+			out = append(out, Hook{FromX: h.fromX, FromY: h.fromY, TipX: h.x, TipY: h.y, Echo: true})
+		}
+	}
+	return out
 }
 
 // Arrows returns the arrows in flight. The slice is new on every call.

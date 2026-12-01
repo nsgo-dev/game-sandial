@@ -98,6 +98,7 @@ rows:
     placeholder: true
   - id: hammer
     name: 残骸锤
+    text: 慢速重击，能击退敌人、打破盾牌。技能震地：砸地放出左右两道冲击波
     damage: [28]
     knockback: [700]
     hitStop: [140ms]
@@ -116,12 +117,19 @@ rows:
     downKnockback: 700
     downReach: 120
     downWidth: 140
+    skill: ground_slam
     skillDamage: 45
     skillCooldown: 8s
+    skillKnockback: 700
+    skillHitStop: 100ms
+    skillSpeed: 900
+    skillRange: 520
+    skillSize: 70
     shellBreak: 4
     placeholder: true
   - id: chain
     name: 钩链
+    text: 中距离甩打，能把小型敌人拉到身前。技能飞钩：钩住墙壁或敌人，把自己拉过去
     damage: [14]
     knockback: [150]
     hitStop: [60ms]
@@ -140,8 +148,16 @@ rows:
     downKnockback: 150
     downReach: 200
     downWidth: 40
+    pullMaxSize: 90
+    pullSpeed: 950
+    skill: flying_hook
     skillDamage: 15
     skillCooldown: 5s
+    skillKnockback: 200
+    skillHitStop: 60ms
+    skillSpeed: 1600
+    skillRange: 480
+    skillSize: 36
     placeholder: true
   - id: gnomon_blade
     name: 晷刃
