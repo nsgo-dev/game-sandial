@@ -104,6 +104,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkSummons(l, enemies); err != nil {
 		return err
 	}
+	if err := c.checkEvents(l, zones); err != nil {
+		return err
+	}
 	return c.checkRewards(l)
 }
 
@@ -257,9 +260,9 @@ func (c *Content) checkZones(l *loader, enemies map[string]int) error {
 	return nil
 }
 
-// checkLayouts refuses a route without the layouts of its shop, camp and boss rooms, and a layout on another tile size than the room a run sets out from, which the hero is checked to fit.
+// checkLayouts refuses a route without the layouts of its shop, camp, boss, chest and event rooms, and a layout on another tile size than the room a run sets out from, which the hero is checked to fit.
 func (c *Content) checkLayouts() error {
-	for _, name := range []string{LayoutShop, LayoutCamp, LayoutBoss} {
+	for _, name := range []string{LayoutShop, LayoutCamp, LayoutBoss, LayoutChest, LayoutEvent} {
 		if c.Layouts[name] == nil {
 			return &loaderr.Error{File: dataPath(LayoutsDir + "/" + name + ".yaml"), Problem: "missing", Expected: "the layout of every " + name + " room", Fix: "add the room table"}
 		}

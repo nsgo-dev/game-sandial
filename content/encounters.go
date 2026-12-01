@@ -2,11 +2,13 @@ package content
 
 import "time"
 
-// The layouts in data/rooms/ that the rooms of every zone's main path other than combat use.
+// The layouts in data/rooms/ that the rooms of every zone's main path and side branches other than combat use.
 const (
-	LayoutShop = "shop"
-	LayoutCamp = "camp"
-	LayoutBoss = "boss"
+	LayoutShop  = "shop"
+	LayoutCamp  = "camp"
+	LayoutBoss  = "boss"
+	LayoutChest = "chest"
+	LayoutEvent = "event"
 )
 
 // Encounter is a row of data/encounters.yaml: the waves of enemies one combat room sends, on one of the layouts in data/rooms/. A run's combat rooms each draw one of their zone's encounters.

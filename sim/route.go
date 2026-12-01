@@ -23,9 +23,15 @@ const (
 	RoomBoss
 	// RoomElite sends the waves of an elite encounter, one elite and a few regulars, and gives the elite's reward once they are beaten.
 	RoomElite
+	// RoomChest is a side-branch room offering a relic choice, replaced by a weapon at the chest table's chance.
+	RoomChest
+	// RoomEvent is a side-branch room presenting a character, ruin or small story with choices and outcomes.
+	RoomEvent
+	// RoomChallenge is a side-branch combat room with a condition (time limit or no damage), rewarding a rare relic or memories.
+	RoomChallenge
 )
 
-// String returns "start", "combat", "elite", "shop", "camp" or "boss".
+// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event" or "challenge".
 func (k RoomKind) String() string {
 	switch k {
 	case RoomElite:
@@ -38,6 +44,12 @@ func (k RoomKind) String() string {
 		return "camp"
 	case RoomBoss:
 		return "boss"
+	case RoomChest:
+		return "chest"
+	case RoomEvent:
+		return "event"
+	case RoomChallenge:
+		return "challenge"
 	}
 	return "start"
 }
@@ -47,9 +59,12 @@ type Stop struct {
 	Kind RoomKind
 	// Zone is the zone's row in content.Zones.
 	Zone int
-	// Encounter is the waves a combat room sends, and nil in other rooms.
+	// Encounter is the waves a combat, elite or challenge room sends, and nil in other rooms.
 	Encounter *content.Encounter
 	Layout    *content.Room
+	// Branch is the side room offered at the fork leaving this room, active when BranchRank is within the zone's branches plus any extra branches from relics.
+	Branch     *Stop
+	BranchRank int
 }
 
 // Route returns the rooms a run of seed crosses: the room it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
@@ -111,8 +126,35 @@ func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) 
 		path = append(path, Stop{Kind: RoomShop, Zone: zone, Layout: c.Layouts[content.LayoutShop]})
 	}
 	random.Shuffle(rng, path)
+	if z.EventWeight+z.ChestWeight+z.ChallengeWeight > 0 && len(path) > 0 {
+		slots := make([]int, len(path))
+		for i := range slots {
+			slots[i] = i
+		}
+		random.Shuffle(rng, slots)
+		for k, idx := range slots {
+			side := rollBranch(c, zone, z, regular, z.CombatRooms+k, rng)
+			path[idx].Branch = &side
+			path[idx].BranchRank = k + 1
+		}
+	}
 	return append(path,
 		Stop{Kind: RoomCamp, Zone: zone, Layout: c.Layouts[content.LayoutCamp]},
 		Stop{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[boss.Layout()]},
 	), nil
+}
+
+// rollBranch draws one side-branch room of zone according to its event, chest and challenge weights.
+func rollBranch(c *content.Content, zone int, z *content.Zone, regular []*content.Encounter, encIdx int, rng *random.Stream) Stop {
+	total := z.EventWeight + z.ChestWeight + z.ChallengeWeight
+	roll := rng.Float64() * total
+	switch {
+	case roll < z.EventWeight:
+		return Stop{Kind: RoomEvent, Zone: zone, Layout: c.Layouts[content.LayoutEvent]}
+	case roll < z.EventWeight+z.ChestWeight:
+		return Stop{Kind: RoomChest, Zone: zone, Layout: c.Layouts[content.LayoutChest]}
+	default:
+		e := regular[encIdx%len(regular)]
+		return Stop{Kind: RoomChallenge, Zone: zone, Encounter: e, Layout: c.Layouts[e.Layout]}
+	}
 }

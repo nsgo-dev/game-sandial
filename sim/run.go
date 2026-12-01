@@ -89,8 +89,9 @@ type Run struct {
 	content *content.Content
 	unlocks Unlocks
 	route   []Stop
-	// at is the room of the route the hero is in.
-	at int
+	// at is the room of the route the hero is in, and side is the side-branch room branched off from route[at] when inside one.
+	at   int
+	side *Stop
 	// exitOpen reports that touching the exit leaves the room; a combat room opens it once its waves are beaten.
 	exitOpen bool
 	// waves are what the room's encounter sends, wave the number sent so far, and nextWave counts down the steps until the next is sent, or is -1 while a wave fights. waveGap is the encounter's gap in steps.
@@ -209,6 +210,10 @@ type Run struct {
 	lastMove string
 	// hold counts the steps the sundial's stop of time still holds the hero.
 	hold int
+	// branchRNG draws challenge conditions and side-branch events; challenge is the active challenge room's condition, and seenEvents tracks events already shown in this run.
+	branchRNG  *random.Stream
+	challenge  *challenge
+	seenEvents map[string]bool
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -246,6 +251,8 @@ func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 		shopRNG:      rng.Fork("shop"),
 		procs:        rng.Fork("procs"),
 		bossRNG:      rng.Fork("boss"),
+		branchRNG:    rng.Fork("branches"),
+		seenEvents:   map[string]bool{},
 		build:        newBuild(c, nil),
 		movement:     c.Movement,
 		sinceSkill:   -1,
@@ -281,16 +288,35 @@ func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 
 // enter puts the hero at the start of room i of the route, with the room's dummies, enemies and first wave in place. The hero keeps its health, weapon and cooldowns; what was under way in the room before is dropped.
 func (r *Run) enter(i int) error {
+	newZone := i > 0 && r.route[i-1].Zone != r.route[i].Zone
+	r.at, r.side = i, nil
+	return r.enterStop(r.route[i], newZone)
+}
+
+// enterSide puts the hero into the side-branch room s branched off from route[r.at].
+func (r *Run) enterSide(s *Stop) error {
+	r.side = s
+	return r.enterStop(*s, false)
+}
+
+// currentStop returns the side-branch room when inside one, or the current main-path room.
+func (r *Run) currentStop() Stop {
+	if r.side != nil {
+		return *r.side
+	}
+	return r.route[r.at]
+}
+
+func (r *Run) enterStop(stop Stop, newZone bool) error {
 	c := r.content
-	stop := r.route[i]
 	room := stop.Layout
 	rows := room.Rows()
-	r.at, r.room = i, room
+	r.room = room
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
 	r.blades, r.arrows, r.shockwaves, r.echoHooks, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
 	r.hook = hook{}
-	r.fogs, r.grip, r.lastMove, r.hold = nil, nil, "", 0
+	r.fogs, r.grip, r.lastMove, r.hold, r.challenge = nil, nil, "", 0, nil
 	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
 	r.hop, r.freeze, r.charging, r.vaulting, r.slamming, r.stop, r.dash = -1, 0, -1, false, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
@@ -345,7 +371,6 @@ func (r *Run) enter(i int) error {
 	r.ctrl = ctrl
 	r.reflect()
 	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
-	newZone := i > 0 && r.route[i-1].Zone != stop.Zone
 	if newZone {
 		r.zoneSteps = 0
 		r.events = append(r.events, Event{Kind: EventZone, Target: c.Zones[stop.Zone].ID})
@@ -358,6 +383,12 @@ func (r *Run) enter(i int) error {
 	case RoomShop:
 		r.gainShell(len(r.build.all("shop_shell")))
 		r.openShop()
+	case RoomChest:
+		r.reward(content.RewardsChest)
+	case RoomEvent:
+		r.openEvent()
+	case RoomChallenge:
+		r.startChallenge()
 	}
 	if stop.Encounter != nil {
 		return r.sendWave()
@@ -444,12 +475,22 @@ func (r *Run) Step(in Input) {
 			r.killedBy = e.Source
 		}
 	}
+	r.stepChallenge()
 	r.stepWaves()
 	r.collectSignals()
 	switch {
 	case r.vitals.health <= 0:
 		r.end(Dead)
 	case r.exitOpen && r.choice == nil && r.shop == nil && overlaps(r.body.Bounds(), r.exit):
+		if r.side != nil {
+			_ = r.enter(r.at + 1)
+			r.collectSignals()
+			return
+		}
+		if stop := r.route[r.at]; stop.Branch != nil && stop.BranchRank <= r.content.Zones[stop.Zone].Branches+r.ExtraBranches() {
+			r.openFork(stop.Branch)
+			return
+		}
 		if r.at+1 == len(r.route) {
 			r.end(Cleared)
 			return
@@ -728,13 +769,13 @@ func (r *Run) Route() []Stop { return r.route }
 
 // Location returns where on the route the hero is.
 func (r *Run) Location() Location {
-	s := r.route[r.at]
+	s := r.currentStop()
 	z := &r.content.Zones[s.Zone]
 	return Location{Zone: s.Zone, ZoneID: z.ID, Room: r.at, Rooms: len(r.route), Kind: s.Kind, ZoneSteps: r.zoneSteps}
 }
 
 // Zone returns the zone the hero is in.
-func (r *Run) Zone() *content.Zone { return &r.content.Zones[r.route[r.at].Zone] }
+func (r *Run) Zone() *content.Zone { return &r.content.Zones[r.currentStop().Zone] }
 
 // Wave returns the wave of the room's encounter fighting or last beaten, counting from 1, and how many the room sends; both are 0 outside combat rooms.
 func (r *Run) Wave() (wave, waves int) { return r.wave, len(r.waves) }
