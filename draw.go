@@ -92,6 +92,8 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 			drawGateFrame(d, boss, signals, g)
 		case content.BossCanopy:
 			drawTrunk(d, boss, signalOf(signals, boss.Foot), g)
+		case content.BossSundial:
+			drawSundial(d, run, boss, signalOf(signals, boss.Emitter), g)
 		default:
 			drawTower(d, boss, signalOf(signals, boss.Emitter), g)
 		}
@@ -99,6 +101,9 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	for _, sg := range signals {
 		switch {
 		case !fighting:
+		case stopZone(sg):
+			drawStopSignal(d, sg, g)
+			continue
 		case sg.Attacker == boss.Emitter && boss.Behavior == content.BossSurveyor:
 			drawSighting(d, boss, sg, g)
 		case sg.Attacker == boss.Emitter, sg.Attacker == boss.Foot, boss.Behavior == content.BossFloodgate && slices.Contains(boss.Arms[:], sg.Attacker):
@@ -115,6 +120,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	}
 	drawFogs(d, run, g)
 	drawHero(d, run.Hero(), run.Weapon(), g)
+	drawHeld(d, run.Hero(), g)
 	drawGrip(d, run, g)
 	for _, b := range run.Blades() {
 		drawBlade(d, b, g)
@@ -314,6 +320,8 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 		drawClaw(d, e, w, h, fill, g)
 	case content.BossCanopy:
 		drawCrown(d, e, w, h, fill, g)
+	case content.BossSundial:
+		drawSundialHeart(d, e, w, h, fill, g)
 	case content.BehaviorLeap:
 		// A hunched flea on bent legs.
 		d.SetFillColor(fill(g.of(colFlea)))
@@ -770,7 +778,7 @@ func drawShadow(d *core.Drawing, sg sim.Signal, g grade) {
 	d.Restore()
 }
 
-// drawHazard draws a boss's hazard: a crest of sand running along the ground, a column of sand pouring down, a laser, a gate, or the canopy's branches and roots.
+// drawHazard draws a boss's hazard: a crest of sand running along the ground, a column of sand pouring down, a laser, a gate, the canopy's branches and roots, or the sundial's gnomon, light and bullets.
 func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
 	if laser(h.Source) {
 		drawLaser(d, h, g)
@@ -782,6 +790,14 @@ func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
 	}
 	if canopyHazard(h.Source) {
 		drawCanopyHazard(d, h, g)
+		return
+	}
+	if shade(h.Source) {
+		// The shadow lies under everything, drawn with the sundial.
+		return
+	}
+	if sundialHazard(h.Source) {
+		drawSundialHazard(d, h, g)
 		return
 	}
 	b := h.Box

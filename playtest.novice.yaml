@@ -109,6 +109,13 @@ metrics:
       kind: timer
       key: boss_fight_canopy
       aggregate: median
+  - name: giant_sundial_fight
+    label: Great Sundial fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: boss_fight_giant_sundial
+      aggregate: median
   - name: pillars_shattered
     label: Salt pillars shattered
     measure:
@@ -126,6 +133,12 @@ metrics:
     measure:
       kind: event
       key: break_free
+      aggregate: mean
+  - name: held
+    label: Holds by the sundial's stopped time
+    measure:
+      kind: event
+      key: held
       aggregate: mean
   - name: blinks
     label: Time-stalled figure blinks

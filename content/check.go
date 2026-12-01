@@ -405,7 +405,7 @@ func (c *Content) checkRewards(l *loader) error {
 	return nil
 }
 
-// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, a scan that outruns the hero or finds no pillar to hide behind, gates with no ledge above them left in the second phase, and a sweep too tall to jump; the reach check keeps every pillar of a boss room within the hero's jumps.
+// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, a scan that outruns the hero or finds no pillar to hide behind, gates with no ledge above them left in the second phase, a sweep too tall to jump, and the sundial's moves checkSundial refuses; the reach check keeps every pillar of a boss room within the hero's jumps.
 func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 	used := make([]bool, len(c.Bosses))
 	for i, z := range c.Zones {
@@ -454,6 +454,11 @@ func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 			continue
 		case BossCanopy:
 			if err := c.checkCanopy(l, i, runOut, jump); err != nil {
+				return err
+			}
+			continue
+		case BossSundial:
+			if err := c.checkSundial(l, i, room, runOut, jump); err != nil {
 				return err
 			}
 			continue
@@ -522,6 +527,48 @@ func (c *Content) checkCanopy(l *loader, i int, runOut func(int) time.Duration, 
 		return bad("claw", "name an enemy of enemies.yaml by its id", "no enemy %q", b.Claw)
 	case !slices.Contains(flyers, e.Behavior):
 		return bad("claw", "name an enemy that flies: "+joinMoves(flyers), "%s does not fly", b.Claw)
+	}
+	return nil
+}
+
+// checkSundial refuses a sundial row i whose moves the hero could not avoid in room: a gnomon too tall to jump, a shadow that outruns the hero, lit spots or gaps between pillars of light too narrow to stand in, light that falls before the hero can run out from under it, a stop of time signalled too briefly for a dodge spent as it shows to come back, platforms that turn out of the room or into the ground, and grades naming no palette stop.
+func (c *Content) checkSundial(l *loader, i int, room *Room, runOut func(int) time.Duration, jump float32) error {
+	b := &c.Bosses[i]
+	p := &c.Player
+	bad := func(field, fix, format string, args ...any) error {
+		return l.locate(BossesFile, i, cellf(field, fix, format, args...))
+	}
+	if float32(b.GnomonHeight) >= jump {
+		return bad("gnomonHeight", "keep it below the hero's jump", "a %d-point gnomon is not lower than the hero's %.0f-point jump", b.GnomonHeight, jump)
+	}
+	if b.ShadeSpeed >= p.RunSpeed {
+		return bad("shadeSpeed", "keep it below the hero's runSpeed so the hero can walk out of the shadow", "a shadow at %v outruns the hero's %v", b.ShadeSpeed, p.RunSpeed)
+	}
+	if b.LitWidth <= p.Width {
+		return bad("litWidth", "make the lit spots wider than the hero", "%d-point lit spots cannot hold the %d-point hero", b.LitWidth, p.Width)
+	}
+	if b.LightSpacing-b.LightWidth <= p.Width {
+		return bad("lightSpacing", "leave more than the hero's width between pillars of light", "pillars %d wide and %d apart leave no room for the %d-point hero", b.LightWidth, b.LightSpacing, p.Width)
+	}
+	if need := runOut(b.LightWidth); b.LightWindup <= need {
+		return bad("lightWindup", "make it longer than the run out from under a pillar of light", "lightWindup %v is not longer than the %v the hero takes to run out of a %d-point pillar", b.LightWindup, need.Round(time.Millisecond), b.LightWidth)
+	}
+	if b.StopWindup <= p.DodgeCooldown {
+		return bad("stopWindup", "make it longer than the player's dodgeCooldown, so a dodge spent as it shows is back in time", "stopWindup %v is not longer than the %v dodge cooldown", b.StopWindup, p.DodgeCooldown)
+	}
+	for _, id := range b.Grades {
+		if c.PaletteStop(id) == nil {
+			return bad("grades", "name stops of palettes.yaml by their id", "no palette stop %q", id)
+		}
+	}
+	bx, by, _ := room.Find(GlyphBoss)
+	rows := room.Rows()
+	tile := float32(room.TileSize)
+	floor := float32(by+1) * tile
+	cx, cy := (float32(bx)+0.5)*tile, floor-float32(b.Aloft)-float32(b.Height)/2
+	r, w := float32(b.DialRadius), float32(b.PlatformWidth)
+	if cy-r < tile || cy+r > floor-float32(p.Height)-tile/2 || cx-r-w/2 < tile || cx+r+w/2 > float32(len(rows[0])-1)*tile {
+		return bad("dialRadius", "keep the turning platforms inside the room and a hero's height over the ground", "platforms %v from the dial's middle leave the room or graze the ground", b.DialRadius)
 	}
 	return nil
 }

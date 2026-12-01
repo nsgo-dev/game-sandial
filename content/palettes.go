@@ -69,6 +69,16 @@ func (c *Content) Palette(zone string) []PaletteStop {
 	return stops
 }
 
+// PaletteStop returns the stop of id, or nil.
+func (c *Content) PaletteStop(id string) *PaletteStop {
+	for i := range c.Palettes {
+		if c.Palettes[i].ID == id {
+			return &c.Palettes[i]
+		}
+	}
+	return nil
+}
+
 // checkPalettes refuses a stop of no zone, and a zone without the dawn and dusk a card has at least.
 func (c *Content) checkPalettes(l *loader, zones map[string]int) error {
 	if _, err := index(l, PalettesFile, c.Palettes, (*PaletteStop).id); err != nil {

@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -214,7 +215,7 @@ func TestTheFloodgateReplaysExactly(t *testing.T) {
 	}
 	a, ba, ha := play()
 	b, bb, hb := play()
-	if a != b || ba != bb || !slices.Equal(ha, hb) {
+	if a != b || !reflect.DeepEqual(ba, bb) || !slices.Equal(ha, hb) {
 		t.Fatalf("two runs of the same inputs ended apart: %+v %+v and %+v %+v", a, ba, b, bb)
 	}
 }

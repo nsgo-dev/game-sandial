@@ -15,6 +15,8 @@ const (
 	BossFloodgate = "floodgate"
 	// BossCanopy is zone 4's boss: a swarm machine of wrecks joined into one body whose branches sweep along the ground both ways, which scatters swarm machines from its crown and stabs roots up from the ground; at half health it splits into a slow trunk and two flying claws, and the trunk shows its weak point only once both claws are down.
 	BossCanopy = "canopy"
+	// BossSundial is zone 5's boss and the last: a giant sundial whose three hours replay the day that was stopped, each with its own moves and shadow, the last of which beaten clears the run.
+	BossSundial = "sundial"
 )
 
 // The moves of the tide bell, which its pattern lists.
@@ -55,6 +57,18 @@ const (
 	MoveRoots = "roots"
 	// MoveScatter drops swarm machines from the crown onto spots marked by shadows, one over the hero, skipped while machines of its last scatter still stand.
 	MoveScatter = "scatter"
+)
+
+// The moves of the sundial: its pattern lists those of dawn, noonPattern those of noon and duskPattern those of dusk.
+const (
+	// MoveGnomon sweeps the gnomon low along the ground from one wall to the other, low enough to jump, the way after each sweep reversed; at dusk it sweeps there and back. After it the dial's heart is open to hits.
+	MoveGnomon = "gnomon"
+	// MoveLight drops pillars of light row by row, each row marked by shadows on the ground during its windup and laid half a gap off the one before; after the last the dial's heart is open to hits.
+	MoveLight = "light"
+	// MoveMarks fires a bullet outward and down from each mark of the dial face, the ground each will cross marked during its windup; the marks turn with the dial between volleys.
+	MoveMarks = "marks"
+	// MoveStop stops time: a hero not dodging when its windup ends is held where it stands.
+	MoveStop = "stop"
 )
 
 // Boss is a row of data/bosses.yaml: the boss at the end of a zone. A boss without a behavior is named for its zone but cannot be fought yet.
@@ -158,6 +172,53 @@ type Boss struct {
 	// Claw names the flying enemy of data/enemies.yaml the split sends off as each of its two claws, and TrunkSpeed how fast the trunk then walks after the hero, in game points per second.
 	Claw       string  `table:"claw"`
 	TrunkSpeed float32 `table:"trunkSpeed"`
+	// NoonAt and DuskAt are the shares of the sundial's health at which noon and dusk start, and Grades the palette stops of data/palettes.yaml grading the screen at dawn, noon and dusk.
+	NoonAt      float64  `table:"noonAt"`
+	DuskAt      float64  `table:"duskAt"`
+	Grades      []string `table:"grades"`
+	NoonPattern []string `table:"noonPattern"`
+	DuskPattern []string `table:"duskPattern"`
+	// HeartOpen is how long the dial's heart stays down on the ground, open to hits, after a sweep of the gnomon or the last row of light.
+	HeartOpen time.Duration `table:"heartOpen"`
+	// The gnomon sweeps GnomonWidth wide and GnomonHeight tall along the ground at GnomonSpeed in game points per second at dawn; at dusk at DuskGnomonSpeed, DuskSweeps times, SweepGap apart.
+	GnomonWindup    time.Duration `table:"gnomonWindup"`
+	GnomonDamage    int           `table:"gnomonDamage"`
+	GnomonSpeed     float32       `table:"gnomonSpeed"`
+	GnomonWidth     int           `table:"gnomonWidth"`
+	GnomonHeight    int           `table:"gnomonHeight"`
+	DuskGnomonSpeed float32       `table:"duskGnomonSpeed"`
+	DuskSweeps      int           `table:"duskSweeps"`
+	SweepGap        time.Duration `table:"sweepGap"`
+	// The gnomon's shadow lies ShadeHeight tall on the ground and takes ShadeDamage from whoever stands in it outside a dodge every ShadeTick. At dawn it is a band ShadeWidth wide moving from the left wall to the right at ShadeSpeed, over and over; at noon it is NoonShade wide at the gnomon's foot; at dusk it covers the ground but for LitSpots spots LitWidth wide, moving at ShadeSpeed as well.
+	ShadeDamage int           `table:"shadeDamage"`
+	ShadeTick   time.Duration `table:"shadeTick"`
+	ShadeHeight int           `table:"shadeHeight"`
+	ShadeWidth  int           `table:"shadeWidth"`
+	ShadeSpeed  float32       `table:"shadeSpeed"`
+	NoonShade   int           `table:"noonShade"`
+	LitSpots    int           `table:"litSpots"`
+	LitWidth    int           `table:"litWidth"`
+	// The light falls LightRows rows, each of pillars LightWidth wide LightSpacing apart, from the top of the room, burning for LightTime.
+	LightWindup  time.Duration `table:"lightWindup"`
+	LightDamage  int           `table:"lightDamage"`
+	LightRows    int           `table:"lightRows"`
+	LightWidth   int           `table:"lightWidth"`
+	LightSpacing int           `table:"lightSpacing"`
+	LightTime    time.Duration `table:"lightTime"`
+	// The marks fire Marks bullets MarkSize across at MarkSpeed in game points per second.
+	MarksWindup time.Duration `table:"marksWindup"`
+	MarkDamage  int           `table:"markDamage"`
+	Marks       int           `table:"marks"`
+	MarkSize    int           `table:"markSize"`
+	MarkSpeed   float32       `table:"markSpeed"`
+	// At noon the dial turns, carrying Platforms platforms PlatformWidth wide round the dial's middle DialRadius away, once every DialTurn.
+	Platforms     int           `table:"platforms"`
+	PlatformWidth int           `table:"platformWidth"`
+	DialRadius    int           `table:"dialRadius"`
+	DialTurn      time.Duration `table:"dialTurn"`
+	// Stopping time is signalled for StopWindup and holds a hero it catches for Hold.
+	StopWindup time.Duration `table:"stopWindup"`
+	Hold       time.Duration `table:"hold"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -199,6 +260,14 @@ func (b *Boss) Windup(move string) time.Duration {
 		return b.RootWindup
 	case MoveScatter:
 		return b.ScatterWindup
+	case MoveGnomon:
+		return b.GnomonWindup
+	case MoveLight:
+		return b.LightWindup
+	case MoveMarks:
+		return b.MarksWindup
+	case MoveStop:
+		return b.StopWindup
 	}
 	return 0
 }
@@ -213,9 +282,9 @@ func (b *Boss) validate() error {
 	switch b.Behavior {
 	case "":
 		return nil
-	case BossTideBell, BossSurveyor, BossFloodgate, BossCanopy:
+	case BossTideBell, BossSurveyor, BossFloodgate, BossCanopy, BossSundial:
 	default:
-		return cellf("behavior", "use tide_bell, surveyor, floodgate or canopy, or leave it out", "unknown behavior %q", b.Behavior)
+		return cellf("behavior", "use tide_bell, surveyor, floodgate, canopy or sundial, or leave it out", "unknown behavior %q", b.Behavior)
 	}
 	if err := positive([]cell{
 		{"health", float32(b.Health)}, {"width", float32(b.Width)}, {"height", float32(b.Height)}, {"aloft", float32(b.Aloft)},
@@ -236,6 +305,8 @@ func (b *Boss) validate() error {
 		return b.validateFloodgate()
 	case BossCanopy:
 		return b.validateCanopy()
+	case BossSundial:
+		return b.validateSundial()
 	}
 	if err := positive([]cell{
 		{"strikeWindup", float32(b.StrikeWindup)}, {"sink", float32(b.Sink)},
@@ -338,14 +409,67 @@ func (b *Boss) validateCanopy() error {
 	return nil
 }
 
+func (b *Boss) validateSundial() error {
+	if err := positive([]cell{
+		{"heartOpen", float32(b.HeartOpen)},
+		{"gnomonWindup", float32(b.GnomonWindup)}, {"gnomonDamage", float32(b.GnomonDamage)}, {"gnomonSpeed", b.GnomonSpeed},
+		{"gnomonWidth", float32(b.GnomonWidth)}, {"gnomonHeight", float32(b.GnomonHeight)}, {"duskGnomonSpeed", b.DuskGnomonSpeed},
+		{"duskSweeps", float32(b.DuskSweeps)}, {"sweepGap", float32(b.SweepGap)},
+		{"shadeDamage", float32(b.ShadeDamage)}, {"shadeTick", float32(b.ShadeTick)}, {"shadeHeight", float32(b.ShadeHeight)},
+		{"shadeWidth", float32(b.ShadeWidth)}, {"shadeSpeed", b.ShadeSpeed}, {"noonShade", float32(b.NoonShade)},
+		{"litSpots", float32(b.LitSpots)}, {"litWidth", float32(b.LitWidth)},
+		{"lightWindup", float32(b.LightWindup)}, {"lightDamage", float32(b.LightDamage)}, {"lightRows", float32(b.LightRows)},
+		{"lightWidth", float32(b.LightWidth)}, {"lightSpacing", float32(b.LightSpacing)}, {"lightTime", float32(b.LightTime)},
+		{"marksWindup", float32(b.MarksWindup)}, {"markDamage", float32(b.MarkDamage)}, {"marks", float32(b.Marks)},
+		{"markSize", float32(b.MarkSize)}, {"markSpeed", b.MarkSpeed},
+		{"platforms", float32(b.Platforms)}, {"platformWidth", float32(b.PlatformWidth)}, {"dialRadius", float32(b.DialRadius)}, {"dialTurn", float32(b.DialTurn)},
+		{"stopWindup", float32(b.StopWindup)}, {"hold", float32(b.Hold)},
+	}); err != nil {
+		return err
+	}
+	if b.NoonAt <= 0 || b.NoonAt >= 1 {
+		return cellf("noonAt", "set it between 0 and 1, such as 0.67 for two thirds of its health", "noonAt %v is outside 0 to 1", b.NoonAt)
+	}
+	if b.DuskAt <= 0 || b.DuskAt >= b.NoonAt {
+		return cellf("duskAt", "set it above 0 and below noonAt, so dusk follows noon", "duskAt %v is outside 0 to noonAt %v", b.DuskAt, b.NoonAt)
+	}
+	if len(b.Grades) != 3 {
+		return cellf("grades", "name three palette stops: dawn, noon and dusk", "%d grades", len(b.Grades))
+	}
+	// Each hour opens the heart to hits only after its anchor move, the sundial's fixed window.
+	for _, h := range []struct {
+		field         string
+		pattern       []string
+		moves         []string
+		anchor, after string
+	}{
+		{"pattern", b.Pattern, []string{MoveGnomon}, MoveGnomon, "a sweep"},
+		{"noonPattern", b.NoonPattern, []string{MoveLight, MoveMarks}, MoveLight, "the light"},
+		{"duskPattern", b.DuskPattern, []string{MoveGnomon, MoveStop}, MoveGnomon, "a sweep"},
+	} {
+		if err := checkMoves(h.field, h.pattern, h.moves); err != nil {
+			return err
+		}
+		if !slices.Contains(h.pattern, h.anchor) {
+			return cellf(h.field, "include "+h.anchor+", after which the heart is open to hits", "the hour never opens the heart to hits after %s", h.after)
+		}
+	}
+	return nil
+}
+
 // checkPattern refuses an empty pattern or one naming a move outside moves.
 func (b *Boss) checkPattern(moves []string) error {
-	if len(b.Pattern) == 0 {
-		return cellf("pattern", "list the moves it repeats", "pattern is empty")
+	return checkMoves("pattern", b.Pattern, moves)
+}
+
+// checkMoves refuses an empty pattern in field or one naming a move outside moves.
+func checkMoves(field string, pattern, moves []string) error {
+	if len(pattern) == 0 {
+		return cellf(field, "list the moves it repeats", "%s is empty", field)
 	}
-	for _, m := range b.Pattern {
+	for _, m := range pattern {
 		if !slices.Contains(moves, m) {
-			return cellf("pattern", "use the moves of its behavior: "+joinMoves(moves), "unknown move %q", m)
+			return cellf(field, "use the moves of its behavior: "+joinMoves(moves), "unknown move %q", m)
 		}
 	}
 	return nil

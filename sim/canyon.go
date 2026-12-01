@@ -36,8 +36,9 @@ func (r *Run) buildBaskets(room *content.Room) {
 	}
 }
 
-// stepBaskets rides each basket a step along its shaft, or waits out its pause at an end.
+// stepBaskets rides each basket a step along its shaft, or waits out its pause at an end, and turns the sundial's dial.
 func (r *Run) stepBaskets() {
+	r.turnDial()
 	t := &r.content.Terrain
 	for i := range r.baskets {
 		b := &r.baskets[i]

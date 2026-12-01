@@ -33,7 +33,13 @@ type app struct {
 	// playback plays a recorded run instead of the player's input, and ended counts the steps its end has been shown before it starts over.
 	playback *replay.Player
 	ended    int
+	// ending counts the steps the ending has shown after the run beat the sundial, and endHeld that a button was held on the last of them, so only a new press leaves it.
+	ending  int
+	endHeld bool
 }
+
+// endingWait is how many steps the ending shows before a press starts a new run.
+const endingWait = 2 * sim.StepRate
 
 // ReplayEnv names a recording to watch instead of playing, such as a playtest run's playtest-recordings/run_001_seed_1.replay.yaml.
 const ReplayEnv = "GAME_REPLAY"
@@ -119,6 +125,17 @@ func (a *app) update(dt time.Duration) {
 		a.replayStep()
 		return
 	}
+	if a.run.State() == sim.Cleared && finale(a.run) {
+		a.ending++
+		in := sim.ReadInput(a.actions)
+		pressed := in.Attack || in.Jump
+		if a.ending > endingWait && pressed && !a.endHeld {
+			a.ending = 0
+			a.newRun()
+		}
+		a.endHeld = pressed
+		return
+	}
 	a.run.Step(sim.ReadInput(a.actions))
 	for _, e := range a.run.Events() {
 		if e.Kind == sim.EventEnter {
@@ -128,7 +145,9 @@ func (a *app) update(dt time.Duration) {
 	switch a.run.State() {
 	case sim.Cleared:
 		a.cleared++
-		a.newRun()
+		if !finale(a.run) {
+			a.newRun()
+		}
 	case sim.Dead:
 		a.died++
 		a.newRun()
@@ -181,6 +200,9 @@ func (a *app) view() core.Node {
 					_ = a.frame.Get()
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						drawRun(d, a.run, virtual, a.palettes.gradeOfRun(a.run))
+						if a.run.State() == sim.Cleared && finale(a.run) {
+							drawEnding(d, virtual)
+						}
 						if p := a.playback; p != nil {
 							drawPlayback(d, virtual, p.StepIndex(), p.TotalSteps())
 						}

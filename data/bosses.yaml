@@ -126,3 +126,55 @@ rows:
     placeholder: true
   - id: giant_sundial
     name: 巨型日晷
+    behavior: sundial
+    room: sundial
+    machine: true
+    health: 5200
+    width: 160
+    height: 160
+    aloft: 380
+    towerWidth: 520
+    towerHeight: 800
+    pattern: [gnomon]
+    noonPattern: [light, marks, light, marks]
+    duskPattern: [gnomon, stop, gnomon, stop]
+    noonAt: 0.67
+    duskAt: 0.34
+    grades: [coast_dawn, coast_noon, center_dusk]
+    opening: 2s
+    rest: 1200ms
+    heartOpen: 3s
+    gnomonWindup: 1200ms
+    gnomonDamage: 14
+    gnomonSpeed: 420
+    gnomonWidth: 60
+    gnomonHeight: 60
+    duskGnomonSpeed: 760
+    duskSweeps: 2
+    sweepGap: 700ms
+    shadeDamage: 2
+    shadeTick: 600ms
+    shadeHeight: 140
+    shadeWidth: 360
+    shadeSpeed: 140
+    noonShade: 200
+    litSpots: 3
+    litWidth: 240
+    lightWindup: 1000ms
+    lightDamage: 14
+    lightRows: 3
+    lightWidth: 140
+    lightSpacing: 420
+    lightTime: 300ms
+    marksWindup: 1100ms
+    markDamage: 10
+    marks: 7
+    markSize: 36
+    markSpeed: 900
+    platforms: 3
+    platformWidth: 180
+    dialRadius: 300
+    dialTurn: 12s
+    stopWindup: 1200ms
+    hold: 500ms
+    placeholder: true

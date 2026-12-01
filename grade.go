@@ -91,7 +91,10 @@ func dayOf(route []sim.Stop, at int) float32 {
 	return float32(at-first) / float32(last-first)
 }
 
-// gradeOfRun returns the grade of where run's hero is.
+// gradeOfRun returns the grade of where run's hero is: in the sundial's arena, that of its hour.
 func (p palettes) gradeOfRun(run *sim.Run) grade {
+	if b, ok := run.Boss(); ok && b.Behavior == content.BossSundial {
+		return sundialGrade(run.Content(), b)
+	}
 	return p.at(run.Zone().ID, dayOf(run.Route(), run.Location().Room))
 }

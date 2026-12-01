@@ -83,8 +83,10 @@ const (
 	EventBreakFree
 	// EventBlink is Source, a time-stalled figure a hit woke, blinking to the hero to strike back.
 	EventBlink
-	// EventPhase is Source, a boss, starting its second phase.
+	// EventPhase is Source, a boss, starting its second phase, or the sundial its next hour, which Target names.
 	EventPhase
+	// EventHeld is Source, the sundial's stop of time, holding the hero.
+	EventHeld
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -158,6 +160,8 @@ func (k EventKind) String() string {
 		return "blink"
 	case EventPhase:
 		return "boss_phase"
+	case EventHeld:
+		return "held"
 	}
 	return "unknown"
 }

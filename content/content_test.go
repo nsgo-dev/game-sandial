@@ -220,6 +220,17 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"machines that land before the hero can run out", BossesFile, "scatterWindup: 1200ms", "scatterWindup: 100ms", "rows[3].scatterWindup", "to run out of", ""},
 		{"a scatter of an unknown enemy", BossesFile, "scatter: swarm_mech", "scatter: swarm_bug", "rows[3].scatter", `no enemy "swarm_bug"`, ""},
 		{"claws that do not fly", BossesFile, "claw: canopy_claw", "claw: swarm_mech", "rows[3].claw", "does not fly", ""},
+		{"a sundial noon never open to hits", BossesFile, "noonPattern: [light, marks, light, marks]", "noonPattern: [marks]", "rows[4].noonPattern", "never opens the heart", ""},
+		{"a sundial move of another hour", BossesFile, "duskPattern: [gnomon, stop, gnomon, stop]", "duskPattern: [gnomon, light]", "rows[4].duskPattern", `unknown move "light"`, ""},
+		{"dusk before noon", BossesFile, "duskAt: 0.34", "duskAt: 0.8", "rows[4].duskAt", "outside 0 to noonAt", ""},
+		{"a gnomon too tall to jump", BossesFile, "gnomonHeight: 60", "gnomonHeight: 300", "rows[4].gnomonHeight", "not lower than the hero's", ""},
+		{"a shadow that outruns the hero", BossesFile, "shadeSpeed: 140", "shadeSpeed: 500", "rows[4].shadeSpeed", "outruns the hero", ""},
+		{"lit spots too narrow to stand in", BossesFile, "litWidth: 240", "litWidth: 40", "rows[4].litWidth", "cannot hold", ""},
+		{"pillars of light too close together", BossesFile, "lightSpacing: 420", "lightSpacing: 160", "rows[4].lightSpacing", "no room for", ""},
+		{"light that falls before the hero can run out", BossesFile, "lightWindup: 1000ms", "lightWindup: 100ms", "rows[4].lightWindup", "to run out of", ""},
+		{"stopped time signalled too briefly to dodge again", BossesFile, "stopWindup: 1200ms", "stopWindup: 500ms", "rows[4].stopWindup", "dodge cooldown", ""},
+		{"a sundial grade of no palette stop", BossesFile, "grades: [coast_dawn, coast_noon, center_dusk]", "grades: [coast_dawn, coast_noon, center_evening]", "rows[4].grades", `no palette stop "center_evening"`, ""},
+		{"a dial turning its platforms into the ground", BossesFile, "dialRadius: 300", "dialRadius: 420", "rows[4].dialRadius", "graze the ground", ""},
 		{"a palette stop of an unknown zone", PalettesFile, "zone: salt_flats", "zone: salt_flat", "rows[5].zone", `no zone "salt_flat"`, ""},
 		{"a palette color that is not hex", PalettesFile, `multiply: "#E4D6E2"`, `multiply: "E4D6E2"`, "rows[0].multiply", "not #RRGGBB", ""},
 		{"a negative saturation", PalettesFile, "saturation: 0.85", "saturation: -0.85", "rows[0].saturation", "negative", ""},
@@ -320,7 +331,10 @@ func TestLoadRefusesAZoneWithoutItsPalette(t *testing.T) {
 		t.Fatal(err)
 	}
 	center := string(b[bytes.Index(b, []byte("  - id: center_dusk")):])
-	_, err = Load(edited(t, PalettesFile, center, ""))
+	fsys := edited(t, PalettesFile, center, "").(fstest.MapFS)
+	// The sundial grades its dusk by a stop of the center, which goes with it.
+	fsys[BossesFile].Data = bytes.Replace(fsys[BossesFile].Data, []byte("center_dusk"), []byte("coast_dusk"), 1)
+	_, err = Load(fsys)
 	le, ok := loaderr.As(err)
 	if !ok || le.File != dataPath(ZonesFile) || le.Field != "rows[4].id" || !strings.Contains(err.Error(), "center has 0 palette stops") {
 		t.Fatalf("Load = %v, want zones.yaml's center refused for having no stops", err)

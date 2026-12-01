@@ -89,7 +89,7 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 		b.waves[i].seen = false
 	}
 	for _, h := range obs.Hazards {
-		if h.VX == 0 || sweeps(h.Source) || closes(h.Source) {
+		if h.VX == 0 || h.VY != 0 || sweeps(h.Source) || closes(h.Source) {
 			continue
 		}
 		step := h.VX * float32(dt.Seconds())
@@ -124,7 +124,7 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 		b.shadows[i].seen = false
 	}
 	for _, s := range obs.Signals {
-		if s.Zone.Empty() || travels(s.Source) || sweeps(s.Source) || closes(s.Source) || b.trackAt(s.Attacker) != nil {
+		if s.Zone.Empty() || travels(s.Source) || sweeps(s.Source) || closes(s.Source) || stops(s.Source) || b.trackAt(s.Attacker) != nil {
 			continue
 		}
 		var sh *shadowTrack

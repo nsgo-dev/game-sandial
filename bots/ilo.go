@@ -56,6 +56,8 @@ type Ilo struct {
 	warnedAt, warnDelay int
 	scan                scanTrack
 	gate                gateTrack
+	// stop is the sundial's stop of time in sight.
+	stop stopTrack
 	// nav is the plan of the tall room the bot climbs; goal is the far node it walks to while looking around, explored the ones it has been to, chase where it last saw what it climbs after and linger the step until which it waits there, landX where the jump or drop under way lands and plan the path it follows.
 	nav      *navMap
 	goal     *node
@@ -188,6 +190,7 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	b.watch(obs, dt, rng)
 	b.watchScan(obs, dt, rng)
 	b.watchGates(obs, dt, rng)
+	b.watchStop(obs, dt, rng)
 
 	var move, aim float32
 	var jump, attack, dodge, skill bool
@@ -203,13 +206,15 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		move, aim, attack, skill = m, 0, false, false
 	} else if m, ok := b.fogOut(obs); ok {
 		move, aim, attack, skill = m, 0, false, false
-	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move)) || fogAhead(obs, sign(move))) {
+	} else if m, ok := b.shadeOut(obs); ok {
+		move, aim, attack, skill = m, 0, false, false
+	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move)) || fogAhead(obs, sign(move)) || b.shadeAhead(obs, sign(move))) {
 		move = 0
 	}
 	if skill && b.waveComing(obs.Hero, dt) {
 		skill = false
 	}
-	if j, d := b.overWave(obs, dt); j {
+	if j, d := b.overWave(obs, dt); j || b.wallSweep(obs) {
 		jump, b.fullJump = true, true
 	} else if d != 0 && !dodge && b.canDodge(obs) {
 		dodge, dash = true, d
@@ -217,6 +222,8 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	if !dodge && b.canDodge(obs) {
 		if s := b.shadowDodge(obs, dt); s != nil {
 			dodge, dash = true, s.dir
+		} else if b.stopDodge(dt) || b.bulletDodge(obs, dt) {
+			dodge, dash = true, b.dir
 		}
 	}
 	if dodge {

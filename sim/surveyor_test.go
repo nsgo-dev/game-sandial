@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -197,7 +198,7 @@ func TestTheSurveyorReplaysExactly(t *testing.T) {
 	}
 	a, ba, ha, pa := play()
 	b, bb, hb, pb := play()
-	if a != b || ba != bb || !slices.Equal(ha, hb) || !slices.Equal(pa, pb) {
+	if a != b || !reflect.DeepEqual(ba, bb) || !slices.Equal(ha, hb) || !slices.Equal(pa, pb) {
 		t.Fatalf("two runs of the same inputs ended apart: %+v %+v and %+v %+v", a, ba, b, bb)
 	}
 }
