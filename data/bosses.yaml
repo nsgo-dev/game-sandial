@@ -62,6 +62,33 @@ rows:
     placeholder: true
   - id: floodgate
     name: 闸门
+    behavior: floodgate
+    room: floodgate
+    machine: true
+    health: 1600
+    width: 200
+    height: 140
+    aloft: 520
+    towerWidth: 600
+    towerHeight: 840
+    pattern: [slam, gates, summon, slam, gates]
+    opening: 2s
+    rest: 1200ms
+    slamWindup: 900ms
+    slamDamage: 16
+    slamWidth: 180
+    slams: 4
+    stuck: 3s
+    rebuild: 5s
+    gateWindup: 1500ms
+    gateDamage: 18
+    gateSpeed: 360
+    gateHeight: 300
+    summonWindup: 1200ms
+    summon: city_defense_mech
+    summonCount: 2
+    secondPhase: 0.5
+    placeholder: true
   - id: canopy
     name: 林冠
   - id: giant_sundial

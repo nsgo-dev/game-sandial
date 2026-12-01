@@ -398,7 +398,7 @@ func (c *Content) checkRewards(l *loader) error {
 	return nil
 }
 
-// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, and a scan that outruns the hero or finds no pillar to hide behind; the reach check keeps every pillar of a boss room within the hero's jumps.
+// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, a scan that outruns the hero or finds no pillar to hide behind, and gates with no ledge above them left in the second phase; the reach check keeps every pillar of a boss room within the hero's jumps.
 func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 	used := make([]bool, len(c.Bosses))
 	for i, z := range c.Zones {
@@ -434,8 +434,14 @@ func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 		if cols, _ := room.FindAll(GlyphBoss); len(cols) != 1 {
 			return l.locate(BossesFile, i, cellf("room", "mark the boss's place in its room with one B", "layout %q has %d boss places (B)", b.Layout(), len(cols)))
 		}
-		if b.Behavior == BossSurveyor {
+		switch b.Behavior {
+		case BossSurveyor:
 			if err := c.checkSurveyor(l, i, room, runOut); err != nil {
+				return err
+			}
+			continue
+		case BossFloodgate:
+			if err := c.checkFloodgate(l, i, room, runOut, jump); err != nil {
 				return err
 			}
 			continue
@@ -446,6 +452,31 @@ func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 		if need := runOut(b.PourWidth); b.BackflowWindup <= need {
 			return l.locate(BossesFile, i, cellf("backflowWindup", "make it longer than the run out from under a pour", "backflowWindup %v is not longer than the %v the hero takes to run out of a %d-point pour", b.BackflowWindup, need.Round(time.Millisecond), b.PourWidth))
 		}
+	}
+	return nil
+}
+
+// checkFloodgate refuses a floodgate row i whose moves the hero could not avoid in room: a slam that lands before the hero can run out from under it, gates a jump from the ground clears, which the design leaves to the upper ledges alone, or no ledge above the gates once the second phase drops the highest row of them.
+func (c *Content) checkFloodgate(l *loader, i int, room *Room, runOut func(int) time.Duration, jump float32) error {
+	b := &c.Bosses[i]
+	bad := func(field, fix, format string, args ...any) error {
+		return l.locate(BossesFile, i, cellf(field, fix, format, args...))
+	}
+	if c.Enemy(b.Summon) == nil {
+		return bad("summon", "name an enemy of enemies.yaml by its id", "no enemy %q", b.Summon)
+	}
+	if need := runOut(b.SlamWidth); b.SlamWindup <= need {
+		return bad("slamWindup", "make it longer than the run out from under an arm", "slamWindup %v is not longer than the %v the hero takes to run out of a %d-point arm", b.SlamWindup, need.Round(time.Millisecond), b.SlamWidth)
+	}
+	if float32(b.GateHeight) <= jump {
+		return bad("gateHeight", "make it taller than the hero's jump so only the upper ledges clear it", "%d-point gates are no taller than the hero's %.0f-point jump", b.GateHeight, jump)
+	}
+	_, by, _ := room.Find(GlyphBoss)
+	// top is the lowest row whose ledge the hero stands on above the gates.
+	top := by + 1 - (b.GateHeight+room.TileSize-1)/room.TileSize
+	rows := room.LedgeRows()
+	if len(rows) < 2 || rows[1] > top {
+		return bad("gateHeight", "lower the gates, or lay two rows of ledges (=) above them", "layout %q keeps no row of ledges above %d-point gates once its highest row falls", b.Layout(), b.GateHeight)
 	}
 	return nil
 }

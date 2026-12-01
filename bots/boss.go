@@ -9,7 +9,7 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// How Ilo fights a boss: it waits standoff points from the boss's body for an opening, jumps the shockwaves running along the ground, runs out from under the shadows of falling strikes, dodging when it cannot, and runs past the pillar a scan will stop at to hide behind it.
+// How Ilo fights a boss: it waits standoff points from the boss's body for an opening, jumps the shockwaves running along the ground, runs out from under the shadows of falling strikes, dodging when it cannot, runs past the pillar a scan will stop at to hide behind it, and climbs to a ledge above gates closing along the ground.
 const (
 	standoff float32 = 320
 	// waveLead is how many steps before a shockwave reaches the hero a well-timed jump leaves the ground, enough to rise over it.
@@ -43,6 +43,16 @@ type scanTrack struct {
 	alertAt int
 	seen    bool
 }
+
+// gateTrack follows gates the bot has noticed closing: the top of the ground they close over, from their windup until they are gone, and the node above them it climbs to.
+type gateTrack struct {
+	top     float32
+	alertAt int
+	goal    *node
+}
+
+// closes reports whether a move closes gates along the ground that no jump or dodge passes, only the ledges above them.
+func closes(source string) bool { return strings.HasSuffix(source, "/gates") }
 
 // sweeps reports whether a move sweeps a laser along the ground that no jump or dodge passes, only cover.
 func sweeps(source string) bool { return strings.HasSuffix(source, "/scan") }
@@ -79,7 +89,7 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 		b.waves[i].seen = false
 	}
 	for _, h := range obs.Hazards {
-		if h.VX == 0 || sweeps(h.Source) {
+		if h.VX == 0 || sweeps(h.Source) || closes(h.Source) {
 			continue
 		}
 		step := h.VX * float32(dt.Seconds())
@@ -114,7 +124,7 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 		b.shadows[i].seen = false
 	}
 	for _, s := range obs.Signals {
-		if s.Zone.Empty() || travels(s.Source) || sweeps(s.Source) || b.trackAt(s.Attacker) != nil {
+		if s.Zone.Empty() || travels(s.Source) || sweeps(s.Source) || closes(s.Source) || b.trackAt(s.Attacker) != nil {
 			continue
 		}
 		var sh *shadowTrack
@@ -157,6 +167,98 @@ func (b *Ilo) watchScan(obs *Observation, dt time.Duration, rng *random.Stream) 
 		}
 	}
 	b.scan = scanTrack{}
+}
+
+// watchGates notices gates' windup after the bot's reaction time, plans the room as it stands then, and keeps the gates in mind until they are gone.
+func (b *Ilo) watchGates(obs *Observation, dt time.Duration, rng *random.Stream) {
+	top := float32(0)
+	for _, s := range obs.Signals {
+		if closes(s.Source) {
+			top = s.Zone.Y
+		}
+	}
+	for _, h := range obs.Hazards {
+		if closes(h.Source) {
+			top = h.Box.Y
+		}
+	}
+	switch {
+	case top == 0:
+		b.gate = gateTrack{}
+	case b.gate.top == 0:
+		delay, _ := b.notice(dt, rng)
+		b.gate = gateTrack{top: top, alertAt: b.step + delay}
+		// Slams break ledges and the second phase drops some, so the plan is drawn anew from the room as it stands.
+		b.nav = newNavMap(obs.Grid, obs.Baskets)
+	}
+}
+
+// rise returns how to climb to the nearest ledge above noticed gates, and to hold still once there; ok is false while no gates threaten.
+func (b *Ilo) rise(obs *Observation) (move float32, jump, ok bool) {
+	g := &b.gate
+	if g.top == 0 || b.step < g.alertAt || b.nav == nil || obs.Grid == nil {
+		return 0, false, false
+	}
+	h := obs.Hero
+	if !h.Grounded {
+		if b.landX == 0 {
+			return 0, false, true
+		}
+		return b.steer(h.Box), false, true
+	}
+	b.landX = 0
+	if h.Box.Bottom() <= g.top+1 {
+		return 0, false, true
+	}
+	m := b.nav
+	from, on := m.at(h.Box)
+	if !on {
+		return 0, false, false
+	}
+	var p []edge
+	if g.goal != nil {
+		p = m.path(from, *g.goal)
+	}
+	if len(p) == 0 {
+		g.goal, p = b.above(from, g.top)
+	}
+	if len(p) == 0 {
+		return 0, false, false
+	}
+	b.plan = p
+	move, jump, _, ok = b.take(obs, from, p)
+	return move, jump, ok
+}
+
+// above returns the node whose feet stand no lower than top that the cheapest path from from reaches, and that path, or nil.
+func (b *Ilo) above(from node, top float32) (*node, []edge) {
+	m := b.nav
+	var best *node
+	var bestPath []edge
+	cost := 0
+	for y := range m.rows {
+		if float32(y+1)*m.tile > top {
+			break
+		}
+		for x := range m.cols {
+			n := node{x, y}
+			if _, ok := m.edges[n]; !ok {
+				continue
+			}
+			p := m.path(from, n)
+			if len(p) == 0 {
+				continue
+			}
+			c := 0
+			for _, e := range p {
+				c += e.cost
+			}
+			if best == nil || c < cost {
+				best, bestPath, cost = &n, p, c
+			}
+		}
+	}
+	return best, bestPath
 }
 
 // cover returns the way to run to hide from a noticed scan: right, past the pillar it stops at, while the hero stands in its way.

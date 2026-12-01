@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
@@ -84,9 +85,12 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 	signals := run.Signals()
 	boss, fighting := run.Boss()
 	if fighting {
-		if boss.Behavior == content.BossSurveyor {
+		switch boss.Behavior {
+		case content.BossSurveyor:
 			drawTripod(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot), g)
-		} else {
+		case content.BossFloodgate:
+			drawGateFrame(d, boss, signals, g)
+		default:
 			drawTower(d, boss, signalOf(signals, boss.Emitter), g)
 		}
 	}
@@ -95,7 +99,7 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 		case !fighting:
 		case sg.Attacker == boss.Emitter && boss.Behavior == content.BossSurveyor:
 			drawSighting(d, boss, sg, g)
-		case sg.Attacker == boss.Emitter, sg.Attacker == boss.Foot:
+		case sg.Attacker == boss.Emitter, sg.Attacker == boss.Foot, boss.Behavior == content.BossFloodgate && slices.Contains(boss.Arms[:], sg.Attacker):
 			drawShadow(d, sg, g)
 		}
 		drawDangerZone(d, sg, g)
@@ -340,6 +344,8 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal, g grade) {
 		d.SetFillColor(g.of(colInk)).BeginPath().Ellipse(0, -h*0.04, w*0.07, w*0.07).Fill()
 	case content.BossSurveyor:
 		drawSurveyorHead(d, w, h, fill, g)
+	case content.BossFloodgate:
+		drawGateHead(d, w, h, fill, g)
 	case content.BehaviorBurrow:
 		if e.Hidden {
 			// Under the sand only its bulge shows, rising through the windup.
@@ -552,15 +558,19 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32, g grad
 	}
 	d.Stroke()
 
-	// Each run of ledge tiles is one plank.
+	// Each run of ledge tiles is one plank; a ledge a boss broke is gone from the grid until it grows back.
+	grid := run.Grid()
+	ledge := func(c, r int) bool {
+		return at(c, r) == content.GlyphLedge && grid.TileFlagsAt(c, r)&physics.TileOneWay != 0
+	}
 	d.SetFillColor(g.of(colLedge))
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
-			if at(c, r) != content.GlyphLedge || (c > c0 && at(c-1, r) == content.GlyphLedge) {
+			if !ledge(c, r) || (c > c0 && ledge(c-1, r)) {
 				continue
 			}
 			end := c
-			for end+1 <= c1 && at(end+1, r) == content.GlyphLedge {
+			for end+1 <= c1 && ledge(end+1, r) {
 				end++
 			}
 			d.BeginPath().Rect(float32(c)*t, float32(r)*t, float32(end-c+1)*t, t/4).Fill().Stroke()
@@ -752,6 +762,10 @@ func drawShadow(d *core.Drawing, sg sim.Signal, g grade) {
 func drawHazard(d *core.Drawing, h sim.Hazard, g grade) {
 	if laser(h.Source) {
 		drawLaser(d, h, g)
+		return
+	}
+	if gateLeaf(h.Source) {
+		drawGateLeaf(d, h, g)
 		return
 	}
 	b := h.Box

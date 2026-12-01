@@ -74,13 +74,15 @@ const (
 	EventMemory
 	// EventShatter is a laser shattering a salt pillar.
 	EventShatter
-	// EventSummon is Source, a captain, calling Target to its sides.
+	// EventSummon is Source, a captain or a boss, calling Target to its sides.
 	EventSummon
 	// EventRopeCut is a hit cutting the rope of Target, a basket, which falls and breaks.
 	EventRopeCut
 	// EventGrab is Source, a vine mech's lash, seizing the hero, and EventBreakFree the hero struggling free of its hold.
 	EventGrab
 	EventBreakFree
+	// EventPhase is Source, a boss, starting its second phase.
+	EventPhase
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -150,6 +152,8 @@ func (k EventKind) String() string {
 		return "grab"
 	case EventBreakFree:
 		return "break_free"
+	case EventPhase:
+		return "boss_phase"
 	}
 	return "unknown"
 }
