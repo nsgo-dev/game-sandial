@@ -38,6 +38,8 @@ type Ilo struct {
 	pushed bool
 	// fullJump holds the next jump to its full height, as over a shockwave.
 	fullJump bool
+	// descend is the end of the ledge it walks to, to step off toward what it fights below, or 0.
+	descend int
 	// mash is how many times a second it presses dodge against a hold; held is that it knows the hero is held, and mashWait the steps until its next press.
 	mash     float64
 	held     bool
@@ -306,9 +308,9 @@ func (b *Ilo) follow(obs *Observation) {
 	b.tracks = kept
 }
 
-// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive, a charge, a swoop, a ram, a dart or a lunge.
+// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive, a charge, a swoop, a ram, a dart, a lunge or a gatekeeper's copied dash or plunge.
 func travels(source string) bool {
-	for _, move := range []string{"/leap", "/dive", "/charge", "/swoop", "/ram", "/dart", "/lunge"} {
+	for _, move := range []string{"/leap", "/dive", "/charge", "/swoop", "/ram", "/dart", "/lunge", "/" + sim.CopyDash, "/" + sim.CopyPlunge} {
 		if strings.HasSuffix(source, move) {
 			return true
 		}
@@ -444,6 +446,9 @@ func (b *Ilo) dashWay(t *track, obs *Observation) int {
 	return way
 }
 
+// strikeHigh is how far above the hero's head what it fights may stand for a jump to carry the strike to it.
+const strikeHigh float32 = 120
+
 // fight picks movement, jump, attack and skill: chase and strike the nearest enemy it can reach, or else wait by a boss out of reach, run for an open exit, or walk a closed room from wall to wall until its waves show up.
 func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bool) {
 	h := obs.Hero
@@ -455,7 +460,7 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			continue
 		}
 		// What flies higher than a jump carries the strike, or an up shot flies, waits until it comes down.
-		high := float32(120)
+		high := strikeHigh
 		if obs.Weapon != nil && obs.Weapon.Attack == content.AttackArrow {
 			high = float32(obs.Weapon.UpReach)
 		}
@@ -468,13 +473,16 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	}
 
 	dir := b.dir
+	// descend is the end of the ledge the bot steps off toward what is below, kept while it walks there.
+	descend := b.descend
+	b.descend = 0
 	boss := b.boss()
 	ranged := obs.Weapon != nil && obs.Weapon.Attack == content.AttackArrow
-	// thin is a strike under half the hero's height, which must line up with what it strikes, and drop is stepping off a ledge with one, which jumping at the edge would carry back over the ledge, out of line with what is below.
+	// thin is a strike under half the hero's height, which must line up with what it strikes, and drop is stepping off a ledge, which jumping at the edge would carry back over the ledge, out of line with what is below.
 	thin := obs.Weapon != nil && float32(obs.Weapon.HitHeight) < h.Box.H/2
 	drop := false
 	climbed := false
-	if tall(obs) {
+	if tall(obs) || b.perched(obs, target) {
 		var m float32
 		if m, jump, drop, climbed = b.climb(obs, target); climbed && m != 0 {
 			move, dir = m, sign(m)
@@ -529,12 +537,16 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			// The bow shoots straight up, and an up strike reaches a drone hovering low: get under what flies above.
 			move = float32(dir)
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
-			// It stands on a ledge above the target: step off the end toward the target, or else the nearer end, rather than strike the air over it.
-			if !edgeToward(obs.Grid, h.Box, dir) {
-				dir = dropSide(obs.Grid, h.Box)
+			// It stands on a ledge above the target: step off the end toward the target, or else the nearer end, rather than strike the air over it. It keeps to the end it chose, which a target under the ledge's middle would flip as the hero passes over it.
+			if descend == 0 || !edgeToward(obs.Grid, h.Box, descend) {
+				descend = dir
+				if !edgeToward(obs.Grid, h.Box, dir) {
+					descend = dropSide(obs.Grid, h.Box)
+				}
 			}
+			dir, b.descend = descend, descend
 			move = float32(dir)
-			drop = thin || dir == sign(ex-hx)
+			drop = true
 		case shield && gap < reach && obs.Grid != nil && h.Grounded && overhead(obs.Grid, h.Box, target.box):
 			// A ledge over the shield would catch the jump: back off and let it follow into the open.
 			move = float32(-dir)

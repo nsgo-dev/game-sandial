@@ -24,6 +24,7 @@ const (
 	PlayerFile     = "player.yaml"
 	WeaponsFile    = "weapons.yaml"
 	EnemiesFile    = "enemies.yaml"
+	EnhancedFile   = "enhanced.yaml"
 	RelicsFile     = "relics.yaml"
 	TagsFile       = "tags.yaml"
 	SetsFile       = "sets.yaml"
@@ -48,7 +49,8 @@ type Content struct {
 	Movement platformer.Config
 	Weapons  []Weapon
 	// Dummies are the targets test rooms stand.
-	Dummies  []Dummy
+	Dummies []Dummy
+	// Enemies are the rows of enemies.yaml, then the enhanced enemies enhanced.yaml makes of them.
 	Enemies  []Enemy
 	Bosses   []Boss
 	Relics   []Relic
@@ -67,6 +69,8 @@ type Content struct {
 	Encounters    []Encounter
 	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
 	Layouts map[string]*Room
+	// baseEnemies is how many of Enemies come from enemies.yaml.
+	baseEnemies int
 }
 
 // Load reads and checks the tables in fsys. Every error names the file, and the line and field where the file has one.
@@ -89,6 +93,11 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Enemies, err = loadRows[Enemy](l, EnemiesFile); err != nil {
+		return nil, err
+	}
+	if rows, err := loadRows[Enhancement](l, EnhancedFile); err != nil {
+		return nil, err
+	} else if err := c.addEnhanced(l, rows); err != nil {
 		return nil, err
 	}
 	if c.Bosses, err = loadRows[Boss](l, BossesFile); err != nil {

@@ -20,9 +20,9 @@ func TestDefaultContentLoads(t *testing.T) {
 	if c.Room == nil || c.Player.Width == 0 || c.Movement.RunSpeed == 0 || c.RewardLibrary == nil {
 		t.Fatalf("Default() = %+v, want every table loaded", c)
 	}
-	// design.md's first release: six weapons, sixty relics, twenty-one enemies, five zones and their five bosses.
-	if len(c.Weapons) != 6 || len(c.Relics) != 60 || len(c.Enemies) != 22 || len(c.Zones) != 5 || len(c.Bosses) != 5 {
-		t.Errorf("%d weapons, %d relics, %d enemies, %d zones; want 6, 60, 22 and 5", len(c.Weapons), len(c.Relics), len(c.Enemies), len(c.Zones))
+	// design.md's first release: six weapons, sixty relics, twenty-one enemies and the canopy's claw besides the center's enhanced ones, five zones and their five bosses.
+	if len(c.Weapons) != 6 || len(c.Relics) != 60 || c.baseEnemies != 22 || len(c.Zones) != 5 || len(c.Bosses) != 5 {
+		t.Errorf("%d weapons, %d relics, %d enemies, %d zones; want 6, 60, 22 and 5", len(c.Weapons), len(c.Relics), c.baseEnemies, len(c.Zones))
 	}
 	initial := 0
 	for _, r := range c.Relics {
@@ -35,8 +35,40 @@ func TestDefaultContentLoads(t *testing.T) {
 	}
 }
 
+// TestTheCenterSendsEveryEarlierEnemyEnhanced checks design.md's continent center: the regular enemies of the earlier zones, each enhanced, with the time-stalled figure and the gatekeeper.
+func TestTheCenterSendsEveryEarlierEnemyEnhanced(t *testing.T) {
+	c := Default()
+	center := c.Zone("center")
+	for _, z := range c.Zones {
+		if z.ID == center.ID {
+			continue
+		}
+		for _, id := range z.Enemies {
+			if !slices.Contains(center.Enemies, id+EnhancedSuffix) {
+				t.Errorf("the center does not send %s enhanced", id)
+			}
+		}
+	}
+	for _, id := range center.Enemies {
+		e := c.Enemy(id)
+		if !e.Enhanced {
+			if e.Behavior != BehaviorStalled {
+				t.Errorf("the center sends %s, neither enhanced nor a time-stalled figure", id)
+			}
+			continue
+		}
+		base := c.Enemy(strings.TrimSuffix(id, EnhancedSuffix))
+		if e.Health <= base.Health || e.Damage <= base.Damage || e.Windup != base.Windup {
+			t.Errorf("%s has health %d, damage %d and windup %v over %d, %d and %v; want more health and damage and the same windup", id, e.Health, e.Damage, e.Windup, base.Health, base.Damage, base.Windup)
+		}
+	}
+	if !slices.Equal(center.Elites, []string{"gatekeeper"}) || c.Enemy("gatekeeper").Behavior != BehaviorCopy || center.EliteRooms != 2 {
+		t.Errorf("the center's elites are %v over %d rooms, want the copying gatekeeper over 2", center.Elites, center.EliteRooms)
+	}
+}
+
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, EnhancedFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -119,6 +151,12 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a hold no struggle breaks", EnemiesFile, "breakFree: 6", "breakFree: 0", "rows[17].breakFree", "breakFree 0 is not positive", ""},
 		{"a spore cap without its fog", EnemiesFile, "    fogDuration: 4s\n", "", "rows[16].fogDuration", "fogDuration 0 is not positive", ""},
 		{"a lunge too slow to dodge", EnemiesFile, "    lungeX: 1100\n    recover: 900ms", "    lungeX: 300\n    recover: 900ms", "rows[15].lungeX", "takes 447ms to pass the hero", ""},
+		{"an enhanced enemy weaker than its base", EnhancedFile, "  - id: sand_flea\n    health: 1.5", "  - id: sand_flea\n    health: 0.8", "rows[0].health", "health 0.8 is below 1", ""},
+		{"an enhanced elite", EnhancedFile, "id: vine_mech", "id: brood_mother", "rows[15].id", "brood_mother is an elite", ""},
+		{"an enhanced enemy no zone sends", ZonesFile, "vine_mech_enhanced, time_lagger", "time_lagger", "rows[15].id", "no zone sends vine_mech_enhanced", EnhancedFile},
+		{"a time-stalled figure that walks", EnemiesFile, "    speed: 0\n    parts: 2\n    behavior: stalled", "    speed: 40\n    parts: 2\n    behavior: stalled", "rows[19].speed", "speed 40 is not 0", ""},
+		{"a gatekeeper without its dash", EnemiesFile, "dashLength: 520", "dashLength: 0", "rows[20].dashLength", "dashLength 0 is not positive", ""},
+		{"a copied dash too slow to dodge", EnemiesFile, "lungeX: 1200\n    lungeY: 1100", "lungeX: 400\n    lungeY: 1100", "rows[20].lungeX", "to pass the hero", ""},
 		{"an enemy no zone sends", ZonesFile, ", time_lagger]", "]", "rows[19].id", "no zone sends time_lagger", EnemiesFile},
 		{"a repeated id", WeaponsFile, "id: pole", "id: dagger", "rows[1].id", `id "dagger" repeats row 1`, ""},
 		{"a start weapon that does not exist", PlayerFile, "startWeapon: dagger", "startWeapon: sword", "rows[0].startWeapon", `no weapon "sword"`, ""},
@@ -271,7 +309,7 @@ func TestTablesRoundTrip(t *testing.T) {
 	roundTrip(t, []Player{c.Player})
 	roundTrip(t, c.Weapons)
 	roundTrip(t, c.Dummies)
-	roundTrip(t, c.Enemies)
+	roundTrip(t, c.Enemies[:c.baseEnemies])
 	roundTrip(t, c.Encounters)
 	roundTrip(t, c.Palettes)
 }

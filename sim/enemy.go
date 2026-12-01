@@ -54,6 +54,9 @@ type Enemy struct {
 	Wall int
 	// Holding reports a vine mech holding the hero.
 	Holding bool
+	// Enhanced reports an enemy the continent center enhances, Still a time-stalled figure no hit has woken, and Move the move of the hero's a gatekeeper copies.
+	Enhanced, Still bool
+	Move            string
 }
 
 // The move each behavior attacks with, which hits on the hero report after the enemy's id.
@@ -77,6 +80,7 @@ var moves = map[string]string{
 	content.BehaviorSpore:   "puff",
 	content.BehaviorGrab:    "grab",
 	content.BehaviorBrood:   "slam",
+	content.BehaviorStalled: "counter",
 }
 
 // enemy is one enemy of a room, moved and attacking by its behavior.
@@ -137,6 +141,9 @@ type enemy struct {
 	disguised bool
 	spread    float32
 	holding   bool
+	// provoked reports a time-stalled figure a hit has woken, which blinks to strike back once it may, and copy the move a gatekeeper copies.
+	provoked bool
+	copy     string
 	// hop is the speed a rust forest walker hops at to climb wreckage in its way, or 0 for one that does not.
 	hop float32
 	// grid is the room's tiles, which a flyer keeps out of and a worm creeps inside.
@@ -198,7 +205,12 @@ func (e *enemy) hurtbox() physics.Box {
 func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft && !e.reflected && !e.cut }
 
 // source names the enemy and its move, as hits on the hero report them.
-func (e *enemy) source() string { return e.row.ID + "/" + moves[e.row.Behavior] }
+func (e *enemy) source() string {
+	if e.row.Behavior == content.BehaviorCopy {
+		return e.row.ID + "/" + e.copy
+	}
+	return e.row.ID + "/" + moves[e.row.Behavior]
+}
 
 func (e *enemy) setPhase(p EnemyPhase) { e.phase, e.age = p, 0 }
 
@@ -228,7 +240,7 @@ func (e *enemy) pace() float32 {
 
 // shove pushes it at speed, unless it is attacking or too heavy to push.
 func (e *enemy) shove(speed float32) {
-	if e.phase != EnemyAttack && e.row.Behavior != content.BehaviorHeavy && e.row.Behavior != content.BehaviorBrood && !e.holding {
+	if e.phase != EnemyAttack && e.row.Behavior != content.BehaviorHeavy && e.row.Behavior != content.BehaviorBrood && e.row.Behavior != content.BehaviorStalled && !e.holding {
 		e.push = speed
 	}
 }
@@ -336,7 +348,7 @@ func (e *enemy) step(hero physics.Box, grid physics.TileGrid, gravity, maxFall f
 	switch e.row.Behavior {
 	case content.BehaviorPulse, content.BehaviorWall, content.BehaviorBrood:
 	case content.BehaviorLeap, content.BehaviorGuard, content.BehaviorCharge, content.BehaviorShell, content.BehaviorHeavy, content.BehaviorCaptain,
-		content.BehaviorSwarm, content.BehaviorAmbush, content.BehaviorSpore, content.BehaviorGrab:
+		content.BehaviorSwarm, content.BehaviorAmbush, content.BehaviorSpore, content.BehaviorGrab, content.BehaviorStalled, content.BehaviorCopy:
 		b.VX = walk + e.push
 		if e.hop > 0 && b.Grounded && (walk < 0 && b.OnLeftWall || walk > 0 && b.OnRightWall) {
 			b.VY = -e.hop
@@ -449,6 +461,11 @@ func (e *enemy) idle(hero physics.Box, side int, gravity, pace float32, interval
 		if dist > float32(r.Reach)*0.7 {
 			return float32(side) * speed
 		}
+	case content.BehaviorStalled:
+		// It stands still; the run blinks it to the hero once a hit wakes it.
+		e.facing = side
+	case content.BehaviorCopy:
+		return e.idleCopy(hero, side, gravity, ready)
 	case content.BehaviorShoot:
 		// It holds its altitude and drifts in to within its reach of the hero, then fires at the ground under the hero from up to twice that.
 		e.facing = side
@@ -555,11 +572,11 @@ func (e *enemy) startWindup(dir int, zone physics.Box) {
 func (e *enemy) attack(hero physics.Box) bool {
 	r := e.row
 	b := e.body.Body
-	switch r.Behavior {
+	switch e.act() {
 	case content.BehaviorLeap:
 		b.VX, b.VY = e.lungeX, -r.LungeY
 	case content.BehaviorGuard, content.BehaviorShell, content.BehaviorShoot, content.BehaviorPulse, content.BehaviorHeavy, content.BehaviorCaptain,
-		content.BehaviorSpore, content.BehaviorGrab, content.BehaviorBrood:
+		content.BehaviorSpore, content.BehaviorGrab, content.BehaviorBrood, content.BehaviorStalled:
 		// These strike their zone the moment the windup ends.
 		e.setPhase(EnemyRecover)
 		e.struck = overlaps(hero, e.zone)
@@ -582,7 +599,7 @@ func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxF
 	r := e.row
 	b := e.body.Body
 	secs := float32(StepDuration.Seconds()) * pace
-	switch r.Behavior {
+	switch e.act() {
 	case content.BehaviorLeap:
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		e.body.Move(grid, nil, nil, time.Duration(float64(StepDuration)*float64(pace)))
@@ -609,7 +626,8 @@ func (e *enemy) attacking(hero physics.Box, grid physics.TileGrid, gravity, maxF
 		b.VY = min(b.VY+gravity*secs, maxFall)
 		e.body.Move(grid, nil, nil, time.Duration(float64(StepDuration)*float64(pace)))
 		moved := abs(b.Bounds().X - x)
-		if e.travel += moved; e.travel >= float32(r.ZoneWidth) || moved < r.LungeX*secs/4 {
+		// It runs the ground of its zone, which reaches its own width beyond where it stood.
+		if e.travel += moved; e.travel >= e.zone.W-b.Bounds().W || moved < r.LungeX*secs/4 {
 			b.VX = 0
 			e.setPhase(EnemyRecover)
 		}
@@ -670,6 +688,7 @@ func (e *enemy) view() Enemy {
 		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
 		Shell: e.shell, MaxShell: e.row.ShellHealth, Reflected: e.reflected,
 		Rope: e.rope(), Cut: e.cut, Wall: e.wallDir, Holding: e.holding,
+		Enhanced: e.row.Enhanced, Still: e.row.Behavior == content.BehaviorStalled && !e.provoked && e.phase == EnemyIdle, Move: e.copy,
 	}
 }
 

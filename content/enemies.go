@@ -45,6 +45,10 @@ const (
 	BehaviorGrab = "grab"
 	// BehaviorBrood never moves, slams the ground around it when the hero comes within its reach, and calls summonCount of the summon enemy to its sides every summonInterval while fewer than summonCap of its brood stand.
 	BehaviorBrood = "brood"
+	// BehaviorStalled never moves until a hit lands on it; then, once its attack interval allows, it blinks to blinkGap behind the hero and strikes its danger zone in front of it, and stands still again where it struck.
+	BehaviorStalled = "stalled"
+	// BehaviorCopy copies the move the hero used last: a strike ahead becomes a slash over its danger zone, an up strike a rise riseHeight tall, a down strike a plunge onto the hero, a dodge a dash dashLength long and a skill a throw throwRange along the ground.
+	BehaviorCopy = "copy"
 )
 
 // The enemy glyphs of a room and the enemies they place, by id in data/enemies.yaml.
@@ -59,6 +63,7 @@ var enemyGlyphs = map[byte]string{
 	GlyphMirrorShade:    "mirror_shade",
 	GlyphSaltShellBeast: "salt_shell_beast",
 	GlyphAmbusher:       "ambusher",
+	GlyphStalled:        "time_lagger",
 }
 
 // EnemyFor returns the id of the enemy glyph g places, or false when g places none.
@@ -69,7 +74,7 @@ func EnemyFor(g byte) (string, bool) {
 
 // EnemyGlyphs returns the enemy glyphs in a fixed order, so a run places its enemies the same way every time.
 func EnemyGlyphs() []byte {
-	return []byte{GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher}
+	return []byte{GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher, GlyphStalled}
 }
 
 // Enemy is a row of data/enemies.yaml: a kind of enemy that zones send, an elite or a regular one.
@@ -136,6 +141,14 @@ type Enemy struct {
 	BreakFree       int           `table:"breakFree"`
 	SqueezeDamage   int           `table:"squeezeDamage"`
 	SqueezeInterval time.Duration `table:"squeezeInterval"`
+	// BlinkGap is how far behind the hero, between their sides, a time-stalled figure blinks to strike back.
+	BlinkGap int `table:"blinkGap"`
+	// RiseHeight, DashLength and ThrowRange are the copies of the hero's up strike, dodge and skill: how tall the rise strikes, how far the dash runs and how far the throw reaches along the ground.
+	RiseHeight int `table:"riseHeight"`
+	DashLength int `table:"dashLength"`
+	ThrowRange int `table:"throwRange"`
+	// Enhanced marks an enemy enhanced.yaml makes.
+	Enhanced bool `table:"-"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -217,6 +230,15 @@ func (e *Enemy) validateBehavior() error {
 			return cellf("summon", "name the enemy of enemies.yaml it calls", "a brood calls no one")
 		}
 		positive = append(positive, cell{"summonCount", float32(e.SummonCount)}, cell{"summonInterval", float32(e.SummonInterval)}, cell{"summonCap", float32(e.SummonCap)})
+	case BehaviorStalled:
+		if e.Speed != 0 {
+			return cellf("speed", "set it to 0; a time-stalled figure only blinks", "speed %d is not 0", e.Speed)
+		}
+		positive = slices.DeleteFunc(positive, func(c cell) bool { return c.field == "speed" })
+		positive = append(positive, cell{"blinkGap", float32(e.BlinkGap)})
+	case BehaviorCopy:
+		positive = append(positive, cell{"lungeX", e.LungeX}, cell{"lungeY", e.LungeY},
+			cell{"riseHeight", float32(e.RiseHeight)}, cell{"dashLength", float32(e.DashLength)}, cell{"throwRange", float32(e.ThrowRange)})
 	case BehaviorHeavy:
 		if e.Armor < 0 || e.Armor >= 1 {
 			return cellf("armor", "write the share of a hit the armor takes, from 0 up to but not 1", "armor %v is outside [0, 1)", e.Armor)
@@ -250,7 +272,7 @@ func (e *Enemy) validateBehavior() error {
 		}
 		positive = append(positive, cell{"turnDelay", float32(e.TurnDelay)}, cell{"shellHealth", float32(e.ShellHealth)})
 	default:
-		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror, shell, heavy, swoop, wall, ram, captain, swarm, ambush, spore, grab or brood, or leave it out", "unknown behavior %q", e.Behavior)
+		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror, shell, heavy, swoop, wall, ram, captain, swarm, ambush, spore, grab, brood, stalled or copy, or leave it out", "unknown behavior %q", e.Behavior)
 	}
 	for _, f := range positive {
 		if f.v <= 0 {

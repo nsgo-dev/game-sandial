@@ -154,6 +154,10 @@ func (r *Run) land(e *enemy, s strike) {
 	}
 	n, broke := e.absorb(max(1, int(math.Round(dmg))), r.weapon.row.ShellFactor())
 	defeated := e.hurt(n, s.knockback, s.dir)
+	if e.row.Behavior == content.BehaviorStalled {
+		// The hit wakes it to strike back.
+		e.provoked = true
+	}
 	r.events = append(r.events, Event{Kind: EventHit, Damage: n, Crit: crit, Source: s.source, Target: e.row.ID})
 	if broke {
 		r.events = append(r.events, Event{Kind: EventShieldBreak, Source: s.source, Target: e.row.ID})

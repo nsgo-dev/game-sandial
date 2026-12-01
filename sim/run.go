@@ -197,6 +197,8 @@ type Run struct {
 	// fogs are the spore fog hanging in the room, and grip the vine mech's hold on the hero, or nil while it is free.
 	fogs []fog
 	grip *grip
+	// lastMove is the move of the hero's a gatekeeper copies, the last it made in the room, or "" before its first.
+	lastMove string
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -277,7 +279,7 @@ func (r *Run) enter(i int) error {
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
 	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil
-	r.fogs, r.grip = nil, nil
+	r.fogs, r.grip, r.lastMove = nil, nil, ""
 	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
 	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
@@ -462,6 +464,7 @@ func (r *Run) control(in, press Input) {
 	if dodged {
 		r.swing.cancel()
 		r.charging = -1
+		r.lastMove = CopyDash
 		r.startDash(in)
 		r.dodged()
 	}

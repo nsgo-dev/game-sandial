@@ -93,7 +93,7 @@ func tally(rep *playtest.Report, kind string) int {
 	return n
 }
 
-// TestSkilledBotOutplaysTheNovice checks that the two skill levels play apart: the skilled bot fights through the rooms and the boss, dodges and takes fewer hits than the novice.
+// TestSkilledBotOutplaysTheNovice checks that the two skill levels play apart: the skilled bot fights through the rooms and the boss, dodges and takes fewer hits a minute than the novice.
 func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 	t.Parallel()
 	var reps [2]*playtest.Report
@@ -125,10 +125,18 @@ func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 	if clears == 0 || beaten < clears || tally(skilled, EventBossDeath) >= beaten {
 		t.Fatalf("the skilled bot cleared %d runs, beat the boss in %d and died to it %d times; want it to beat the boss in every clear and more often than it dies to it", clears, beaten, tally(skilled, EventBossDeath))
 	}
-	nh, sh := tally(novice, sim.EventHurt.String()), tally(skilled, sim.EventHurt.String())
+	// The skilled bot plays further along the route, so hits are counted per minute played.
+	perMinute := func(rep *playtest.Report, kind string) float64 {
+		secs := 0.0
+		for _, r := range rep.Runs {
+			secs += r.DurationSeconds
+		}
+		return float64(tally(rep, kind)) / secs * 60
+	}
+	nh, sh := perMinute(novice, sim.EventHurt.String()), perMinute(skilled, sim.EventHurt.String())
 	np, sp := tally(novice, sim.EventPerfectDodge.String()), tally(skilled, sim.EventPerfectDodge.String())
 	if sh > nh || sp <= np {
-		t.Fatalf("the skilled bot took %d hits and made %d perfect dodges, the novice %d and %d; want fewer hits and more perfect dodges", sh, sp, nh, np)
+		t.Fatalf("the skilled bot took %.1f hits a minute and made %d perfect dodges, the novice %.1f and %d; want fewer hits and more perfect dodges", sh, sp, nh, np)
 	}
 }
 
@@ -484,4 +492,75 @@ func TestIloMashesDodgeToBreakAHold(t *testing.T) {
 			t.Fatalf("presses on steps %v run together into a hold", presses)
 		}
 	}
+}
+
+// TestIloClimbsToTheTimeStalledFiguresOnTheLedges plays a combat room on the continent center's plaza, whose figures stand still on the ground and on the ledges above it, until its exit opens.
+func TestIloClimbsToTheTimeStalledFiguresOnTheLedges(t *testing.T) {
+	c := *content.Default()
+	z := c.Zones[0]
+	z.CombatRooms, z.ShopRooms = 1, 0
+	c.Zones = []content.Zone{z}
+	c.Encounters = []content.Encounter{{ID: "test_plaza", Zone: z.ID, Layout: "center_plaza", Wave1: []string{"time_lagger"}, Wave2: []string{"time_lagger"}}}
+	run, err := sim.Start(&c, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bot, err := NewIlo(playtest.BotConfig{Profile: Profile, ReactionMin: 200 * time.Millisecond, ReactionMax: 200 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eyes := &observer{run: run}
+	rng := newStream()
+	cleared := false
+	for step := 0; step < 240*sim.StepRate && run.State() == sim.Playing && !cleared; step++ {
+		in := bot.Decide(step, sim.StepDuration, eyes.observe(), rng)
+		run.Step(sim.Input{
+			MoveX: float32(in.Axes[sim.AxisMoveX]), MoveY: float32(in.Axes[sim.AxisMoveY]),
+			Jump: in.Actions[sim.ActionJump], Attack: in.Actions[sim.ActionAttack], Dodge: in.Actions[sim.ActionDodge], Skill: in.Actions[sim.ActionSkill],
+		})
+		for _, e := range run.Events() {
+			cleared = cleared || e.Kind == sim.EventClear
+		}
+	}
+	if !cleared {
+		t.Fatalf("the bot left the plaza's figures standing for four minutes (run %v, %d enemies left), want the room cleared", run.State(), len(run.Enemies()))
+	}
+}
+
+// TestIloStepsOffALedgeToWhatStandsUnderIt stands the hero on a ledge right over a time-stalled figure, which it cannot strike from there: it walks to an end of the ledge and steps off, without turning back as it passes over the figure.
+func TestIloStepsOffALedgeToWhatStandsUnderIt(t *testing.T) {
+	c := *content.Default()
+	c.Room = &content.Room{Version: 1, Name: "Over a figure", TileSize: 60, Tiles: "" +
+		"#..............................#\n" +
+		"#..............................#\n" +
+		"#..............................#\n" +
+		"#..........P...................#\n" +
+		"#.......=========..............#\n" +
+		"#..............................#\n" +
+		"#..............................#\n" +
+		"#..........t.................E.#\n" +
+		"################################\n"}
+	run, err := sim.New(&c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bot, err := NewIlo(playtest.BotConfig{Profile: Profile, ReactionMin: 200 * time.Millisecond, ReactionMax: 200 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eyes := &observer{run: run}
+	rng := newStream()
+	for step := range 20 * sim.StepRate {
+		in := bot.Decide(step, sim.StepDuration, eyes.observe(), rng)
+		run.Step(sim.Input{
+			MoveX: float32(in.Axes[sim.AxisMoveX]), MoveY: float32(in.Axes[sim.AxisMoveY]),
+			Jump: in.Actions[sim.ActionJump], Attack: in.Actions[sim.ActionAttack], Dodge: in.Actions[sim.ActionDodge], Skill: in.Actions[sim.ActionSkill],
+		})
+		for _, e := range run.Events() {
+			if e.Kind == sim.EventDefeat {
+				return
+			}
+		}
+	}
+	t.Fatalf("the hero stood at %v twenty seconds on, the figure under its ledge still standing", run.Hero().Box)
 }

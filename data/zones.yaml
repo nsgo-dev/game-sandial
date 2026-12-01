@@ -71,7 +71,7 @@ rows:
     eventWeight: 40
     chestWeight: 30
     challengeWeight: 30
-    enemies: [sand_flea, rust_crab_guard, scavenger_bird, sand_ray, salt_lizard, survey_drone, salt_pillar_sentinel, mirror_shade, city_defense_mech, canyon_vulture, cliff_worm, runaway_gondola, swarm_mech, ambusher, spore_cap, vine_mech, time_lagger]
+    enemies: [sand_flea_enhanced, rust_crab_guard_enhanced, scavenger_bird_enhanced, sand_ray_enhanced, salt_lizard_enhanced, survey_drone_enhanced, salt_pillar_sentinel_enhanced, mirror_shade_enhanced, city_defense_mech_enhanced, canyon_vulture_enhanced, cliff_worm_enhanced, runaway_gondola_enhanced, swarm_mech_enhanced, ambusher_enhanced, spore_cap_enhanced, vine_mech_enhanced, time_lagger]
     elites: [gatekeeper]
     boss: giant_sundial
     bossHint: 晷针横扫时跳过去，别站在影子里；看到时间停住的信号就闪避。

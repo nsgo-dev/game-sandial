@@ -191,6 +191,14 @@ func (r *Run) startHit(i int) {
 	}
 	s.air, s.whirled = !r.body.Grounded, false
 	clear(s.struck)
+	switch s.aim {
+	case AimUp:
+		r.lastMove = CopyRise
+	case AimDown:
+		r.lastMove = CopyPlunge
+	default:
+		r.lastMove = CopySlash
+	}
 }
 
 // hitbox returns the box the current hit strikes: ahead, from the hero's middle to reach beyond its front, hitHeight tall about its middle; up or down, from its middle to the strike's reach beyond its top or bottom, the strike's width wide about its middle.
@@ -415,6 +423,10 @@ func (r *Run) stepEnemies() {
 			r.stepCaptain(e)
 		case e.row.Behavior == content.BehaviorBrood:
 			r.stepBrood(e)
+		case e.row.Behavior == content.BehaviorStalled:
+			r.stepStalled(e)
+		case e.row.Behavior == content.BehaviorCopy && e.phase == EnemyIdle:
+			e.copy = r.copyable()
 		}
 		if e.step(hero, r.grid, r.gravity, r.maxFall, interval) {
 			r.strikeHero(e)

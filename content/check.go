@@ -64,7 +64,7 @@ func (c *Content) check(l *loader) error {
 			return &loaderr.Error{File: dataPath(EnemiesFile), Field: "rows", Problem: fmt.Sprintf("no enemy %q, which rooms place", id), Fix: "add a row with that id"}
 		}
 		if c.Enemies[i].Behavior == "" {
-			return l.locate(EnemiesFile, i, cellf("behavior", "give it a behavior", "%s is placed by rooms but has no behavior", id))
+			return c.locateEnemy(l, i, cellf("behavior", "give it a behavior", "%s is placed by rooms but has no behavior", id))
 		}
 	}
 	if err := c.checkHops(l); err != nil {
@@ -251,7 +251,7 @@ func (c *Content) checkZones(l *loader, enemies map[string]int) error {
 	}
 	for e, ok := range used {
 		if !ok {
-			return l.locate(EnemiesFile, e, cellf("id", "add the enemy to a zone of zones.yaml, or remove it", "no zone sends %s", c.Enemies[e].ID))
+			return c.locateEnemy(l, e, cellf("id", "add the enemy to a zone of zones.yaml, or remove it", "no zone sends %s", c.Enemies[e].ID))
 		}
 	}
 	return nil
@@ -351,29 +351,29 @@ func (c *Content) checkSummons(l *loader, enemies map[string]int) error {
 		j, ok := enemies[e.Summon]
 		switch {
 		case !ok:
-			return l.locate(EnemiesFile, i, cellf("summon", "name an enemy of enemies.yaml", "no enemy %q", e.Summon))
+			return c.locateEnemy(l, i, cellf("summon", "name an enemy of enemies.yaml", "no enemy %q", e.Summon))
 		case c.Enemies[j].Elite || c.Enemies[j].Behavior == BehaviorCaptain || c.Enemies[j].Behavior == BehaviorBrood:
-			return l.locate(EnemiesFile, i, cellf("summon", "call a regular enemy; design.md's elite room is one elite", "%s is an elite or a caller", e.Summon))
+			return c.locateEnemy(l, i, cellf("summon", "call a regular enemy; design.md's elite room is one elite", "%s is an elite or a caller", e.Summon))
 		case c.Enemies[j].Behavior == "":
-			return l.locate(EnemiesFile, i, cellf("summon", "give the enemy a behavior in enemies.yaml first", "%s has no behavior", e.Summon))
+			return c.locateEnemy(l, i, cellf("summon", "give the enemy a behavior in enemies.yaml first", "%s has no behavior", e.Summon))
 		}
 	}
 	return nil
 }
 
-// checkCharges refuses a charge, ram, swoop, dart or lunge the hero could not dodge: one that takes longer to pass through the hero than a dodge stays invulnerable.
+// checkCharges refuses a charge, ram, swoop, dart, lunge or copied dash the hero could not dodge: one that takes longer to pass through the hero than a dodge stays invulnerable.
 func (c *Content) checkCharges(l *loader) error {
 	p := &c.Player
 	for i := range c.Enemies {
 		e := &c.Enemies[i]
 		switch e.Behavior {
-		case BehaviorCharge, BehaviorRam, BehaviorSwoop, BehaviorSwarm, BehaviorAmbush:
+		case BehaviorCharge, BehaviorRam, BehaviorSwoop, BehaviorSwarm, BehaviorAmbush, BehaviorCopy:
 		default:
 			continue
 		}
 		pass := time.Duration(float64(e.Width+p.Width) / float64(e.LungeX) * float64(time.Second))
 		if pass >= p.DodgeInvulnerable {
-			return l.locate(EnemiesFile, i, cellf("lungeX", "make the charge fast enough to pass the hero within a dodge", "the charge takes %v to pass the hero, not less than the %v a dodge avoids hits", pass.Round(time.Millisecond), p.DodgeInvulnerable))
+			return c.locateEnemy(l, i, cellf("lungeX", "make the charge fast enough to pass the hero within a dodge", "the charge takes %v to pass the hero, not less than the %v a dodge avoids hits", pass.Round(time.Millisecond), p.DodgeInvulnerable))
 		}
 	}
 	return nil

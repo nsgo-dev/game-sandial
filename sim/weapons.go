@@ -56,6 +56,10 @@ func (r *Run) useSkill() {
 		return
 	}
 	r.dash = -1
+	r.lastMove = CopyThrow
+	if r.weapon.row.Skill == content.SkillPoleVault {
+		r.lastMove = CopyPlunge
+	}
 	switch r.weapon.row.Skill {
 	case content.SkillBoomerang:
 		r.throw()

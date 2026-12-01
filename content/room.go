@@ -32,6 +32,8 @@ const (
 	GlyphSaltShellBeast = 'k'
 	// GlyphAmbusher places a rust forest ambusher, disguised as wreckage where the room stands it.
 	GlyphAmbusher = 'a'
+	// GlyphStalled places a time-stalled figure of the continent center, standing still where the room stands it.
+	GlyphStalled = 't'
 	// GlyphSpawn is a spawn point, where the waves of a combat room arrive.
 	GlyphSpawn = 'x'
 	// GlyphBoss is where the zone's boss stands, in the boss room.
@@ -73,6 +75,7 @@ func Floor(g byte) bool {
 //	-  a rope bridge (one-way)        |  the shaft a hanging basket rides
 //	T  a wreck tree (solid)           v  a hanging vine
 //	a  an ambusher, disguised as wreckage
+//	t  a time-stalled figure, still until struck
 //
 // Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust, water, a bridge or a wreck tree. Each shaft is a rectangle.
 type Room struct {
@@ -180,7 +183,7 @@ func (r *Room) Validate() error {
 					return fmt.Errorf("room: row %d column %d: %q stands on neither ground (#) nor another pillar tile", y, x, row[x])
 				}
 			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
-				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher:
+				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher, GlyphStalled:
 				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {
 					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_), water (~), bridge (-) or wreck tree (T) under it", y, x, row[x])
 				}

@@ -81,6 +81,8 @@ const (
 	// EventGrab is Source, a vine mech's lash, seizing the hero, and EventBreakFree the hero struggling free of its hold.
 	EventGrab
 	EventBreakFree
+	// EventBlink is Source, a time-stalled figure a hit woke, blinking to the hero to strike back.
+	EventBlink
 	// EventPhase is Source, a boss, starting its second phase.
 	EventPhase
 )
@@ -152,6 +154,8 @@ func (k EventKind) String() string {
 		return "grab"
 	case EventBreakFree:
 		return "break_free"
+	case EventBlink:
+		return "blink"
 	case EventPhase:
 		return "boss_phase"
 	}
