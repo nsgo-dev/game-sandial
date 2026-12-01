@@ -218,14 +218,16 @@ func TestAnEnemyArrivingAgainstAWallStandsOutOfIt(t *testing.T) {
 	}
 }
 
-func TestTheCanyonBossRoomStandsOpenUntilTheFloodgateIsBuilt(t *testing.T) {
+func TestTheCanyonCityEndsInTheFloodgatesArena(t *testing.T) {
 	r := advanceTo(t, 6, 2, RoomBoss)
-	if _, ok := r.Boss(); ok || !r.ExitOpen() {
-		t.Fatalf("the canyon city boss room has a boss or a closed exit; want a placeholder standing open")
+	boss, ok := r.Boss()
+	if !ok || boss.ID != "floodgate" || r.ExitOpen() || len(r.room.LedgeRows()) < 3 {
+		t.Fatalf("the canyon city boss room has boss %+v (%v), exit open %v and %d rows of ledges; want the floodgate behind a closed exit over three", boss, ok, r.ExitOpen(), len(r.room.LedgeRows()))
 	}
+	beatWaves(t, r)
 	leave(r)
 	if r.State() != Playing || r.Location().ZoneID != "rust_forest" {
-		t.Fatalf("leaving the canyon boss room left the run %v in %s, want it on into the rust forest", r.State(), r.Location().ZoneID)
+		t.Fatalf("leaving past the beaten floodgate left the run %v in %s, want it on into the rust forest", r.State(), r.Location().ZoneID)
 	}
 }
 

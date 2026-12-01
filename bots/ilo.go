@@ -51,6 +51,7 @@ type Ilo struct {
 	shadows             []shadowTrack
 	warnedAt, warnDelay int
 	scan                scanTrack
+	gate                gateTrack
 	// nav is the plan of the tall room the bot climbs; goal is the far node it walks to while looking around, explored the ones it has been to, chase where it last saw what it climbs after and linger the step until which it waits there, landX where the jump or drop under way lands and plan the path it follows.
 	nav      *navMap
 	goal     *node
@@ -179,13 +180,16 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	b.assess(obs, dt, rng)
 	b.watch(obs, dt, rng)
 	b.watchScan(obs, dt, rng)
+	b.watchGates(obs, dt, rng)
 
 	var move, aim float32
 	var jump, attack, dodge, skill bool
 	var dash int
 	dodge, dash = b.wantDodge(obs, dt)
 	move, aim, jump, attack, skill = b.fight(obs)
-	if m, ok := b.cover(obs.Hero.Box); ok {
+	if m, j, ok := b.rise(obs); ok {
+		move, aim, jump, attack, skill = m, 0, j, false, false
+	} else if m, ok := b.cover(obs.Hero.Box); ok {
 		move, aim, attack, skill = m, 0, false, false
 		jump = b.hurdle(obs, sign(m))
 	} else if m, ok := b.escape(obs); ok {

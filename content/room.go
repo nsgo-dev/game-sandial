@@ -133,6 +133,17 @@ func (r *Room) FindAll(g byte) (cols, rows []int) {
 	return cols, rows
 }
 
+// LedgeRows returns the rows holding a ledge, top first.
+func (r *Room) LedgeRows() []int {
+	var out []int
+	for y, line := range r.Rows() {
+		if strings.IndexByte(line, GlyphLedge) >= 0 {
+			out = append(out, y)
+		}
+	}
+	return out
+}
+
 // Validate reports the first way r breaks the room schema.
 func (r *Room) Validate() error {
 	if r.Version != roomVersion {

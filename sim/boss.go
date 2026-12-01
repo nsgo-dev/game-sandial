@@ -11,15 +11,20 @@ import (
 // Boss is what presentation and bots may see of the room's boss.
 type Boss struct {
 	ID, Name, Behavior string
-	// Frame is what the hurtbox hangs in, the lighthouse or the tripod; Emitter is where its sand or lasers come from, Core its hurtbox, the bell or the head, and Foot the surveyor's stomping foot.
+	// Frame is what the hurtbox hangs in, the lighthouse, the tripod or the gate; Emitter is where its sand or lasers come from, Core its hurtbox, the bell or the head, and Foot the surveyor's stomping foot.
 	Frame, Emitter, Core, Foot physics.Box
-	Health, MaxHealth          int
+	// Arms are the floodgate's left and right arms, Arm the one whose turn it is to slam.
+	Arms              [2]physics.Box
+	Arm               int
+	Health, MaxHealth int
 	// Move is the move winding up or under way, empty while it rests; Phase and Age are where it stands in it.
 	Move  string
 	Phase EnemyPhase
 	Age   int
-	// Open reports the core down on the ground, open to hits: the bell sunk after a strike, or the head kneeling after a stomp.
+	// Open reports the core down on the ground, open to hits: the bell sunk after a strike, the head kneeling after a stomp or dropped between the arms stuck after a slam.
 	Open bool
+	// Second reports the second phase under way.
+	Second bool
 	// Beaten reports the boss defeated, which opens the room's exit.
 	Beaten bool
 }
@@ -55,9 +60,17 @@ type boss struct {
 	hazards  []hazard
 	rng      *random.Stream
 	beaten   bool
+	// arms are the floodgate's arms, arm the one whose turn it is and slamsLeft the slams of the move still to come; fallen are the ledge tiles its slams broke, called the machines it let out last, second that its second phase is under way and dropped the row of ledges that fell for it.
+	arms      [2]physics.Box
+	arm       int
+	slamsLeft int
+	fallen    []fallen
+	called    []*enemy
+	second    bool
+	dropped   int
 }
 
-// hazard is a shockwave or a scan, which runs along the ground at speed, or a pour of sand or a laser, which falls for left steps. A lingering hazard strikes only outside a dodge, so a dodge cannot pass it.
+// hazard is a shockwave or a scan, which runs along the ground at speed, a gate, which grows from its wall at speed until its front reaches stop, or a pour of sand or a laser, which falls for left steps. A lingering hazard strikes only outside a dodge, so a dodge cannot pass it.
 type hazard struct {
 	box     physics.Box
 	dir     int
@@ -65,6 +78,8 @@ type hazard struct {
 	left    int
 	damage  int
 	lingers bool
+	grows   bool
+	stop    float32
 	struck  bool
 	source  string
 	age     int
@@ -86,6 +101,7 @@ func newBoss(row *content.Boss, col, rowIdx int, tile float32, rng *random.Strea
 	}
 	core.boss = true
 	b.plant()
+	b.restArms()
 	b.raise()
 	return b
 }
@@ -137,9 +153,13 @@ func (r *Run) stepBoss() {
 		r.reward(content.RewardsBoss)
 		return
 	}
-	if b.row.Behavior == content.BossSurveyor {
+	switch b.row.Behavior {
+	case content.BossSurveyor:
 		r.survey()
-	} else {
+	case content.BossFloodgate:
+		r.stepLedges()
+		r.guard()
+	default:
 		r.act()
 	}
 	r.stepHazards()
@@ -216,7 +236,7 @@ func (r *Run) act() {
 }
 
 func (b *boss) rest() {
-	b.move = ""
+	b.move, b.spots = "", nil
 	b.setPhase(EnemyIdle)
 	b.wait = steps(b.row.Rest)
 }
@@ -267,7 +287,12 @@ func (r *Run) stepHazards() {
 	kept := b.hazards[:0]
 	for _, h := range b.hazards {
 		h.age++
-		if h.dir != 0 {
+		if h.grows && h.dir != 0 {
+			if h.growGate() {
+				// Met in the middle, it strikes this step and is gone the next.
+				h.dir = 0
+			}
+		} else if h.dir != 0 {
 			h.box = h.box.Translated(float32(h.dir)*h.speed*float32(StepDuration.Seconds()), 0)
 			front := h.box.X
 			if h.dir > 0 {
@@ -287,7 +312,7 @@ func (r *Run) stepHazards() {
 			continue
 		}
 		// What falls strikes only as it lands; what runs strikes whoever it runs into, and a lingering one whoever it touches outside a dodge.
-		if !h.struck && (h.dir != 0 || h.age == 1) && overlaps(hero, h.box) && (!h.lingers || !r.vitals.invulnerableNow()) {
+		if !h.struck && (h.dir != 0 || h.lingers || h.age == 1) && overlaps(hero, h.box) && (!h.lingers || !r.vitals.invulnerableNow()) {
 			h.struck = true
 			r.hurt(Attack{Damage: h.damage, Source: h.source})
 		}
@@ -304,6 +329,18 @@ func (r *Run) bossSignals() {
 	}
 	windup := b.windup(b.move)
 	src := b.source(b.move)
+	if b.row.Behavior == content.BossFloodgate {
+		// The summon strikes no one: its doors opening are its signal.
+		from := []physics.Box{b.arms[b.arm]}
+		if b.move == content.MoveGates {
+			d := r.gateDoors()
+			from = d[:]
+		}
+		for i, s := range b.spots {
+			r.signals = append(r.signals, Signal{Attacker: from[i], Zone: s, Age: b.age, Windup: windup, Source: src})
+		}
+		return
+	}
 	if b.move == content.MoveBackflow || b.row.Behavior == content.BossSurveyor {
 		from := b.emitter()
 		if b.move == content.MoveStomp {
@@ -331,13 +368,13 @@ func (r *Run) Boss() (Boss, bool) {
 	}
 	return Boss{
 		ID: b.row.ID, Name: b.row.Name, Behavior: b.row.Behavior,
-		Frame: b.tower, Emitter: b.emitter(), Core: b.core.box(), Foot: b.foot,
+		Frame: b.tower, Emitter: b.emitter(), Core: b.core.box(), Foot: b.foot, Arms: b.arms, Arm: b.arm,
 		Health: b.core.health, MaxHealth: b.row.Health, Move: b.move, Phase: b.phase, Age: b.age,
-		Open: !b.core.aloft, Beaten: b.beaten,
+		Open: !b.core.aloft, Second: b.second, Beaten: b.beaten,
 	}, true
 }
 
-// Hazards returns the boss's shockwaves, scans, pours of sand and falling lasers in the room. The slice is new on every call.
+// Hazards returns the boss's shockwaves, scans, gates, pours of sand and falling lasers in the room. The slice is new on every call.
 func (r *Run) Hazards() []Hazard {
 	if r.boss == nil {
 		return nil

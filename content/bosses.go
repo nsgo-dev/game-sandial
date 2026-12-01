@@ -11,6 +11,8 @@ const (
 	BossTideBell = "tide_bell"
 	// BossSurveyor is zone 2's boss: a giant survey tripod whose lens sweeps and drops lasers and whose feet collapse the crust; its head kneels open to hits after each stomp.
 	BossSurveyor = "surveyor"
+	// BossFloodgate is zone 3's boss: a giant gatekeeper machine whose arms slam down in turn, breaking the ledges they hit, whose gates close in from both walls under the upper ledges, and which calls city defense machines; at half health the arena's highest ledges fall.
+	BossFloodgate = "floodgate"
 )
 
 // The moves of the tide bell, which its pattern lists.
@@ -31,6 +33,16 @@ const (
 	MoveTriangulate = "triangulate"
 	// MoveStomp brings a foot down where the hero stands, cracking the crust about it, then kneels the head to the ground, open to hits.
 	MoveStomp = "stomp"
+)
+
+// The moves of the floodgate, which its pattern lists.
+const (
+	// MoveSlam brings its arms down one after the other where the hero stands, each a column from the top of the room to the ground that breaks the ledges in it; after the last both arms stay stuck in the ground and the head drops to the ground, open to hits.
+	MoveSlam = "slam"
+	// MoveGates closes two gates in from the walls along the ground, meeting in the middle; only the ledges above them are safe, and no dodge passes them.
+	MoveGates = "gates"
+	// MoveSummon opens the doors by the walls and lets out city defense machines, skipped while its last call still stands.
+	MoveSummon = "summon"
 )
 
 // Boss is a row of data/bosses.yaml: the boss at the end of a zone. A boss without a behavior is named for its zone but cannot be fought yet.
@@ -93,6 +105,24 @@ type Boss struct {
 	StompHeight int           `table:"stompHeight"`
 	Collapse    int           `table:"collapse"`
 	Kneel       time.Duration `table:"kneel"`
+	// Slams is how many times the arms come down in a slam, taking turns, each SlamWidth wide and signalled for SlamWindup; then the arms stay stuck and the head down for Stuck, open to hits. A ledge a slam breaks grows back after Rebuild once nothing stands where it was.
+	SlamWindup time.Duration `table:"slamWindup"`
+	SlamDamage int           `table:"slamDamage"`
+	SlamWidth  int           `table:"slamWidth"`
+	Slams      int           `table:"slams"`
+	Stuck      time.Duration `table:"stuck"`
+	Rebuild    time.Duration `table:"rebuild"`
+	// The gates close GateHeight tall from the ground at GateSpeed in game points per second, each from its wall to the middle, and strike whoever they touch outside a dodge.
+	GateWindup time.Duration `table:"gateWindup"`
+	GateDamage int           `table:"gateDamage"`
+	GateSpeed  float32       `table:"gateSpeed"`
+	GateHeight int           `table:"gateHeight"`
+	// Summon names the enemy of data/enemies.yaml the summon lets out, SummonCount of them, one by each wall's door.
+	SummonWindup time.Duration `table:"summonWindup"`
+	Summon       string        `table:"summon"`
+	SummonCount  int           `table:"summonCount"`
+	// SecondPhase is the share of its health below which the second phase starts and the highest ledges of the room fall for good.
+	SecondPhase float64 `table:"secondPhase"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -122,6 +152,12 @@ func (b *Boss) Windup(move string) time.Duration {
 		return b.TriangulateWindup
 	case MoveStomp:
 		return b.StompWindup
+	case MoveSlam:
+		return b.SlamWindup
+	case MoveGates:
+		return b.GateWindup
+	case MoveSummon:
+		return b.SummonWindup
 	}
 	return 0
 }
@@ -136,9 +172,9 @@ func (b *Boss) validate() error {
 	switch b.Behavior {
 	case "":
 		return nil
-	case BossTideBell, BossSurveyor:
+	case BossTideBell, BossSurveyor, BossFloodgate:
 	default:
-		return cellf("behavior", "use tide_bell or surveyor, or leave it out", "unknown behavior %q", b.Behavior)
+		return cellf("behavior", "use tide_bell, surveyor or floodgate, or leave it out", "unknown behavior %q", b.Behavior)
 	}
 	if err := positive([]cell{
 		{"health", float32(b.Health)}, {"width", float32(b.Width)}, {"height", float32(b.Height)}, {"aloft", float32(b.Aloft)},
@@ -152,8 +188,11 @@ func (b *Boss) validate() error {
 	if b.TowerWidth < b.Width || b.TowerHeight < b.Aloft+b.Height {
 		return cellf("towerHeight", "make the tower wide and tall enough to hang the bell in", "a %d × %d tower cannot hold a %d × %d bell %d up", b.TowerWidth, b.TowerHeight, b.Width, b.Height, b.Aloft)
 	}
-	if b.Behavior == BossSurveyor {
+	switch b.Behavior {
+	case BossSurveyor:
 		return b.validateSurveyor()
+	case BossFloodgate:
+		return b.validateFloodgate()
 	}
 	if err := positive([]cell{
 		{"strikeWindup", float32(b.StrikeWindup)}, {"sink", float32(b.Sink)},
@@ -197,6 +236,31 @@ func (b *Boss) validateSurveyor() error {
 	// The head kneels open to hits only after a stomp, the surveyor's fixed window.
 	if !slices.Contains(b.Pattern, MoveStomp) {
 		return cellf("pattern", "include stomp, after which the head kneels open to hits", "the pattern never opens the head to hits")
+	}
+	return nil
+}
+
+func (b *Boss) validateFloodgate() error {
+	if err := positive([]cell{
+		{"slamWindup", float32(b.SlamWindup)}, {"slamDamage", float32(b.SlamDamage)}, {"slamWidth", float32(b.SlamWidth)},
+		{"slams", float32(b.Slams)}, {"stuck", float32(b.Stuck)}, {"rebuild", float32(b.Rebuild)},
+		{"gateWindup", float32(b.GateWindup)}, {"gateDamage", float32(b.GateDamage)}, {"gateSpeed", b.GateSpeed}, {"gateHeight", float32(b.GateHeight)},
+		{"summonWindup", float32(b.SummonWindup)}, {"summonCount", float32(b.SummonCount)},
+	}); err != nil {
+		return err
+	}
+	if b.Summon == "" {
+		return cellf("summon", "name the enemy the summon lets out", "summon is empty")
+	}
+	if b.SecondPhase <= 0 || b.SecondPhase >= 1 {
+		return cellf("secondPhase", "set it between 0 and 1, such as 0.5 for half health", "secondPhase %v is outside 0 to 1", b.SecondPhase)
+	}
+	if err := b.checkPattern([]string{MoveSlam, MoveGates, MoveSummon}); err != nil {
+		return err
+	}
+	// The arms stay stuck and the head down only after a slam, the floodgate's fixed window.
+	if !slices.Contains(b.Pattern, MoveSlam) {
+		return cellf("pattern", "include slam, after which the head drops open to hits", "the pattern never opens the head to hits")
 	}
 	return nil
 }

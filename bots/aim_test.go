@@ -141,3 +141,45 @@ func TestIloHidesFromAScanBehindThePillarItStopsAt(t *testing.T) {
 		t.Errorf("behind the pillar the bot pressed %v, want it to stay out of the scan's way", in)
 	}
 }
+
+func TestIloClimbsAboveClosingGatesAndHoldsThere(t *testing.T) {
+	room := content.Default().Layouts["floodgate"]
+	g := room.Grid()
+	gates := []sim.Signal{
+		{Attacker: box(60, 660, 20, 300), Zone: box(60, 660, 900, 300), Windup: 90, Source: "floodgate/gates"},
+		{Attacker: box(1840, 660, 20, 300), Zone: box(960, 660, 900, 300), Windup: 90, Source: "floodgate/gates"},
+	}
+	bot := newBot(t, "")
+	w := content.Default().Weapon("dagger")
+	decide := func(step int, hero physics.Box) playtest.InputState {
+		obs := &Observation{
+			Grid:    g,
+			Hero:    sim.Hero{Box: hero, Facing: 1, Grounded: true, DodgeReady: true},
+			Weapon:  w,
+			Reach:   float32(w.Reach),
+			View:    box(0, 0, viewW, viewH),
+			Signals: gates,
+		}
+		return bot.Decide(step, sim.StepDuration, obs, newStream())
+	}
+	// On the ground left of the lower ledges it heads for them and jumps.
+	moved, jumped := false, false
+	for step := range 30 {
+		in := decide(step, box(100, 876, 44, 84))
+		moved = moved || in.Axes[sim.AxisMoveX] > 0
+		jumped = jumped || in.Actions[sim.ActionJump]
+	}
+	if !moved && !jumped {
+		t.Fatal("on the ground under closing gates the bot neither ran for the ledges nor jumped")
+	}
+	ilo := bot.(*Ilo)
+	if p := ilo.plan; len(p) == 0 || float32(p[len(p)-1].to.y+1)*60 > 660 {
+		t.Fatalf("the bot plans %v, want a climb ending on a ledge above the gates", p)
+	}
+	// On an upper ledge it stays put.
+	for step := 30; step < 40; step++ {
+		if in := decide(step, box(400, 516, 44, 84)); in.Axes[sim.AxisMoveX] != 0 || in.Actions[sim.ActionJump] {
+			t.Fatalf("above the gates the bot pressed %v, want it to hold still", in)
+		}
+	}
+}

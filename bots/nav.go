@@ -281,22 +281,16 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 	}
 	m := b.nav
 	if !h.Grounded {
-		// In the air it steers for where the plan's jump or drop lands.
 		if b.landX == 0 {
 			return 0, false, false, target == nil
 		}
-		hx, _ := h.Box.Center()
-		if abs(b.landX-hx) > 6 {
-			move = float32(sign(b.landX - hx))
-		}
-		return move, false, false, true
+		return b.steer(h.Box), false, false, true
 	}
 	b.landX = 0
 	if b.riding(obs) {
 		// On a basket between the ends of its shaft it rides on, whatever comes.
 		return 0, false, false, true
 	}
-	hx, _ := h.Box.Center()
 	level := func(box physics.Box) bool { return abs(box.Bottom()-h.Box.Bottom()) < m.tile*1.5 }
 	var goal *node
 	switch {
@@ -359,6 +353,22 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 		return 0, false, false, false
 	}
 	b.plan = p
+	return b.take(obs, from, p)
+}
+
+// steer returns the way to steer the hero in the air for where the plan's jump or drop lands.
+func (b *Ilo) steer(hero physics.Box) float32 {
+	hx, _ := hero.Center()
+	if abs(b.landX-hx) > 6 {
+		return float32(sign(b.landX - hx))
+	}
+	return 0
+}
+
+// take returns how to move along the first edge of path p from node from.
+func (b *Ilo) take(obs *Observation, from node, p []edge) (move float32, jump, drop, ok bool) {
+	m := b.nav
+	hx, _ := obs.Hero.Box.Center()
 	e := p[0]
 	tx := (float32(e.to.x) + 0.5) * m.tile
 	dir := sign(tx - hx)
