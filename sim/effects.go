@@ -61,6 +61,9 @@ type strike struct {
 	// air reports a hit struck in the air; boost is extra damage, as a fraction, the strike carries.
 	air   bool
 	boost float64
+	// breakShield reports a hit from a shield-breaking weapon, which shatters front shields; pull reports a basic attack that pulls small enemies toward the hero.
+	breakShield bool
+	pull        bool
 	// volley is the use of the skill a skill hit belongs to, and foe the dummies-then-enemies index of what it strikes.
 	volley *volley
 	foe    int
@@ -83,13 +86,14 @@ type storm struct {
 	hold int
 }
 
-// echo is a skill the afterimage will repeat once left reaches zero, from where the skill struck: x, y is the middle of a throw or a shot and the foot of a vault's stab.
+// echo is a skill the afterimage will repeat once left reaches zero, from where the skill struck: x, y is the middle of a throw, shot or hook and the foot of a vault's stab or ground slam.
 type echo struct {
-	left  int
-	x, y  float32
-	dir   int
-	boost float64
-	air   bool
+	left   int
+	x, y   float32
+	dir    int
+	dx, dy float32
+	boost  float64
+	air    bool
 }
 
 // near reports whether e's box comes within radius of x, y.
@@ -119,6 +123,10 @@ func (r *Run) land(e *enemy, s strike) {
 		// Struck above its basket, the hit cuts the rope.
 		r.cutRope(e, s.source)
 		return
+	}
+	if s.breakShield && e.shieldUp() && frontShield(e.row.Behavior) {
+		e.breakShield()
+		r.events = append(r.events, Event{Kind: EventShieldBreak, Source: s.source, Target: e.row.ID})
 	}
 	if e.blocks(s.x, s.y) {
 		r.events = append(r.events, Event{Kind: EventBlocked, Source: s.source, Target: e.row.ID})
@@ -153,7 +161,11 @@ func (r *Run) land(e *enemy, s strike) {
 		crit = true
 	}
 	n, broke := e.absorb(max(1, int(math.Round(dmg))), r.weapon.row.ShellFactor())
-	defeated := e.hurt(n, s.knockback, s.dir)
+	kb, dir := s.knockback, s.dir
+	if s.pull && r.canPull(e) {
+		kb, dir = r.pullKnockback(e)
+	}
+	defeated := e.hurt(n, kb, dir)
 	if e.row.Behavior == content.BehaviorStalled {
 		// The hit wakes it to strike back.
 		e.provoked = true

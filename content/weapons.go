@@ -13,9 +13,16 @@ const (
 	SkillPoleVault = "pole_vault"
 	// SkillPiercingArrow is the longbow's skill: charge, then loose an arrow through every foe in its row.
 	SkillPiercingArrow = "piercing_arrow"
+	// SkillGroundSlam is the wreck hammer's skill: slam the ground and send shockwaves both left and right.
+	SkillGroundSlam = "ground_slam"
+	// SkillFlyingHook is the hook chain's skill: throw a hook to a wall or an enemy and pull the hero to it.
+	SkillFlyingHook = "flying_hook"
 )
 
-var skillKinds = map[string]bool{SkillBoomerang: true, SkillPoleVault: true, SkillPiercingArrow: true}
+var skillKinds = map[string]bool{
+	SkillBoomerang: true, SkillPoleVault: true, SkillPiercingArrow: true,
+	SkillGroundSlam: true, SkillFlyingHook: true,
+}
 
 // AttackArrow is the kind of basic attack that looses an arrow where the hero faces instead of striking in front, and lets the hero move while it shoots. A weapon whose attack is empty strikes in front.
 const AttackArrow = "arrow"
@@ -68,6 +75,9 @@ type Weapon struct {
 	SkillSize  int     `table:"skillSize"`
 	// SkillCharge is how long the piercing arrow charges, the hero standing still, before it flies.
 	SkillCharge time.Duration `table:"skillCharge"`
+	// PullMaxSize is the largest enemy width and height, in game points, the basic attack pulls toward the hero at up to PullSpeed, in game points per second; both are zero for a weapon that knocks back.
+	PullMaxSize int     `table:"pullMaxSize"`
+	PullSpeed   float32 `table:"pullSpeed"`
 	// ShellBreak multiplies what its hits deal to a shell, such as the salt shell beast's, for a weapon that breaks shields; a weapon without one deals its damage.
 	ShellBreak float64 `table:"shellBreak"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
@@ -104,6 +114,12 @@ func (w *Weapon) validate() error {
 	}
 	if w.ShellBreak < 0 {
 		return cellf("shellBreak", "set it to zero or more, such as 4 for a weapon that breaks shields", "shellBreak %v is negative", w.ShellBreak)
+	}
+	if w.PullMaxSize < 0 || w.PullSpeed < 0 {
+		return cellf("pullMaxSize", "set pullMaxSize and pullSpeed to zero or more", "pullMaxSize %d or pullSpeed %v is negative", w.PullMaxSize, w.PullSpeed)
+	}
+	if (w.PullMaxSize > 0) != (w.PullSpeed > 0) {
+		return cellf("pullSpeed", "set both pullMaxSize and pullSpeed to positive numbers, or leave both zero", "pullMaxSize %d and pullSpeed %v must be set together", w.PullMaxSize, w.PullSpeed)
 	}
 	for i := range w.Damage {
 		if w.Knockback[i] < 0 {
@@ -160,6 +176,8 @@ func (w *Weapon) validate() error {
 		SkillBoomerang:     {"skillHopX", "skillHopY", "skillSpeed", "skillRange", "skillSize"},
 		SkillPoleVault:     {"skillHopX", "skillHopY", "skillRange", "skillSize"},
 		SkillPiercingArrow: {"skillSpeed", "skillRange", "skillSize", "skillCharge"},
+		SkillGroundSlam:    {"skillSpeed", "skillRange", "skillSize"},
+		SkillFlyingHook:    {"skillSpeed", "skillRange", "skillSize"},
 	}[w.Skill]
 	values := map[string]float64{
 		"skillHopX": float64(w.SkillHopX), "skillHopY": float64(w.SkillHopY), "skillSpeed": float64(w.SkillSpeed),
@@ -175,6 +193,9 @@ func (w *Weapon) validate() error {
 
 // Offered reports whether runs may offer the weapon in rewards and shops: every weapon whose skill sim implements, until unlocks gate them.
 func (w *Weapon) Offered() bool { return w.Skill != "" }
+
+// BreaksShield reports whether the weapon's hits break front shields and wear shells down faster.
+func (w *Weapon) BreaksShield() bool { return w.ShellBreak > 0 }
 
 // ShellFactor returns how many times its damage the weapon's hits deal to a shell.
 func (w *Weapon) ShellFactor() float64 {

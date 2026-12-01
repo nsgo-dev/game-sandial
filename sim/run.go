@@ -67,8 +67,8 @@ type Hero struct {
 	// SkillReady reports that the skill would start now, and SkillCharge how far its cooldown has run, from 0 to 1.
 	SkillReady  bool
 	SkillCharge float32
-	// Hopping reports the skill's hop back or vault, and Charging the charge of the piercing arrow.
-	Hopping, Charging bool
+	// Hopping reports the skill's hop back or vault, Charging the charge of the piercing arrow, Slamming a ground slam falling to the floor and Hooking a flying hook pulling the hero.
+	Hopping, Charging, Slamming, Hooking bool
 	// Shells is the salt shells the hero holds, each of which stops one hit.
 	Shells int
 	// Grabbed reports the hero held by a vine mech, Struggle the presses of dodge made against the hold so far, and BreakFree the presses that free it.
@@ -118,10 +118,13 @@ type Run struct {
 	attacks []Attack
 	events  []Event
 
-	weapon weapon
-	swing  swing
-	blades []blade
-	arrows []arrow
+	weapon     weapon
+	swing      swing
+	blades     []blade
+	arrows     []arrow
+	shockwaves []shockwave
+	hook       hook
+	echoHooks  []hook
 	// aimThreshold is how far the stick must be held up or down for a hit to strike that way.
 	aimThreshold float32
 	// dash counts the steps of the dodge's dash toward dashX, dashY, or is -1 when not dashing.
@@ -137,6 +140,9 @@ type Run struct {
 	vaultBoost float64
 	// charging counts the steps of the piercing arrow's charge toward chargeDir, or is -1 when not charging.
 	charging, chargeDir int
+	// slamming reports a ground slam plunging from the air, which sends its shockwaves with slamBoost on landing.
+	slamming  bool
+	slamBoost float64
 	// stop is the longest hit stop of the strikes landed this step outside strikeFoes, which adds it.
 	stop int
 	// freeze counts down the steps of hit stop, during which the run holds still.
@@ -282,10 +288,11 @@ func (r *Run) enter(i int) error {
 	r.at, r.room = i, room
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
-	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil
+	r.blades, r.arrows, r.shockwaves, r.echoHooks, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+	r.hook = hook{}
 	r.fogs, r.grip, r.lastMove, r.hold = nil, nil, "", 0
 	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
-	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
+	r.hop, r.freeze, r.charging, r.vaulting, r.slamming, r.stop, r.dash = -1, 0, -1, false, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
 	r.grid = room.Grid()
 	r.buildTerrain(room)
@@ -418,6 +425,8 @@ func (r *Run) Step(in Input) {
 
 	r.stepBlades()
 	r.stepArrows()
+	r.stepShockwaves()
+	r.stepHook()
 	r.stepTerrain()
 	r.stepDummies()
 	r.stepEnemies()
@@ -490,20 +499,20 @@ func (r *Run) control(in, press Input) {
 		r.useSkill()
 	}
 	r.stepEchoes()
-	r.stepSwing(press.Attack && r.hop < 0 && r.charging < 0)
+	r.stepSwing(press.Attack && r.hop < 0 && r.charging < 0 && !r.slamming && !(r.hook.live && r.hook.latched))
 
 	move, jump := in.MoveX, press.Jump
 	switch phase := r.swing.phase(&r.weapon); {
 	case r.hop >= 0:
 		// The hop holds its speed and ignores the stick and jump until it lands.
 		move, jump = float32(r.hopDir)*r.weapon.row.SkillHopX/r.runSpeed, false
-	case r.charging >= 0:
+	case r.charging >= 0 || r.slamming || (r.hook.live && r.hook.latched):
 		move, jump = 0, false
 	case (phase == PhaseWindup || phase == PhaseActive) && r.body.Grounded && r.weapon.row.Attack != content.AttackArrow:
 		// A strike in front roots the hero; arrows fly while it moves.
 		move = 0
 	}
-	if jump && r.airJump && !r.body.Grounded && r.hop < 0 && r.dash < 0 {
+	if jump && r.airJump && !r.body.Grounded && r.hop < 0 && r.dash < 0 && !r.slamming && !(r.hook.live && r.hook.latched) {
 		r.airJump, jump = false, false
 		r.body.VY = -r.movement.JumpSpeed
 	}
@@ -511,9 +520,14 @@ func (r *Run) control(in, press Input) {
 	fall, wasGrounded := r.body.VY, r.body.Grounded
 	if r.dash >= 0 {
 		r.stepDash()
+	} else if r.hook.live && r.hook.latched {
+		r.stepHookPull()
 	} else {
-		r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0}, r.grid, nil, r.platforms, StepDuration)
-		if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && r.body.VY > g {
+		if r.slamming {
+			r.body.VY = r.maxFall
+		}
+		r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0 && !r.slamming}, r.grid, nil, r.platforms, StepDuration)
+		if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && !r.slamming && r.body.VY > g {
 			r.body.VY = g
 		}
 	}
@@ -525,6 +539,9 @@ func (r *Run) control(in, press Input) {
 	} else {
 		r.still = 0
 	}
+	if r.slamming && r.body.Grounded {
+		r.landSlam()
+	}
 	if r.hop >= 0 {
 		if r.hop++; r.hop > 1 && r.body.Grounded {
 			r.hop = -1
@@ -533,7 +550,7 @@ func (r *Run) control(in, press Input) {
 			}
 		}
 	}
-	if r.hop < 0 && r.swing.age < 0 && r.charging < 0 && r.dash < 0 {
+	if r.hop < 0 && r.swing.age < 0 && r.charging < 0 && r.dash < 0 && !r.slamming && !(r.hook.live && r.hook.latched) {
 		switch {
 		case in.MoveX < -0.1:
 			r.facing = -1
@@ -554,7 +571,7 @@ func (r *Run) startDash(in Input) {
 		dx, dy, l = float32(r.facing), 0, 1
 	}
 	r.dash, r.dashX, r.dashY = 0, dx/l, dy/l
-	r.hop, r.vaulting = -1, false
+	r.hop, r.vaulting, r.slamming, r.hook.live = -1, false, false, false
 	if r.dashX != 0 {
 		r.facing = sideOf(r.dashX)
 	}
@@ -599,8 +616,8 @@ func (r *Run) Hero() Hero {
 		Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing,
 		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
 		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(), Dashing: r.dash >= 0,
-		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "" && r.charging < 0, SkillCharge: 1,
-		Hopping: r.hop >= 0, Charging: r.charging >= 0,
+		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "" && r.charging < 0 && !r.slamming && !r.hook.live, SkillCharge: 1,
+		Hopping: r.hop >= 0, Charging: r.charging >= 0, Slamming: r.slamming, Hooking: r.hook.live && r.hook.latched,
 		Shells: r.shells,
 	}
 	if h.Phase != PhaseNone {
