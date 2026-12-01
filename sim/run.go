@@ -71,6 +71,9 @@ type Hero struct {
 	Hopping, Charging bool
 	// Shells is the salt shells the hero holds, each of which stops one hit.
 	Shells int
+	// Grabbed reports the hero held by a vine mech, Struggle the presses of dodge made against the hold so far, and BreakFree the presses that free it.
+	Grabbed             bool
+	Struggle, BreakFree int
 }
 
 // Unlocks is what progress outside runs adds to a run's pools.
@@ -191,6 +194,9 @@ type Run struct {
 	// memories are what the run will bring back when it ends, and zoneSteps the steps since the hero entered the zone it is in.
 	memories  int
 	zoneSteps int
+	// fogs are the spore fog hanging in the room, and grip the vine mech's hold on the hero, or nil while it is free.
+	fogs []fog
+	grip *grip
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -271,6 +277,7 @@ func (r *Run) enter(i int) error {
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
 	r.blades, r.arrows, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil
+	r.fogs, r.grip = nil, nil
 	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
 	r.hop, r.freeze, r.charging, r.vaulting, r.stop, r.dash = -1, 0, -1, false, 0, -1
 	r.attacks, r.dummies, r.enemies, r.boss = r.attacks[:0], nil, nil, nil
@@ -381,6 +388,56 @@ func (r *Run) Step(in Input) {
 	}
 	r.buffered = Input{}
 
+	if r.grip != nil {
+		// Held, the hero only struggles; its cooldowns run on.
+		r.events, _ = r.vitals.step(false, r.events)
+		r.tickSkill()
+		if r.sinceSkill >= 0 {
+			r.sinceSkill++
+		}
+		r.stepBaskets()
+		r.stepGrip(press.Dodge)
+	} else {
+		r.control(in, press)
+	}
+
+	r.stepBlades()
+	r.stepArrows()
+	r.stepTerrain()
+	r.stepDummies()
+	r.stepEnemies()
+	r.stepBoss()
+	r.stepDodgeEffects()
+	r.stepStorms()
+	r.stepFogs()
+	r.freeze = r.strikeFoes()
+	for _, a := range r.attacks {
+		r.hurt(a)
+	}
+	r.attacks = r.attacks[:0]
+	for _, e := range r.events {
+		if e.Kind == EventDeath {
+			r.killedBy = e.Source
+		}
+	}
+	r.stepWaves()
+	r.collectSignals()
+	switch {
+	case r.vitals.health <= 0:
+		r.end(Dead)
+	case r.exitOpen && r.choice == nil && r.shop == nil && overlaps(r.body.Bounds(), r.exit):
+		if r.at+1 == len(r.route) {
+			r.end(Cleared)
+			return
+		}
+		// The content was checked when the run started, so entering a room cannot fail.
+		_ = r.enter(r.at + 1)
+		r.collectSignals()
+	}
+}
+
+// control moves, dodges and strikes the hero by in, whose new presses are press.
+func (r *Run) control(in, press Input) {
 	var dodged bool
 	grounded := r.body.Grounded
 	if grounded {
@@ -468,39 +525,6 @@ func (r *Run) Step(in Input) {
 			r.facing = 1
 		}
 	}
-
-	r.stepBlades()
-	r.stepArrows()
-	r.stepTerrain()
-	r.stepDummies()
-	r.stepEnemies()
-	r.stepBoss()
-	r.stepDodgeEffects()
-	r.stepStorms()
-	r.freeze = r.strikeFoes()
-	for _, a := range r.attacks {
-		r.hurt(a)
-	}
-	r.attacks = r.attacks[:0]
-	for _, e := range r.events {
-		if e.Kind == EventDeath {
-			r.killedBy = e.Source
-		}
-	}
-	r.stepWaves()
-	r.collectSignals()
-	switch {
-	case r.vitals.health <= 0:
-		r.end(Dead)
-	case r.exitOpen && r.choice == nil && r.shop == nil && overlaps(r.body.Bounds(), r.exit):
-		if r.at+1 == len(r.route) {
-			r.end(Cleared)
-			return
-		}
-		// The content was checked when the run started, so entering a room cannot fail.
-		_ = r.enter(r.at + 1)
-		r.collectSignals()
-	}
 }
 
 // startDash sets the dodge's dash off toward the stick held in in, or where the hero faces with the stick at rest; on the ground it does not dash down. A dash ends the skill's hop.
@@ -571,6 +595,9 @@ func (r *Run) Hero() Hero {
 	}
 	if !r.skillReady() {
 		h.SkillCharge = float32(r.skillAge) / float32(r.weapon.cooldown)
+	}
+	if g := r.grip; g != nil {
+		h.Grabbed, h.Struggle, h.BreakFree = true, g.struggle, g.by.row.BreakFree
 	}
 	switch {
 	case r.body.OnLeftWall:

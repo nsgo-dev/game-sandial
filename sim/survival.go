@@ -78,6 +78,9 @@ const (
 	EventSummon
 	// EventRopeCut is a hit cutting the rope of Target, a basket, which falls and breaks.
 	EventRopeCut
+	// EventGrab is Source, a vine mech's lash, seizing the hero, and EventBreakFree the hero struggling free of its hold.
+	EventGrab
+	EventBreakFree
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -143,6 +146,10 @@ func (k EventKind) String() string {
 		return "summon"
 	case EventRopeCut:
 		return "rope_cut"
+	case EventGrab:
+		return "grab"
+	case EventBreakFree:
+		return "break_free"
 	}
 	return "unknown"
 }

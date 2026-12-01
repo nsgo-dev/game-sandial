@@ -224,8 +224,8 @@ func TestTheCanyonBossRoomStandsOpenUntilTheFloodgateIsBuilt(t *testing.T) {
 		t.Fatalf("the canyon city boss room has a boss or a closed exit; want a placeholder standing open")
 	}
 	leave(r)
-	if r.State() != Cleared {
-		t.Fatalf("leaving the last boss room left the run %v, want it cleared", r.State())
+	if r.State() != Playing || r.Location().ZoneID != "rust_forest" {
+		t.Fatalf("leaving the canyon boss room left the run %v in %s, want it on into the rust forest", r.State(), r.Location().ZoneID)
 	}
 }
 

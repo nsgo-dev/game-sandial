@@ -35,6 +35,16 @@ const (
 	BehaviorRam = "ram"
 	// BehaviorCaptain is a guard that calls summonCount of the summon enemy to its sides whenever none of its last call stand and summonInterval has passed.
 	BehaviorCaptain = "captain"
+	// BehaviorSwarm runs at the hero in a pack, each member holding off at its own distance, and darts across its short danger zone.
+	BehaviorSwarm = "swarm"
+	// BehaviorAmbush stands still disguised as wreckage, out of reach of hits, until the hero comes within its reach; then it lunges across its danger zone and fights as a charger.
+	BehaviorAmbush = "ambush"
+	// BehaviorSpore creeps up to the hero and puffs spores over its danger zone around it; beaten, it leaves a fog fogWidth by fogHeight for fogDuration that deals fogDamage for every fogInterval the hero stays in it.
+	BehaviorSpore = "spore"
+	// BehaviorGrab walks up to the hero and lashes vines over its danger zone in front of it; a hero caught is held, squeezed for squeezeDamage every squeezeInterval, until breakFree presses of dodge free it or grabHold passes.
+	BehaviorGrab = "grab"
+	// BehaviorBrood never moves, slams the ground around it when the hero comes within its reach, and calls summonCount of the summon enemy to its sides every summonInterval while fewer than summonCap of its brood stand.
+	BehaviorBrood = "brood"
 )
 
 // The enemy glyphs of a room and the enemies they place, by id in data/enemies.yaml.
@@ -48,6 +58,7 @@ var enemyGlyphs = map[byte]string{
 	GlyphSaltPillar:     "salt_pillar_sentinel",
 	GlyphMirrorShade:    "mirror_shade",
 	GlyphSaltShellBeast: "salt_shell_beast",
+	GlyphAmbusher:       "ambusher",
 }
 
 // EnemyFor returns the id of the enemy glyph g places, or false when g places none.
@@ -58,7 +69,7 @@ func EnemyFor(g byte) (string, bool) {
 
 // EnemyGlyphs returns the enemy glyphs in a fixed order, so a run places its enemies the same way every time.
 func EnemyGlyphs() []byte {
-	return []byte{GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast}
+	return []byte{GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher}
 }
 
 // Enemy is a row of data/enemies.yaml: a kind of enemy that zones send, an elite or a regular one.
@@ -109,10 +120,22 @@ type Enemy struct {
 	Armor float64 `table:"armor"`
 	// RopeLength is how far above a ram's basket its rope runs.
 	RopeLength int `table:"ropeLength"`
-	// Summon is the enemy a captain calls, SummonCount how many at a call and SummonInterval how long after the last call, or its arrival, the next may come.
+	// Summon is the enemy a captain or a brood calls, SummonCount how many at a call and SummonInterval how long after the last call, or its arrival, the next may come; SummonCap is how many of a brood's calls may stand at once.
 	Summon         string        `table:"summon"`
 	SummonCount    int           `table:"summonCount"`
 	SummonInterval time.Duration `table:"summonInterval"`
+	SummonCap      int           `table:"summonCap"`
+	// FogWidth and FogHeight are the fog a spore enemy leaves where it falls, FogDuration how long it hangs and FogDamage what it deals for each FogInterval the hero stays in it.
+	FogWidth    int           `table:"fogWidth"`
+	FogHeight   int           `table:"fogHeight"`
+	FogDuration time.Duration `table:"fogDuration"`
+	FogDamage   int           `table:"fogDamage"`
+	FogInterval time.Duration `table:"fogInterval"`
+	// GrabHold is the longest a grab holds the hero, BreakFree the presses of dodge that free it sooner, and SqueezeDamage what the hold deals every SqueezeInterval.
+	GrabHold        time.Duration `table:"grabHold"`
+	BreakFree       int           `table:"breakFree"`
+	SqueezeDamage   int           `table:"squeezeDamage"`
+	SqueezeInterval time.Duration `table:"squeezeInterval"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -177,6 +200,23 @@ func (e *Enemy) validateBehavior() error {
 			}
 			positive = append(positive, cell{"summonCount", float32(e.SummonCount)}, cell{"summonInterval", float32(e.SummonInterval)})
 		}
+	case BehaviorSwarm, BehaviorAmbush:
+		positive = append(positive, cell{"lungeX", e.LungeX})
+	case BehaviorSpore:
+		positive = append(positive, cell{"fogWidth", float32(e.FogWidth)}, cell{"fogHeight", float32(e.FogHeight)},
+			cell{"fogDuration", float32(e.FogDuration)}, cell{"fogDamage", float32(e.FogDamage)}, cell{"fogInterval", float32(e.FogInterval)})
+	case BehaviorGrab:
+		positive = append(positive, cell{"grabHold", float32(e.GrabHold)}, cell{"breakFree", float32(e.BreakFree)},
+			cell{"squeezeDamage", float32(e.SqueezeDamage)}, cell{"squeezeInterval", float32(e.SqueezeInterval)})
+	case BehaviorBrood:
+		if e.Speed != 0 {
+			return cellf("speed", "set it to 0; a brood never moves", "speed %d is not 0", e.Speed)
+		}
+		positive = slices.DeleteFunc(positive, func(c cell) bool { return c.field == "speed" })
+		if e.Summon == "" {
+			return cellf("summon", "name the enemy of enemies.yaml it calls", "a brood calls no one")
+		}
+		positive = append(positive, cell{"summonCount", float32(e.SummonCount)}, cell{"summonInterval", float32(e.SummonInterval)}, cell{"summonCap", float32(e.SummonCap)})
 	case BehaviorHeavy:
 		if e.Armor < 0 || e.Armor >= 1 {
 			return cellf("armor", "write the share of a hit the armor takes, from 0 up to but not 1", "armor %v is outside [0, 1)", e.Armor)
@@ -210,7 +250,7 @@ func (e *Enemy) validateBehavior() error {
 		}
 		positive = append(positive, cell{"turnDelay", float32(e.TurnDelay)}, cell{"shellHealth", float32(e.ShellHealth)})
 	default:
-		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror, shell, heavy, swoop, wall, ram or captain, or leave it out", "unknown behavior %q", e.Behavior)
+		return cellf("behavior", "use leap, guard, dive, burrow, charge, shoot, pulse, mirror, shell, heavy, swoop, wall, ram, captain, swarm, ambush, spore, grab or brood, or leave it out", "unknown behavior %q", e.Behavior)
 	}
 	for _, f := range positive {
 		if f.v <= 0 {

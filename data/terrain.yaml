@@ -7,4 +7,5 @@ rows:
     pillarHealth: 2
     basketSpeed: 180
     basketPause: 1500ms
+    climbHeight: 150
     placeholder: true

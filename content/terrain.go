@@ -15,6 +15,8 @@ type Terrain struct {
 	// BasketSpeed is how fast a hanging basket rides its shaft, in game points per second, and BasketPause how long it waits at each end.
 	BasketSpeed float32       `table:"basketSpeed"`
 	BasketPause time.Duration `table:"basketPause"`
+	// ClimbHeight is how high the rust forest's walkers hop to climb the wreckage in their way.
+	ClimbHeight int `table:"climbHeight"`
 	// Placeholder marks numbers design.md leaves open, kept until bots tune them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -24,7 +26,7 @@ func (t *Terrain) validate() error {
 		{"crustWindup", float32(t.CrustWindup)}, {"crustDamage", float32(t.CrustDamage)},
 		{"crustGone", float32(t.CrustGone)}, {"wadeHeight", float32(t.WadeHeight)},
 		{"pillarHealth", float32(t.PillarHealth)},
-		{"basketSpeed", t.BasketSpeed}, {"basketPause", float32(t.BasketPause)},
+		{"basketSpeed", t.BasketSpeed}, {"basketPause", float32(t.BasketPause)}, {"climbHeight", float32(t.ClimbHeight)},
 	} {
 		if f.v <= 0 {
 			return cellf(f.field, "set it to a positive number", "%s %v is not positive", f.field, f.v)

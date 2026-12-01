@@ -252,6 +252,9 @@ func (r *Run) defeat(e *enemy, source string) {
 	}
 	parts := r.gain(float64(drop))
 	r.events = append(r.events, Event{Kind: EventDefeat, Parts: parts, Source: source, Target: e.row.ID})
+	if e.row.Behavior == content.BehaviorSpore {
+		r.leaveFog(e)
+	}
 	if b.first("air_kill_refresh") != nil && !r.body.Grounded {
 		r.airJump = true
 		r.spareDodges = max(r.spareDodges, 1)

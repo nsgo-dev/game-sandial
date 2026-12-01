@@ -38,6 +38,10 @@ type Ilo struct {
 	pushed bool
 	// fullJump holds the next jump to its full height, as over a shockwave.
 	fullJump bool
+	// mash is how many times a second it presses dodge against a hold; held is that it knows the hero is held, and mashWait the steps until its next press.
+	mash     float64
+	held     bool
+	mashWait int
 	// dir is the way the bot last moved, and patrol the way it walks a closed room looking for what is left to fight.
 	dir, patrol int
 	lastX       float32
@@ -75,7 +79,7 @@ type track struct {
 	ignoreUntil int
 }
 
-// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; relicPool, which SimFor reads for the run; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; and invulnerableMs, the dodge's invulnerable time the bot has learned.
+// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; relicPool, which SimFor reads for the run; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; and mashPerSecond, how fast it presses dodge to break a hold, 8 by default.
 func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 	b := &Ilo{
 		reactionMin:  cfg.ReactionMin,
@@ -89,6 +93,7 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 		warnedAt:     -1,
 		build:        buildFocus,
 		pick:         -1,
+		mash:         8,
 	}
 	for name, v := range cfg.Params {
 		if name == paramRelicPool {
@@ -121,6 +126,11 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 			b.mistime = ms
 		case "invulnerableMs":
 			b.invulnerable = ms
+		case "mashPerSecond":
+			if n == 0 {
+				return nil, fmt.Errorf("bots: %s param mashPerSecond must be above 0", Profile)
+			}
+			b.mash = n
 		default:
 			return nil, fmt.Errorf("bots: %s has no param %s", Profile, name)
 		}
@@ -161,6 +171,10 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	if obs.Shop != nil {
 		return b.shop(obs)
 	}
+	if obs.Hero.Grabbed {
+		return b.struggle(dt, rng)
+	}
+	b.held = false
 	b.follow(obs)
 	b.assess(obs, dt, rng)
 	b.watch(obs, dt, rng)
@@ -176,7 +190,9 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		jump = b.hurdle(obs, sign(m))
 	} else if m, ok := b.escape(obs); ok {
 		move, aim, attack, skill = m, 0, false, false
-	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move))) {
+	} else if m, ok := b.fogOut(obs); ok {
+		move, aim, attack, skill = m, 0, false, false
+	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move)) || fogAhead(obs, sign(move))) {
 		move = 0
 	}
 	if skill && b.waveComing(obs.Hero, dt) {
@@ -286,9 +302,9 @@ func (b *Ilo) follow(obs *Observation) {
 	b.tracks = kept
 }
 
-// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive, a charge, a swoop or a ram.
+// travels reports whether a move strikes by flying into the hero rather than where its windup ends, such as a leap, a dive, a charge, a swoop, a ram, a dart or a lunge.
 func travels(source string) bool {
-	for _, move := range []string{"/leap", "/dive", "/charge", "/swoop", "/ram"} {
+	for _, move := range []string{"/leap", "/dive", "/charge", "/swoop", "/ram", "/dart", "/lunge"} {
 		if strings.HasSuffix(source, move) {
 			return true
 		}
@@ -442,7 +458,7 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		if t.box.Bottom() < h.Box.Top()-high {
 			continue
 		}
-		if target == nil || dist(t.box, hx) < dist(target.box, hx) {
+		if target == nil || dist(t.box, hx)-pull(t) < dist(target.box, hx)-pull(target) {
 			target = t
 		}
 	}
@@ -471,10 +487,16 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	case target == nil && obs.ExitOpen:
 		ex, _ := obs.Exit.Center()
 		dir = sign(ex - hx)
+		if h.Grounded && obs.Grid != nil && obs.Exit.Y >= h.Box.Bottom() {
+			// Standing on a ledge over the exit, it steps off the ledge's nearer end.
+			if d := dropSide(obs.Grid, h.Box); d != 0 {
+				dir, drop = d, true
+			}
+		}
 		move = float32(dir)
 	case target == nil:
 		// The view meets the room's wall only near its end.
-		if (b.patrol < 0 && hx < obs.View.X+120) || (b.patrol > 0 && hx > obs.View.Right()-120) || h.OnWall == b.patrol {
+		if (b.patrol < 0 && hx < obs.View.X+120) || (b.patrol > 0 && hx > obs.View.Right()-120) || h.OnWall == b.patrol || fogAhead(obs, b.patrol) {
 			b.patrol = -b.patrol
 		}
 		dir = b.patrol
@@ -503,10 +525,12 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			// The bow shoots straight up, and an up strike reaches a drone hovering low: get under what flies above.
 			move = float32(dir)
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
-			// It stands on a ledge above the target: step off the nearer end rather than strike the air over it.
-			dir = dropSide(obs.Grid, h.Box)
+			// It stands on a ledge above the target: step off the end toward the target, or else the nearer end, rather than strike the air over it.
+			if !edgeToward(obs.Grid, h.Box, dir) {
+				dir = dropSide(obs.Grid, h.Box)
+			}
 			move = float32(dir)
-			drop = thin
+			drop = thin || dir == sign(ex-hx)
 		case shield && gap < reach && obs.Grid != nil && h.Grounded && overhead(obs.Grid, h.Box, target.box):
 			// A ledge over the shield would catch the jump: back off and let it follow into the open.
 			move = float32(-dir)
@@ -568,6 +592,22 @@ func (b *Ilo) hurdle(obs *Observation, dir int) bool {
 	tile, _ := obs.Grid.TileSize()
 	probe := playtest.ObservePlatformerGrid(obs.Grid, h.Box, h.VX, h.VY, h.Grounded, h.OnWall, hx+float32(dir)*1000, hy, nil, tile*1.5)
 	return probe.WallAhead || probe.GapAhead
+}
+
+// edgeToward reports whether the floor under hero ends toward dir before a wall, so the hero can step off that way.
+func edgeToward(grid physics.TileGrid, hero physics.Box, dir int) bool {
+	tile, _ := grid.TileSize()
+	cols, _ := grid.GridSize()
+	col, row := int(hero.X+hero.W/2)/int(tile), int(hero.Bottom()/tile+0.5)
+	for c := col + dir; c >= 0 && c < cols; c += dir {
+		if grid.TileFlagsAt(c, row-1)&physics.TileSolid != 0 {
+			return false
+		}
+		if grid.TileFlagsAt(c, row)&(physics.TileSolid|physics.TileOneWay) == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // turnNudge is how far the bot pushes the stick to turn the hero without walking off.

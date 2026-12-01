@@ -86,8 +86,8 @@ func TestTheRouteStopsBeforeTheFirstZoneWithoutEncounters(t *testing.T) {
 			t.Fatalf("the route enters %s, which has no encounters", c.Zones[s.Zone].ID)
 		}
 	}
-	if last := route[len(route)-1]; c.Zones[last.Zone].ID != "canyon_city" {
-		t.Fatalf("the route ends in %s, want the canyon city while later zones are unbuilt", c.Zones[last.Zone].ID)
+	if last := route[len(route)-1]; c.Zones[last.Zone].ID != "rust_forest" {
+		t.Fatalf("the route ends in %s, want the rust forest while later zones are unbuilt", c.Zones[last.Zone].ID)
 	}
 }
 

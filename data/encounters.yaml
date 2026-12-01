@@ -108,3 +108,39 @@ rows:
     wave2: [city_guard_captain]
     waveGap: 1s
     placeholder: true
+  - id: rust_swarm_grove
+    zone: rust_forest
+    layout: forest_grove
+    wave1: [swarm_mech, swarm_mech]
+    wave2: [spore_cap, swarm_mech]
+    wave3: [vine_mech, swarm_mech]
+    waveGap: 1s
+    placeholder: true
+  - id: rust_ambush_hollow
+    zone: rust_forest
+    layout: forest_hollow
+    wave1: [spore_cap, swarm_mech]
+    wave2: [vine_mech, swarm_mech]
+    waveGap: 1s
+    placeholder: true
+  - id: rust_vine_tangle
+    zone: rust_forest
+    layout: forest_grove
+    wave1: [vine_mech, spore_cap]
+    wave2: [swarm_mech, swarm_mech, spore_cap]
+    waveGap: 1s
+    placeholder: true
+  - id: rust_spore_hollow
+    zone: rust_forest
+    layout: forest_hollow
+    wave1: [swarm_mech, spore_cap]
+    wave2: [spore_cap, spore_cap, swarm_mech]
+    waveGap: 1s
+    placeholder: true
+  - id: rust_brood_nest
+    zone: rust_forest
+    layout: forest_nest
+    wave1: [swarm_mech, spore_cap]
+    wave2: [brood_mother]
+    waveGap: 1s
+    placeholder: true
