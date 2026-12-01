@@ -91,5 +91,38 @@ rows:
     placeholder: true
   - id: canopy
     name: 林冠
+    behavior: canopy
+    room: canopy
+    machine: true
+    health: 1800
+    width: 160
+    height: 120
+    aloft: 480
+    towerWidth: 380
+    towerHeight: 720
+    pattern: [sweep, roots, scatter, sweep, roots]
+    opening: 2s
+    rest: 1200ms
+    sweepWindup: 1s
+    sweepDamage: 14
+    sweepSpeed: 900
+    sweepWidth: 80
+    sweepHeight: 80
+    droop: 2500ms
+    rootWindup: 1100ms
+    roots: 3
+    rootDamage: 14
+    rootWidth: 140
+    rootHeight: 220
+    rootTime: 300ms
+    scatterWindup: 1200ms
+    scatter: swarm_mech
+    scatterCount: 3
+    scatterDamage: 8
+    scatterWidth: 120
+    secondPhase: 0.5
+    claw: canopy_claw
+    trunkSpeed: 60
+    placeholder: true
   - id: giant_sundial
     name: 巨型日晷

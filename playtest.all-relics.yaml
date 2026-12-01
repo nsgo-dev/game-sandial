@@ -102,6 +102,13 @@ metrics:
       kind: timer
       key: boss_fight_floodgate
       aggregate: median
+  - name: canopy_fight
+    label: Canopy fight length of wins
+    unit: s
+    measure:
+      kind: timer
+      key: boss_fight_canopy
+      aggregate: median
   - name: pillars_shattered
     label: Salt pillars shattered
     measure:

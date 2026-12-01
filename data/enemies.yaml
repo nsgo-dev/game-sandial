@@ -409,3 +409,24 @@ rows:
     speed: 220
     parts: 8
     placeholder: true
+  - id: canopy_claw
+    name: 林冠枝爪
+    machine: true
+    health: 140
+    damage: 12
+    attackInterval: 2.4s
+    windup: 700ms
+    speed: 260
+    parts: 3
+    behavior: swoop
+    width: 100
+    height: 60
+    friction: 1800
+    reach: 280
+    zoneWidth: 520
+    zoneHeight: 60
+    lungeX: 1000
+    recover: 900ms
+    pack: 1
+    altitude: 160
+    placeholder: true

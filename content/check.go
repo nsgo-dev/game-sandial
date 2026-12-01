@@ -79,13 +79,14 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkSets(l, tags); err != nil {
 		return err
 	}
+	// A boss's claws count toward the enemies its zone sends, so the bosses are checked first.
+	if err := c.checkBosses(l, bosses); err != nil {
+		return err
+	}
 	if err := c.checkZones(l, enemies); err != nil {
 		return err
 	}
 	if err := c.checkPalettes(l, zones); err != nil {
-		return err
-	}
-	if err := c.checkBosses(l, bosses); err != nil {
 		return err
 	}
 	if err := c.checkLayouts(); err != nil {
@@ -219,7 +220,7 @@ func (c *Content) checkSets(l *loader, tags map[string]int) error {
 	return nil
 }
 
-// checkZones refuses a zone that sends an enemy enemies.yaml lacks, or an elite as a regular enemy, and an enemy no zone sends.
+// checkZones refuses a zone that sends an enemy enemies.yaml lacks, or an elite as a regular enemy, and an enemy no zone sends, which its boss's claws count as.
 func (c *Content) checkZones(l *loader, enemies map[string]int) error {
 	used := make([]bool, len(c.Enemies))
 	for i, z := range c.Zones {
@@ -238,6 +239,12 @@ func (c *Content) checkZones(l *loader, enemies map[string]int) error {
 				case slices.Index(list.ids, id) != j:
 					return l.locate(ZonesFile, i, cellf(list.field, "list each enemy once", "%s repeats", id))
 				}
+				used[e] = true
+			}
+		}
+		// A boss's claws come only from its split.
+		if b := c.Boss(z.Boss); b != nil {
+			if e, ok := enemies[b.Claw]; ok {
 				used[e] = true
 			}
 		}
@@ -398,7 +405,7 @@ func (c *Content) checkRewards(l *loader) error {
 	return nil
 }
 
-// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, a scan that outruns the hero or finds no pillar to hide behind, and gates with no ledge above them left in the second phase; the reach check keeps every pillar of a boss room within the hero's jumps.
+// checkBosses refuses a zone whose boss bosses.yaml lacks, a boss no zone ends with, a boss fought in a room without exactly one place for it, and a boss move the hero has no way to avoid: a shockwave too tall to jump, sand or a laser that falls before the hero can run out from under it, a scan that outruns the hero or finds no pillar to hide behind, gates with no ledge above them left in the second phase, and a sweep too tall to jump; the reach check keeps every pillar of a boss room within the hero's jumps.
 func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 	used := make([]bool, len(c.Bosses))
 	for i, z := range c.Zones {
@@ -445,6 +452,11 @@ func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 				return err
 			}
 			continue
+		case BossCanopy:
+			if err := c.checkCanopy(l, i, runOut, jump); err != nil {
+				return err
+			}
+			continue
 		}
 		if float32(b.WaveHeight) >= jump {
 			return l.locate(BossesFile, i, cellf("waveHeight", "keep it below the hero's jump", "a %d-point shockwave is not lower than the hero's %.0f-point jump", b.WaveHeight, jump))
@@ -477,6 +489,39 @@ func (c *Content) checkFloodgate(l *loader, i int, room *Room, runOut func(int) 
 	rows := room.LedgeRows()
 	if len(rows) < 2 || rows[1] > top {
 		return bad("gateHeight", "lower the gates, or lay two rows of ledges (=) above them", "layout %q keeps no row of ledges above %d-point gates once its highest row falls", b.Layout(), b.GateHeight)
+	}
+	return nil
+}
+
+// flyers are the behaviors that keep to the air, as the canopy's claws must.
+var flyers = []string{BehaviorDive, BehaviorShoot, BehaviorSwoop}
+
+// checkCanopy refuses a canopy row i whose moves the hero could not avoid: a sweep too tall to jump, roots or machines that land before the hero can run out from under their shadows, a scatter of an enemy that cannot be placed, and claws that do not fly.
+func (c *Content) checkCanopy(l *loader, i int, runOut func(int) time.Duration, jump float32) error {
+	b := &c.Bosses[i]
+	bad := func(field, fix, format string, args ...any) error {
+		return l.locate(BossesFile, i, cellf(field, fix, format, args...))
+	}
+	if float32(b.SweepHeight) >= jump {
+		return bad("sweepHeight", "keep it below the hero's jump", "a %d-point sweep is not lower than the hero's %.0f-point jump", b.SweepHeight, jump)
+	}
+	if need := runOut(b.RootWidth); b.RootWindup <= need {
+		return bad("rootWindup", "make it longer than the run out from under a root", "rootWindup %v is not longer than the %v the hero takes to run out of a %d-point root", b.RootWindup, need.Round(time.Millisecond), b.RootWidth)
+	}
+	if need := runOut(b.ScatterWidth); b.ScatterWindup <= need {
+		return bad("scatterWindup", "make it longer than the run out from under a falling machine", "scatterWindup %v is not longer than the %v the hero takes to run out of a %d-point landing", b.ScatterWindup, need.Round(time.Millisecond), b.ScatterWidth)
+	}
+	switch e := c.Enemy(b.Scatter); {
+	case e == nil:
+		return bad("scatter", "name an enemy of enemies.yaml by its id", "no enemy %q", b.Scatter)
+	case e.Behavior == "" || e.Elite:
+		return bad("scatter", "drop a regular enemy with a behavior", "%s is an elite or has no behavior", b.Scatter)
+	}
+	switch e := c.Enemy(b.Claw); {
+	case e == nil:
+		return bad("claw", "name an enemy of enemies.yaml by its id", "no enemy %q", b.Claw)
+	case !slices.Contains(flyers, e.Behavior):
+		return bad("claw", "name an enemy that flies: "+joinMoves(flyers), "%s does not fly", b.Claw)
 	}
 	return nil
 }
