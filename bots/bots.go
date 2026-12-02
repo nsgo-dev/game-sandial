@@ -62,6 +62,9 @@ const (
 	TimerEliteFight = "elite_fight"
 	// CounterMemories counts the memories a run earned.
 	CounterMemories = "memories"
+	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run, and CounterUnlockRuns the runs it took to hold them all, set on the run that did.
+	CounterUnlocks    = "unlocks"
+	CounterUnlockRuns = "unlock_runs"
 	// SeriesRelics counts the relics runs took, by id, and EventMergeRelic marks a run taking a merge relic; the tag is its id.
 	SeriesRelics    = "relics"
 	EventMergeRelic = "merge_relic"
@@ -75,18 +78,25 @@ const (
 	CounterSideChallenge = "side_challenge"
 )
 
-// The bot param relicPool sets what a run's relic pools hold: poolStarting, the starting relics, by default, or poolAll, every relic, until unlocks are earned outside runs.
+// The bot param unlocks sets what every run of a file has unlocked: unlocksFresh, a fresh profile's knife, starting relics and first events, by default, or unlocksAll, everything.
 const (
-	paramRelicPool = "relicPool"
-	poolStarting   = "starting"
-	poolAll        = "all"
+	paramUnlocks = "unlocks"
+	unlocksFresh = "fresh"
+	unlocksAll   = "all"
 )
 
-// SimFor returns the playtest.SimFactory of cfg: NewSim, with the relic pools its bot's relicPool param sets.
+// unlocksOf returns the unlocks cfg's bot param sets.
+func unlocksOf(cfg *playtest.Config) sim.Unlocks {
+	return sim.Unlocks{All: cfg.Bot.Params[paramUnlocks] == unlocksAll}
+}
+
+// SimFor returns the playtest.SimFactory of cfg: NewSim, with the unlocks its bot's unlocks param sets, and a profile its runs build up in seed order.
 func SimFor(cfg *playtest.Config) playtest.SimFactory {
-	u := sim.Unlocks{AllRelics: cfg.Bot.Params[paramRelicPool] == poolAll}
+	u := unlocksOf(cfg)
+	c := content.Default()
+	t := &ledger{content: c, runs: len(cfg.Runs.ResolveSeeds())}
 	return func(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-		return newSim(content.Default(), seed, src, metrics, u, cfg.Runs.MaxSteps())
+		return newSim(c, seed, src, metrics, u, cfg.Runs.MaxSteps(), t)
 	}
 }
 
@@ -98,11 +108,11 @@ func tierTimer(pieces string) string { return "tier_" + pieces }
 
 // NewSim is the playtest.SimFactory for the playtest files that keep the starting relic pool: one run of the embedded content along the route of seed, played by the bot through src, reporting to metrics.
 func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-	return newSim(content.Default(), seed, src, metrics, sim.Unlocks{}, 0)
+	return newSim(content.Default(), seed, src, metrics, sim.Unlocks{}, 0, nil)
 }
 
-// newSim is NewSim for the content c and the unlocks u, reporting where a run stalls when it is still going after maxSteps, or never when maxSteps is 0.
-func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector, u sim.Unlocks, maxSteps int) (playtest.Sim, error) {
+// newSim is NewSim for the content c and the unlocks u, reporting where a run stalls when it is still going after maxSteps, or never when maxSteps is 0, and adding what the run brings back to t unless it is nil.
+func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector, u sim.Unlocks, maxSteps int, t *ledger) (playtest.Sim, error) {
 	run, err := sim.StartWith(c, seed, u)
 	if err != nil {
 		return playtest.Sim{}, err
@@ -135,6 +145,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.Count(CounterSideEvent, 0)
 	metrics.Count(CounterSideChallenge, 0)
 	judge := newJudge(metrics)
+	judge.weapons = holdsWeapons(c, u)
 	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
 	earned, shop, shops := 0, "", map[string]int{}
 	at := place(run.Location())
@@ -270,11 +281,13 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		switch run.State() {
 		case sim.Cleared:
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
+			t.record(run, judge)
 			judge.end()
 			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
+			t.record(run, judge)
 			metrics.StopTimer(TimerSurvival)
 			room := place(run.Location())
 			metrics.AddSeries(SeriesDeathsByMove, run.KilledBy(), 1)
@@ -288,6 +301,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		if !metrics.Done() && maxSteps > 0 && metrics.Step() == maxSteps-1 {
 			metrics.Event(EventStall, float64(x), float64(y), stall(run))
 			metrics.AddSeries(SeriesStallsByRoom, place(run.Location()), 1)
+			t.record(run, judge)
 		}
 	}
 	return playtest.Sim{Step: step, Observe: func() any { return eyes.observe() }, FrameStats: stats}, nil

@@ -12,12 +12,14 @@ const (
 	// goalTierPieces is the set tier some tag fills by the end of zone goalTierZone, counting from 1.
 	goalTierPieces, goalTierZone   = "4", 3
 	goalWeaponsMin, goalWeaponsMax = 2, 4
+	// goalUnlockRunsMin and goalUnlockRunsMax are the runs a player takes to unlock everything.
+	goalUnlockRunsMin, goalUnlockRunsMax = 8, 12
 )
 
 // SeriesGoals counts the runs that met and missed each goal by its checkpoint, such as "22 to 26 relics a run: missed".
 const SeriesGoals = "goals"
 
-// CounterMissed returns the counter a run sets when it missed goal: relics, tier_4 or weapon_chances.
+// CounterMissed returns the counter a run sets when it missed goal: relics, tier_4, weapon_chances or unlock_runs.
 func CounterMissed(goal string) string { return "missed_" + goal }
 
 // judge tracks a run toward the goals and judges each at its checkpoint: the end of the route for a whole run's goals, and leaving zone goalTierZone for the tier's. A route that ends earlier, while later zones are not built, is judged at its end, so goals cover more of a run as zones arrive.
@@ -27,6 +29,8 @@ type judge struct {
 	// filled is that some tag filled goalTierPieces, and judged which goals are judged.
 	filled bool
 	judged map[string]bool
+	// weapons is that the run has a weapon unlocked to offer, without which its swap chances are not judged.
+	weapons bool
 }
 
 func newJudge(metrics *playtest.Collector) *judge {
@@ -51,8 +55,15 @@ func (j *judge) entered(zone int) {
 func (j *judge) end() {
 	j.judgeTier()
 	j.judge("relics", fmt.Sprintf("%d to %d relics a run", goalRelicsMin, goalRelicsMax), j.relics >= goalRelicsMin && j.relics <= goalRelicsMax)
-	w := int(j.metrics.Counter(CounterWeaponChances))
-	j.judge(CounterWeaponChances, fmt.Sprintf("%d to %d weapon swap chances a run", goalWeaponsMin, goalWeaponsMax), w >= goalWeaponsMin && w <= goalWeaponsMax)
+	if j.weapons {
+		w := int(j.metrics.Counter(CounterWeaponChances))
+		j.judge(CounterWeaponChances, fmt.Sprintf("%d to %d weapon swap chances a run", goalWeaponsMin, goalWeaponsMax), w >= goalWeaponsMin && w <= goalWeaponsMax)
+	}
+}
+
+// unlockRuns judges the runs the file's profile took to hold every unlock, or 0 when its runs ran out first.
+func (j *judge) unlockRuns(runs int) {
+	j.judge(CounterUnlockRuns, fmt.Sprintf("%d to %d runs to unlock everything", goalUnlockRunsMin, goalUnlockRunsMax), runs >= goalUnlockRunsMin && runs <= goalUnlockRunsMax)
 }
 
 func (j *judge) judgeTier() {

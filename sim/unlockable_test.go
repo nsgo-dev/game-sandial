@@ -47,11 +47,24 @@ func TestAMergeRelicCountsItsTwoTagsAsTheLarger(t *testing.T) {
 	}
 }
 
-// unlockedRun is a run of one room with every relic in its pools.
+// weaponsUnlocked holds every weapon unlock and nothing else, so the pools offer weapons as before they were unlocked.
+func weaponsUnlocked(c *content.Content) Unlocks {
+	var u Unlocks
+	for _, row := range c.Unlocks {
+		if row.Kind == content.UnlockWeapon {
+			u.IDs = append(u.IDs, row.ID)
+		}
+	}
+	return u
+}
+
+// unlockedRun is a run of one room with every unlock held.
 func unlockedRun(t *testing.T) *Run {
 	t.Helper()
 	r := tableRun(t, emptyFloor, nil)
-	r.unlocks = Unlocks{AllRelics: true}
+	if err := r.unlock(Unlocks{All: true}); err != nil {
+		t.Fatal(err)
+	}
 	return r
 }
 

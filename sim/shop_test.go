@@ -10,7 +10,7 @@ import (
 // enterShop plays the route of seed in c up to its shop, which opens as the hero enters, and opens it again without the relics taken on the way.
 func enterShop(t *testing.T, c *content.Content, seed uint64) *Run {
 	t.Helper()
-	r, err := Start(c, seed)
+	r, err := StartWith(c, seed, weaponsUnlocked(c))
 	if err != nil {
 		t.Fatal(err)
 	}

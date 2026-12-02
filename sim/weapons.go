@@ -589,12 +589,12 @@ func (r *Run) equip(w *content.Weapon) {
 	r.events = append(r.events, Event{Kind: EventWeapon, Target: w.ID})
 }
 
-// weaponPool returns the weapons the run may offer, other than the one held and those skip reports.
+// weaponPool returns the unlocked weapons the run may offer, other than the one held and those skip reports.
 func (r *Run) weaponPool(skip func(*content.Weapon) bool) []*content.Weapon {
 	var pool []*content.Weapon
 	for i := range r.content.Weapons {
 		w := &r.content.Weapons[i]
-		if w.Offered() && w != r.weapon.row && (skip == nil || !skip(w)) {
+		if w.Offered() && !r.locked[w.ID] && w != r.weapon.row && (skip == nil || !skip(w)) {
 			pool = append(pool, w)
 		}
 	}

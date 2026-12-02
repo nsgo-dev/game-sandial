@@ -16,7 +16,7 @@ func TestResumingAtEveryRoomPlaysOnIdentically(t *testing.T) {
 	t.Parallel()
 	for _, path := range []string{skilledPath, allPath} {
 		cfg, _ := load(t, path, 1)
-		u := sim.Unlocks{AllRelics: cfg.Bot.Params[paramRelicPool] == poolAll}
+		u := unlocksOf(cfg)
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 			resumeEveryRoom(t, cfg, cfg.Runs.SeedStart, u)

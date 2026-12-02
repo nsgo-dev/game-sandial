@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -12,9 +13,13 @@ import (
 // runSlot is the save slot of the run in progress, which a run writes on entering each room and deletes when it ends.
 const runSlot = "run"
 
-// runSaves returns the store of the run in progress, in the app's storage on every platform.
+// runSaves returns the store of the run in progress, in the app's storage on every platform, bringing saves of earlier versions up to date.
 func runSaves(st core.Storage) *save.Store {
-	return save.NewStorageStore(st, "game", save.WithVersion(sim.SaveVersion))
+	opts := []save.Option{save.WithVersion(sim.SaveVersion)}
+	for from := 1; from < sim.SaveVersion; from++ {
+		opts = append(opts, save.WithMigration(from, func(data json.RawMessage) (json.RawMessage, error) { return sim.MigrateSave(from, data) }))
+	}
+	return save.NewStorageStore(st, "game", opts...)
 }
 
 // resumePrompt asks at launch whether to continue the run left unfinished or start a new one. run is the saved run, resumed, or nil when its save cannot be read, which leaves only a new run.
@@ -84,9 +89,13 @@ func (a *app) stepPrompt(in sim.Input) {
 		a.run = p.run
 		return
 	}
-	// A new run writes its save on leaving its first room, so the run given up is deleted now.
+	// A new run writes its save on leaving its first room, so the run given up is deleted now, bringing back what it had earned by its last room.
 	_ = a.saves.Delete(runSlot)
-	a.newRun()
+	if p.run != nil {
+		a.bringBack(p.run)
+		return
+	}
+	a.newRun(a.profile.Unlocks(a.content))
 }
 
 // ready reports that the prompt has shown long enough for a press to pick, so a button held at launch picks nothing unseen.

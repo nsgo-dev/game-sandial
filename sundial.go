@@ -238,7 +238,7 @@ func finale(run *sim.Run) bool {
 func drawEnding(d *core.Drawing, size core.Size) {
 	vw, vh := float32(size.Width), float32(size.Height)
 	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
-	lines := []string{"晷针的影子第一次移过黄昏", "时间重新流动了", "（结局文案待写）", "按攻击或跳跃开始新的一局"}
+	lines := []string{"晷针的影子第一次移过黄昏", "时间重新流动了", "（结局文案待写）", "按攻击或跳跃继续"}
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
 	d.FillText(lines[0], vw/2, vh*0.38, titleFont)
 	d.FillText(lines[1], vw/2, vh*0.38+64, titleFont)

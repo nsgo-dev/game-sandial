@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"sort"
@@ -10,8 +11,38 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-// SaveVersion is the version of the Save format. A change to the format raises it and adds a migration from the version before, or leaves older saves to be refused.
-const SaveVersion = 1
+// SaveVersion is the version of the Save format. A change to the format raises it and adds a migration from the version before to MigrateSave, or leaves older saves to be refused.
+const SaveVersion = 2
+
+// MigrateSave returns the JSON of a Save of version from as the version after it.
+func MigrateSave(from int, data json.RawMessage) (json.RawMessage, error) {
+	if from != 1 {
+		return nil, fmt.Errorf("sim: no migration of a version %d save", from)
+	}
+	// Version 1 had no unlocks but a playtest's allRelics, and offered every weapon and event, which version 2 holds as the unlocks adding them.
+	var s map[string]json.RawMessage
+	if err := json.Unmarshal(data, &s); err != nil {
+		return nil, err
+	}
+	var old struct {
+		AllRelics bool `json:"allRelics"`
+	}
+	if raw, ok := s["unlocks"]; ok {
+		if err := json.Unmarshal(raw, &old); err != nil {
+			return nil, err
+		}
+	}
+	u := Unlocks{All: old.AllRelics}
+	if !u.All {
+		u.IDs = []string{"pole", "longbow", "hammer", "chain", "gnomon_blade", "first_events"}
+	}
+	raw, err := json.Marshal(u)
+	if err != nil {
+		return nil, err
+	}
+	s["unlocks"] = raw
+	return json.Marshal(s)
+}
 
 // Save is a run between two rooms, as plain data a device keeps: what the run carries from room to room and the random streams it draws from, as it stood when the hero entered its current room. The room itself is not saved, since Resume enters it again from its start, so a run quit midway through a room resumes at the start of that room, and every reward, shop and choice the room opens on entry is drawn again as it was.
 type Save struct {
@@ -169,7 +200,10 @@ func Resume(c *content.Content, s Save) (*Run, error) {
 	if err := r.rewards.SetState(s.Pity); err != nil {
 		return nil, fmt.Errorf("sim: the save's reward pity: %w", err)
 	}
-	r.unlocks, r.saved = s.Unlocks, &Save{}
+	if err := r.unlock(s.Unlocks); err != nil {
+		return nil, fmt.Errorf("sim: the save's unlocks: %w", err)
+	}
+	r.saved = &Save{}
 	r.weapon = newWeapon(w)
 	r.build = newBuild(c, relics)
 	r.applyBuild()

@@ -200,13 +200,13 @@ func offerRelics(rng *random.Stream, pool []*content.Relic, n int, counts map[st
 	return offer
 }
 
-// relicPool returns the relics a choice may offer: those of the run's pool it does not hold yet, the starting relics or, with Unlocks.AllRelics, every relic. Legendary relics join only when legendary is set, for the rewards that offer them.
+// relicPool returns the relics a choice may offer: those of the run's pool it does not hold yet, the initial relics and those of the unlocks held. Legendary relics join only when legendary is set, for the rewards that offer them.
 func (r *Run) relicPool(legendary bool) []*content.Relic {
 	var pool []*content.Relic
 	for i := range r.content.Relics {
 		rel := &r.content.Relics[i]
 		switch {
-		case !rel.Initial && !r.unlocks.AllRelics:
+		case r.locked[rel.ID] && !rel.Initial:
 		case rel.Rarity == content.Legendary && !legendary:
 		case slices.Contains(r.build.relics, rel):
 		default:

@@ -203,7 +203,7 @@ func (w *Weapon) validate() error {
 	return nil
 }
 
-// Offered reports whether runs may offer the weapon in rewards and shops: every weapon whose skill sim implements, until unlocks gate them.
+// Offered reports whether runs may offer the weapon in rewards and shops once it is unlocked: every weapon whose skill sim implements.
 func (w *Weapon) Offered() bool { return w.Skill != "" }
 
 // BreaksShield reports whether the weapon's hits break front shields and wear shells down faster.

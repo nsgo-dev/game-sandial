@@ -68,7 +68,7 @@ func TestTheCenterSendsEveryEarlierEnemyEnhanced(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, EnhancedFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, EventsFile, "touch.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, EnhancedFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, EventsFile, UnlocksFile, "touch.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -158,6 +158,12 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a gatekeeper without its dash", EnemiesFile, "dashLength: 520", "dashLength: 0", "rows[20].dashLength", "dashLength 0 is not positive", ""},
 		{"a copied dash too slow to dodge", EnemiesFile, "lungeX: 1200\n    lungeY: 1100", "lungeX: 400\n    lungeY: 1100", "rows[20].lungeX", "to pass the hero", ""},
 		{"an enemy no zone sends", ZonesFile, ", time_lagger]", "]", "rows[19].id", "no zone sends time_lagger", EnemiesFile},
+		{"a relic two unlocks add", UnlocksFile, "[swift_sash, wind_eye", "[sand_trap, swift_sash, wind_eye", "rows[7].relics", `relic "sand_trap" is unlocked by sand_relics too`, ""},
+		{"a relic no unlock adds", UnlocksFile, "[salvage_manual, rust_core", "[rust_core", "rows[13].id", `no unlock adds relic "salvage_manual"`, RelicsFile},
+		{"an unlock after a milestone nothing reaches", UnlocksFile, "after: center", "after: centre", "rows[4].after", `no milestone "centre"`, ""},
+		{"an unlock of the starting weapon", UnlocksFile, "weapon: pole", "weapon: dagger", "rows[0].weapon", "dagger is the starting weapon", ""},
+		{"a start option two unlocks give", UnlocksFile, "start: parts", "start: relic", "rows[14].start", `start option "relic" is unlocked by start_relic too`, ""},
+		{"a weapon unlock naming relics", UnlocksFile, "    weapon: longbow\n", "    weapon: longbow\n    relics: [sand_trap]\n", "rows[1].relics", "a weapon unlock sets relics", ""},
 		{"a repeated id", WeaponsFile, "id: pole", "id: dagger", "rows[1].id", `id "dagger" repeats row 1`, ""},
 		{"a start weapon that does not exist", PlayerFile, "startWeapon: dagger", "startWeapon: sword", "rows[0].startWeapon", `no weapon "sword"`, ""},
 		{"a movement value out of range", PlayerFile, "jumpCut: 0.5", "jumpCut: 1.5", "rows[0].jumpCut", "jump_cut 1.5 is above 1", ""},

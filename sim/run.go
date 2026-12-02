@@ -80,16 +80,12 @@ type Hero struct {
 	Held bool
 }
 
-// Unlocks is what progress outside runs adds to a run's pools.
-type Unlocks struct {
-	// AllRelics puts every relic in the pools, as playtests do until unlocks are earned.
-	AllRelics bool `json:"allRelics,omitempty"`
-}
-
 // Run is one run: the hero running, jumping, dodging and fighting from room to room along its route.
 type Run struct {
 	content *content.Content
 	unlocks Unlocks
+	// locked are the weapons, relics and events of the unlocks not held, which the run never offers.
+	locked map[string]bool
 	// seed is the seed the route was built from, and saved the run as it stood when the hero entered the room it is in, which a resumed run starts again from; it stays nil for a run of one room, which has no route to resume along.
 	seed  uint64
 	saved *Save
@@ -235,7 +231,7 @@ func Start(c *content.Content, seed uint64) (*Run, error) {
 	return StartWith(c, seed, Unlocks{})
 }
 
-// StartWith starts a run of seed as Start does, with what u adds to its pools.
+// StartWith starts a run of seed as Start does, with what u adds to its pools and the start options u picks.
 func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
 	route, err := Route(c, seed)
 	if err != nil {
@@ -245,7 +241,11 @@ func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
-	r.unlocks, r.saved = u, &Save{}
+	if err := r.unlock(u); err != nil {
+		return nil, err
+	}
+	r.saved = &Save{}
+	r.startWith()
 	return r, r.begin()
 }
 
@@ -264,6 +264,7 @@ func blank(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 		bossRNG:         rng.Fork("boss"),
 		branchRNG:       rng.Fork("branches"),
 		seenEvents:      map[string]bool{},
+		locked:          locked(c, Unlocks{}),
 		build:           newBuild(c, nil),
 		movement:        c.Movement,
 		sinceSkill:      -1,
@@ -409,6 +410,8 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	r.trailX = r.body.Bounds().X
 	r.enteredRoom(newZone)
 	switch stop.Kind {
+	case RoomStart:
+		r.offerStartRelics()
 	case RoomCamp:
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
 	case RoomShop:
