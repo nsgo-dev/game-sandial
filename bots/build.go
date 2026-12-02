@@ -2,6 +2,7 @@ package bots
 
 import (
 	"slices"
+	"time"
 
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
@@ -172,4 +173,27 @@ func (b *Ilo) pointAt(cursor, want int, ready bool) playtest.InputState {
 		Actions: map[string]bool{sim.ActionAttack: press(&b.attackHeld, ready && want == cursor)},
 		Axes:    map[string]float64{sim.AxisMoveX: move},
 	}
+}
+
+// reading reports whether the bot is still reading the reward, event or shop on screen, which it leaves be for its read time from when the screen opened; it never lingers at a fork.
+func (b *Ilo) reading(obs *Observation, dt time.Duration) bool {
+	ready := obs.Shop != nil && obs.Shop.Ready
+	if ch := obs.Choice; ch != nil {
+		if slices.ContainsFunc(ch.Options, func(o sim.Option) bool { return o.Kind == sim.OptionMainPath }) {
+			b.readAt = -1
+			return false
+		}
+		ready = ch.Ready
+	}
+	if !ready || b.readAt < 0 {
+		b.readAt = b.step
+	}
+	if b.read <= 0 || dt <= 0 {
+		return false
+	}
+	if time.Duration(b.step-b.readAt)*dt < b.read {
+		b.pushed, b.attackHeld, b.jumpHeld = false, false, false
+		return true
+	}
+	return false
 }

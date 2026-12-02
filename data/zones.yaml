@@ -7,7 +7,7 @@ rows:
     shopRooms: 1
     branches: 2
     targetTime: 6m
-    incomeScale: 1
+    incomeScale: 1.4
     eventWeight: 40
     chestWeight: 30
     challengeWeight: 30
@@ -22,7 +22,7 @@ rows:
     shopRooms: 1
     branches: 3
     targetTime: 7m30s
-    incomeScale: 1.25
+    incomeScale: 1.6
     eventWeight: 40
     chestWeight: 30
     challengeWeight: 30
@@ -37,7 +37,7 @@ rows:
     shopRooms: 2
     branches: 3
     targetTime: 8m
-    incomeScale: 1.5
+    incomeScale: 1.75
     eventWeight: 50
     chestWeight: 25
     challengeWeight: 25
@@ -52,7 +52,7 @@ rows:
     shopRooms: 1
     branches: 3
     targetTime: 8m
-    incomeScale: 1.75
+    incomeScale: 1.9
     eventWeight: 40
     chestWeight: 30
     challengeWeight: 30
@@ -67,7 +67,7 @@ rows:
     shopRooms: 1
     branches: 2
     targetTime: 9m
-    incomeScale: 2
+    incomeScale: 1.2
     eventWeight: 40
     chestWeight: 30
     challengeWeight: 30

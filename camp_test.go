@@ -101,8 +101,8 @@ func TestTheCampSpendsMemoriesAndPicksStartOptionsByKeysAndTaps(t *testing.T) {
 	app.Advance(2 * frame)
 	app.KeyCodeUp("KeyJ")
 	app.Advance(2 * frame)
-	if !slices.Contains(a.profile.Unlocked, "pole") || a.profile.Memories != 32 {
-		t.Fatalf("attack on the pole left %v and %d memories, want it bought for 8", a.profile.Unlocked, a.profile.Memories)
+	if cost := a.content.Unlock("pole").Cost; !slices.Contains(a.profile.Unlocked, "pole") || a.profile.Memories != 40-cost {
+		t.Fatalf("attack on the pole left %v and %d memories, want it bought for %d", a.profile.Unlocked, a.profile.Memories, cost)
 	}
 
 	// A first tap shows a tile, a second acts on it.
@@ -113,7 +113,7 @@ func TestTheCampSpendsMemoriesAndPicksStartOptionsByKeysAndTaps(t *testing.T) {
 	}
 	tap(app, a, tileCenter(a, weapon))
 	tap(app, a, tileCenter(a, weapon))
-	if a.profile.Memories != 24 || a.profile.Weapon != "pole" || !slices.Contains(a.profile.Start, "start_weapon") {
+	if a.profile.Memories != 40-a.content.Unlock("pole").Cost-a.content.Unlock("start_weapon").Cost || a.profile.Weapon != "pole" || !slices.Contains(a.profile.Start, "start_weapon") {
 		t.Fatalf("buying and picking the weapon start left %+v, want it picked with the pole", a.profile)
 	}
 	tap(app, a, tileCenter(a, weapon))
@@ -128,7 +128,7 @@ func TestTheCampSpendsMemoriesAndPicksStartOptionsByKeysAndTaps(t *testing.T) {
 	}
 	stored := storageOf(app)
 	_, b := startGame(t, nsgotest.Storage(stored))
-	if b.profile.Memories != 24 || b.profile.Weapon != "pole" {
+	if b.profile.Memories != a.profile.Memories || b.profile.Weapon != "pole" {
 		t.Fatalf("the profile read back is %+v", b.profile)
 	}
 }

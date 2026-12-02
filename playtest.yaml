@@ -19,6 +19,7 @@ bot:
     dodgeAccuracy: 0.9
     dodgeLeadMs: 60
     mistimeMs: 250
+    readMs: 10000
     unlocks: fresh
 metrics:
   - name: clear_rate
@@ -28,6 +29,11 @@ metrics:
       kind: outcome
       key: finished
       aggregate: rate
+    goal:
+      summary: 40% to 50% of skilled runs clear
+      source: design.md
+      min: 40
+      max: 50
   - name: deaths
     label: Deaths
     measure:
@@ -78,6 +84,11 @@ metrics:
       kind: timer
       key: run_length
       aggregate: median
+    goal:
+      summary: a run takes 35 to 40 minutes
+      source: design.md
+      min: 2100
+      max: 2400
   - name: boss_reached
     label: Runs reaching a boss
     unit: '%'
@@ -184,6 +195,61 @@ metrics:
       kind: counter
       key: memories
       aggregate: mean
+  - name: clear_relics
+    label: Relics of clears
+    unit: relics
+    measure:
+      kind: timer
+      key: clear_relics
+      aggregate: mean
+    goal:
+      summary: 22 to 26 relics a run
+      source: design.md
+      min: 22
+      max: 26
+  - name: clear_parts
+    label: Parts earned in clears
+    unit: parts
+    measure:
+      kind: timer
+      key: clear_parts
+      aggregate: mean
+  - name: clear_shop_spend
+    label: Parts spent per shop in clears
+    unit: parts
+    measure:
+      kind: timer
+      key: clear_shop_spend
+      aggregate: mean
+    goal:
+      summary: 150 to 200 parts spent per shop
+      source: design.md
+      min: 150
+      max: 200
+  - name: clear_memories
+    label: Memories of clears
+    unit: memories
+    measure:
+      kind: timer
+      key: clear_memories
+      aggregate: mean
+    goal:
+      summary: about 30 memories for a clear
+      source: design.md
+      min: 25
+      max: 35
+  - name: lost_mid_memories
+    label: Memories of runs lost in zones 2 to 3
+    unit: memories
+    measure:
+      kind: timer
+      key: lost_mid_memories
+      aggregate: mean
+    goal:
+      summary: 5 to 8 memories for a run lost in zones 2 to 3
+      source: design.md
+      min: 5
+      max: 8
   - name: unlocks
     label: Unlocks held after every run
     measure:
@@ -196,6 +262,11 @@ metrics:
       kind: counter
       key: unlock_runs
       aggregate: max
+    goal:
+      summary: 8 to 12 runs unlock everything
+      source: design.md
+      min: 8
+      max: 12
   - name: hurt
     label: Hits taken
     measure:
@@ -298,6 +369,10 @@ metrics:
       kind: counter
       key: missed_tier_4
       aggregate: count
+    goal:
+      summary: a main tag at 4 pieces by the end of zone 3
+      source: design.md
+      max: 5
   - name: missed_weapon_chances
     label: Runs off 2 to 4 weapon swap chances
     measure:

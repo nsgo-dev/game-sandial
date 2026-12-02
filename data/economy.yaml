@@ -1,24 +1,25 @@
 version: 1
 rows:
-  - combatParts: 12
-    supplyParts: 30
-    eliteParts: 40
-    bossParts: 50
+  - combatParts: 7
+    supplyParts: 12
+    eliteParts: 20
+    bossParts: 20
     eventPartsMax: 40
     relicChoices: 3
     bossWeapons: 1
+    bossWeaponChance: 0.15
     choiceDelay: 400ms
-    supplyHeal: 0.15
+    supplyHeal: 0.12
     campHeal: 0.35
-    commonRelicPrice: 100
-    rareRelicPrice: 180
+    commonRelicPrice: 140
+    rareRelicPrice: 220
     weaponPrice: 150
     healPrice: 60
     shopHeal: 0.25
     rerollPrice: 30
     rerollStep: 15
     shelves: [relic, relic, weapon_or_rare, heal]
-    weaponShelfChance: 0.5
+    weaponShelfChance: 0.1
     eliteMemories: 1
     bossMemories: 3
     finaleMemories: 10

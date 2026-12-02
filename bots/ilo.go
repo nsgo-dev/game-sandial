@@ -38,6 +38,9 @@ type Ilo struct {
 	build  string
 	pick   int
 	pushed bool
+	// read is how long it looks over a reward, event or shop before acting on it, as a player reads the options; readAt is the step the screen on show opened, or -1 off one.
+	read   time.Duration
+	readAt int
 	// fullJump holds the next jump to its full height, as over a shockwave.
 	fullJump bool
 	// descend is the end of the ledge it walks to, to step off toward what it fights below, or 0.
@@ -89,7 +92,7 @@ type track struct {
 	ignoreUntil int
 }
 
-// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; unlocks, which SimFor reads for the runs; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; and mashPerSecond, how fast it presses dodge to break a hold, 8 by default.
+// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; unlocks, which SimFor reads for the runs; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; mashPerSecond, how fast it presses dodge to break a hold, 8 by default; and readMs, how long it reads a reward, event or shop before acting, none by default.
 func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 	b := &Ilo{
 		reactionMin:  cfg.ReactionMin,
@@ -104,6 +107,7 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 		build:        buildFocus,
 		pick:         -1,
 		mash:         8,
+		readAt:       -1,
 	}
 	for name, v := range cfg.Params {
 		if name == paramUnlocks {
@@ -136,6 +140,8 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 			b.mistime = ms
 		case "invulnerableMs":
 			b.invulnerable = ms
+		case "readMs":
+			b.read = ms
 		case "mashPerSecond":
 			if n == 0 {
 				return nil, fmt.Errorf("bots: %s param mashPerSecond must be above 0", Profile)
@@ -174,6 +180,13 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		return playtest.InputState{}
 	}
 	b.step = step
+	if obs.Choice != nil || obs.Shop != nil {
+		if b.reading(obs, dt) {
+			return playtest.InputState{}
+		}
+	} else {
+		b.readAt = -1
+	}
 	if obs.Choice != nil {
 		return b.choose(obs, rng)
 	}

@@ -100,7 +100,7 @@ func TestRewardChancesFollowTheDesign(t *testing.T) {
 		table string
 		want  []float64
 	}{
-		{RewardsCombat, []float64{0.6, 0.4}},
+		{RewardsCombat, []float64{0.35, 0.65}},
 		{RewardsChest, []float64{0.8, 0.2}},
 	} {
 		if got := lib.Chances(tc.table); fmt.Sprint(got) != fmt.Sprint(tc.want) {
@@ -146,7 +146,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a shop with an unknown shelf", EconomyFile, "weapon_or_rare, heal]", "armor, heal]", "rows[0].shelves", `unknown shelf "armor"`, ""},
 		{"a zone with an unknown enemy", ZonesFile, "[salt_lizard, survey_drone", "[salt_lizzard, survey_drone", "rows[1].enemies", `no enemy "salt_lizzard"`, ""},
 		{"a zone sending an elite as a regular enemy", ZonesFile, "[swarm_mech, ambusher", "[brood_mother, ambusher", "rows[3].enemies", "brood_mother is in enemies", ""},
-		{"a brood mother that walks", EnemiesFile, "    speed: 0\n    parts: 8\n    behavior: brood", "    speed: 40\n    parts: 8\n    behavior: brood", "rows[18].speed", "speed 40 is not 0", ""},
+		{"a brood mother that walks", EnemiesFile, "    speed: 0\n    parts: 4\n    behavior: brood", "    speed: 40\n    parts: 4\n    behavior: brood", "rows[18].speed", "speed 40 is not 0", ""},
 		{"a brood mother calling an elite", EnemiesFile, "summon: swarm_mech", "summon: brood_mother", "rows[18].summon", "is an elite or a caller", ""},
 		{"a hold no struggle breaks", EnemiesFile, "breakFree: 6", "breakFree: 0", "rows[17].breakFree", "breakFree 0 is not positive", ""},
 		{"a spore cap without its fog", EnemiesFile, "    fogDuration: 4s\n", "", "rows[16].fogDuration", "fogDuration 0 is not positive", ""},
@@ -154,7 +154,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"an enhanced enemy weaker than its base", EnhancedFile, "  - id: sand_flea\n    health: 1.5", "  - id: sand_flea\n    health: 0.8", "rows[0].health", "health 0.8 is below 1", ""},
 		{"an enhanced elite", EnhancedFile, "id: vine_mech", "id: brood_mother", "rows[15].id", "brood_mother is an elite", ""},
 		{"an enhanced enemy no zone sends", ZonesFile, "vine_mech_enhanced, time_lagger", "time_lagger", "rows[15].id", "no zone sends vine_mech_enhanced", EnhancedFile},
-		{"a time-stalled figure that walks", EnemiesFile, "    speed: 0\n    parts: 2\n    behavior: stalled", "    speed: 40\n    parts: 2\n    behavior: stalled", "rows[19].speed", "speed 40 is not 0", ""},
+		{"a time-stalled figure that walks", EnemiesFile, "    speed: 0\n    parts: 1\n    behavior: stalled", "    speed: 40\n    parts: 1\n    behavior: stalled", "rows[19].speed", "speed 40 is not 0", ""},
 		{"a gatekeeper without its dash", EnemiesFile, "dashLength: 520", "dashLength: 0", "rows[20].dashLength", "dashLength 0 is not positive", ""},
 		{"a copied dash too slow to dodge", EnemiesFile, "lungeX: 1200\n    lungeY: 1100", "lungeX: 400\n    lungeY: 1100", "rows[20].lungeX", "to pass the hero", ""},
 		{"an enemy no zone sends", ZonesFile, ", time_lagger]", "]", "rows[19].id", "no zone sends time_lagger", EnemiesFile},
@@ -184,7 +184,8 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"an unknown attack kind", WeaponsFile, "attack: arrow", "attack: spear", "rows[2].attack", `unknown attack kind "spear"`, ""},
 		{"a weapon with a skill but no text", WeaponsFile, "    text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭\n", "", "rows[2].text", "no text", ""},
 		{"a boss choice of more weapons than options", EconomyFile, "bossWeapons: 1", "bossWeapons: 4", "rows[0].bossWeapons", "outside 0 to relicChoices", ""},
-		{"a weapon shelf chance above one", EconomyFile, "weaponShelfChance: 0.5", "weaponShelfChance: 1.5", "rows[0].weaponShelfChance", "outside [0, 1]", ""},
+		{"a boss weapon chance above one", EconomyFile, "bossWeaponChance: 0.15", "bossWeaponChance: 1.5", "rows[0].bossWeaponChance", "outside [0, 1]", ""},
+		{"a weapon shelf chance above one", EconomyFile, "weaponShelfChance: 0.1", "weaponShelfChance: 1.5", "rows[0].weaponShelfChance", "outside [0, 1]", ""},
 		{"a slam with a windup longer than its cycle", DummiesFile, "windup: 800ms", "windup: 4s", "rows[1].windup", "does not fit", ""},
 		{"a dummy without a hurtbox", DummiesFile, "    width: 56\n", "    width: 0\n", "rows[0].width", "width 0 is not positive", ""},
 		{"an enemy windup longer than its interval", EnemiesFile, "windup: 450ms", "windup: 2s", "rows[0].windup", "does not fit", ""},
@@ -198,7 +199,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"no recovery after a hit", PlayerFile, "hurtInvulnerable: 1s", "hurtInvulnerable: 0s", "rows[0].hurtInvulnerable", "not positive", ""},
 		{"a bounce that does not rise", PlayerFile, "bounceSpeed: 860", "bounceSpeed: 0", "rows[0].bounceSpeed", "not positive", ""},
 		{"a contact hit as strong as the move", EnemiesFile, "    damage: 6\n    contactDamage: 1\n", "    damage: 6\n    contactDamage: 6\n", "rows[0].contactDamage", "outside 0 to damage 6", ""},
-		{"a boss contact hit as strong as its weakest move", BossesFile, "    contactDamage: 2\n", "    contactDamage: 8\n", "rows[0].contactDamage", "not below the weakest move's 8", ""},
+		{"a boss contact hit as strong as its weakest move", BossesFile, "    contactDamage: 2\n", "    contactDamage: 9\n", "rows[0].contactDamage", "not below the weakest move's 9", ""},
 		{"a surveyor foot as strong as its weakest move", BossesFile, "footContactDamage: 2", "footContactDamage: 12", "rows[1].footContactDamage", "not below the weakest move's 12", ""},
 		{"an aim the stick cannot reach", PlayerFile, "aimThreshold: 0.5", "aimThreshold: 1.5", "rows[0].aimThreshold", "out of range", ""},
 		{"a weapon without an up strike", WeaponsFile, "    upDamage: 10\n", "", "rows[0].upDamage", "not positive", ""},
@@ -223,7 +224,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a foot that lands before the hero can run out", BossesFile, "stompWindup: 1100ms", "stompWindup: 100ms", "rows[1].stompWindup", "to run out of", ""},
 		{"a scan with no pillar to hide behind", BossesFile, "room: surveyor", "room: boss", "rows[1].room", "no pillar", ""},
 		{"a boss in an unknown room", BossesFile, "room: surveyor", "room: arena", "rows[1].room", `no layout "arena"`, ""},
-		{"a floodgate never open to hits", BossesFile, "pattern: [slam, gates, summon, slam, gates]", "pattern: [gates, summon]", "rows[2].pattern", "never opens the head", ""},
+		{"a floodgate never open to hits", BossesFile, "pattern: [slam, gates, slam, summon, slam, gates]", "pattern: [gates, summon]", "rows[2].pattern", "never opens the head", ""},
 		{"an arm that lands before the hero can run out", BossesFile, "slamWindup: 900ms", "slamWindup: 100ms", "rows[2].slamWindup", "to run out of", ""},
 		{"gates a jump clears", BossesFile, "gateHeight: 300", "gateHeight: 200", "rows[2].gateHeight", "no taller than the hero's", ""},
 		{"gates over every ledge left in the second phase", BossesFile, "gateHeight: 300", "gateHeight: 420", "rows[2].gateHeight", "no row of ledges above", ""},
@@ -255,7 +256,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a zone with elite rooms but no elite encounter", EncountersFile, "    wave2: [salt_shell_beast]\n", "    wave2: [salt_lizard]\n", "rows[1].eliteRooms", "no elite encounter", ZonesFile},
 		{"a charge too slow to dodge", EnemiesFile, "lungeX: 1100", "lungeX: 300", "rows[4].lungeX", "to pass the hero", ""},
 		{"a shell that lets every hit through", EnemiesFile, "shellLeak: 0.1", "shellLeak: 1", "rows[8].shellLeak", "outside [0, 1)", ""},
-		{"a pulse that walks", EnemiesFile, "    speed: 0\n    parts: 2\n    behavior: pulse", "    speed: 50\n    parts: 2\n    behavior: pulse", "rows[6].speed", "never moves", ""},
+		{"a pulse that walks", EnemiesFile, "    speed: 0\n    parts: 1\n    behavior: pulse", "    speed: 50\n    parts: 1\n    behavior: pulse", "rows[6].speed", "never moves", ""},
 		{"crust that never cracks", TerrainFile, "crustWindup: 700ms", "crustWindup: 0s", "rows[0].crustWindup", "not positive", ""},
 		{"a basket that never moves", TerrainFile, "basketSpeed: 180", "basketSpeed: 0", "rows[0].basketSpeed", "not positive", ""},
 		{"armor that stops every hit", EnemiesFile, "armor: 0.4", "armor: 1", "rows[9].armor", "outside [0, 1)", ""},

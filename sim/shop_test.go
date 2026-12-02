@@ -58,6 +58,7 @@ func TestClearingACombatRoomGivesPartsTimesTheZonesIncome(t *testing.T) {
 	c := *content.Default()
 	c.Zones = slices.Clone(c.Zones)
 	c.Zones[0].IncomeScale = 1.5
+	c.Economy.CombatParts = 12
 	r, err := Start(&c, 3)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +151,7 @@ func TestTheWeaponOrRareShelfSellsAWeaponThatBuyingSwapsIn(t *testing.T) {
 	c := *content.Default()
 	c.Economy.WeaponShelfChance = 1
 	seen := map[string]bool{}
-	for seed := range uint64(12) {
+	for seed := range uint64(24) {
 		r := enterShop(t, &c, seed+1)
 		s, _ := r.Shop()
 		i := slices.IndexFunc(s.Shelves, func(sh Shelf) bool { return sh.Kind == content.ShelfWeaponOrRare })
@@ -180,7 +181,7 @@ func TestBuyingTakesThePriceAndTheRelic(t *testing.T) {
 	if s, _ := r.Shop(); s.Shelves[0].Sold || r.Parts() != 50 {
 		t.Fatal("a shelf sold for more parts than were held")
 	}
-	r.parts = 130
+	r.parts = want.Price + 30
 	press(t, r, Input{Jump: true})
 	s, _ = r.Shop()
 	if !s.Shelves[0].Sold || r.Parts() != 30 || !slices.Contains(r.Relics(), want.Relic) {

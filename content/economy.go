@@ -20,9 +20,10 @@ type Economy struct {
 	EliteParts    int `table:"eliteParts"`
 	BossParts     int `table:"bossParts"`
 	EventPartsMax int `table:"eventPartsMax"`
-	// RelicChoices is how many relics a relic choice offers, and how many options a boss's choice offers, BossWeapons of them weapons.
-	RelicChoices int `table:"relicChoices"`
-	BossWeapons  int `table:"bossWeapons"`
+	// RelicChoices is how many relics a relic choice offers, and how many options a boss's choice offers, BossWeapons of them weapons at the chance BossWeaponChance, so its choices mix rare relics and weapons without every boss offering a swap.
+	RelicChoices     int     `table:"relicChoices"`
+	BossWeapons      int     `table:"bossWeapons"`
+	BossWeaponChance float64 `table:"bossWeaponChance"`
 	// ChoiceDelay is how long a choice shows before a press takes an option, so an attack pressed as the room clears does not pick one unseen.
 	ChoiceDelay time.Duration `table:"choiceDelay"`
 	SupplyHeal  float64       `table:"supplyHeal"`
@@ -85,6 +86,9 @@ func (e *Economy) validate() error {
 	}
 	if e.BossWeapons < 0 || e.BossWeapons > e.RelicChoices {
 		return cellf("bossWeapons", "keep it from 0 to relicChoices", "bossWeapons %d is outside 0 to relicChoices %d", e.BossWeapons, e.RelicChoices)
+	}
+	if e.BossWeaponChance < 0 || e.BossWeaponChance > 1 {
+		return cellf("bossWeaponChance", "write a chance from 0 to 1, such as 0.5", "bossWeaponChance %v is outside [0, 1]", e.BossWeaponChance)
 	}
 	if e.WeaponShelfChance < 0 || e.WeaponShelfChance > 1 {
 		return cellf("weaponShelfChance", "write a chance from 0 to 1, such as 0.5", "weaponShelfChance %v is outside [0, 1]", e.WeaponShelfChance)

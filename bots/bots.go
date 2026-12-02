@@ -71,6 +71,12 @@ const (
 	// EventStall marks a run still going on its last step, which the playtest ends as a timeout; the tag is its room, layout and the enemies still standing there, so a stall can be told from a slow clear. SeriesStallsByRoom counts those runs by zone and room.
 	EventStall         = "stall"
 	SeriesStallsByRoom = "stalls_by_room"
+	// The tallies record a number for the runs of one outcome only: the relics, parts earned, parts spent per shop visited and memories of a cleared run, and the memories of a run lost in zones 2 to 3. The playtest tool averages a counter over every run but a timer over the runs that record it, so each tally is a timer whose seconds are its number.
+	TallyClearRelics     = "clear_relics"
+	TallyClearParts      = "clear_parts"
+	TallyClearShopSpend  = "clear_shop_spend"
+	TallyClearMemories   = "clear_memories"
+	TallyLostMidMemories = "lost_mid_memories"
 	// SeriesSideRooms counts side-branch rooms entered per run by type (chest, event, challenge), and CounterSide* count each type for top-level playtest metrics.
 	SeriesSideRooms      = "side_rooms"
 	CounterSideChest     = "side_chest"
@@ -98,6 +104,11 @@ func SimFor(cfg *playtest.Config) playtest.SimFactory {
 	return func(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
 		return newSim(c, seed, src, metrics, u, cfg.Runs.MaxSteps(), t)
 	}
+}
+
+// recordTally records v for the run as the timer name, whose seconds are v.
+func recordTally(metrics *playtest.Collector, name string, v float64) {
+	metrics.RecordTimer(name, time.Duration(v*float64(time.Second)))
 }
 
 // bossTimer names the timer of the fight with boss id, such as boss_fight_surveyor.
@@ -283,11 +294,24 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			t.record(run, judge)
 			judge.end()
+			visited := 0
+			for _, n := range shops {
+				visited += n
+			}
+			recordTally(metrics, TallyClearRelics, float64(judge.relics))
+			recordTally(metrics, TallyClearParts, metrics.Counter(CounterPartsEarned))
+			if visited > 0 {
+				recordTally(metrics, TallyClearShopSpend, metrics.Counter(CounterPartsSpent)/float64(visited))
+			}
+			recordTally(metrics, TallyClearMemories, metrics.Counter(CounterMemories))
 			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			t.record(run, judge)
+			if z := run.Location().Zone; z == 1 || z == 2 {
+				recordTally(metrics, TallyLostMidMemories, metrics.Counter(CounterMemories))
+			}
 			metrics.StopTimer(TimerSurvival)
 			room := place(run.Location())
 			metrics.AddSeries(SeriesDeathsByMove, run.KilledBy(), 1)

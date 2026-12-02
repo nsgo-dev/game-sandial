@@ -126,13 +126,25 @@ func TestSkilledBotOutplaysTheNovice(t *testing.T) {
 	if clears == 0 || beaten < clears || tally(skilled, EventBossDeath) >= beaten {
 		t.Fatalf("the skilled bot cleared %d runs, beat the boss in %d and died to it %d times; want it to beat the boss in every clear and more often than it dies to it", clears, beaten, tally(skilled, EventBossDeath))
 	}
-	// The skilled bot plays further along the route, so hits are counted per minute played.
+	// The skilled bot plays further along the route, into zones that hit harder, so hits are counted per minute of the first zone, which both play.
 	perMinute := func(rep *playtest.Report, kind string) float64 {
-		secs := 0.0
+		secs, n := 0.0, 0
 		for _, r := range rep.Runs {
-			secs += r.DurationSeconds
+			end := r.DurationSeconds
+			for _, e := range r.Events {
+				if e.Kind == sim.EventZone.String() {
+					end = e.TimeSeconds
+					break
+				}
+			}
+			secs += end
+			for _, e := range r.Events {
+				if e.Kind == kind && e.TimeSeconds <= end {
+					n++
+				}
+			}
 		}
-		return float64(tally(rep, kind)) / secs * 60
+		return float64(n) / secs * 60
 	}
 	nh, sh := perMinute(novice, sim.EventHurt.String()), perMinute(skilled, sim.EventHurt.String())
 	np, sp := tally(novice, sim.EventPerfectDodge.String()), tally(skilled, sim.EventPerfectDodge.String())
@@ -494,6 +506,42 @@ func TestIloTakesWeaponsOverRelicsOffItsTag(t *testing.T) {
 	obs := &Observation{Hero: sim.Hero{Health: 100, MaxHealth: 100}, Choice: &ch, Tags: []sim.TagProgress{held(c, "rust", 2)}}
 	if got := pressAt(t, newBot(t, buildFocus), obs, &ch.Cursor, len(ch.Options), newStream()); got != 1 {
 		t.Errorf("holding rust, offered no rust relic, the focused bot took option %d, want the longbow at 1", got)
+	}
+}
+
+func TestIloReadsARewardOrShopBeforeActingButNotAFork(t *testing.T) {
+	c := content.Default()
+	bot, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{"readMs": 500}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := 500 * time.Millisecond / sim.StepDuration
+	// firstPress plays bot from step from on obs, whose screen turns ready after the first step as a new screen does, and returns the steps until it presses attack.
+	firstPress := func(from int, obs *Observation, ready func(bool)) int {
+		t.Helper()
+		rng := newStream()
+		for i := range 4 * int(read) {
+			ready(i > 0)
+			if in := bot.Decide(from+i, sim.StepDuration, obs, rng); in.Actions[sim.ActionAttack] {
+				return i
+			}
+		}
+		t.Fatal("the bot never pressed")
+		return -1
+	}
+	reward := &sim.Choice{Options: []sim.Option{{Kind: sim.OptionRelic, Relic: c.Relic("quicksand_bell")}}}
+	if got := firstPress(0, &Observation{Choice: reward}, func(r bool) { reward.Ready = r }); got < int(read) {
+		t.Errorf("the bot took a reward %d steps after it showed, want it read for %d", got, read)
+	}
+	s := &sim.Shop{Shelves: []sim.Shelf{{Kind: content.ShelfHeal, Heal: 25, Price: 60}}}
+	// Hurt, the bot wants the heal on the shelf under the cursor and the main path, first at the fork, so it never has to move the cursor.
+	hurt := sim.Hero{Health: 40, MaxHealth: 100}
+	if got := firstPress(1000, &Observation{Shop: s, Hero: hurt, Parts: 60}, func(r bool) { s.Ready = r }); got < int(read) {
+		t.Errorf("the bot left a shop %d steps after it opened, want it read for %d", got, read)
+	}
+	fork := &sim.Choice{Options: []sim.Option{{Kind: sim.OptionMainPath}, {Kind: sim.OptionBranch}}}
+	if got := firstPress(2000, &Observation{Choice: fork, Hero: hurt}, func(r bool) { fork.Ready = r }); got >= int(read) {
+		t.Errorf("the bot took a fork %d steps after it showed, want it taken without reading", got)
 	}
 }
 
