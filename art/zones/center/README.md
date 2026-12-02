@@ -90,3 +90,4 @@ The shadow, the pillars of light, the lit spots and the signals of each move are
   - `water-left`, `water`, `water-2`, `water-3` and `water-right` are the fountain's pool, level with the ground, its surface at the tile's top. The mirror shade's reflection is drawn by code.
 - `props/ring-city.png`: the still ring city, the great ring standing over the city at its foot, for the far layer; its bottom is cut flat on the land.
 - `props/fountain.png`: the still fountain, its water stopped in the air; stand the middle of its bottom 40 px below the pool's surface, in the middle of the pool, behind the play.
+- `decor/`: the zone's second sub-biome and its decoration kit, described in [its README](decor/README.md).
