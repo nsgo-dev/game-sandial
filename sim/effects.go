@@ -411,7 +411,7 @@ func (r *Run) hurt(a Attack) {
 		// Recovering from the last hit, the hero ignores this one.
 		return
 	}
-	if a.from != nil && !a.contact && a.from.row.Behavior == content.BehaviorShoot {
+	if a.from != nil && a.from.row.Behavior == content.BehaviorShoot {
 		for _, f := range b.all("reflect_projectiles") {
 			if r.procs.Chance(f.Chance) {
 				r.harm(a.from, a.Damage, SourceReflect)

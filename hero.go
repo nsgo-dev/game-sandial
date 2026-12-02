@@ -280,11 +280,13 @@ func (a *heroAnim) step(run *sim.Run) {
 		a.age++
 		return
 	}
-	hurt, skill := false, false
+	hurt, skill, airJump := false, false, false
 	for _, e := range run.Events() {
 		switch {
 		case e.Kind == sim.EventHurt:
 			hurt = true
+		case e.Kind == sim.EventAirJump:
+			airJump = true
 		case e.Kind == sim.EventSkill && e.Source == w.ID:
 			skill = true
 		}
@@ -337,7 +339,8 @@ func (a *heroAnim) step(run *sim.Run) {
 	switch {
 	case !h.Grounded:
 		takeoff := a.clip.Name == "jump-takeoff" && !a.action
-		if a.wasGrounded && h.VY < 0 {
+		if (a.wasGrounded || airJump) && h.VY < 0 {
+			// A jump in the air takes off again.
 			a.play("jump-takeoff", h.Facing, false)
 			return
 		}

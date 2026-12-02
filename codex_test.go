@@ -32,9 +32,6 @@ func TestADeathReviewNamesTheMoveAndHowToAvoidIt(t *testing.T) {
 	if !strings.Contains(got, "沙蚤·强化") || !strings.Contains(got, "扑跳") || !strings.Contains(got, "躲法：") {
 		t.Fatalf("the review of an enhanced flea's leap reads %q", got)
 	}
-	if got := strings.Join(deathReview(c, "giant_sundial/contact"), "|"); !strings.Contains(got, "巨型日晷") || !strings.Contains(got, "碰撞") {
-		t.Fatalf("the review of the sundial's contact reads %q", got)
-	}
 	if got := strings.Join(deathReview(c, sim.SourceCrust), "|"); !strings.Contains(got, "盐壳塌陷") || !strings.Contains(got, "躲法") {
 		t.Fatalf("the review of the crust reads %q", got)
 	}

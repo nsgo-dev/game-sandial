@@ -83,12 +83,10 @@ type Enemy struct {
 	Name  string `table:"name"`
 	Elite bool   `table:"elite"`
 	// Machine and Shielded are what relics such as the old gear and the rusted edge look for; a shielded guard blocks hits from its front.
-	Machine  bool `table:"machine"`
-	Shielded bool `table:"shielded"`
-	Health   int  `table:"health"`
-	Damage   int  `table:"damage"`
-	// ContactDamage is what touching its body deals the hero, below Damage.
-	ContactDamage  int           `table:"contactDamage"`
+	Machine        bool          `table:"machine"`
+	Shielded       bool          `table:"shielded"`
+	Health         int           `table:"health"`
+	Damage         int           `table:"damage"`
 	AttackInterval time.Duration `table:"attackInterval"`
 	// Windup is how long the attack signal shows before every attack lands.
 	Windup time.Duration `table:"windup"`
@@ -169,9 +167,6 @@ func (e *Enemy) validate() error {
 	}
 	if e.Damage <= 0 {
 		return cellf("damage", "set it to a positive number", "damage %d is not positive", e.Damage)
-	}
-	if e.ContactDamage < 0 || e.ContactDamage >= e.Damage {
-		return cellf("contactDamage", "set it to zero or more and below damage", "contactDamage %d is outside 0 to damage %d", e.ContactDamage, e.Damage)
 	}
 	if e.Speed < 0 {
 		return cellf("speed", "set it to zero or more", "speed %d is negative", e.Speed)

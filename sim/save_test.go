@@ -26,6 +26,7 @@ var roomFields = []string{
 	"vaultBoost", "charging", "chargeDir", "slamming", "slamBoost", "stop", "freeze", "dummies", "signals", "dummyViews", "enemies",
 	"enemyViews", "choice", "shop", "roomSkills", "passed", "pools", "echoes", "boss", "slabs", "waters", "pillars", "baskets",
 	"platforms", "pulse", "roomAirShells", "storms", "trailX", "fogs", "grip", "lastMove", "hold", "challenge", "goals",
+	"airJumps", "climb", "climbFrom", "climbTo", "dropFrom", "jumped",
 }
 
 // TestEveryFieldOfARunIsSavedOrBelongsToItsRoom fails on a field added to Run without deciding whether a Save carries it, which would let a resumed run drift from the one saved.

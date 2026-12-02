@@ -52,7 +52,7 @@ go tool nsgo dev -target android
 | Skill | I | North (Y / △) | SKILL |
 | Pause | Esc, P | Start | Pause button at the top |
 
-Attacks and skills go where the hero faces. Hold up while attacking to strike upward, or down in the air to strike downward; a down strike that lands bounces the hero up and gives back a dodge in the air. The dodge dashes toward the held direction, or ahead, and passes through enemies, whose bodies otherwise hurt to touch.
+Jump again in the air for a double jump; a jump that reaches a ledge's edge pulls the hero up onto it, and down with jump drops through a one-way platform. Attacks and skills go where the hero faces. Hold up while attacking to strike upward, or down in the air to strike downward; a down strike that lands bounces the hero up and gives back a dodge in the air. The dodge dashes toward the held direction, or ahead, through enemies; only their moves hurt, never their bodies.
 
 ## Development
 

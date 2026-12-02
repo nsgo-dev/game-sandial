@@ -37,9 +37,6 @@ func lone(t *testing.T, g byte, edit func(*content.Enemy)) (*Run, *content.Enemy
 	return r, row
 }
 
-// noContact leaves the enemy's body harmless to touch, for tests of its attack alone.
-func noContact(e *content.Enemy) { e.ContactDamage = 0 }
-
 // enemyGlyphs are the enemies rooms place, by glyph.
 var enemyGlyphs = content.EnemyGlyphs()
 
@@ -47,7 +44,7 @@ func TestEveryAttackShowsTheSignalForItsWindupAndReportsItsMove(t *testing.T) {
 	for _, g := range enemyGlyphs {
 		id, _ := content.EnemyFor(g)
 		t.Run(id, func(t *testing.T) {
-			r, row := lone(t, g, noContact)
+			r, row := lone(t, g, nil)
 			move := id + "/" + content.MainMove(row.Behavior)
 			signalled, hurt := 0, ""
 			for range 20 * StepRate {
@@ -87,7 +84,7 @@ func TestEveryAttackShowsTheSignalForItsWindupAndReportsItsMove(t *testing.T) {
 // avoid plays until the first attack of the room's lone enemy has ended, steering the hero with dodge on each step once its signal shows, and returns what the attack did to the hero.
 func avoid(t *testing.T, g byte, dodge func(r *Run) Input) []EventKind {
 	t.Helper()
-	r, _ := lone(t, g, noContact)
+	r, _ := lone(t, g, nil)
 	var got []EventKind
 	seen := false
 	for range 20 * StepRate {

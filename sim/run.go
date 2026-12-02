@@ -78,6 +78,9 @@ type Hero struct {
 	Struggle, BreakFree int
 	// Held reports the hero held where it stands by the sundial's stop of time.
 	Held bool
+	// AirJumps is how many jumps the hero has left in the air before it lands, and Climbing reports it pulling up onto a ledge.
+	AirJumps int
+	Climbing bool
 }
 
 // Run is one run: the hero running, jumping, dodging and fighting from room to room along its route.
@@ -200,8 +203,15 @@ type Run struct {
 	platforms []*physics.MovingPlatform
 	// pulse counts the steps toward the next pulse of rust, and roomAirShells the shells air dodges grew in the room.
 	pulse, roomAirShells int
-	// airJump is a jump in the air a kill in the air gave back, and airDodge a dodge in the air a down strike's bounce gave back, each until the hero lands.
+	// airJump is a jump in the air a kill in the air gave back, and airDodge a dodge in the air a down strike's bounce gave back, each until the hero lands; airJumps counts the hero's own jumps in the air left before it lands.
 	airJump, airDodge bool
+	airJumps          int
+	// climb counts the steps of pulling up onto a ledge from climbFrom to climbTo, or is -1 when not climbing.
+	climb              int
+	climbFrom, climbTo [2]float32
+	// dropFrom is the top of the one-way floor the hero drops through, or -1 when not dropping, and jumped that the hero has jumped since it last stood, which only lets it catch a ledge.
+	dropFrom float32
+	jumped   bool
 	// bounceSpeed is how fast a bounce sends the hero up, and bounceShotReach how far below where a down shot was loosed it still bounces the hero.
 	bounceSpeed, bounceShotReach float32
 	// storms are the sandstorms skills left and the dust the hero trails, and trailX where the hero dropped its last dust.
@@ -419,6 +429,7 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 		return err
 	}
 	r.ctrl = ctrl
+	r.airJumps, r.climb, r.dropFrom, r.jumped = c.Player.AirJumps, -1, -1, false
 	r.reflect()
 	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
 	if newZone {
@@ -517,7 +528,6 @@ func (r *Run) Step(in Input) {
 	r.stepEnemies()
 	r.stepBoss()
 	r.stepDodgeEffects()
-	r.touchHero()
 	r.stepStorms()
 	r.stepFogs()
 	r.freeze = r.strikeFoes()
@@ -573,7 +583,7 @@ func (r *Run) control(in, press Input) {
 	var dodged bool
 	grounded := r.body.Grounded
 	if grounded {
-		r.airLeft, r.airJump, r.airDodge = r.airDodges, false, false
+		r.airLeft, r.airJump, r.airDodge, r.airJumps = r.airDodges, false, false, r.content.Player.AirJumps
 	}
 	r.events, dodged = r.vitals.step(press.Dodge, r.events)
 	if !dodged && press.Dodge && !r.vitals.invulnerableNow() {
@@ -623,26 +633,49 @@ func (r *Run) control(in, press Input) {
 		// A strike in front roots the hero; arrows fly while it moves.
 		move = 0
 	}
-	if jump && r.airJump && !r.body.Grounded && r.hop < 0 && r.dash < 0 && !r.slamming && !(r.hook.live && r.hook.latched) {
-		r.airJump, jump = false, false
-		r.body.VY = -r.movement.JumpSpeed
+	if r.climb >= 0 {
+		move, jump = 0, false
+	}
+	if jump && r.body.Grounded && in.MoveY < -r.aimThreshold && r.onOneWay() {
+		// Down and jump on a one-way floor drops through it.
+		jump, r.dropFrom = false, r.body.Bounds().Bottom()
+		r.body.OneWayDrop = true
+		r.events = append(r.events, Event{Kind: EventDrop})
 	}
 	r.stepBaskets()
 	fall, wasGrounded := r.body.VY, r.body.Grounded
-	if r.dash >= 0 {
+	switch {
+	case r.dash >= 0:
 		r.stepDash()
-	} else if r.hook.live && r.hook.latched {
+	case r.hook.live && r.hook.latched:
 		r.stepHookPull()
-	} else {
+	case r.climb >= 0:
+		r.stepClimb()
+	default:
 		if r.slamming {
 			r.body.VY = r.maxFall
 		}
-		r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0 && !r.slamming}, r.grid, nil, r.platforms, StepDuration)
+		res := r.ctrl.Step(platformer.Input{Move: move, JumpPressed: jump, JumpHeld: in.Jump && r.hop < 0 && !r.slamming}, r.grid, nil, r.platforms, StepDuration)
+		if res.Jump != platformer.JumpNone {
+			r.jumped = true
+		} else if jump && !wasGrounded && r.hop < 0 && !r.slamming {
+			r.jumpInAir()
+		}
 		if g := r.glideSpeed(); g > 0 && in.Jump && !r.body.Grounded && r.hop < 0 && !r.slamming && r.body.VY > g {
 			r.body.VY = g
 		}
+		if r.jumped && !r.body.Grounded && r.body.VY >= 0 && r.hop < 0 && !r.slamming {
+			r.catchLedge(move)
+		}
+	}
+	if r.dropFrom >= 0 && (r.body.Bounds().Bottom() > r.dropFrom+1 || r.body.VY < 0) {
+		r.dropFrom, r.body.OneWayDrop = -1, false
+	}
+	if r.body.Grounded {
+		r.jumped = false
 	}
 	if r.body.Grounded && !wasGrounded {
+		r.airJumps = r.content.Player.AirJumps
 		r.landed(fall)
 	}
 	if wasGrounded && !r.body.Grounded && r.body.VY < 0 && r.hop < 0 && r.dash < 0 {
@@ -674,6 +707,74 @@ func (r *Run) control(in, press Input) {
 	}
 }
 
+// jumpInAir jumps in the air on a press the controller left unused, from the hero's own air jumps and then one a kill gave back. The controller forgets the press, so landing soon after does not jump again.
+func (r *Run) jumpInAir() {
+	switch {
+	case r.airJumps > 0:
+		r.airJumps--
+	case r.airJump:
+		r.airJump = false
+	default:
+		return
+	}
+	// A higher jump raises the air jump alike.
+	r.body.VY = -r.content.Player.AirJumpSpeed * r.movement.JumpSpeed / r.content.Movement.JumpSpeed
+	r.ctrl.Reset()
+	r.jumped = true
+	r.events = append(r.events, Event{Kind: EventAirJump})
+}
+
+// catchLedge starts pulling the hero, falling from a jump, up onto a ledge in front of it, pushing toward it with move.
+func (r *Run) catchLedge(move float32) {
+	dir := 0
+	switch {
+	case move > 0.1:
+		dir = 1
+	case move < -0.1:
+		dir = -1
+	}
+	b := r.body.Bounds()
+	x, y, ok := r.content.Player.Ledge(r.grid, b, dir)
+	if !ok {
+		return
+	}
+	r.climb, r.climbFrom, r.climbTo = 0, [2]float32{b.X, b.Y}, [2]float32{x, y}
+	r.body.VX, r.body.VY = 0, 0
+	r.facing = dir
+	r.events = append(r.events, Event{Kind: EventLedge})
+}
+
+// stepClimb carries the hero a step of its pull up: up its own column, then over onto the ledge, standing there when it ends.
+func (r *Run) stepClimb() {
+	n := max(1, steps(r.content.Player.LedgeClimb))
+	r.climb++
+	t := min(1, float32(r.climb)/float32(n))
+	from, to := r.climbFrom, r.climbTo
+	// The first part of the climb rises, the rest steps over.
+	x, y := from[0], to[1]
+	if rise := float32(0.6); t < rise {
+		y = from[1] + (to[1]-from[1])*t/rise
+	} else {
+		x = from[0] + (to[0]-from[0])*(t-rise)/(1-rise)
+	}
+	b := r.body.Bounds()
+	r.body.Translate(x-b.X, y-b.Y)
+	r.body.VX, r.body.VY = 0, 0
+	if t >= 1 {
+		r.climb = -1
+		r.ctrl.Reset()
+		r.ctrl.Step(platformer.Input{}, r.grid, nil, r.platforms, StepDuration)
+	}
+}
+
+// onOneWay reports whether the hero stands on one-way floor alone: a ledge or bridge, or a basket's.
+func (r *Run) onOneWay() bool {
+	if p := r.ctrl.Body.Riding; p != nil {
+		return p.OneWay
+	}
+	return content.OnOneWay(r.grid, r.body.Bounds())
+}
+
 // startDash sets the dodge's dash off toward the stick held in in, or where the hero faces with the stick at rest; on the ground it does not dash down. A dash ends the skill's hop.
 func (r *Run) startDash(in Input) {
 	dx, dy := in.MoveX, -in.MoveY
@@ -685,6 +786,7 @@ func (r *Run) startDash(in Input) {
 		dx, dy, l = float32(r.facing), 0, 1
 	}
 	r.dash, r.dashX, r.dashY = 0, dx/l, dy/l
+	r.climb = -1
 	r.hop, r.vaulting, r.slamming, r.hook.live = -1, false, false, false
 	if r.dashX != 0 {
 		r.facing = sideOf(r.dashX)
@@ -747,6 +849,10 @@ func (r *Run) Hero() Hero {
 		h.Grabbed, h.Struggle, h.BreakFree = true, g.struggle, g.by.row.BreakFree
 	}
 	h.Held = r.hold > 0
+	h.AirJumps, h.Climbing = r.airJumps, r.climb >= 0
+	if r.airJump {
+		h.AirJumps++
+	}
 	switch {
 	case r.body.OnLeftWall:
 		h.OnWall = -1

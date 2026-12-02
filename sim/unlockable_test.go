@@ -252,7 +252,16 @@ func TestAKillInTheAirGivesBackAJumpAndADodge(t *testing.T) {
 	if !r.airJump || r.spareDodges != 1 {
 		t.Fatalf("a kill in the air gave back air jump %v and %d dodges, want both", r.airJump, r.spareDodges)
 	}
+	// The hero's own air jumps go first, then the one the kill gave back adds to them.
+	for i := range r.content.Player.AirJumps {
+		r.Step(Input{Jump: true})
+		r.Step(Input{})
+		if !r.airJump {
+			t.Fatalf("air jump %d of the hero's own used the one the kill gave back", i+1)
+		}
+	}
 	r.Step(Input{Jump: true})
+	r.Step(Input{})
 	if r.body.VY >= 0 || r.airJump {
 		t.Fatalf("a jump in the air rose at %v with the air jump left %v, want it used", r.body.VY, r.airJump)
 	}

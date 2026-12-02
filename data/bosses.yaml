@@ -7,7 +7,6 @@ rows:
     health: 930
     width: 150
     height: 130
-    contactDamage: 2
     aloft: 320
     towerWidth: 260
     towerHeight: 760
@@ -44,8 +43,6 @@ rows:
     health: 1800
     width: 170
     height: 110
-    contactDamage: 2
-    footContactDamage: 2
     aloft: 380
     towerWidth: 420
     towerHeight: 620
@@ -54,17 +51,17 @@ rows:
     opening: 2s
     rest: 1s
     scanWindup: 1200ms
-    scanDamage: 14
+    scanDamage: 19
     scanSpeed: 340
     scanWidth: 240
     scanHeight: 600
     crossWindup: 1400ms
     triangulateWindup: 1s
-    triangulateDamage: 12
+    triangulateDamage: 16
     triangulateWidth: 150
     laserTime: 300ms
     stompWindup: 1100ms
-    stompDamage: 12
+    stompDamage: 16
     stompWidth: 180
     stompHeight: 160
     collapse: 240
@@ -78,8 +75,6 @@ rows:
     health: 1400
     width: 200
     height: 140
-    contactDamage: 1
-    armContactDamage: 1
     aloft: 520
     towerWidth: 600
     towerHeight: 840
@@ -88,7 +83,7 @@ rows:
     opening: 2s
     rest: 1200ms
     slamWindup: 900ms
-    slamDamage: 14
+    slamDamage: 24
     slamWidth: 180
     slams: 4
     clapWindup: 1100ms
@@ -97,7 +92,7 @@ rows:
     stuck: 4s
     rebuild: 5s
     gateWindup: 1500ms
-    gateDamage: 16
+    gateDamage: 28
     gateSpeed: 360
     gateHeight: 300
     summonWindup: 1200ms
@@ -113,7 +108,6 @@ rows:
     health: 2200
     width: 160
     height: 120
-    contactDamage: 2
     aloft: 480
     towerWidth: 380
     towerHeight: 720
@@ -121,21 +115,21 @@ rows:
     opening: 2s
     rest: 1200ms
     sweepWindup: 1s
-    sweepDamage: 18
+    sweepDamage: 20
     sweepSpeed: 900
     sweepWidth: 80
     sweepHeight: 80
     droop: 2500ms
     rootWindup: 1100ms
     roots: 3
-    rootDamage: 18
+    rootDamage: 20
     rootWidth: 140
     rootHeight: 220
     rootTime: 300ms
     scatterWindup: 1200ms
     scatter: swarm_mech
     scatterCount: 3
-    scatterDamage: 10
+    scatterDamage: 11
     scatterWidth: 120
     secondPhase: 0.5
     claw: canopy_claw
@@ -151,7 +145,6 @@ rows:
     health: 5800
     width: 160
     height: 160
-    contactDamage: 2
     aloft: 380
     towerWidth: 520
     towerHeight: 800
@@ -166,7 +159,7 @@ rows:
     rest: 1200ms
     heartOpen: 3s
     gnomonWindup: 1200ms
-    gnomonDamage: 21
+    gnomonDamage: 27
     gnomonSpeed: 420
     gnomonWidth: 60
     gnomonHeight: 60
@@ -182,13 +175,13 @@ rows:
     litSpots: 3
     litWidth: 240
     lightWindup: 1000ms
-    lightDamage: 23
+    lightDamage: 30
     lightRows: 3
     lightWidth: 140
     lightSpacing: 420
     lightTime: 300ms
     marksWindup: 1100ms
-    markDamage: 13
+    markDamage: 17
     marks: 7
     markSize: 36
     markSpeed: 900

@@ -20,6 +20,8 @@ const (
 	edgeDrop
 	edgeJump
 	edgeRide
+	// edgeFall drops through the one-way floor the hero stands on.
+	edgeFall
 )
 
 type edge struct {
@@ -35,6 +37,8 @@ type navMap struct {
 	tile       float32
 	shafts     []physics.Box
 	edges      map[node][]edge
+	// air is that the hero jumps again in the air, which carries its plans higher.
+	air bool
 }
 
 // lingerSteps is how long the bot waits where it last saw what it went after.
@@ -43,16 +47,17 @@ const lingerSteps = 4 * sim.StepRate
 // giveUpSteps is how long the bot keeps heading for one corner of the room, where it last saw something or an enemy it climbs after without getting nearer, or waits there, before it looks elsewhere.
 const giveUpSteps = 20 * sim.StepRate
 
-// maxRise and maxReach bound the jumps the bot plans: up to three tiles up, and fewer across the higher it climbs.
+// maxRise and maxReach bound the jumps the bot plans: up to three tiles up, and fewer across the higher it climbs; maxAirRise bounds those that jump again in the air, which cross a tile less for every tile they rise past maxRise.
 const (
-	maxRise  = 3
-	maxReach = 4
+	maxRise    = 3
+	maxReach   = 4
+	maxAirRise = 6
 )
 
-func newNavMap(grid physics.TileGrid, baskets []sim.Basket) *navMap {
+func newNavMap(grid physics.TileGrid, baskets []sim.Basket, air bool) *navMap {
 	tile, _ := grid.TileSize()
 	cols, rows := grid.GridSize()
-	m := &navMap{grid: grid, cols: cols, rows: rows, tile: tile, edges: map[node][]edge{}}
+	m := &navMap{grid: grid, cols: cols, rows: rows, tile: tile, edges: map[node][]edge{}, air: air}
 	for _, b := range baskets {
 		m.shafts = append(m.shafts, b.Shaft)
 	}
@@ -133,8 +138,29 @@ func (m *navMap) link(n node) []edge {
 			}
 		}
 	}
-	for rise := 0; rise <= maxRise; rise++ {
-		for dx := -(maxReach - rise); dx <= maxReach-rise; dx++ {
+	if m.flags(n.x, n.y+1) == physics.TileOneWay {
+		// Through a one-way floor it falls to the first floor below.
+		for y := n.y + 1; y < m.rows; y++ {
+			if m.solid(n.x, y) {
+				break
+			}
+			if f := (node{n.x, y}); m.stand(f) {
+				out = append(out, edge{f, edgeFall, 2 + (y-n.y)/2})
+				break
+			}
+		}
+	}
+	top := maxRise
+	if m.air {
+		top = maxAirRise
+	}
+	for rise := 0; rise <= top; rise++ {
+		reach, cost := maxReach-rise, 2+rise
+		if rise > maxRise {
+			// The jump in the air rises further but carries the hero less far across.
+			reach, cost = maxReach-maxRise-(rise-maxRise)/2, 4+rise
+		}
+		for dx := -reach; dx <= reach; dx++ {
 			if rise == 0 && abs32(dx) < 2 {
 				// A step to the side is a walk or a drop.
 				continue
@@ -146,7 +172,7 @@ func (m *navMap) link(n node) []edge {
 			if _, _, shaft := m.shaftAt(to.x, to.y); shaft {
 				continue
 			}
-			out = append(out, edge{to, edgeJump, 2 + rise + abs32(dx)})
+			out = append(out, edge{to, edgeJump, cost + abs32(dx)})
 		}
 	}
 	if top, bottom, ok := m.shaftAt(n.x, n.y); ok {
@@ -282,7 +308,7 @@ func flies(e sim.Enemy) bool {
 func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, ok bool) {
 	h := obs.Hero
 	if b.nav == nil || b.nav.grid != obs.Grid {
-		b.nav, b.explored, b.plan = newNavMap(obs.Grid, obs.Baskets), nil, nil
+		b.nav, b.explored, b.plan = newNavMap(obs.Grid, obs.Baskets, obs.AirJumps > 0), nil, nil
 		b.goal, b.chase = nil, nil
 	}
 	m := b.nav
@@ -290,9 +316,10 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 		if b.landX == 0 {
 			return 0, false, false, target == nil
 		}
-		return b.steer(h.Box), false, false, true
+		move, jump := b.fly(h)
+		return move, jump, false, true
 	}
-	b.landX = 0
+	b.landX, b.landY = 0, 0
 	if b.riding(obs) {
 		// On a basket between the ends of its shaft it rides on, whatever comes.
 		return 0, false, false, true
@@ -395,6 +422,18 @@ func (b *Ilo) progress(goal node, left int) {
 	}
 }
 
+// fly returns how to steer the hero in the air toward where the plan's jump or drop lands, jumping again at the top of a jump that falls short of its floor.
+func (b *Ilo) fly(h sim.Hero) (move float32, jump bool) {
+	if b.landY != 0 && h.AirJumps > 0 && h.VY > -airJumpAt && h.Box.Bottom() > b.landY {
+		b.airPress = true
+		return b.steer(h.Box), true
+	}
+	return b.steer(h.Box), false
+}
+
+// airJumpAt is how slow the hero must rise, near the top of its jump, for the bot to jump again in the air.
+const airJumpAt = 150
+
 // steer returns the way to steer the hero in the air for where the plan's jump or drop lands.
 func (b *Ilo) steer(hero physics.Box) float32 {
 	hx, _ := hero.Center()
@@ -421,8 +460,15 @@ func (b *Ilo) take(obs *Observation, from node, p []edge) (move float32, jump, d
 	case edgeDrop:
 		b.landX = tx
 		return float32(dir), false, true, true
+	case edgeFall:
+		// Over the middle of its tile, clear of the floor beside, it drops through.
+		if !content.OnOneWay(m.grid, obs.Hero.Box) || abs(tx-hx) > 8 {
+			return float32(dir) * turnNudge, false, false, true
+		}
+		b.landX, b.through = tx, true
+		return 0, true, true, true
 	case edgeJump:
-		b.landX = tx
+		b.landX, b.landY = tx, float32(e.to.y+1)*m.tile
 		b.fullJump = true
 		if e.to.x == from.x {
 			return 0, true, false, true

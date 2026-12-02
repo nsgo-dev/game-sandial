@@ -45,7 +45,7 @@ func TestTheEchoBossMovesAreAmongTheBossMoves(t *testing.T) {
 
 func TestLoadRefusesBadMoves(t *testing.T) {
 	for _, tc := range []struct{ name, old, new, want string }{
-		{"a move without a row", "  - attacker: sand_flea\n    move: contact\n", "  - attacker: sand_flea\n    move: leap2\n", "sand_flea has no move \"leap2\""},
+		{"a move without a row", "  - attacker: sand_flea\n    move: leap\n", "  - attacker: sand_flea\n    move: leap2\n", "sand_flea has no move \"leap2\""},
 		{"a repeated row", "  - attacker: salt_crust\n    move: collapse\n", "  - attacker: tide_bell\n    move: strike\n", "repeats"},
 		{"an unknown attacker", "attacker: salt_crust", "attacker: salt_cliff", "no attacker \"salt_cliff\""},
 	} {

@@ -17,15 +17,15 @@ type Observation struct {
 	View physics.Box
 	Hero sim.Hero
 	// Weapon is the weapon held, which the HUD names, and Reach how far it strikes beyond the hero's front, or shoots.
-	Weapon  *content.Weapon
-	Reach   float32
-	Dummies []sim.Dummy
-	Enemies []sim.Enemy
-	Signals []sim.Signal
+	Weapon *content.Weapon
+	Reach  float32
+	// AirJumps is how many jumps the hero makes in the air before it lands, as the player knows its hero.
+	AirJumps int
+	Dummies  []sim.Dummy
+	Enemies  []sim.Enemy
+	Signals  []sim.Signal
 	// Hazards are the shockwaves and sand a boss has set loose in the view.
 	Hazards []sim.Hazard
-	// BossParts are a boss's foot and arms in the view, whose bodies hurt to touch.
-	BossParts []physics.Box
 	// Fogs are the spore fog hanging in the view.
 	Fogs []sim.Fog
 	// Baskets are the room's hanging baskets: every shaft, which the room's layout shows, and the basket's floor while it is in the view, empty otherwise.
@@ -63,6 +63,7 @@ func (o *observer) observe() *Observation {
 	ob.View = o.cam.View(r)
 	ob.Weapon = r.Weapon()
 	ob.Reach = float32(ob.Weapon.Reach)
+	ob.AirJumps = r.Content().Player.AirJumps
 	ob.Choice, ob.Lesson = nil, nil
 	if l, ok := r.Lesson(); ok {
 		o.lesson = l
@@ -103,14 +104,6 @@ func (o *observer) observe() *Observation {
 			k.Box = physics.Box{}
 		}
 		ob.Baskets = append(ob.Baskets, k)
-	}
-	ob.BossParts = ob.BossParts[:0]
-	if bv, ok := r.Boss(); ok && !bv.Beaten {
-		for _, p := range []physics.Box{bv.Foot, bv.Arms[0], bv.Arms[1]} {
-			if !p.Empty() && overlaps(p, ob.View) {
-				ob.BossParts = append(ob.BossParts, p)
-			}
-		}
 	}
 	ob.Fogs = ob.Fogs[:0]
 	for _, f := range r.Fogs() {
