@@ -78,6 +78,8 @@ type Content struct {
 	Lessons []Lesson
 	// Moves name every move that can hit the hero, each with a tip on how to avoid it.
 	Moves []Move
+	// Camera is how much of the world the view shows and how it follows the hero.
+	Camera Camera
 	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
 	Layouts map[string]*Room
 	// baseEnemies is how many of Enemies come from enemies.yaml.
@@ -166,6 +168,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Moves, err = loadRows[Move](l, MovesFile); err != nil {
+		return nil, err
+	}
+	if c.Camera, err = loadSingle[Camera](l, CameraFile); err != nil {
 		return nil, err
 	}
 	c.Echo = Echo{DamageTaken: 1}

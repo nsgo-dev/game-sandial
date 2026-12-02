@@ -6,7 +6,7 @@ What the art team delivers for the first release, in the order development needs
 
 - Clean-line style: every object has a thin black outline of one uniform width, large flat color fills, at most one shadow band, and detail drawn as lines. Line width, base palette and time-of-day cards are fixed in [art/style](../art/style/README.md).
 - Draw in neutral base colors. The game tints the whole screen by time of day, so never paint dawn or dusk into an asset.
-- Draw for a 3840 × 2160 screen: the canvas is 1920 × 1080 game points, two pixels per point. Lower-resolution tiers are built from these sources, so every line must hold up when scaled down to a quarter.
+- Draw at two pixels per game point, a 3840 × 2160 image for the 1920 × 1080 canvas; the camera shows 1280 × 720 game points, so in play a game point covers 1.5 times the pixels it would on the canvas. Lower-resolution tiers are built from these sources, so every line must hold up when scaled down to a quarter.
 - Deliver transparent PNG, one file per animation frame or per part. Bosses come in separate parts so moves can be animated in code.
 - Every character's attack wind-up and every danger zone are signalled by code (outline color flash, hatched fill), not drawn into frames.
 

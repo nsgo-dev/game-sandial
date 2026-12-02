@@ -783,7 +783,8 @@ func screenshotZone(t *testing.T, zone string, shots []struct {
 		scope, frame = cx, core.NewSignal(cx, 0)
 		return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, size core.Size) {
 			_ = frame.Get()
-			scale := viewport.Layout(size).ScaleX
+			layout := viewport.Layout(size)
+			scale := layout.ScaleX * worldZoom(&run.Content().Camera, layout, size)
 			hero.tier = hero.art.tier(scale*cx.Env().PixelRatio(), false)
 			z.tier, z.scale = tierIndex(scale*cx.Env().PixelRatio(), false), scale
 			viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g, hero, z) })

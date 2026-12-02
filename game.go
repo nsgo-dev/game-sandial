@@ -14,6 +14,7 @@ import (
 	"github.com/nsgo-dev/game/pkg/screen"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+	"github.com/oneo-me/game-test-02/camera"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
@@ -56,6 +57,9 @@ type app struct {
 	virtual core.Size
 	ui      core.Size
 	uiK     float32
+	// cam follows the hero, showing a view zoom canvas points to a game point.
+	cam  *camera.Camera
+	zoom float32
 	// codexRun and codexSeen are the run whose codex entries the profile last took and how many it had then.
 	codexRun  *sim.Run
 	codexSeen int
@@ -355,6 +359,11 @@ func (a *app) currentViewSize() core.Size {
 	return a.env.Window()
 }
 
+// worldZoom returns how many canvas points a game point of the world covers in a window of size placed by layout, closer on a compact screen.
+func worldZoom(c *content.Camera, layout screen.Placement, size core.Size) float32 {
+	return camera.Zoom(c, float32(layout.VirtualSize.Width), float32(layout.VirtualSize.Height), float32(size.Height) < c.CompactBelow)
+}
+
 func fill() core.Style {
 	return core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)}
 }
@@ -378,9 +387,13 @@ func (a *app) view() core.Node {
 				OnPress: a.press,
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
-					scale := a.viewport.Layout(size).ScaleX
-					a.hero.tier = a.hero.art.tier(scale*a.env.PixelRatio(), a.low)
-					a.zone.tier, a.zone.scale = tierIndex(scale*a.env.PixelRatio(), a.low), scale
+					layout := a.viewport.Layout(size)
+					scale := layout.ScaleX
+					// A game point covers zoom canvas points, so the art's tier is picked for the pixels a game point covers once zoomed.
+					a.zoom = worldZoom(&a.content.Camera, layout, size)
+					pixels := scale * a.zoom * a.env.PixelRatio()
+					a.hero.tier = a.hero.art.tier(pixels, a.low)
+					a.zone.tier, a.zone.scale = tierIndex(pixels, a.low), scale*a.zoom
 					a.uiK = uiScale(scale)
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						a.virtual = virtual
@@ -411,7 +424,19 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 	defer d.Restore()
 	if !a.solid() {
 		sx, sy := a.shakeOffset()
-		drawWorld(d, a.run, size, a.palettes.gradeOfRun(a.run), a.hero, a.zone, sx, sy)
+		cfg := &a.content.Camera
+		if a.zoom == 0 {
+			a.zoom = camera.Zoom(cfg, float32(size.Width), float32(size.Height), false)
+		}
+		w, h := float32(size.Width)/a.zoom, float32(size.Height)/a.zoom
+		if a.cam == nil {
+			a.cam = camera.New(cfg, w, h)
+		}
+		a.cam.Resize(w, h)
+		a.cam.Follow(a.run)
+		view := a.cam.View(a.run)
+		view.X, view.Y = view.X+sx, view.Y+sy
+		drawWorld(d, a.run, view, a.zoom, a.palettes.gradeOfRun(a.run), a.hero, a.zone)
 		d.Scale(a.uiK, a.uiK)
 		switch {
 		case a.camp != nil:
