@@ -92,3 +92,4 @@ The roots, the scatter's landing spots and the branch's path are marked by code,
   - `wreck-*` are a wreck tree's trunk, solid like ground: `wreck-top` under the branch, `wreck-foot` on the ground, and `wreck`, `wreck-2` and `wreck-3` between in any order.
   - `vine-top` hangs under the branch, `vine` and `vine-2` repeat down, and `vine-end` is the lowest tile.
 - `props/spore-fog-01.png` to `03`: the spore fog over its 600 px wide box, bottom on the ground, looping about 400 ms each as it drifts; the game fades it as it thins.
+- `decor/`: the zone's second sub-biome and its decoration kit, described in [its README](decor/README.md).

@@ -51,6 +51,7 @@ The wind-sand coast's are in [art/zones/coast](../art/zones/coast/README.md#scen
 - Tile set for ground, walls and one-way platforms.
 - Signature props: ship wrecks; salt pillars and water mirrors; rope bridges and baskets; wreck trees and vines; the ring city.
 - Hazards: collapsing ground, quicksand, spore fog.
+- A decoration kit per zone in its `decor/` folder: a second sub-biome (tiles and parallax layers), foreground pieces, background landmarks, small props and breakables, so a continuous level never repeats.
 
 ## 7. Rooms and characters
 
