@@ -1,0 +1,235 @@
+{
+  "frames": {
+    "emitter-charge.png": {
+      "frame": {
+        "x": 23,
+        "y": 301,
+        "w": 46,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 46,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 46,
+        "h": 23
+      }
+    },
+    "emitter-triangulate.png": {
+      "frame": {
+        "x": 83,
+        "y": 270,
+        "w": 45,
+        "h": 41
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 41
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 41
+      }
+    },
+    "emitter.png": {
+      "frame": {
+        "x": 73,
+        "y": 315,
+        "w": 45,
+        "h": 15
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 15
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 15
+      }
+    },
+    "foot.png": {
+      "frame": {
+        "x": 23,
+        "y": 270,
+        "w": 56,
+        "h": 27
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 27
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 27
+      }
+    },
+    "head-kneel.png": {
+      "frame": {
+        "x": 23,
+        "y": 93,
+        "w": 88,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 55
+      }
+    },
+    "head-scan.png": {
+      "frame": {
+        "x": 23,
+        "y": 152,
+        "w": 87,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 87,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 55
+      }
+    },
+    "head.png": {
+      "frame": {
+        "x": 23,
+        "y": 211,
+        "w": 87,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 87,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 55
+      }
+    },
+    "hub-aim.png": {
+      "frame": {
+        "x": 23,
+        "y": 1,
+        "w": 149,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 88
+      }
+    },
+    "hub.png": {
+      "frame": {
+        "x": 1,
+        "y": 340,
+        "w": 152,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 88
+      }
+    },
+    "leg-lower.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 18,
+        "h": 173
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 173
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 173
+      }
+    },
+    "leg-upper.png": {
+      "frame": {
+        "x": 1,
+        "y": 178,
+        "w": 18,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 158
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-boss-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 173,
+      "h": 429
+    },
+    "scale": "1"
+  }
+}

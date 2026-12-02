@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "pillar-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 212,
+        "w": 55,
+        "h": 38
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 64,
+        "w": 55,
+        "h": 38
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 102
+      }
+    },
+    "pillar-damaged.png": {
+      "frame": {
+        "x": 1,
+        "y": 107,
+        "w": 49,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 1,
+        "w": 49,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 102
+      }
+    },
+    "pillar.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 49,
+        "h": 102
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 0,
+        "w": 49,
+        "h": 102
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 102
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-props-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 57,
+      "h": 251
+    },
+    "scale": "1"
+  }
+}
