@@ -110,6 +110,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkUnlocks(l, weapons, zones); err != nil {
 		return err
 	}
+	if err := c.checkDifficulty(l); err != nil {
+		return err
+	}
 	return c.checkRewards(l)
 }
 

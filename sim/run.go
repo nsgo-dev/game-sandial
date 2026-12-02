@@ -233,6 +233,10 @@ func Start(c *content.Content, seed uint64) (*Run, error) {
 
 // StartWith starts a run of seed as Start does, with what u adds to its pools and the start options u picks.
 func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
+	c, err := c.AtEcho(u.Echo)
+	if err != nil {
+		return nil, err
+	}
 	route, err := Route(c, seed)
 	if err != nil {
 		return nil, err
@@ -287,6 +291,7 @@ func blank(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 			perfect:      steps(c.Player.PerfectDodgeWindow),
 			dodgeAge:     -1,
 			recover:      steps(c.Player.HurtInvulnerable),
+			taken:        c.Echo.DamageTaken,
 		},
 	}
 	w := c.Weapon(c.Player.StartWeapon)
@@ -798,6 +803,9 @@ func (r *Run) Weapon() *content.Weapon { return r.weapon.row }
 
 // Content returns the content the run is built from.
 func (r *Run) Content() *content.Content { return r.content }
+
+// Echo returns the echo tier the run plays at, 0 for standard.
+func (r *Run) Echo() int { return r.content.Echo.Tier }
 
 // Room returns the room being played.
 func (r *Run) Room() *content.Room { return r.room }

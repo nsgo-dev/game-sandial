@@ -68,7 +68,7 @@ func TestTheCenterSendsEveryEarlierEnemyEnhanced(t *testing.T) {
 }
 
 func TestEveryTableInDataIsLoaded(t *testing.T) {
-	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, EnhancedFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, EventsFile, UnlocksFile, "touch.yaml", "animations.yaml"}
+	loaded := []string{RoomFile, PlayerFile, WeaponsFile, EnemiesFile, EnhancedFile, RelicsFile, TagsFile, SetsFile, EconomyFile, ZonesFile, RewardsFile, DummiesFile, EncountersFile, StatusesFile, BossesFile, PalettesFile, TerrainFile, EventsFile, UnlocksFile, DifficultyFile, "touch.yaml", "animations.yaml"}
 	files, err := fs.Glob(data.FS, "*.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -158,6 +158,10 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a gatekeeper without its dash", EnemiesFile, "dashLength: 520", "dashLength: 0", "rows[20].dashLength", "dashLength 0 is not positive", ""},
 		{"a copied dash too slow to dodge", EnemiesFile, "lungeX: 1200\n    lungeY: 1100", "lungeX: 400\n    lungeY: 1100", "rows[20].lungeX", "to pass the hero", ""},
 		{"an enemy no zone sends", ZonesFile, ", time_lagger]", "]", "rows[19].id", "no zone sends time_lagger", EnemiesFile},
+		{"an echo tier of two restrictions", DifficultyFile, "    enemyHealth: 0.15\n", "    enemyHealth: 0.15\n    damageTaken: 0.1\n", "rows[0].damageTaken", "sets both enemyHealth and damageTaken", ""},
+		{"an echo tier adding nothing", DifficultyFile, "    shopPrices: 0.25\n", "", "rows[3].tier", "tier 4 adds no restriction", ""},
+		{"echo tiers out of order", DifficultyFile, "tier: 2\n", "tier: 3\n", "rows[1].tier", "tier 3 is row 2", ""},
+		{"an echo tier bringing attacks within their windup", DifficultyFile, "attackInterval: -0.15", "attackInterval: -0.7", "rows[4].attackInterval", "within its windup", ""},
 		{"a relic two unlocks add", UnlocksFile, "[swift_sash, wind_eye", "[sand_trap, swift_sash, wind_eye", "rows[7].relics", `relic "sand_trap" is unlocked by sand_relics too`, ""},
 		{"a relic no unlock adds", UnlocksFile, "[salvage_manual, rust_core", "[rust_core", "rows[13].id", `no unlock adds relic "salvage_manual"`, RelicsFile},
 		{"an unlock after a milestone nothing reaches", UnlocksFile, "after: center", "after: centre", "rows[4].after", `no milestone "centre"`, ""},

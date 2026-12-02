@@ -16,6 +16,8 @@ type Unlocks struct {
 	// Start names the start options picked, of those held; Weapon is the weapon a weapon start sets out with.
 	Start  []string `json:"start,omitempty"`
 	Weapon string   `json:"weapon,omitempty"`
+	// Echo is the echo tier the run plays at, 0 for standard.
+	Echo int `json:"echo,omitempty"`
 }
 
 // Holds reports whether u holds the unlock of id.

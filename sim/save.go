@@ -164,6 +164,10 @@ func routeKeys(route []Stop) []string {
 
 // Resume plays on the run s saved, from the start of the room it was in. It refuses a save that the content can no longer restore exactly, such as one whose route, weapon or relics the tables no longer hold.
 func Resume(c *content.Content, s Save) (*Run, error) {
+	c, err := c.AtEcho(s.Unlocks.Echo)
+	if err != nil {
+		return nil, fmt.Errorf("sim: the save's echo tier: %w", err)
+	}
 	route, err := Route(c, s.Seed)
 	if err != nil {
 		return nil, err

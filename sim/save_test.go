@@ -2,6 +2,7 @@ package sim
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -62,7 +63,16 @@ func roundTrip(t *testing.T, s Save) Save {
 // TestAResumedRunEntersItsRoomAsTheSavedRunDid walks a route through main-path and side rooms, taking what each offers, and resumes the save of every room: the resumed run must stand where the saved one did on entering it, with the same choice or shop on offer and the same save.
 func TestAResumedRunEntersItsRoomAsTheSavedRunDid(t *testing.T) {
 	c := content.Default()
-	r, err := StartWith(c, 5, Unlocks{All: true, Start: []string{"start_relic", "start_parts", "start_weapon"}, Weapon: "pole"})
+	for _, echo := range []int{0, c.MaxEcho()} {
+		t.Run(fmt.Sprintf("echo %d", echo), func(t *testing.T) {
+			resumeEveryRoom(t, c, Unlocks{All: true, Start: []string{"start_relic", "start_parts", "start_weapon"}, Weapon: "pole", Echo: echo})
+		})
+	}
+}
+
+// resumeEveryRoom walks a run of u as TestAResumedRunEntersItsRoomAsTheSavedRunDid does.
+func resumeEveryRoom(t *testing.T, c *content.Content, u Unlocks) {
+	r, err := StartWith(c, 5, u)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +112,7 @@ func TestAResumedRunEntersItsRoomAsTheSavedRunDid(t *testing.T) {
 			beatWaves(t, r)
 		}
 		if rooms == 0 {
-			r.take(c.Relic("piggy_bank"))
+			r.take(r.content.Relic("piggy_bank"))
 		}
 		r.parts += 40
 		if r.choice != nil {
@@ -159,6 +169,7 @@ func TestResumeRefusesASaveTheContentCannotRestore(t *testing.T) {
 		"relic":  func(s *Save) { s.Relics = []string{"gone"} },
 		"health": func(s *Save) { s.Health = 0 },
 		"stream": func(s *Save) { delete(s.Streams, "waves") },
+		"echo":   func(s *Save) { s.Unlocks.Echo = 99 },
 	}
 	for name, spoil := range cases {
 		s := roundTrip(t, good)

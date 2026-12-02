@@ -180,6 +180,8 @@ type resultsScreen struct {
 	outcome  int
 	memories int
 	granted  []*content.Unlock
+	// echo is the echo tier the run's clear unlocked, or 0.
+	echo int
 }
 
 func (s *resultsScreen) page(a *app) page {
@@ -188,6 +190,7 @@ func (s *resultsScreen) page(a *app) page {
 	title := map[int]string{outcomeDied: tr("results.died"), outcomeCleared: tr("results.cleared"), outcomeGaveUp: tr("results.gaveup")}[s.outcome]
 	p := page{title: title}
 	p.lines = append(p.lines,
+		tr("results.echo", "tier", echoName(run.Echo())),
 		tr("results.reached", "zone", tx(run.Zone().Name), "room", loc.Room+1, "rooms", loc.Rooms),
 		tr("results.stats", "time", clock(run.Steps()), "relics", len(run.Relics()), "parts", run.Parts()))
 	if s.outcome == outcomeDied {
@@ -196,11 +199,7 @@ func (s *resultsScreen) page(a *app) page {
 		}
 	}
 	p.lines = append(p.lines, tr("results.memories", "count", s.memories))
-	if len(s.granted) > 0 {
-		var names []string
-		for _, g := range s.granted {
-			names = append(names, tx(g.Name))
-		}
+	if names := grantedNames(s.granted, s.echo); len(names) > 0 {
 		p.lines = append(p.lines, tr("results.granted", "names", strings.Join(names, tr("list.sep"))))
 	}
 	p.items = []item{{label: tr("results.next"), act: func(int) {

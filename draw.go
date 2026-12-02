@@ -189,7 +189,7 @@ func drawBars(d *core.Drawing, run *sim.Run, size core.Size, detail bool) {
 	}
 }
 
-// drawRoute draws the zone, the hero's place on the route and the wave of a combat room in the top right corner.
+// drawRoute draws the echo tier of an echo run, the zone, the hero's place on the route and the wave of a combat room in the top right corner.
 func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	loc := run.Location()
 	text := fmt.Sprintf("%s  %d/%d", tx(run.Zone().Name), loc.Room+1, loc.Rooms)
@@ -203,6 +203,9 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	}
 	if w, n := run.Wave(); n > 0 {
 		text += "  " + tr("hud.wave", "wave", w, "waves", n)
+	}
+	if e := run.Echo(); e > 0 {
+		text = echoName(e) + "  " + text
 	}
 	d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle)
 	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)

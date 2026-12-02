@@ -21,6 +21,7 @@ const (
 	novicePath  = "../playtest.novice.yaml"
 	randomPath  = "../playtest.random.yaml"
 	allPath     = "../playtest.all-unlocked.yaml"
+	echoPath    = "../playtest.echo.yaml"
 )
 
 // TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
@@ -59,7 +60,7 @@ func load(t *testing.T, path string, count int) (*playtest.Config, []byte) {
 // TestBotReportsAreCanonicalAndDeterministic checks that the playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
 func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
 	t.Parallel()
-	for _, path := range []string{skilledPath, novicePath, randomPath, allPath} {
+	for _, path := range []string{skilledPath, novicePath, randomPath, allPath, echoPath} {
 		raw, _ := os.ReadFile(path)
 		cfg, encoded := load(t, path, 4)
 		if !bytes.Equal(raw, encoded) {
@@ -385,6 +386,49 @@ func TestIloTakesHealFromSuppliesWhenHurt(t *testing.T) {
 func TestIloRefusesAnUnknownBuild(t *testing.T) {
 	if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{"build": "greedy"}}); err == nil {
 		t.Fatal("build greedy was accepted")
+	}
+}
+
+func TestIloRefusesAnEchoTierPastTheTable(t *testing.T) {
+	for _, v := range []any{"hard", -1, 1.5, content.Default().MaxEcho() + 1} {
+		if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{paramEcho: v}}); err == nil {
+			t.Errorf("echo %v was accepted", v)
+		}
+	}
+	for _, v := range []any{echoAll, 0, content.Default().MaxEcho()} {
+		if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{paramEcho: v}}); err != nil {
+			t.Errorf("echo %v: %v", v, err)
+		}
+	}
+}
+
+// TestTheEchoParamPlaysEachTierInTurnAndReportsItsClearRate plays a file's runs at every echo tier in turn: each run plays the tier its seed picks, and records the clear rate of that tier alone.
+func TestTheEchoParamPlaysEachTierInTurnAndReportsItsClearRate(t *testing.T) {
+	t.Parallel()
+	c := content.Default()
+	cfg, _ := load(t, echoPath, c.MaxEcho()+1)
+	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[int]bool{}
+	for _, r := range res.Report.Runs {
+		var tiers []int
+		for n := 0; n <= c.MaxEcho(); n++ {
+			if v, ok := r.Timers[echoTally(n)]; ok {
+				tiers = append(tiers, n)
+				if cleared := r.Outcome == playtest.OutcomeFinished; (v == 100) != cleared {
+					t.Errorf("seed %d %s and records %v for echo %d", r.Seed, r.Outcome, v, n)
+				}
+			}
+		}
+		if want := echoOf(c, cfg, r.Seed); len(tiers) != 1 || tiers[0] != want {
+			t.Fatalf("seed %d records the clear rate of tiers %v, want echo %d alone", r.Seed, tiers, want)
+		}
+		seen[tiers[0]] = true
+	}
+	if len(seen) != c.MaxEcho()+1 {
+		t.Fatalf("the runs played tiers %v, want every one", seen)
 	}
 }
 

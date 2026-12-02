@@ -1,0 +1,21 @@
+version: 1
+rows:
+  - tier: 1
+    enemyHealth: 0.15
+  - tier: 2
+    campHeal: 0.2
+  - tier: 3
+    eliteRooms: 1
+  - tier: 4
+    shopPrices: 0.25
+  - tier: 5
+    attackInterval: -0.15
+  - tier: 6
+    reserved: true
+  - tier: 7
+    relicChoices: 2
+  - tier: 8
+    combatElites: 0.5
+    placeholder: true
+  - tier: 9
+    damageTaken: 0.25
