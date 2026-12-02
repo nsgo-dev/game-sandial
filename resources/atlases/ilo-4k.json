@@ -1,0 +1,1595 @@
+{
+  "frames": {
+    "bow-attack-01.png": {
+      "frame": {
+        "x": 266,
+        "y": 1,
+        "w": 106,
+        "h": 185
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 3,
+        "w": 106,
+        "h": 185
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 192
+      }
+    },
+    "bow-attack-02.png": {
+      "frame": {
+        "x": 149,
+        "y": 1,
+        "w": 113,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 2,
+        "w": 113,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 192
+      }
+    },
+    "bow-attack-03.png": {
+      "frame": {
+        "x": 178,
+        "y": 191,
+        "w": 105,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 105,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 192
+      }
+    },
+    "bow-charge-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 1013,
+        "w": 99,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 2,
+        "w": 99,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 184
+      }
+    },
+    "bow-charge-02.png": {
+      "frame": {
+        "x": 104,
+        "y": 1013,
+        "w": 94,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 3,
+        "w": 94,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 184
+      }
+    },
+    "bow-charge-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 1195,
+        "w": 112,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 112,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 184
+      }
+    },
+    "bow-down-01.png": {
+      "frame": {
+        "x": 477,
+        "y": 1685,
+        "w": 97,
+        "h": 129
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 2,
+        "w": 97,
+        "h": 129
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 156
+      }
+    },
+    "bow-down-02.png": {
+      "frame": {
+        "x": 382,
+        "y": 1849,
+        "w": 84,
+        "h": 148
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 5,
+        "w": 84,
+        "h": 148
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 156
+      }
+    },
+    "bow-down-03.png": {
+      "frame": {
+        "x": 293,
+        "y": 1849,
+        "w": 85,
+        "h": 148
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 85,
+        "h": 148
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 156
+      }
+    },
+    "bow-release-01.png": {
+      "frame": {
+        "x": 105,
+        "y": 831,
+        "w": 94,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 4,
+        "w": 94,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 184
+      }
+    },
+    "bow-release-02.png": {
+      "frame": {
+        "x": 344,
+        "y": 551,
+        "w": 80,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 19,
+        "w": 80,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 184
+      }
+    },
+    "bow-up-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 831,
+        "w": 100,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 24,
+        "w": 100,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 204
+      }
+    },
+    "bow-up-02.png": {
+      "frame": {
+        "x": 72,
+        "y": 1,
+        "w": 73,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 2,
+        "w": 73,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 204
+      }
+    },
+    "bow-up-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 232,
+        "w": 86,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 86,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 204
+      }
+    },
+    "dash-01.png": {
+      "frame": {
+        "x": 573,
+        "y": 1818,
+        "w": 79,
+        "h": 122
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 44,
+        "y": 19,
+        "w": 79,
+        "h": 122
+      },
+      "sourceSize": {
+        "w": 158,
+        "h": 144
+      }
+    },
+    "dash-02.png": {
+      "frame": {
+        "x": 530,
+        "y": 947,
+        "w": 115,
+        "h": 118
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 21,
+        "w": 115,
+        "h": 118
+      },
+      "sourceSize": {
+        "w": 158,
+        "h": 144
+      }
+    },
+    "dash-03.png": {
+      "frame": {
+        "x": 502,
+        "y": 332,
+        "w": 154,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 27,
+        "w": 154,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 158,
+        "h": 144
+      }
+    },
+    "dash-04.png": {
+      "frame": {
+        "x": 567,
+        "y": 491,
+        "w": 103,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 2,
+        "w": 103,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 158,
+        "h": 144
+      }
+    },
+    "death-01.png": {
+      "frame": {
+        "x": 417,
+        "y": 332,
+        "w": 81,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 31,
+        "y": 2,
+        "w": 81,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 164
+      }
+    },
+    "death-02.png": {
+      "frame": {
+        "x": 501,
+        "y": 801,
+        "w": 67,
+        "h": 142
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 41,
+        "y": 17,
+        "w": 67,
+        "h": 142
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 164
+      }
+    },
+    "death-03.png": {
+      "frame": {
+        "x": 572,
+        "y": 796,
+        "w": 88,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 43,
+        "y": 55,
+        "w": 88,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 164
+      }
+    },
+    "death-04.png": {
+      "frame": {
+        "x": 470,
+        "y": 1959,
+        "w": 117,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 84,
+        "w": 117,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 164
+      }
+    },
+    "death-05.png": {
+      "frame": {
+        "x": 293,
+        "y": 2001,
+        "w": 141,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 122,
+        "w": 141,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 164
+      }
+    },
+    "death-06.png": {
+      "frame": {
+        "x": 502,
+        "y": 448,
+        "w": 142,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 122,
+        "w": 142,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 164
+      }
+    },
+    "hurt-01.png": {
+      "frame": {
+        "x": 154,
+        "y": 1726,
+        "w": 92,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 92,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 166
+      }
+    },
+    "hurt-02.png": {
+      "frame": {
+        "x": 611,
+        "y": 158,
+        "w": 74,
+        "h": 153
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 9,
+        "w": 74,
+        "h": 153
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 166
+      }
+    },
+    "hurt-03.png": {
+      "frame": {
+        "x": 347,
+        "y": 359,
+        "w": 66,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 2,
+        "w": 66,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 166
+      }
+    },
+    "idle-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 1375,
+        "w": 61,
+        "h": 175
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 61,
+        "h": 175
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 180
+      }
+    },
+    "idle-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 1554,
+        "w": 61,
+        "h": 175
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 61,
+        "h": 175
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 180
+      }
+    },
+    "idle-03.png": {
+      "frame": {
+        "x": 200,
+        "y": 591,
+        "w": 61,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 61,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 180
+      }
+    },
+    "idle-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 1733,
+        "w": 61,
+        "h": 175
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 61,
+        "h": 175
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 180
+      }
+    },
+    "jump-air-01.png": {
+      "frame": {
+        "x": 371,
+        "y": 715,
+        "w": 76,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 2,
+        "w": 76,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 202
+      }
+    },
+    "jump-air-02.png": {
+      "frame": {
+        "x": 66,
+        "y": 1375,
+        "w": 88,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 14,
+        "w": 88,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 202
+      }
+    },
+    "jump-land-01.png": {
+      "frame": {
+        "x": 497,
+        "y": 1176,
+        "w": 78,
+        "h": 121
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 77,
+        "w": 78,
+        "h": 121
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 202
+      }
+    },
+    "jump-land-02.png": {
+      "frame": {
+        "x": 299,
+        "y": 762,
+        "w": 68,
+        "h": 162
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 37,
+        "w": 68,
+        "h": 162
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 202
+      }
+    },
+    "jump-takeoff-01.png": {
+      "frame": {
+        "x": 371,
+        "y": 1549,
+        "w": 86,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 65,
+        "w": 86,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 202
+      }
+    },
+    "jump-takeoff-02.png": {
+      "frame": {
+        "x": 66,
+        "y": 1730,
+        "w": 84,
+        "h": 172
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 27,
+        "w": 84,
+        "h": 172
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 202
+      }
+    },
+    "knife-attack1-01.png": {
+      "frame": {
+        "x": 260,
+        "y": 1366,
+        "w": 96,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 2,
+        "w": 96,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 154
+      }
+    },
+    "knife-attack1-02.png": {
+      "frame": {
+        "x": 250,
+        "y": 1697,
+        "w": 138,
+        "h": 148
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 138,
+        "h": 148
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 154
+      }
+    },
+    "knife-attack1-03.png": {
+      "frame": {
+        "x": 298,
+        "y": 1111,
+        "w": 119,
+        "h": 147
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 5,
+        "w": 119,
+        "h": 147
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 154
+      }
+    },
+    "knife-attack2-01.png": {
+      "frame": {
+        "x": 521,
+        "y": 163,
+        "w": 86,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 5,
+        "w": 86,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 162
+      }
+    },
+    "knife-attack2-02.png": {
+      "frame": {
+        "x": 428,
+        "y": 494,
+        "w": 135,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 5,
+        "w": 135,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 162
+      }
+    },
+    "knife-attack2-03.png": {
+      "frame": {
+        "x": 165,
+        "y": 1890,
+        "w": 124,
+        "h": 157
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 2,
+        "w": 124,
+        "h": 157
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 162
+      }
+    },
+    "knife-attack3-01.png": {
+      "frame": {
+        "x": 203,
+        "y": 771,
+        "w": 92,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 32,
+        "y": 2,
+        "w": 92,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 174
+      }
+    },
+    "knife-attack3-02.png": {
+      "frame": {
+        "x": 663,
+        "y": 1,
+        "w": 132,
+        "h": 152
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 18,
+        "w": 132,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 174
+      }
+    },
+    "knife-attack3-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 1912,
+        "w": 160,
+        "h": 127
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 43,
+        "w": 160,
+        "h": 127
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 174
+      }
+    },
+    "knife-attack3-04.png": {
+      "frame": {
+        "x": 563,
+        "y": 1,
+        "w": 96,
+        "h": 153
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 18,
+        "w": 96,
+        "h": 153
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 174
+      }
+    },
+    "knife-boomerang-01.png": {
+      "frame": {
+        "x": 660,
+        "y": 315,
+        "w": 106,
+        "h": 137
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 33,
+        "w": 106,
+        "h": 137
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 174
+      }
+    },
+    "knife-boomerang-02.png": {
+      "frame": {
+        "x": 451,
+        "y": 652,
+        "w": 85,
+        "h": 145
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 5,
+        "w": 85,
+        "h": 145
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 174
+      }
+    },
+    "knife-boomerang-03.png": {
+      "frame": {
+        "x": 408,
+        "y": 877,
+        "w": 89,
+        "h": 147
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 2,
+        "w": 89,
+        "h": 147
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 174
+      }
+    },
+    "knife-boomerang-04.png": {
+      "frame": {
+        "x": 470,
+        "y": 1825,
+        "w": 99,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 38,
+        "w": 99,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 174
+      }
+    },
+    "knife-down-01.png": {
+      "frame": {
+        "x": 689,
+        "y": 157,
+        "w": 98,
+        "h": 135
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 98,
+        "h": 135
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 158
+      }
+    },
+    "knife-down-02.png": {
+      "frame": {
+        "x": 392,
+        "y": 1687,
+        "w": 81,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 18,
+        "w": 81,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 158
+      }
+    },
+    "knife-down-03.png": {
+      "frame": {
+        "x": 464,
+        "y": 1410,
+        "w": 81,
+        "h": 132
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 22,
+        "w": 81,
+        "h": 132
+      },
+      "sourceSize": {
+        "w": 112,
+        "h": 158
+      }
+    },
+    "knife-up-01.png": {
+      "frame": {
+        "x": 421,
+        "y": 1028,
+        "w": 105,
+        "h": 144
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 54,
+        "w": 105,
+        "h": 144
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 200
+      }
+    },
+    "knife-up-02.png": {
+      "frame": {
+        "x": 294,
+        "y": 943,
+        "w": 110,
+        "h": 164
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 33,
+        "w": 110,
+        "h": 164
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 200
+      }
+    },
+    "knife-up-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 436,
+        "w": 75,
+        "h": 196
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 2,
+        "w": 75,
+        "h": 196
+      },
+      "sourceSize": {
+        "w": 118,
+        "h": 200
+      }
+    },
+    "pole-attack-01.png": {
+      "frame": {
+        "x": 287,
+        "y": 190,
+        "w": 109,
+        "h": 165
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 2,
+        "w": 109,
+        "h": 165
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 170
+      }
+    },
+    "pole-attack-02.png": {
+      "frame": {
+        "x": 400,
+        "y": 170,
+        "w": 117,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 9,
+        "w": 117,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 170
+      }
+    },
+    "pole-attack-03.png": {
+      "frame": {
+        "x": 80,
+        "y": 436,
+        "w": 189,
+        "h": 151
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 16,
+        "w": 189,
+        "h": 151
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 170
+      }
+    },
+    "pole-attack-04.png": {
+      "frame": {
+        "x": 442,
+        "y": 1,
+        "w": 117,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 34,
+        "y": 8,
+        "w": 117,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 194,
+        "h": 170
+      }
+    },
+    "pole-down-01.png": {
+      "frame": {
+        "x": 265,
+        "y": 591,
+        "w": 75,
+        "h": 167
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 75,
+        "h": 167
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 224
+      }
+    },
+    "pole-down-02.png": {
+      "frame": {
+        "x": 117,
+        "y": 591,
+        "w": 79,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 30,
+        "w": 79,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 224
+      }
+    },
+    "pole-down-03.png": {
+      "frame": {
+        "x": 66,
+        "y": 1553,
+        "w": 76,
+        "h": 173
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 48,
+        "w": 76,
+        "h": 173
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 224
+      }
+    },
+    "pole-up-01.png": {
+      "frame": {
+        "x": 540,
+        "y": 652,
+        "w": 86,
+        "h": 140
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 89,
+        "w": 86,
+        "h": 140
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 232
+      }
+    },
+    "pole-up-02.png": {
+      "frame": {
+        "x": 91,
+        "y": 205,
+        "w": 83,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 41,
+        "w": 83,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 232
+      }
+    },
+    "pole-up-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 67,
+        "h": 227
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 2,
+        "w": 67,
+        "h": 227
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 232
+      }
+    },
+    "pole-vault-01.png": {
+      "frame": {
+        "x": 360,
+        "y": 1262,
+        "w": 133,
+        "h": 144
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 80,
+        "w": 133,
+        "h": 144
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 228
+      }
+    },
+    "pole-vault-02.png": {
+      "frame": {
+        "x": 250,
+        "y": 1543,
+        "w": 117,
+        "h": 150
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 74,
+        "w": 117,
+        "h": 150
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 228
+      }
+    },
+    "pole-vault-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 636,
+        "w": 112,
+        "h": 191
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 34,
+        "w": 112,
+        "h": 191
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 228
+      }
+    },
+    "pole-vault-04.png": {
+      "frame": {
+        "x": 461,
+        "y": 1549,
+        "w": 108,
+        "h": 132
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 2,
+        "w": 108,
+        "h": 132
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 228
+      }
+    },
+    "pole-vault-05.png": {
+      "frame": {
+        "x": 117,
+        "y": 1193,
+        "w": 80,
+        "h": 173
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 44,
+        "y": 27,
+        "w": 80,
+        "h": 173
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 228
+      }
+    },
+    "pole-vault-06.png": {
+      "frame": {
+        "x": 371,
+        "y": 1410,
+        "w": 89,
+        "h": 135
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 90,
+        "w": 89,
+        "h": 135
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 228
+      }
+    },
+    "run-01.png": {
+      "frame": {
+        "x": 146,
+        "y": 1553,
+        "w": 100,
+        "h": 169
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 100,
+        "h": 169
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 174
+      }
+    },
+    "run-02.png": {
+      "frame": {
+        "x": 273,
+        "y": 381,
+        "w": 70,
+        "h": 166
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 5,
+        "w": 70,
+        "h": 166
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 174
+      }
+    },
+    "run-03.png": {
+      "frame": {
+        "x": 202,
+        "y": 1011,
+        "w": 88,
+        "h": 169
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 2,
+        "w": 88,
+        "h": 169
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 174
+      }
+    },
+    "run-04.png": {
+      "frame": {
+        "x": 158,
+        "y": 1370,
+        "w": 98,
+        "h": 169
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 98,
+        "h": 169
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 174
+      }
+    },
+    "run-05.png": {
+      "frame": {
+        "x": 376,
+        "y": 1,
+        "w": 62,
+        "h": 165
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 6,
+        "w": 62,
+        "h": 165
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 174
+      }
+    },
+    "run-06.png": {
+      "frame": {
+        "x": 201,
+        "y": 1193,
+        "w": 93,
+        "h": 169
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 93,
+        "h": 169
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 174
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ilo-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 796,
+      "h": 2048
+    },
+    "scale": "1"
+  }
+}

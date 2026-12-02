@@ -30,7 +30,7 @@ In game she stands about 176 px tall at 4K: an 84-point body plus hair and goggl
 
 She faces right in every frame; the game mirrors her to face left. The movement frames show her empty-handed with the knife sheathed, and each weapon appears only in its own attack and skill frames. Thrown blades, arrows, sparks and dust are separate assets, and wind-ups are signalled by code, so the frames carry none of them.
 
-All frames of an animation share one canvas and one pivot, given in pixels from the top left: at the line her feet stand on for grounded animations, and at her hips for the air strikes. Timings follow the windup, active and interval times in `data/weapons.yaml` and `data/player.yaml`; "hold" keeps the frame until the state ends, such as the fall of a jump.
+All frames of an animation share one canvas and one pivot, given in pixels from the top left: at the line her feet stand on for grounded animations, and at her hips for the air strikes. Timings follow the windup, active and interval times in `data/weapons.yaml` and `data/player.yaml`; "hold" keeps the frame until the state ends, such as the fall of a jump. The game reads this table from `data/animations.yaml`, so a change here goes there too.
 
 | Animation | Canvas | Pivot | Frame times (ms) |
 | --- | --- | --- | --- |

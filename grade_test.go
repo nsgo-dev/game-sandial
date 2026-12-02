@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -9,24 +10,69 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-func TestTheGradeFollowsTheCardsFormula(t *testing.T) {
-	c := core.RGB(0x8d8474)
-	if got := neutral.of(c); got != c {
-		t.Errorf("the neutral grade turns %08x into %08x, want it kept", uint32(c), uint32(got))
+// of returns c graded by the cards' formula, keeping its alpha.
+func (g grade) of(c core.Color) [3]float64 {
+	r, gr, b, _ := c.Components()
+	in := [3]float64{r, gr, b}
+	l := 0.2126*in[0] + 0.7152*in[1] + 0.0722*in[2]
+	var out [3]float64
+	for i, v := range in {
+		out[i] = min(max((l+(v-l)*float64(g.sat))*float64(g.mul[i])+float64(g.add[i]), 0), 1)
 	}
-	// Salt flats at noon: saturation 0.7, then multiply by white and add #2C2C2E.
-	g := gradeOf(content.PaletteStop{Multiply: "#FFFFFF", Add: "#2C2C2E", Saturation: 0.7})
-	l := 0.2126*0x8d + 0.7152*0x84 + 0.0722*0x74
-	want := func(v, add float64) uint32 { return uint32(l + (v-l)*0.7 + add + 0.5) }
-	wantC := core.RGB(want(0x8d, 0x2c)<<16 | want(0x84, 0x2c)<<8 | want(0x74, 0x2e))
-	if got := g.of(c); got != wantC {
-		t.Errorf("salt flats noon grades %08x to %08x, want %08x", uint32(c), uint32(got), uint32(wantC))
+	return out
+}
+
+// blended returns c as the blends of apply leave it: the saturation blend toward its luminance, then the multiply and the additive fill.
+func (g grade) blended(c core.Color) [3]float64 {
+	r, gr, b, _ := c.Components()
+	in := [3]float64{r, gr, b}
+	l := 0.3*in[0] + 0.59*in[1] + 0.11*in[2]
+	s := float64(min(g.sat, 1))
+	var out [3]float64
+	for i, v := range in {
+		out[i] = min((v*s+l*(1-s))*float64(g.mul[i])+float64(g.add[i]), 1)
 	}
-	if _, _, _, a := g.of(core.RGBA(0x8d8474, 0.5)).Components(); a < 0.49 || a > 0.51 {
-		t.Errorf("the grade changes alpha 0.5 to %v", a)
+	return out
+}
+
+func TestTheGradesBlendsFollowTheCards(t *testing.T) {
+	c := content.Default()
+	base := []core.Color{colSky, colFar, colNear, colGround, colLedge, colInk, colCloak, colHealth, colRust, core.RGB(0xb5543c), core.RGB(0x6b7b4a)}
+	for _, z := range c.Zones {
+		for _, s := range c.Palette(z.ID) {
+			g := gradeOf(s)
+			for _, col := range base {
+				want, got := g.of(col), g.blended(col)
+				// The blend's luminance and a saturation above 1 move a channel by at most a few levels.
+				for i := range 3 {
+					if d := got[i] - want[i]; d > 0.035 || d < -0.035 {
+						t.Errorf("%s turns %08x into %v by the blends, want the card's %v", s.ID, uint32(col), got, want)
+						break
+					}
+				}
+			}
+		}
 	}
-	if got := g.of(core.RGB(0xffffff)); got != core.RGB(0xffffff) {
-		t.Errorf("the grade turns white into %08x, want it clamped to white", uint32(got))
+}
+
+func TestTheGradeDrawsOnlyTheBlendsItNeeds(t *testing.T) {
+	d := &core.Drawing{}
+	neutral.apply(d, 1920, 1080)
+	for _, op := range d.Ops {
+		if op.Kind == core.DrawFillColor {
+			t.Fatalf("the neutral grade fills %08x, want nothing drawn", uint32(op.Color))
+		}
+	}
+	d = &core.Drawing{}
+	gradeOf(content.PaletteStop{Multiply: "#FFFFFF", Add: "#2C2C2E", Saturation: 0.7}).apply(d, 1920, 1080)
+	var fills []core.Color
+	for _, op := range d.Ops {
+		if op.Kind == core.DrawFillColor {
+			fills = append(fills, op.Color)
+		}
+	}
+	if len(fills) != 2 || fills[0] != gradeGray || fills[1] != core.RGB(0x2c2c2e) {
+		t.Errorf("salt flats noon fills %v, want the desaturating gray and the additive #2C2C2E", fills)
 	}
 }
 
@@ -75,35 +121,56 @@ func TestTheGradeTintsTheWorldButNotTheHUD(t *testing.T) {
 	}
 	g := newPalettes(c).at("center", 1)
 	d := &core.Drawing{}
-	drawRun(d, run, core.Size{Width: 1920, Height: 1080}, g)
-	// The world ends with the Restore of the camera, and the HUD follows it.
+	drawRun(d, run, core.Size{Width: 1920, Height: 1080}, g, nil)
+	// The world ends with the Restore of the camera, the grade's blends follow it and the HUD follows them.
 	end := 0
 	for i, op := range d.Ops {
-		if op.Kind == core.DrawRestore {
+		if op.Kind == core.DrawRestore && end == 0 && i > 0 && d.Ops[i+1].Kind == core.DrawSave {
 			end = i
 		}
 	}
-	var world, hud []core.Color
+	var first core.Color
+	blends := 0
 	for i, op := range d.Ops {
-		if op.Kind != core.DrawFillColor && op.Kind != core.DrawStrokeColor {
-			continue
-		}
-		if i < end {
-			world = append(world, op.Color)
-		} else {
-			hud = append(hud, op.Color)
-		}
-	}
-	if len(world) == 0 || world[0] != g.of(colSky) {
-		t.Fatalf("the sky is filled with %v, want the graded %08x", world, uint32(g.of(colSky)))
-	}
-	for _, col := range world {
-		if col == colInk {
-			t.Fatalf("the world draws the ungraded ink %08x", uint32(colInk))
+		switch {
+		case op.Kind == core.DrawFillColor && first == 0:
+			first = op.Color
+		case op.Kind == core.DrawComposite && i < end:
+			if op.Composite == core.CompositeMultiply || op.Composite == core.CompositeLighter {
+				t.Fatalf("the world blends with %v before the grade", op.Composite)
+			}
+		case op.Kind == core.DrawComposite:
+			blends++
 		}
 	}
-	if len(hud) == 0 || hud[0] != colCloak {
-		t.Fatalf("the HUD starts with %v, want the health bar's ungraded %08x", hud, uint32(colCloak))
+	if first != colSky {
+		t.Fatalf("the sky is filled with %08x, want the neutral %08x", uint32(first), uint32(colSky))
+	}
+	if blends == 0 {
+		t.Fatal("no blend grades the world")
+	}
+	last := 0
+	for i, op := range d.Ops {
+		if op.Kind == core.DrawComposite {
+			last = i
+		}
+	}
+	for _, op := range d.Ops[last:] {
+		if op.Kind == core.DrawRestore {
+			break
+		}
+		if op.Kind == core.DrawFillColor && op.Color == colCloak {
+			t.Fatal("the HUD is drawn before the grade ends")
+		}
+	}
+	hud := slices.IndexFunc(d.Ops[last:], func(op core.DrawOp) bool { return op.Kind == core.DrawRestore })
+	for _, op := range d.Ops[last+hud:] {
+		if op.Kind == core.DrawFillColor {
+			if op.Color != colCloak {
+				t.Fatalf("the HUD starts with %08x, want the health bar's %08x", uint32(op.Color), uint32(colCloak))
+			}
+			break
+		}
 	}
 }
 
@@ -126,7 +193,7 @@ func TestScreenshotsOfEachZonesDawnAndDusk(t *testing.T) {
 				g := p.at(z.ID, day.at)
 				app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 					return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, size core.Size) {
-						viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g) })
+						viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g, nil) })
 					}}
 				}, nsgotest.Size(1280, 720))
 				app.Screenshot("palettes/" + name)
@@ -145,15 +212,7 @@ func BenchmarkDrawRunGraded(b *testing.B) {
 	g := newPalettes(c).at("center", 0.5)
 	size := core.Size{Width: 1920, Height: 1080}
 	for b.Loop() {
-		drawRun(&core.Drawing{}, run, size, g)
-	}
-}
-
-// BenchmarkGrade measures grading one color.
-func BenchmarkGrade(b *testing.B) {
-	g := newPalettes(content.Default()).at("center", 0.5)
-	for b.Loop() {
-		_ = g.of(colGround)
+		drawRun(&core.Drawing{}, run, size, g, nil)
 	}
 }
 
@@ -176,6 +235,6 @@ func BenchmarkDrawACrowdedRoom(b *testing.B) {
 	size := core.Size{Width: 1920, Height: 1080}
 	b.ReportMetric(float64(len(run.Enemies())), "enemies")
 	for b.Loop() {
-		drawRun(&core.Drawing{}, run, size, g)
+		drawRun(&core.Drawing{}, run, size, g, nil)
 	}
 }
