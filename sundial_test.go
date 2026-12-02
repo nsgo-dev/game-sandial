@@ -78,7 +78,7 @@ func TestScreenshotsOfTheSundialsHours(t *testing.T) {
 				return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, size core.Size) {
 					viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						// The hour's boss is drawn over the run, so the grade goes over both.
-						drawRun(d, run, virtual, neutral, nil)
+						drawRun(d, run, virtual, neutral, nil, nil)
 						drawSundial(d, run, b, nil)
 						g.apply(d, float32(virtual.Width), float32(virtual.Height))
 					})
@@ -91,7 +91,7 @@ func TestScreenshotsOfTheSundialsHours(t *testing.T) {
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 			return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, size core.Size) {
 				viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
-					drawRun(d, run, virtual, neutral, nil)
+					drawRun(d, run, virtual, neutral, nil, nil)
 					drawEnding(d, virtual)
 				})
 			}}

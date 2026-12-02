@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -15,9 +16,21 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// sources are the folders of 4K art that have tiers, by the name of their atlas.
-var sources = []struct{ name, dir string }{
+// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, and each zone's enemies, boss, tiles, props and scene.
+var sources = append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
+}, zoneSources("coast")...)
+
+// zoneParts are the folders of a zone's art the game draws, each packed into an atlas of its own; the zone's contact sheets beside them are not.
+var zoneParts = []string{"enemies", "boss", "tiles", "props", "scene"}
+
+// zoneSources returns the sources of the zone under art/zones.
+func zoneSources(zone string) []struct{ name, dir string } {
+	var out []struct{ name, dir string }
+	for _, p := range zoneParts {
+		out = append(out, struct{ name, dir string }{zone + "/" + p, "art/zones/" + zone + "/" + p})
+	}
+	return out
 }
 
 // tiers are the lower tiers by folder under art/tiers, with the factor each scales the 4K art by: 1080 for 1920 × 1080 screens and 540 for a quarter of 4K.
@@ -50,6 +63,9 @@ func build(root string) error {
 					return err
 				}
 				path := filepath.Join(out, name)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					return err
+				}
 				if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
 					continue
 				}
@@ -73,19 +89,19 @@ func build(root string) error {
 	return nil
 }
 
-// pngs returns the names of the PNG files in dir, sorted.
+// pngs returns the paths of the PNG files under dir, relative to it and sorted, as the atlas packer names its frames.
 func pngs(dir string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
 	var names []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".png") {
-			names = append(names, e.Name())
+	err := filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() || !strings.HasSuffix(e.Name(), ".png") {
+			return err
 		}
-	}
-	return names, nil
+		rel, err := filepath.Rel(dir, path)
+		names = append(names, filepath.ToSlash(rel))
+		return err
+	})
+	slices.Sort(names)
+	return names, err
 }
 
 // scaled returns the PNG at path scaled by factor, its size rounded up so that no edge is lost, resampled with Catmull-Rom over premultiplied colors so transparent edges do not darken.

@@ -8,3 +8,4 @@ dist/
 playtest.report.yaml
 playtest-recordings/
 playtest.*.report.yaml
+/game-test-02

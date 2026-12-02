@@ -261,7 +261,7 @@ func TestScreenshotsOfIlo(t *testing.T) {
 			app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 				return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, size core.Size) {
 					a.tier = a.art.tier(viewport.Layout(size).ScaleX*cx.Env().PixelRatio(), false)
-					viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g, a) })
+					viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g, a, nil) })
 				}}
 			}, nsgotest.Size(1280, 720))
 			app.Screenshot("ilo/" + tc.name)

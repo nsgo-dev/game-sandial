@@ -231,7 +231,7 @@ func TestScreenshotsOfTheCamp(t *testing.T) {
 			return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, s core.Size) {
 				viewport.Draw(d, s, func(d *core.Drawing, virtual core.Size) {
 					k := uiScale(viewport.Layout(s).ScaleX)
-					drawRun(d, run, virtual, neutral, nil)
+					drawRun(d, run, virtual, neutral, nil, nil)
 					d.Scale(k, k)
 					drawCamp(d, a, core.Size{Width: virtual.Width / core.Points(k), Height: virtual.Height / core.Points(k)})
 				})

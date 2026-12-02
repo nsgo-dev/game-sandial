@@ -54,8 +54,9 @@ type app struct {
 	virtual core.Size
 	ui      core.Size
 	uiK     float32
-	// hero plays Ilo's animations, dying counts the steps her death has shown before the camp opens, low says the art keeps to the lower tiers and lowDevice that the device is of the low quality preset.
+	// hero plays Ilo's animations and zone the zones' art, dying counts the steps her death has shown before the camp opens, low says the art keeps to the lower tiers and lowDevice that the device is of the low quality preset.
 	hero      *heroAnim
+	zone      *zoneAnim
 	dying     int
 	low       bool
 	lowDevice bool
@@ -124,6 +125,11 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		panic(err)
 	}
 	a.hero = newHeroAnim(art)
+	zones, err := loadZoneArt()
+	if err != nil {
+		panic(err)
+	}
+	a.zone = newZoneAnim(zones)
 	a.lowDevice = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
 	if screen.CanFullScreen(cx.Env()) {
 		w, h := Project.WindowSize()
@@ -184,6 +190,9 @@ func (a *app) newRun(u sim.Unlocks) {
 	if a.hero != nil {
 		a.hero.reset()
 	}
+	if a.zone != nil {
+		a.zone.reset()
+	}
 }
 
 // watch plays rec from its start, on the route of its seed, instead of the player's input.
@@ -229,6 +238,7 @@ func (a *app) update(dt time.Duration) {
 	}
 	if a.dying > 0 {
 		a.hero.step(a.run)
+		a.zone.step(a.run)
 		if a.dying++; a.dying > deathWait {
 			a.dying = 0
 			a.openScreen(a.bringBack(a.run, outcomeDied))
@@ -249,6 +259,7 @@ func (a *app) update(dt time.Duration) {
 	}
 	a.run.Step(in)
 	a.hero.step(a.run)
+	a.zone.step(a.run)
 	a.keep()
 	for _, e := range a.run.Events() {
 		switch e.Kind {
@@ -306,10 +317,12 @@ func (a *app) replayStep() {
 		a.playback.Step()
 		a.run.Step(sim.ReadInput(a.playback))
 		a.hero.step(a.run)
+		a.zone.step(a.run)
 		return
 	}
 	if a.run.State() == sim.Dead {
 		a.hero.step(a.run)
+		a.zone.step(a.run)
 	}
 	if a.ended++; a.ended >= replayPause {
 		a.playback.Reset()
@@ -352,6 +365,7 @@ func (a *app) view() core.Node {
 					_ = a.frame.Get()
 					scale := a.viewport.Layout(size).ScaleX
 					a.hero.tier = a.hero.art.tier(scale*a.env.PixelRatio(), a.low)
+					a.zone.tier, a.zone.scale = tierIndex(scale*a.env.PixelRatio(), a.low), scale
 					a.uiK = uiScale(scale)
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						a.virtual = virtual
@@ -381,7 +395,7 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 	defer d.Restore()
 	if !a.solid() {
 		sx, sy := a.shakeOffset()
-		drawWorld(d, a.run, size, a.palettes.gradeOfRun(a.run), a.hero, sx, sy)
+		drawWorld(d, a.run, size, a.palettes.gradeOfRun(a.run), a.hero, a.zone, sx, sy)
 		d.Scale(a.uiK, a.uiK)
 		switch {
 		case a.camp != nil:
