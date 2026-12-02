@@ -24,5 +24,22 @@ animations:
   - {name: bow-down, canvas: [104, 156], pivot: [36, 80], ms: [60, 60, 180], hips: true}
   - {name: bow-charge, canvas: [120, 184], pivot: [47, 179], ms: [150, 200, 0]}
   - {name: bow-release, canvas: [120, 184], pivot: [47, 179], ms: [50, 200]}
+  - {name: hammer-attack, canvas: [176, 191], pivot: [71, 183], ms: [200, 150, 100, 250]}
+  - {name: hammer-up, canvas: [183, 198], pivot: [82, 190], ms: [250, 100, 250]}
+  - {name: hammer-down, canvas: [196, 237], pivot: [78, 124], ms: [250, 100, 250], hips: true}
+  - {name: hammer-bounce, canvas: [153, 165], pivot: [71, 89], ms: [80, 0], hips: true}
+  - {name: hammer-slam, canvas: [232, 216], pivot: [113, 184], ms: [150, 200, 100, 300]}
+  - {name: chain-attack, canvas: [205, 157], pivot: [67, 150], ms: [160, 90, 200]}
+  - {name: chain-up, canvas: [176, 200], pivot: [55, 194], ms: [160, 90, 200]}
+  - {name: chain-down, canvas: [177, 196], pivot: [67, 100], ms: [160, 90, 200], hips: true}
+  - {name: chain-bounce, canvas: [139, 178], pivot: [66, 89], ms: [80, 0], hips: true}
+  - {name: chain-hook, canvas: [253, 195], pivot: [68, 187], ms: [100, 0, 150]}
+  - {name: gnomon-attack1, canvas: [135, 157], pivot: [55, 152], ms: [40, 100]}
+  - {name: gnomon-attack2, canvas: [145, 156], pivot: [64, 148], ms: [40, 100]}
+  - {name: gnomon-attack3, canvas: [176, 140], pivot: [81, 132], ms: [60, 60, 150]}
+  - {name: gnomon-up, canvas: [114, 194], pivot: [61, 186], ms: [40, 50, 100]}
+  - {name: gnomon-down, canvas: [135, 177], pivot: [62, 100], ms: [40, 50, 100], hips: true}
+  - {name: gnomon-bounce, canvas: [127, 173], pivot: [62, 85], ms: [80, 0], hips: true}
+  - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
 weapons: {dagger: knife, pole: pole, longbow: bow}
