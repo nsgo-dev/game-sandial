@@ -121,7 +121,7 @@ func TestTheGradeTintsTheWorldButNotTheHUD(t *testing.T) {
 	}
 	g := newPalettes(c).at("center", 1)
 	d := &core.Drawing{}
-	drawRun(d, run, core.Size{Width: 1920, Height: 1080}, g, nil)
+	drawRun(d, run, core.Size{Width: 1920, Height: 1080}, g, nil, nil)
 	// The world ends with the Restore of the camera, the grade's blends follow it and the HUD follows them.
 	end := 0
 	for i, op := range d.Ops {
@@ -193,7 +193,7 @@ func TestScreenshotsOfEachZonesDawnAndDusk(t *testing.T) {
 				g := p.at(z.ID, day.at)
 				app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 					return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, size core.Size) {
-						viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g, nil) })
+						viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) { drawRun(d, run, virtual, g, nil, nil) })
 					}}
 				}, nsgotest.Size(1280, 720))
 				app.Screenshot("palettes/" + name)
@@ -212,7 +212,7 @@ func BenchmarkDrawRunGraded(b *testing.B) {
 	g := newPalettes(c).at("center", 0.5)
 	size := core.Size{Width: 1920, Height: 1080}
 	for b.Loop() {
-		drawRun(&core.Drawing{}, run, size, g, nil)
+		drawRun(&core.Drawing{}, run, size, g, nil, nil)
 	}
 }
 
@@ -235,6 +235,6 @@ func BenchmarkDrawACrowdedRoom(b *testing.B) {
 	size := core.Size{Width: 1920, Height: 1080}
 	b.ReportMetric(float64(len(run.Enemies())), "enemies")
 	for b.Loop() {
-		drawRun(&core.Drawing{}, run, size, g, nil)
+		drawRun(&core.Drawing{}, run, size, g, nil, nil)
 	}
 }

@@ -1,0 +1,215 @@
+{
+  "frames": {
+    "bell-echo.png": {
+      "frame": {
+        "x": 1,
+        "y": 411,
+        "w": 81,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 107
+      }
+    },
+    "bell-strike.png": {
+      "frame": {
+        "x": 1,
+        "y": 298,
+        "w": 95,
+        "h": 109
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 95,
+        "h": 109
+      },
+      "sourceSize": {
+        "w": 95,
+        "h": 109
+      }
+    },
+    "bell-sunk.png": {
+      "frame": {
+        "x": 1,
+        "y": 633,
+        "w": 99,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 99,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 97
+      }
+    },
+    "bell.png": {
+      "frame": {
+        "x": 1,
+        "y": 522,
+        "w": 77,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 77,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 77,
+        "h": 107
+      }
+    },
+    "chain.png": {
+      "frame": {
+        "x": 100,
+        "y": 380,
+        "w": 7,
+        "h": 12
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 7,
+        "h": 12
+      },
+      "sourceSize": {
+        "w": 7,
+        "h": 12
+      }
+    },
+    "hammer-arm.png": {
+      "frame": {
+        "x": 100,
+        "y": 298,
+        "w": 55,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 55,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 20
+      }
+    },
+    "hammer-bracket.png": {
+      "frame": {
+        "x": 100,
+        "y": 322,
+        "w": 49,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 49,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 49,
+        "h": 54
+      }
+    },
+    "lamp-backflow.png": {
+      "frame": {
+        "x": 82,
+        "y": 522,
+        "w": 85,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 0,
+        "w": 85,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 119,
+        "h": 92
+      }
+    },
+    "lamp.png": {
+      "frame": {
+        "x": 86,
+        "y": 411,
+        "w": 73,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 0,
+        "w": 73,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 119,
+        "h": 92
+      }
+    },
+    "tower.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 119,
+        "h": 293
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 89,
+        "w": 119,
+        "h": 293
+      },
+      "sourceSize": {
+        "w": 119,
+        "h": 382
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "coast-boss-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 168,
+      "h": 731
+    },
+    "scale": "1"
+  }
+}

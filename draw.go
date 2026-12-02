@@ -58,27 +58,31 @@ func camera(run *sim.Run, size core.Size) (x, y float32) {
 }
 
 // drawRun draws run on the virtual canvas of size, grading the world by g and leaving the HUD over it as painted.
-func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim) {
-	drawWorld(d, run, size, g, hero, 0, 0)
+func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim, zone *zoneAnim) {
+	drawWorld(d, run, size, g, hero, zone, 0, 0)
 	drawHUD(d, run, size, false)
 }
 
-// drawWorld draws the world of run on the virtual canvas of size, the camera moved by a shake of sx, sy, and grades it by g.
-func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim, sx, sy float32) {
+// drawWorld draws the world of run on the virtual canvas of size, the camera moved by a shake of sx, sy, and grades it by g: in the zone's art where zone has it, and in code-drawn placeholders elsewhere.
+func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim, zone *zoneAnim, sx, sy float32) {
 	vw, vh := float32(size.Width), float32(size.Height)
 	camX, camY := camera(run, size)
 	camX, camY = camX+sx, camY+sy
 
-	d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
-	// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
-	_, rh := run.Size()
-	climb := max(0, rh-vh) - max(0, camY)
-	drawDunes(d, vw, vh, camX*0.2, vh*0.55+climb*0.6, 260, colFar)
-	drawDunes(d, vw, vh, camX*0.5, vh*0.72+climb*0.9, 180, colNear)
+	if !zone.drawBackdrop(d, run, camX, camY, vw, vh) {
+		d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
+		// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
+		_, rh := run.Size()
+		climb := max(0, rh-vh) - max(0, camY)
+		drawDunes(d, vw, vh, camX*0.2, vh*0.55+climb*0.6, 260, colFar)
+		drawDunes(d, vw, vh, camX*0.5, vh*0.72+climb*0.9, 180, colNear)
+	}
 
 	d.Save()
 	d.Translate(-camX, -camY)
-	drawTiles(d, run, camX, camY, vw, vh)
+	if !zone.drawArtTiles(d, run, camX, camY, vw, vh) {
+		drawTiles(d, run, camX, camY, vw, vh)
+	}
 	drawTerrain(d, run)
 	drawCanyon(d, run)
 	drawForest(d, run)
@@ -107,7 +111,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 		case content.BossSundial:
 			drawSundial(d, run, boss, signalOf(signals, boss.Emitter))
 		default:
-			drawTower(d, boss, signalOf(signals, boss.Emitter))
+			if !zone.drawTideBell(d, boss, run.Hazards(), signalOf(signals, boss.Emitter), signalOf(signals, boss.Core), bossFlash(run)) {
+				drawTower(d, boss, signalOf(signals, boss.Emitter))
+			}
 		}
 	}
 	for _, sg := range signals {
@@ -126,8 +132,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	for _, dm := range run.Dummies() {
 		drawDummy(d, dm, signalOf(signals, dm.Box))
 	}
-	for _, e := range run.Enemies() {
-		drawEnemy(d, e, signalOf(signals, e.Box))
+	zone.drawCorpses(d)
+	for i, e := range run.Enemies() {
+		drawEnemy(d, i, e, signalOf(signals, e.Box), zone)
 		drawStatuses(d, e)
 	}
 	drawFogs(d, run)
@@ -153,6 +160,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 		drawHazard(d, h)
 	}
 	d.Restore()
+	zone.drawForeground(d, run, camX, camY, vw)
 	g.apply(d, vw, vh)
 	drawGripPrompt(d, run.Hero(), camX, camY)
 }
@@ -372,12 +380,20 @@ func drawDummy(d *core.Drawing, dm sim.Dummy, sg *sim.Signal) {
 	}
 }
 
-// drawEnemy draws an enemy over its hurtbox by its behavior, outlined by the attack signal while it winds up, flashing when hit, with a health bar once hurt.
-func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
+// drawEnemy draws e, which run.Enemies() lists at i, over its hurtbox: from its frames where zone has them, or by its behavior; outlined by the attack signal while it winds up, flashing when hit, with a health bar once hurt.
+func drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal, zone *zoneAnim) {
 	b := e.Box
 	line, width := signalOutline(sg)
 	d.Save()
 	defer d.Restore()
+	if zone.drawEnemy(d, i, e, sg) {
+		if e.Hidden {
+			return
+		}
+		d.Translate(b.X+b.W/2, b.Bottom())
+		drawEnemyBar(d, e)
+		return
+	}
 	cx := b.X + b.W/2
 	d.Translate(cx, b.Bottom())
 	f := float32(e.Facing)
@@ -468,6 +484,12 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 	if e.Hidden && (e.Wall != 0 || e.Behavior == content.BehaviorAmbush) {
 		return
 	}
+	drawEnemyBar(d, e)
+}
+
+// drawEnemyBar draws an enemy's health bar over it once hurt, and the mark of an enhanced one, from the middle of its foot.
+func drawEnemyBar(d *core.Drawing, e sim.Enemy) {
+	w, h := e.Box.W, e.Box.H
 	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
 		bw := max(w, 60)
 		d.SetStrokeColor(colInk).SetLineWidth(outline)
@@ -476,6 +498,16 @@ func drawEnemy(d *core.Drawing, e sim.Enemy, sg *sim.Signal) {
 		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
 	}
 	drawEnhancedMark(d, e)
+}
+
+// bossFlash reports whether a hit has just landed on the boss's core.
+func bossFlash(run *sim.Run) bool {
+	for _, e := range run.Enemies() {
+		if e.Boss {
+			return e.SinceHit >= 0 && e.SinceHit < 4
+		}
+	}
+	return false
 }
 
 // sway is a back-and-forth of period 8 steps.

@@ -26,6 +26,8 @@ type clip struct {
 	Loop   bool       `yaml:"loop"`
 	// Hips pins the pivot to the middle of the hero's box instead of her feet, as the air strikes are drawn.
 	Hips bool `yaml:"hips"`
+	// Cues name what lets go of each of an enemy's holds in turn.
+	Cues []string `yaml:"cues"`
 }
 
 // frameName is the name of frame i of c in the atlases, as the art names its files.
@@ -33,6 +35,14 @@ func (c *clip) frameName(i int) string { return fmt.Sprintf("%s-%02d.png", c.Nam
 
 // frameAt returns the frame shown age steps into c, its hold, if it has one, released released steps in or not at all when released is negative, and whether c has run out.
 func (c *clip) frameAt(age, released int) (frame int, done bool) {
+	if released < 0 {
+		return c.frameCued(age, nil)
+	}
+	return c.frameCued(age, []int{released, released})
+}
+
+// frameCued returns the frame shown age steps into c, each of its holds let go at the step in cues that matches it in order, or held when cues runs out, and whether c has run out.
+func (c *clip) frameCued(age int, cues []int) (frame int, done bool) {
 	const stepMS = 1000.0 / sim.StepRate
 	if c.Loop {
 		total := 0
@@ -42,12 +52,14 @@ func (c *clip) frameAt(age, released int) (frame int, done bool) {
 		age %= max(int(float64(total)/stepMS+0.5), 1)
 	}
 	t := float64(age) * stepMS
+	held := 0
 	for i, ms := range c.MS {
 		if ms == 0 {
-			if released < 0 || i == len(c.MS)-1 {
+			if held >= len(cues) || i == len(c.MS)-1 {
 				return i, false
 			}
-			t = float64(age-released) * stepMS
+			t = float64(age-cues[held]) * stepMS
+			held++
 			continue
 		}
 		if t < float64(ms)-0.001 {
@@ -76,68 +88,105 @@ type atlasTier struct {
 //go:embed resources/atlases/*.json
 var atlasFS embed.FS
 
-// iloTiers are the atlases go tool game assets packs from the 4K frames and the tiers tools/arttiers scales from them, with the pixels per game point of each.
-var iloTiers = []struct {
-	name    string
+// tierSuffixes name the atlases go tool game assets packs of a set of art, from the 4K sources and the tiers tools/arttiers scales from them, with the pixels per game point of each, from the sharpest down.
+var tierSuffixes = []struct {
+	suffix  string
 	density float32
-}{{"ilo-4k", 2}, {"ilo-1080", 1}, {"ilo-540", 0.5}}
+}{{"4k", 2}, {"1080", 1}, {"540", 0.5}}
 
-// loadIlo reads the animation table and the atlases' frames; the images load when first drawn, so only the tier in use is loaded.
+// loadTiers reads the atlas name of every tier; the images load when first drawn, so only the tier in use is loaded.
+func loadTiers(name string) ([]atlasTier, error) {
+	var tiers []atlasTier
+	for _, t := range tierSuffixes {
+		file := name + "-" + t.suffix
+		js, err := atlasFS.ReadFile("resources/atlases/" + file + ".json")
+		if err != nil {
+			return nil, err
+		}
+		a, err := sprite.LoadAtlas(core.Src("asset:atlases/"+file+".png"), js)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		tiers = append(tiers, atlasTier{density: t.density, atlas: a})
+	}
+	return tiers, nil
+}
+
+// tierIndex returns the tier for a screen showing pixels device pixels per game point: the least dense that is still as sharp as the screen, and never the 4K one on a device of the low quality preset, which saves its memory.
+func tierIndex(pixels float32, low bool) int {
+	best := 0
+	for i, t := range tierSuffixes {
+		if t.density >= pixels {
+			best = i
+		}
+	}
+	if low && tierSuffixes[best].density > 1 && best+1 < len(tierSuffixes) {
+		best++
+	}
+	return best
+}
+
+// loadIlo reads the animation table and the atlases' frames.
 func loadIlo() (*iloArt, error) {
+	table, err := readAnimations()
+	if err != nil {
+		return nil, err
+	}
+	art := &iloArt{clips: map[string]*clip{}, weapons: table.Weapons}
+	for _, c := range table.Animations {
+		if err := c.check(); err != nil {
+			return nil, err
+		}
+		art.clips[c.Name] = c
+	}
+	if art.tiers, err = loadTiers("ilo"); err != nil {
+		return nil, err
+	}
+	for _, t := range art.tiers {
+		for _, c := range art.clips {
+			for i := range c.MS {
+				if _, ok := t.atlas.Frames[c.frameName(i)]; !ok {
+					return nil, fmt.Errorf("an ilo atlas has no frame %s", c.frameName(i))
+				}
+			}
+		}
+	}
+	return art, nil
+}
+
+// animationTable is data/animations.yaml: Ilo's animations and the weapons they frame, and the framed enemies'.
+type animationTable struct {
+	Version    int               `yaml:"version"`
+	Animations []*clip           `yaml:"animations"`
+	Weapons    map[string]string `yaml:"weapons"`
+	Enemies    []*enemyFrames    `yaml:"enemies"`
+}
+
+func readAnimations() (*animationTable, error) {
 	raw, err := fs.ReadFile(data.FS, animationsFile)
 	if err != nil {
 		return nil, err
 	}
-	var table struct {
-		Version    int               `yaml:"version"`
-		Animations []*clip           `yaml:"animations"`
-		Weapons    map[string]string `yaml:"weapons"`
-	}
+	var table animationTable
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	if err := dec.Decode(&table); err != nil {
 		return nil, fmt.Errorf("data/%s: %w", animationsFile, err)
 	}
-	art := &iloArt{clips: map[string]*clip{}, weapons: table.Weapons}
-	for _, c := range table.Animations {
-		if len(c.MS) == 0 || c.Canvas[0] <= 0 || c.Canvas[1] <= 0 {
-			return nil, fmt.Errorf("data/%s: %s needs frames and a canvas", animationsFile, c.Name)
-		}
-		art.clips[c.Name] = c
-	}
-	for _, t := range iloTiers {
-		js, err := atlasFS.ReadFile("resources/atlases/" + t.name + ".json")
-		if err != nil {
-			return nil, err
-		}
-		a, err := sprite.LoadAtlas(core.Src("asset:atlases/"+t.name+".png"), js)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", t.name, err)
-		}
-		for _, c := range art.clips {
-			for i := range c.MS {
-				if _, ok := a.Frames[c.frameName(i)]; !ok {
-					return nil, fmt.Errorf("%s has no frame %s", t.name, c.frameName(i))
-				}
-			}
-		}
-		art.tiers = append(art.tiers, atlasTier{density: t.density, atlas: a})
-	}
-	return art, nil
+	return &table, nil
 }
 
-// tier returns the atlas for a screen showing pixels device pixels per game point: the least dense that is still as sharp as the screen, and never the 4K one on a device of the low quality preset, which saves its memory.
+// check refuses a clip without frames or a canvas.
+func (c *clip) check() error {
+	if len(c.MS) == 0 || c.Canvas[0] <= 0 || c.Canvas[1] <= 0 {
+		return fmt.Errorf("data/%s: %s needs frames and a canvas", animationsFile, c.Name)
+	}
+	return nil
+}
+
+// tier returns the atlas for a screen showing pixels device pixels per game point, as tierIndex picks it.
 func (art *iloArt) tier(pixels float32, low bool) *atlasTier {
-	best := 0
-	for i, t := range art.tiers {
-		if t.density >= pixels {
-			best = i
-		}
-	}
-	if low && art.tiers[best].density > 1 && best+1 < len(art.tiers) {
-		best++
-	}
-	return &art.tiers[best]
+	return &art.tiers[tierIndex(pixels, low)]
 }
 
 // heroAnim plays Ilo's animations from what can be seen of the hero each step, as presentation only.

@@ -43,3 +43,42 @@ animations:
   - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
 weapons: {dagger: knife, pole: pole, longbow: bow}
+# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death. anchor back pins the pivot to the back of the hurtbox instead of its middle; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
+enemies:
+  - id: sand_flea
+    zone: coast
+    dir: sand-flea
+    clips:
+      - {name: move, canvas: [124, 94], pivot: [62, 92], ms: [90, 90, 90, 90], loop: true}
+      - {name: windup, canvas: [115, 64], pivot: [54, 62], ms: [200, 0]}
+      - {name: attack, canvas: [146, 97], pivot: [74, 95], ms: [60, 0, 0], cues: [recover]}
+      - {name: hurt, canvas: [119, 111], pivot: [59, 109], ms: [80, 120]}
+      - {name: death, canvas: [116, 90], pivot: [60, 88], ms: [80, 100, 120, 0]}
+  - id: rust_crab_guard
+    zone: coast
+    dir: rust-crab-guard
+    anchor: back
+    clips:
+      - {name: move, canvas: [261, 210], pivot: [4, 208], ms: [160, 160, 160, 160], loop: true}
+      - {name: windup, canvas: [277, 235], pivot: [4, 233], ms: [300, 0]}
+      - {name: attack, canvas: [325, 208], pivot: [5, 206], ms: [80, 200, 0]}
+      - {name: hurt, canvas: [293, 209], pivot: [4, 207], ms: [80, 140]}
+      - {name: death, canvas: [305, 218], pivot: [5, 216], ms: [120, 140, 160, 0]}
+  - id: scavenger_bird
+    zone: coast
+    dir: scavenger-bird
+    clips:
+      - {name: move, canvas: [269, 228], pivot: [121, 226], ms: [110, 110, 110, 110], loop: true}
+      - {name: windup, canvas: [195, 208], pivot: [89, 206], ms: [250, 0]}
+      - {name: attack, canvas: [275, 211], pivot: [127, 209], ms: [0, 0, 0], cues: [level, recover]}
+      - {name: hurt, canvas: [169, 193], pivot: [73, 191], ms: [80, 120]}
+      - {name: death, canvas: [239, 225], pivot: [114, 223], ms: [100, 0, 120, 0], cues: [land]}
+  - id: sand_ray
+    zone: coast
+    dir: sand-ray
+    clips:
+      - {name: move, canvas: [313, 60], pivot: [163, 57], ms: [120, 120, 120, 120], loop: true}
+      - {name: windup, canvas: [314, 103], pivot: [155, 100], ms: [300, 300, 300]}
+      - {name: attack, canvas: [343, 204], pivot: [186, 202], ms: [100, 0, 0], cues: [recover]}
+      - {name: hurt, canvas: [339, 147], pivot: [192, 145], ms: [80, 120]}
+      - {name: death, canvas: [341, 164], pivot: [186, 162], ms: [100, 120, 150, 0]}

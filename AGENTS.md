@@ -11,7 +11,7 @@ A side-scrolling action roguelike built with NSGo Game. Read [ARCHITECTURE.md](A
 - Keep the keyboard, controller and touch bindings one to one: an action added to `game.yaml` gets a touch control in `data/touch.yaml`.
 - After editing `game.yaml`, run `go tool game project fmt` and `go tool game project sync` so `nsgo.yaml` agrees with it.
 - Use code-drawn placeholder art until real art arrives; follow [docs/art-assets.md](docs/art-assets.md) for asset specs.
-- After changing art the game draws, run `go run ./tools/arttiers` and `go tool game assets` and commit the tiers and atlases they write; new animations go in `data/animations.yaml`.
+- After changing art the game draws, run `go run ./tools/arttiers` and `go tool game assets` and commit the tiers and atlases they write; new animations go in `data/animations.yaml` and a zone's scene in `data/scenes.yaml`; a new zone's art adds its parts to `tools/arttiers` and `game.yaml`.
 
 ## Working with the user
 

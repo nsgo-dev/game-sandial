@@ -134,3 +134,108 @@ assets:
       extrude: 1
       maxWidth: 2048
       maxHeight: 2048
+    - name: coast-enemies-4k
+      in: art/zones/coast/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-enemies-1080
+      in: art/tiers/1080/coast/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-enemies-540
+      in: art/tiers/540/coast/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-boss-4k
+      in: art/zones/coast/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-boss-1080
+      in: art/tiers/1080/coast/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-boss-540
+      in: art/tiers/540/coast/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-tiles-4k
+      in: art/zones/coast/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-tiles-1080
+      in: art/tiers/1080/coast/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-tiles-540
+      in: art/tiers/540/coast/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-props-4k
+      in: art/zones/coast/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-props-1080
+      in: art/tiers/1080/coast/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-props-540
+      in: art/tiers/540/coast/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: coast-scene-4k
+      in: art/zones/coast/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: coast-scene-1080
+      in: art/tiers/1080/coast/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: coast-scene-540
+      in: art/tiers/540/coast/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096

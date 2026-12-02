@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "lighthouse.png": {
+      "frame": {
+        "x": 1,
+        "y": 607,
+        "w": 716,
+        "h": 480
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 716,
+        "h": 480
+      },
+      "sourceSize": {
+        "w": 724,
+        "h": 488
+      }
+    },
+    "wreck-bow.png": {
+      "frame": {
+        "x": 1,
+        "y": 1091,
+        "w": 695,
+        "h": 560
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 695,
+        "h": 560
+      },
+      "sourceSize": {
+        "w": 703,
+        "h": 568
+      }
+    },
+    "wreck-hull.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1700,
+        "h": 602
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 1700,
+        "h": 602
+      },
+      "sourceSize": {
+        "w": 1708,
+        "h": 610
+      }
+    },
+    "wreck-mast.png": {
+      "frame": {
+        "x": 1,
+        "y": 1655,
+        "w": 640,
+        "h": 324
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 640,
+        "h": 324
+      },
+      "sourceSize": {
+        "w": 648,
+        "h": 332
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "coast-props-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1702,
+      "h": 1980
+    },
+    "scale": "1"
+  }
+}

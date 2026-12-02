@@ -1,0 +1,1235 @@
+{
+  "frames": {
+    "rust-crab-guard/attack-01.png": {
+      "frame": {
+        "x": 891,
+        "y": 296,
+        "w": 262,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 262,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 325,
+        "h": 208
+      }
+    },
+    "rust-crab-guard/attack-02.png": {
+      "frame": {
+        "x": 990,
+        "y": 92,
+        "w": 317,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 5,
+        "w": 317,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 325,
+        "h": 208
+      }
+    },
+    "rust-crab-guard/attack-03.png": {
+      "frame": {
+        "x": 554,
+        "y": 492,
+        "w": 257,
+        "h": 201
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 5,
+        "w": 257,
+        "h": 201
+      },
+      "sourceSize": {
+        "w": 325,
+        "h": 208
+      }
+    },
+    "rust-crab-guard/death-01.png": {
+      "frame": {
+        "x": 1157,
+        "y": 403,
+        "w": 252,
+        "h": 209
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 252,
+        "h": 209
+      },
+      "sourceSize": {
+        "w": 305,
+        "h": 218
+      }
+    },
+    "rust-crab-guard/death-02.png": {
+      "frame": {
+        "x": 259,
+        "y": 756,
+        "w": 247,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 36,
+        "w": 247,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 305,
+        "h": 218
+      }
+    },
+    "rust-crab-guard/death-03.png": {
+      "frame": {
+        "x": 304,
+        "y": 261,
+        "w": 296,
+        "h": 137
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 77,
+        "w": 296,
+        "h": 137
+      },
+      "sourceSize": {
+        "w": 305,
+        "h": 218
+      }
+    },
+    "rust-crab-guard/death-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 280,
+        "w": 289,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 111,
+        "w": 289,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 305,
+        "h": 218
+      }
+    },
+    "rust-crab-guard/hurt-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 787,
+        "w": 237,
+        "h": 201
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 237,
+        "h": 201
+      },
+      "sourceSize": {
+        "w": 293,
+        "h": 209
+      }
+    },
+    "rust-crab-guard/hurt-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 387,
+        "w": 286,
+        "h": 195
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 11,
+        "w": 286,
+        "h": 195
+      },
+      "sourceSize": {
+        "w": 293,
+        "h": 209
+      }
+    },
+    "rust-crab-guard/move-01.png": {
+      "frame": {
+        "x": 1578,
+        "y": 316,
+        "w": 253,
+        "h": 201
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 5,
+        "w": 253,
+        "h": 201
+      },
+      "sourceSize": {
+        "w": 261,
+        "h": 210
+      }
+    },
+    "rust-crab-guard/move-02.png": {
+      "frame": {
+        "x": 815,
+        "y": 500,
+        "w": 251,
+        "h": 201
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 5,
+        "w": 251,
+        "h": 201
+      },
+      "sourceSize": {
+        "w": 261,
+        "h": 210
+      }
+    },
+    "rust-crab-guard/move-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 586,
+        "w": 254,
+        "h": 197
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 6,
+        "w": 254,
+        "h": 197
+      },
+      "sourceSize": {
+        "w": 261,
+        "h": 210
+      }
+    },
+    "rust-crab-guard/move-04.png": {
+      "frame": {
+        "x": 549,
+        "y": 697,
+        "w": 250,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 5,
+        "w": 250,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 261,
+        "h": 210
+      }
+    },
+    "rust-crab-guard/windup-01.png": {
+      "frame": {
+        "x": 1637,
+        "y": 1,
+        "w": 271,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 22,
+        "w": 271,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 277,
+        "h": 235
+      }
+    },
+    "rust-crab-guard/windup-02.png": {
+      "frame": {
+        "x": 291,
+        "y": 522,
+        "w": 254,
+        "h": 230
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 254,
+        "h": 230
+      },
+      "sourceSize": {
+        "w": 277,
+        "h": 235
+      }
+    },
+    "sand-flea/attack-01.png": {
+      "frame": {
+        "x": 910,
+        "y": 768,
+        "w": 96,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 29,
+        "y": 29,
+        "w": 96,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 97
+      }
+    },
+    "sand-flea/attack-02.png": {
+      "frame": {
+        "x": 1157,
+        "y": 296,
+        "w": 140,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 140,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 97
+      }
+    },
+    "sand-flea/attack-03.png": {
+      "frame": {
+        "x": 1911,
+        "y": 1106,
+        "w": 104,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 29,
+        "w": 104,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 97
+      }
+    },
+    "sand-flea/death-01.png": {
+      "frame": {
+        "x": 901,
+        "y": 833,
+        "w": 93,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 3,
+        "w": 93,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 90
+      }
+    },
+    "sand-flea/death-02.png": {
+      "frame": {
+        "x": 803,
+        "y": 849,
+        "w": 92,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 9,
+        "w": 92,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 90
+      }
+    },
+    "sand-flea/death-03.png": {
+      "frame": {
+        "x": 803,
+        "y": 779,
+        "w": 94,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 18,
+        "w": 94,
+        "h": 66
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 90
+      }
+    },
+    "sand-flea/death-04.png": {
+      "frame": {
+        "x": 1912,
+        "y": 93,
+        "w": 110,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 33,
+        "w": 110,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 116,
+        "h": 90
+      }
+    },
+    "sand-flea/hurt-01.png": {
+      "frame": {
+        "x": 1413,
+        "y": 403,
+        "w": 113,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 113,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 119,
+        "h": 111
+      }
+    },
+    "sand-flea/hurt-02.png": {
+      "frame": {
+        "x": 1016,
+        "y": 766,
+        "w": 96,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 16,
+        "w": 96,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 119,
+        "h": 111
+      }
+    },
+    "sand-flea/move-01.png": {
+      "frame": {
+        "x": 910,
+        "y": 705,
+        "w": 102,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 31,
+        "w": 102,
+        "h": 59
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 94
+      }
+    },
+    "sand-flea/move-02.png": {
+      "frame": {
+        "x": 1802,
+        "y": 1044,
+        "w": 105,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 18,
+        "w": 105,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 94
+      }
+    },
+    "sand-flea/move-03.png": {
+      "frame": {
+        "x": 1912,
+        "y": 1,
+        "w": 118,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 118,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 94
+      }
+    },
+    "sand-flea/move-04.png": {
+      "frame": {
+        "x": 803,
+        "y": 705,
+        "w": 103,
+        "h": 70
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 20,
+        "w": 103,
+        "h": 70
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 94
+      }
+    },
+    "sand-flea/windup-01.png": {
+      "frame": {
+        "x": 1911,
+        "y": 1044,
+        "w": 105,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 105,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 115,
+        "h": 64
+      }
+    },
+    "sand-flea/windup-02.png": {
+      "frame": {
+        "x": 1912,
+        "y": 146,
+        "w": 109,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 11,
+        "w": 109,
+        "h": 51
+      },
+      "sourceSize": {
+        "w": 115,
+        "h": 64
+      }
+    },
+    "sand-ray/attack-01.png": {
+      "frame": {
+        "x": 1314,
+        "y": 1,
+        "w": 319,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 41,
+        "w": 319,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 204
+      }
+    },
+    "sand-ray/attack-02.png": {
+      "frame": {
+        "x": 338,
+        "y": 1,
+        "w": 323,
+        "h": 155
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 5,
+        "w": 323,
+        "h": 155
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 204
+      }
+    },
+    "sand-ray/attack-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 131,
+        "w": 322,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 120,
+        "w": 322,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 204
+      }
+    },
+    "sand-ray/death-01.png": {
+      "frame": {
+        "x": 665,
+        "y": 1,
+        "w": 321,
+        "h": 133
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 23,
+        "w": 321,
+        "h": 133
+      },
+      "sourceSize": {
+        "w": 341,
+        "h": 164
+      }
+    },
+    "sand-ray/death-02.png": {
+      "frame": {
+        "x": 665,
+        "y": 138,
+        "w": 307,
+        "h": 139
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 3,
+        "w": 307,
+        "h": 139
+      },
+      "sourceSize": {
+        "w": 341,
+        "h": 164
+      }
+    },
+    "sand-ray/death-03.png": {
+      "frame": {
+        "x": 990,
+        "y": 1,
+        "w": 320,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 72,
+        "w": 320,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 341,
+        "h": 164
+      }
+    },
+    "sand-ray/death-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 63,
+        "w": 323,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 98,
+        "w": 323,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 341,
+        "h": 164
+      }
+    },
+    "sand-ray/hurt-01.png": {
+      "frame": {
+        "x": 604,
+        "y": 358,
+        "w": 261,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 49,
+        "y": 4,
+        "w": 261,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 339,
+        "h": 147
+      }
+    },
+    "sand-ray/hurt-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 333,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 86,
+        "w": 333,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 339,
+        "h": 147
+      }
+    },
+    "sand-ray/move-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 241,
+        "w": 299,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 20,
+        "w": 299,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 313,
+        "h": 60
+      }
+    },
+    "sand-ray/move-02.png": {
+      "frame": {
+        "x": 327,
+        "y": 160,
+        "w": 301,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 13,
+        "w": 301,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 313,
+        "h": 60
+      }
+    },
+    "sand-ray/move-03.png": {
+      "frame": {
+        "x": 306,
+        "y": 207,
+        "w": 300,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 5,
+        "w": 300,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 313,
+        "h": 60
+      }
+    },
+    "sand-ray/move-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 197,
+        "w": 301,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 16,
+        "w": 301,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 313,
+        "h": 60
+      }
+    },
+    "sand-ray/windup-01.png": {
+      "frame": {
+        "x": 1070,
+        "y": 616,
+        "w": 217,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 48,
+        "y": 69,
+        "w": 217,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 314,
+        "h": 103
+      }
+    },
+    "sand-ray/windup-02.png": {
+      "frame": {
+        "x": 604,
+        "y": 281,
+        "w": 283,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 28,
+        "w": 283,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 314,
+        "h": 103
+      }
+    },
+    "sand-ray/windup-03.png": {
+      "frame": {
+        "x": 1583,
+        "y": 215,
+        "w": 265,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 26,
+        "y": 3,
+        "w": 265,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 314,
+        "h": 103
+      }
+    },
+    "scavenger-bird/attack-01.png": {
+      "frame": {
+        "x": 1452,
+        "y": 746,
+        "w": 165,
+        "h": 185
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 55,
+        "y": 8,
+        "w": 165,
+        "h": 185
+      },
+      "sourceSize": {
+        "w": 275,
+        "h": 211
+      }
+    },
+    "scavenger-bird/attack-02.png": {
+      "frame": {
+        "x": 1311,
+        "y": 164,
+        "w": 268,
+        "h": 115
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 80,
+        "w": 268,
+        "h": 115
+      },
+      "sourceSize": {
+        "w": 275,
+        "h": 211
+      }
+    },
+    "scavenger-bird/attack-03.png": {
+      "frame": {
+        "x": 1649,
+        "y": 521,
+        "w": 171,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 50,
+        "y": 3,
+        "w": 171,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 275,
+        "h": 211
+      }
+    },
+    "scavenger-bird/death-01.png": {
+      "frame": {
+        "x": 1621,
+        "y": 921,
+        "w": 177,
+        "h": 166
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 14,
+        "w": 177,
+        "h": 166
+      },
+      "sourceSize": {
+        "w": 239,
+        "h": 225
+      }
+    },
+    "scavenger-bird/death-02.png": {
+      "frame": {
+        "x": 1291,
+        "y": 619,
+        "w": 157,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 46,
+        "y": 4,
+        "w": 157,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 239,
+        "h": 225
+      }
+    },
+    "scavenger-bird/death-03.png": {
+      "frame": {
+        "x": 1452,
+        "y": 619,
+        "w": 191,
+        "h": 123
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 79,
+        "w": 191,
+        "h": 123
+      },
+      "sourceSize": {
+        "w": 239,
+        "h": 225
+      }
+    },
+    "scavenger-bird/death-04.png": {
+      "frame": {
+        "x": 1413,
+        "y": 521,
+        "w": 232,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 127,
+        "w": 232,
+        "h": 94
+      },
+      "sourceSize": {
+        "w": 239,
+        "h": 225
+      }
+    },
+    "scavenger-bird/hurt-01.png": {
+      "frame": {
+        "x": 1647,
+        "y": 730,
+        "w": 163,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 3,
+        "w": 163,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 169,
+        "h": 193
+      }
+    },
+    "scavenger-bird/hurt-02.png": {
+      "frame": {
+        "x": 1814,
+        "y": 859,
+        "w": 149,
+        "h": 181
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 7,
+        "w": 149,
+        "h": 181
+      },
+      "sourceSize": {
+        "w": 169,
+        "h": 193
+      }
+    },
+    "scavenger-bird/move-01.png": {
+      "frame": {
+        "x": 1852,
+        "y": 215,
+        "w": 179,
+        "h": 221
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 41,
+        "y": 4,
+        "w": 179,
+        "h": 221
+      },
+      "sourceSize": {
+        "w": 269,
+        "h": 228
+      }
+    },
+    "scavenger-bird/move-02.png": {
+      "frame": {
+        "x": 1311,
+        "y": 283,
+        "w": 263,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 81,
+        "w": 263,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 269,
+        "h": 228
+      }
+    },
+    "scavenger-bird/move-03.png": {
+      "frame": {
+        "x": 1835,
+        "y": 440,
+        "w": 161,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 54,
+        "y": 7,
+        "w": 161,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 269,
+        "h": 228
+      }
+    },
+    "scavenger-bird/move-04.png": {
+      "frame": {
+        "x": 291,
+        "y": 402,
+        "w": 259,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 81,
+        "w": 259,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 269,
+        "h": 228
+      }
+    },
+    "scavenger-bird/windup-01.png": {
+      "frame": {
+        "x": 1824,
+        "y": 654,
+        "w": 152,
+        "h": 201
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 4,
+        "w": 152,
+        "h": 201
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 208
+      }
+    },
+    "scavenger-bird/windup-02.png": {
+      "frame": {
+        "x": 1070,
+        "y": 652,
+        "w": 189,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 80,
+        "w": 189,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 208
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "coast-enemies-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2032,
+      "h": 1168
+    },
+    "scale": "1"
+  }
+}
