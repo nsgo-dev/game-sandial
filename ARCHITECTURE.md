@@ -11,7 +11,7 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 | `data/` | YAML data tables, embedded into the binary: every number of weapons, relics, tags, the statuses relics put on, enemies and the continent center's enhancements of them, training dummies, bosses, terrain, zones, encounters, rewards, economy, unlocks, difficulty, palettes and events, the touch layout, and under `rooms/` the room layouts routes are built of |
 | root package | The NSGo app: drawing, camera, time-of-day palette, input and touch controls, HUD and screens |
 | `bots/` | Bot profiles that play `sim/` through inputs, and the playtest adapter that reports run metrics |
-| `art/` | Source art at 4K and the atlases built from it; the style rules in `art/style/` and Ilo's look in `art/characters/ilo/` |
+| `art/` | Source art at 4K and the atlases built from it; the style rules in `art/style/`, Ilo in `art/characters/ilo/` and each zone's enemies, boss and scene in `art/zones/` |
 
 ## Boundaries
 

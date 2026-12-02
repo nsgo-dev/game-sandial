@@ -32,16 +32,18 @@ What the art team delivers for the first release, in the order development needs
 
 ## 4. Enemies
 
-- 21 enemies, each with move, wind-up, attack, hurt and death. The design lists them by zone.
+- 21 enemies, each with move, wind-up, attack, hurt and death. The design lists them by zone; zone 1's are in [art/zones/coast](../art/zones/coast/README.md).
 - Enhanced versions for the continent's center: recolor plus added parts.
 - Time-stalled figures and the gatekeeper elite.
 
 ## 5. Bosses
 
 - Tide Bell, Surveyor, Gate, Canopy (including its split form), Great Sundial (dawn, noon and dusk phases).
-- Delivered in parts, with the wind-up pose of each move.
+- Delivered in parts, with the wind-up pose of each move. The Tide Bell is in [art/zones/coast](../art/zones/coast/README.md#tide-bell).
 
 ## 6. Scenes, per zone
+
+The wind-sand coast's are in [art/zones/coast](../art/zones/coast/README.md#scene).
 
 - Far, middle and near parallax layers.
 - Tile set for ground, walls and one-way platforms.
