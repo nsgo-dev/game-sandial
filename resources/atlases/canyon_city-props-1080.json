@@ -1,0 +1,155 @@
+{
+  "frames": {
+    "dwelling-balcony.png": {
+      "frame": {
+        "x": 1,
+        "y": 229,
+        "w": 209,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 209,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 209,
+        "h": 224
+      }
+    },
+    "dwelling-door.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 220,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 220,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 224
+      }
+    },
+    "dwelling-niche.png": {
+      "frame": {
+        "x": 1,
+        "y": 457,
+        "w": 199,
+        "h": 224
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 199,
+        "h": 224
+      },
+      "sourceSize": {
+        "w": 199,
+        "h": 224
+      }
+    },
+    "lift-hanger.png": {
+      "frame": {
+        "x": 1,
+        "y": 685,
+        "w": 114,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 2,
+        "w": 114,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 78
+      }
+    },
+    "lift-left.png": {
+      "frame": {
+        "x": 1,
+        "y": 818,
+        "w": 58,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 5,
+        "w": 58,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      }
+    },
+    "lift-middle.png": {
+      "frame": {
+        "x": 1,
+        "y": 765,
+        "w": 60,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 11,
+        "w": 60,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      }
+    },
+    "lift-right.png": {
+      "frame": {
+        "x": 1,
+        "y": 877,
+        "w": 58,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 5,
+        "w": 58,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-props-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 222,
+      "h": 933
+    },
+    "scale": "1"
+  }
+}

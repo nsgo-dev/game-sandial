@@ -43,7 +43,7 @@ animations:
   - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
 weapons: {dagger: knife, pole: pole, longbow: bow}
-# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle; still plays the move loop standing, for an enemy that never moves; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
+# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle, and anchor wall to the face of the wall a worm hides in; fall drops a body to the ground as its death plays; a captain's summon plays as it calls; still plays the move loop standing, for an enemy that never moves; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
 enemies:
   - id: sand_flea
     zone: coast
@@ -132,3 +132,51 @@ enemies:
       - {name: attack, canvas: [389, 230], pivot: [190, 228], ms: [80, 0, 0], cues: [recover]}
       - {name: hurt, canvas: [333, 261], pivot: [166, 259], ms: [80, 140]}
       - {name: death, canvas: [320, 219], pivot: [156, 217], ms: [120, 140, 160, 0]}
+  - id: city_defense_mech
+    zone: canyon_city
+    dir: city-defense-mech
+    clips:
+      - {name: move, canvas: [343, 261], pivot: [147, 259], ms: [140, 140, 140, 140], loop: true}
+      - {name: windup, canvas: [337, 292], pivot: [168, 290], ms: [500, 0]}
+      - {name: attack, canvas: [334, 256], pivot: [151, 254], ms: [80, 200, 0]}
+      - {name: hurt, canvas: [312, 261], pivot: [139, 259], ms: [80, 140]}
+      - {name: death, canvas: [349, 260], pivot: [159, 258], ms: [120, 140, 160, 0]}
+  - id: canyon_vulture
+    zone: canyon_city
+    dir: canyon-vulture
+    clips:
+      - {name: move, canvas: [310, 273], pivot: [144, 271], ms: [100, 100, 100, 100], loop: true}
+      - {name: windup, canvas: [265, 202], pivot: [125, 200], ms: [300, 0]}
+      - {name: attack, canvas: [270, 202], pivot: [124, 200], ms: [60, 0, 0], cues: [recover]}
+      - {name: hurt, canvas: [235, 206], pivot: [112, 204], ms: [80, 120]}
+      - {name: death, canvas: [309, 209], pivot: [148, 207], ms: [100, 0, 120, 0], cues: [land]}
+  - id: cliff_worm
+    zone: canyon_city
+    dir: cliff-worm
+    anchor: wall
+    fall: true
+    clips:
+      - {name: move, canvas: [320, 150], pivot: [290, 130], ms: [150, 150, 150, 150], loop: true}
+      - {name: windup, canvas: [320, 150], pivot: [290, 130], ms: [400, 0]}
+      - {name: attack, canvas: [309, 139], pivot: [3, 137], ms: [60, 80, 0]}
+      - {name: hurt, canvas: [248, 105], pivot: [137, 103], ms: [80, 120]}
+      - {name: death, canvas: [252, 146], pivot: [138, 144], ms: [100, 120, 150, 0]}
+  - id: runaway_gondola
+    zone: canyon_city
+    dir: runaway-gondola
+    clips:
+      - {name: move, canvas: [240, 193], pivot: [115, 191], ms: [160, 160, 160, 160], loop: true}
+      - {name: windup, canvas: [274, 182], pivot: [132, 180], ms: [450, 0]}
+      - {name: attack, canvas: [257, 192], pivot: [121, 190], ms: [80, 0, 0], cues: [recover]}
+      - {name: hurt, canvas: [242, 167], pivot: [116, 165], ms: [80, 120]}
+      - {name: death, canvas: [258, 198], pivot: [131, 196], ms: [120, 0, 100, 0], cues: [land]}
+  - id: city_guard_captain
+    zone: canyon_city
+    dir: city-guard-captain
+    clips:
+      - {name: move, canvas: [186, 289], pivot: [106, 287], ms: [130, 130, 130, 130], loop: true}
+      - {name: windup, canvas: [269, 291], pivot: [121, 289], ms: [400, 0]}
+      - {name: attack, canvas: [322, 246], pivot: [93, 244], ms: [60, 160, 0]}
+      - {name: hurt, canvas: [252, 289], pivot: [104, 287], ms: [80, 140]}
+      - {name: death, canvas: [409, 272], pivot: [245, 270], ms: [120, 140, 160, 0]}
+      - {name: summon, canvas: [262, 300], pivot: [91, 298], ms: [200, 600, 300]}

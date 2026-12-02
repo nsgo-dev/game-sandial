@@ -1,0 +1,1575 @@
+{
+  "frames": {
+    "canyon-vulture/attack-01.png": {
+      "frame": {
+        "x": 3633,
+        "y": 277,
+        "w": 237,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 61,
+        "w": 237,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 202
+      }
+    },
+    "canyon-vulture/attack-02.png": {
+      "frame": {
+        "x": 3140,
+        "y": 589,
+        "w": 223,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 26,
+        "w": 223,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 202
+      }
+    },
+    "canyon-vulture/attack-03.png": {
+      "frame": {
+        "x": 1721,
+        "y": 388,
+        "w": 264,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 264,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 202
+      }
+    },
+    "canyon-vulture/death-01.png": {
+      "frame": {
+        "x": 3874,
+        "y": 481,
+        "w": 207,
+        "h": 165
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 36,
+        "y": 4,
+        "w": 207,
+        "h": 165
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 209
+      }
+    },
+    "canyon-vulture/death-02.png": {
+      "frame": {
+        "x": 2457,
+        "y": 676,
+        "w": 167,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 67,
+        "y": 17,
+        "w": 167,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 209
+      }
+    },
+    "canyon-vulture/death-03.png": {
+      "frame": {
+        "x": 1396,
+        "y": 682,
+        "w": 255,
+        "h": 153
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 33,
+        "y": 53,
+        "w": 255,
+        "h": 153
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 209
+      }
+    },
+    "canyon-vulture/death-04.png": {
+      "frame": {
+        "x": 1286,
+        "y": 1,
+        "w": 303,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 125,
+        "w": 303,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 209
+      }
+    },
+    "canyon-vulture/hurt-01.png": {
+      "frame": {
+        "x": 3874,
+        "y": 277,
+        "w": 220,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 3,
+        "w": 220,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 206
+      }
+    },
+    "canyon-vulture/hurt-02.png": {
+      "frame": {
+        "x": 1393,
+        "y": 839,
+        "w": 229,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 229,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 206
+      }
+    },
+    "canyon-vulture/move-01.png": {
+      "frame": {
+        "x": 314,
+        "y": 356,
+        "w": 286,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 4,
+        "w": 286,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 273
+      }
+    },
+    "canyon-vulture/move-02.png": {
+      "frame": {
+        "x": 979,
+        "y": 1,
+        "w": 303,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 78,
+        "w": 303,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 273
+      }
+    },
+    "canyon-vulture/move-03.png": {
+      "frame": {
+        "x": 1721,
+        "y": 579,
+        "w": 259,
+        "h": 169
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 102,
+        "w": 259,
+        "h": 169
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 273
+      }
+    },
+    "canyon-vulture/move-04.png": {
+      "frame": {
+        "x": 314,
+        "y": 243,
+        "w": 304,
+        "h": 109
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 77,
+        "w": 304,
+        "h": 109
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 273
+      }
+    },
+    "canyon-vulture/windup-01.png": {
+      "frame": {
+        "x": 3444,
+        "y": 1,
+        "w": 244,
+        "h": 193
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 3,
+        "w": 244,
+        "h": 193
+      },
+      "sourceSize": {
+        "w": 265,
+        "h": 202
+      }
+    },
+    "canyon-vulture/windup-02.png": {
+      "frame": {
+        "x": 1989,
+        "y": 465,
+        "w": 260,
+        "h": 139
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 60,
+        "w": 260,
+        "h": 139
+      },
+      "sourceSize": {
+        "w": 265,
+        "h": 202
+      }
+    },
+    "city-defense-mech/attack-01.png": {
+      "frame": {
+        "x": 622,
+        "y": 252,
+        "w": 288,
+        "h": 250
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 43,
+        "y": 3,
+        "w": 288,
+        "h": 250
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 256
+      }
+    },
+    "city-defense-mech/attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 357,
+        "w": 284,
+        "h": 248
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 6,
+        "w": 284,
+        "h": 248
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 256
+      }
+    },
+    "city-defense-mech/attack-03.png": {
+      "frame": {
+        "x": 850,
+        "y": 658,
+        "w": 281,
+        "h": 250
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 3,
+        "w": 281,
+        "h": 250
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 256
+      }
+    },
+    "city-defense-mech/death-01.png": {
+      "frame": {
+        "x": 791,
+        "y": 912,
+        "w": 253,
+        "h": 243
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 93,
+        "y": 3,
+        "w": 253,
+        "h": 243
+      },
+      "sourceSize": {
+        "w": 349,
+        "h": 260
+      }
+    },
+    "city-defense-mech/death-02.png": {
+      "frame": {
+        "x": 2656,
+        "y": 259,
+        "w": 243,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 54,
+        "y": 13,
+        "w": 243,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 349,
+        "h": 260
+      }
+    },
+    "city-defense-mech/death-03.png": {
+      "frame": {
+        "x": 2383,
+        "y": 258,
+        "w": 269,
+        "h": 237
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 21,
+        "w": 269,
+        "h": 237
+      },
+      "sourceSize": {
+        "w": 349,
+        "h": 260
+      }
+    },
+    "city-defense-mech/death-04.png": {
+      "frame": {
+        "x": 1286,
+        "y": 79,
+        "w": 293,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 38,
+        "w": 293,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 349,
+        "h": 260
+      }
+    },
+    "city-defense-mech/hurt-01.png": {
+      "frame": {
+        "x": 668,
+        "y": 1,
+        "w": 307,
+        "h": 247
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 11,
+        "w": 307,
+        "h": 247
+      },
+      "sourceSize": {
+        "w": 312,
+        "h": 261
+      }
+    },
+    "city-defense-mech/hurt-02.png": {
+      "frame": {
+        "x": 979,
+        "y": 113,
+        "w": 290,
+        "h": 253
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 3,
+        "w": 290,
+        "h": 253
+      },
+      "sourceSize": {
+        "w": 312,
+        "h": 261
+      }
+    },
+    "city-defense-mech/move-01.png": {
+      "frame": {
+        "x": 226,
+        "y": 831,
+        "w": 279,
+        "h": 253
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 62,
+        "y": 4,
+        "w": 279,
+        "h": 253
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 261
+      }
+    },
+    "city-defense-mech/move-02.png": {
+      "frame": {
+        "x": 2661,
+        "y": 1,
+        "w": 272,
+        "h": 254
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 5,
+        "w": 272,
+        "h": 254
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 261
+      }
+    },
+    "city-defense-mech/move-03.png": {
+      "frame": {
+        "x": 2383,
+        "y": 1,
+        "w": 274,
+        "h": 253
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 63,
+        "y": 4,
+        "w": 274,
+        "h": 253
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 261
+      }
+    },
+    "city-defense-mech/move-04.png": {
+      "frame": {
+        "x": 509,
+        "y": 906,
+        "w": 278,
+        "h": 254
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 278,
+        "h": 254
+      },
+      "sourceSize": {
+        "w": 343,
+        "h": 261
+      }
+    },
+    "city-defense-mech/windup-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 100,
+        "w": 309,
+        "h": 253
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 26,
+        "y": 36,
+        "w": 309,
+        "h": 253
+      },
+      "sourceSize": {
+        "w": 337,
+        "h": 292
+      }
+    },
+    "city-defense-mech/windup-02.png": {
+      "frame": {
+        "x": 1273,
+        "y": 295,
+        "w": 288,
+        "h": 286
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 288,
+        "h": 286
+      },
+      "sourceSize": {
+        "w": 337,
+        "h": 292
+      }
+    },
+    "city-guard-captain/attack-01.png": {
+      "frame": {
+        "x": 2937,
+        "y": 245,
+        "w": 243,
+        "h": 239
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 3,
+        "w": 243,
+        "h": 239
+      },
+      "sourceSize": {
+        "w": 322,
+        "h": 246
+      }
+    },
+    "city-guard-captain/attack-02.png": {
+      "frame": {
+        "x": 348,
+        "y": 1,
+        "w": 316,
+        "h": 238
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 6,
+        "w": 316,
+        "h": 238
+      },
+      "sourceSize": {
+        "w": 322,
+        "h": 246
+      }
+    },
+    "city-guard-captain/attack-03.png": {
+      "frame": {
+        "x": 3435,
+        "y": 198,
+        "w": 194,
+        "h": 240
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 3,
+        "w": 194,
+        "h": 240
+      },
+      "sourceSize": {
+        "w": 322,
+        "h": 246
+      }
+    },
+    "city-guard-captain/death-01.png": {
+      "frame": {
+        "x": 242,
+        "y": 1088,
+        "w": 181,
+        "h": 267
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 150,
+        "y": 3,
+        "w": 181,
+        "h": 267
+      },
+      "sourceSize": {
+        "w": 409,
+        "h": 272
+      }
+    },
+    "city-guard-captain/death-02.png": {
+      "frame": {
+        "x": 3426,
+        "y": 442,
+        "w": 200,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 147,
+        "y": 40,
+        "w": 200,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 409,
+        "h": 272
+      }
+    },
+    "city-guard-captain/death-03.png": {
+      "frame": {
+        "x": 3193,
+        "y": 1,
+        "w": 247,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 159,
+        "y": 78,
+        "w": 247,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 409,
+        "h": 272
+      }
+    },
+    "city-guard-captain/death-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 343,
+        "h": 95
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 170,
+        "w": 343,
+        "h": 95
+      },
+      "sourceSize": {
+        "w": 409,
+        "h": 272
+      }
+    },
+    "city-guard-captain/hurt-01.png": {
+      "frame": {
+        "x": 604,
+        "y": 506,
+        "w": 242,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 3,
+        "w": 242,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 289
+      }
+    },
+    "city-guard-captain/hurt-02.png": {
+      "frame": {
+        "x": 914,
+        "y": 370,
+        "w": 208,
+        "h": 284
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 208,
+        "h": 284
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 289
+      }
+    },
+    "city-guard-captain/move-01.png": {
+      "frame": {
+        "x": 2201,
+        "y": 1,
+        "w": 178,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 178,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 186,
+        "h": 289
+      }
+    },
+    "city-guard-captain/move-02.png": {
+      "frame": {
+        "x": 1565,
+        "y": 369,
+        "w": 152,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 3,
+        "w": 152,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 186,
+        "h": 289
+      }
+    },
+    "city-guard-captain/move-03.png": {
+      "frame": {
+        "x": 1930,
+        "y": 101,
+        "w": 151,
+        "h": 282
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 33,
+        "y": 3,
+        "w": 151,
+        "h": 282
+      },
+      "sourceSize": {
+        "w": 186,
+        "h": 289
+      }
+    },
+    "city-guard-captain/move-04.png": {
+      "frame": {
+        "x": 1126,
+        "y": 370,
+        "w": 132,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 3,
+        "w": 132,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 186,
+        "h": 289
+      }
+    },
+    "city-guard-captain/summon-01.png": {
+      "frame": {
+        "x": 1757,
+        "y": 101,
+        "w": 169,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 14,
+        "w": 169,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 262,
+        "h": 300
+      }
+    },
+    "city-guard-captain/summon-02.png": {
+      "frame": {
+        "x": 1593,
+        "y": 71,
+        "w": 160,
+        "h": 294
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 3,
+        "w": 160,
+        "h": 294
+      },
+      "sourceSize": {
+        "w": 262,
+        "h": 300
+      }
+    },
+    "city-guard-captain/summon-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 609,
+        "w": 221,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 38,
+        "y": 14,
+        "w": 221,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 262,
+        "h": 300
+      }
+    },
+    "city-guard-captain/windup-01.png": {
+      "frame": {
+        "x": 289,
+        "y": 544,
+        "w": 232,
+        "h": 283
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 232,
+        "h": 283
+      },
+      "sourceSize": {
+        "w": 269,
+        "h": 291
+      }
+    },
+    "city-guard-captain/windup-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 1088,
+        "w": 237,
+        "h": 277
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 29,
+        "y": 11,
+        "w": 237,
+        "h": 277
+      },
+      "sourceSize": {
+        "w": 269,
+        "h": 291
+      }
+    },
+    "cliff-worm/attack-01.png": {
+      "frame": {
+        "x": 1279,
+        "y": 974,
+        "w": 93,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 93,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 139
+      }
+    },
+    "cliff-worm/attack-02.png": {
+      "frame": {
+        "x": 3630,
+        "y": 591,
+        "w": 168,
+        "h": 79
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 29,
+        "w": 168,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 139
+      }
+    },
+    "cliff-worm/attack-03.png": {
+      "frame": {
+        "x": 1593,
+        "y": 1,
+        "w": 303,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 34,
+        "w": 303,
+        "h": 66
+      },
+      "sourceSize": {
+        "w": 309,
+        "h": 139
+      }
+    },
+    "cliff-worm/death-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 896,
+        "w": 217,
+        "h": 141
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 3,
+        "w": 217,
+        "h": 141
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 146
+      }
+    },
+    "cliff-worm/death-02.png": {
+      "frame": {
+        "x": 1626,
+        "y": 888,
+        "w": 229,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 48,
+        "w": 229,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 146
+      }
+    },
+    "cliff-worm/death-03.png": {
+      "frame": {
+        "x": 2937,
+        "y": 181,
+        "w": 246,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 83,
+        "w": 246,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 146
+      }
+    },
+    "cliff-worm/death-04.png": {
+      "frame": {
+        "x": 1655,
+        "y": 752,
+        "w": 233,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 97,
+        "w": 233,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 252,
+        "h": 146
+      }
+    },
+    "cliff-worm/hurt-01.png": {
+      "frame": {
+        "x": 3633,
+        "y": 406,
+        "w": 237,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 5,
+        "w": 237,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 105
+      }
+    },
+    "cliff-worm/hurt-02.png": {
+      "frame": {
+        "x": 3184,
+        "y": 378,
+        "w": 238,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 238,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 105
+      }
+    },
+    "cliff-worm/move-01.png": {
+      "frame": {
+        "x": 1262,
+        "y": 585,
+        "w": 282,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 42,
+        "w": 282,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 150
+      }
+    },
+    "cliff-worm/move-02.png": {
+      "frame": {
+        "x": 1135,
+        "y": 682,
+        "w": 257,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 39,
+        "y": 34,
+        "w": 257,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 150
+      }
+    },
+    "cliff-worm/move-03.png": {
+      "frame": {
+        "x": 1655,
+        "y": 802,
+        "w": 230,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 69,
+        "y": 53,
+        "w": 230,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 150
+      }
+    },
+    "cliff-worm/move-04.png": {
+      "frame": {
+        "x": 3630,
+        "y": 503,
+        "w": 201,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 99,
+        "y": 48,
+        "w": 201,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 150
+      }
+    },
+    "cliff-worm/windup-01.png": {
+      "frame": {
+        "x": 1900,
+        "y": 1,
+        "w": 297,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 31,
+        "w": 297,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 150
+      }
+    },
+    "cliff-worm/windup-02.png": {
+      "frame": {
+        "x": 525,
+        "y": 793,
+        "w": 281,
+        "h": 109
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 39,
+        "y": 26,
+        "w": 281,
+        "h": 109
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 150
+      }
+    },
+    "runaway-gondola/attack-01.png": {
+      "frame": {
+        "x": 3187,
+        "y": 192,
+        "w": 244,
+        "h": 182
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 3,
+        "w": 244,
+        "h": 182
+      },
+      "sourceSize": {
+        "w": 257,
+        "h": 192
+      }
+    },
+    "runaway-gondola/attack-02.png": {
+      "frame": {
+        "x": 3692,
+        "y": 87,
+        "w": 241,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 3,
+        "w": 241,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 257,
+        "h": 192
+      }
+    },
+    "runaway-gondola/attack-03.png": {
+      "frame": {
+        "x": 2937,
+        "y": 1,
+        "w": 252,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 252,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 257,
+        "h": 192
+      }
+    },
+    "runaway-gondola/death-01.png": {
+      "frame": {
+        "x": 2253,
+        "y": 499,
+        "w": 233,
+        "h": 173
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 7,
+        "w": 233,
+        "h": 173
+      },
+      "sourceSize": {
+        "w": 258,
+        "h": 198
+      }
+    },
+    "runaway-gondola/death-02.png": {
+      "frame": {
+        "x": 791,
+        "y": 1159,
+        "w": 224,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 4,
+        "w": 224,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 258,
+        "h": 198
+      }
+    },
+    "runaway-gondola/death-03.png": {
+      "frame": {
+        "x": 3184,
+        "y": 481,
+        "w": 236,
+        "h": 104
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 92,
+        "w": 236,
+        "h": 104
+      },
+      "sourceSize": {
+        "w": 258,
+        "h": 198
+      }
+    },
+    "runaway-gondola/death-04.png": {
+      "frame": {
+        "x": 3692,
+        "y": 1,
+        "w": 243,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 113,
+        "w": 243,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 258,
+        "h": 198
+      }
+    },
+    "runaway-gondola/hurt-01.png": {
+      "frame": {
+        "x": 1892,
+        "y": 765,
+        "w": 232,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 232,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 242,
+        "h": 167
+      }
+    },
+    "runaway-gondola/hurt-02.png": {
+      "frame": {
+        "x": 1984,
+        "y": 608,
+        "w": 233,
+        "h": 153
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 5,
+        "w": 233,
+        "h": 153
+      },
+      "sourceSize": {
+        "w": 242,
+        "h": 167
+      }
+    },
+    "runaway-gondola/move-01.png": {
+      "frame": {
+        "x": 2903,
+        "y": 488,
+        "w": 233,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 233,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 193
+      }
+    },
+    "runaway-gondola/move-02.png": {
+      "frame": {
+        "x": 1048,
+        "y": 974,
+        "w": 227,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 3,
+        "w": 227,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 193
+      }
+    },
+    "runaway-gondola/move-03.png": {
+      "frame": {
+        "x": 2656,
+        "y": 495,
+        "w": 233,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 4,
+        "w": 233,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 193
+      }
+    },
+    "runaway-gondola/move-04.png": {
+      "frame": {
+        "x": 2221,
+        "y": 676,
+        "w": 232,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 232,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 193
+      }
+    },
+    "runaway-gondola/windup-01.png": {
+      "frame": {
+        "x": 2085,
+        "y": 288,
+        "w": 268,
+        "h": 173
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 268,
+        "h": 173
+      },
+      "sourceSize": {
+        "w": 274,
+        "h": 182
+      }
+    },
+    "runaway-gondola/windup-02.png": {
+      "frame": {
+        "x": 1135,
+        "y": 793,
+        "w": 254,
+        "h": 177
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 3,
+        "w": 254,
+        "h": 177
+      },
+      "sourceSize": {
+        "w": 274,
+        "h": 182
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-enemies-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 4095,
+      "h": 1366
+    },
+    "scale": "1"
+  }
+}

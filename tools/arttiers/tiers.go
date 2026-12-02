@@ -19,7 +19,7 @@ import (
 // sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, and each zone's enemies, boss, tiles, props and scene.
 var sources = append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
-}, append(zoneSources("coast"), zoneSources("salt_flats")...)...)
+}, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...)
 
 // zoneParts are the folders of a zone's art the game draws, each packed into an atlas of its own; the zone's contact sheets beside them are not.
 var zoneParts = []string{"enemies", "boss", "tiles", "props", "scene"}
