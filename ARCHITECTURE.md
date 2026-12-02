@@ -25,7 +25,9 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 
 ## Core flows
 
-**A run.** A seed and the player's unlocks build the route of five zones: main-path rooms in random order, then camp and boss, with side branches. The route runs through every zone from the first that has encounters, so it grows as zones are built, and a boss without a behavior yet leaves its room open. Beating the Great Sundial, the last boss, ends the run cleared. Each combat or elite room runs waves from `encounters.yaml`, then rolls its reward from `rewards.yaml`; an elite room's encounter is the one sending an elite. Between two rooms the run state is saved, so the player can quit and resume.
+**A run.** A seed and the player's unlocks build the route of five zones: main-path rooms in random order, then camp and boss, with side branches. The route runs through every zone from the first that has encounters, so it grows as zones are built, and a boss without a behavior yet leaves its room open. Beating the Great Sundial, the last boss, ends the run cleared. Each combat or elite room runs waves from `encounters.yaml`, then rolls its reward from `rewards.yaml`; an elite room's encounter is the one sending an elite.
+
+**Quit and resume.** On entering each room `sim/` saves what the run carries between rooms and its random streams, but not the room, so a run quit midway resumes at that room's start, drawing its rewards, shops and choices again as before. The save is versioned: a format change adds a migration, and a save that cannot be migrated, or whose route the content no longer builds, is refused.
 
 **A build.** Each relic counts toward its tags, cross-tag relics toward both, and merge relics count their two tags as the larger of the two. Set tiers at 2, 4 and 6 relics switch effects on. Relic choices lean toward tags the player already holds two of. The pools hold the starting relics and those unlocks add; merge relics join only the rewards of bosses and challenges.
 
@@ -40,7 +42,7 @@ A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-d
 | State | Where | Written by |
 | --- | --- | --- |
 | Balance and content | `data/*.yaml` in the repository | Designers and tuning tasks |
-| Run in progress | Device save slot | `sim/` between rooms |
+| Run in progress | Device save slot | The game, from `sim/`'s save on entering each room |
 | Memories, unlocks, echo tiers, codex | Device save slot | `sim/` when a run ends or something is seen for the first time |
 | Settings, touch layout | Device settings | The settings screens |
 

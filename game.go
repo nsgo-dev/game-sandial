@@ -8,6 +8,7 @@ import (
 	"github.com/nsgo-dev/game"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/replay"
+	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/game/pkg/screen"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
@@ -36,6 +37,9 @@ type app struct {
 	// ending counts the steps the ending has shown after the run beat the sundial, and endHeld that a button was held on the last of them, so only a new press leaves it.
 	ending  int
 	endHeld bool
+	// saves keeps the run in progress between rooms, and prompt asks at launch whether to continue the run a save holds.
+	saves  *save.Store
+	prompt *resumePrompt
 }
 
 // endingWait is how many steps the ending shows before a press starts a new run.
@@ -64,7 +68,8 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		env:      cx.Env(),
 		frame:    core.NewSignal(cx, uint64(0)),
 		// Presentation may read the clock; sim only ever sees the seed it draws.
-		seed: uint64(time.Now().UnixNano()),
+		seed:  uint64(time.Now().UnixNano()),
+		saves: runSaves(cx.Storage()),
 	}
 	a.palettes = newPalettes(a.content)
 	a.newRun()
@@ -74,6 +79,8 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 			panic(fmt.Sprintf("%s: %v", ReplayEnv, err))
 		}
 		a.watch(rec)
+	} else {
+		a.offerResume()
 	}
 
 	Project.BindInput(a.actions)
@@ -117,12 +124,16 @@ func (a *app) watch(rec *replay.Recording) {
 	a.newRun()
 }
 
-// update runs one fixed step: it samples the input and steps the run, starting a new one once the route is cleared or the hero dies.
+// update runs one fixed step: it samples the input and steps the run, saving it on entering each room and starting a new one once the route is cleared or the hero dies.
 func (a *app) update(dt time.Duration) {
 	a.actions.Step()
 	a.touch.Update(dt)
 	if a.playback != nil {
 		a.replayStep()
+		return
+	}
+	if a.prompt != nil {
+		a.stepPrompt(sim.ReadInput(a.actions))
 		return
 	}
 	if a.run.State() == sim.Cleared && finale(a.run) {
@@ -137,6 +148,7 @@ func (a *app) update(dt time.Duration) {
 		return
 	}
 	a.run.Step(sim.ReadInput(a.actions))
+	a.keep()
 	for _, e := range a.run.Events() {
 		if e.Kind == sim.EventEnter {
 			a.cleared++
@@ -199,6 +211,15 @@ func (a *app) view() core.Node {
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
+						if p := a.prompt; p != nil {
+							run := a.run
+							if p.run != nil {
+								run = p.run
+							}
+							drawRun(d, run, virtual, a.palettes.gradeOfRun(run))
+							drawPrompt(d, a, virtual)
+							return
+						}
 						drawRun(d, a.run, virtual, a.palettes.gradeOfRun(a.run))
 						if a.run.State() == sim.Cleared && finale(a.run) {
 							drawEnding(d, virtual)

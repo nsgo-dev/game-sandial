@@ -81,14 +81,17 @@ type Hero struct {
 // Unlocks is what progress outside runs adds to a run's pools.
 type Unlocks struct {
 	// AllRelics puts every relic in the pools, as playtests do until unlocks are earned.
-	AllRelics bool
+	AllRelics bool `json:"allRelics,omitempty"`
 }
 
 // Run is one run: the hero running, jumping, dodging and fighting from room to room along its route.
 type Run struct {
 	content *content.Content
 	unlocks Unlocks
-	route   []Stop
+	// seed is the seed the route was built from, and saved the run as it stood when the hero entered the room it is in, which a resumed run starts again from; it stays nil for a run of one room, which has no route to resume along.
+	seed  uint64
+	saved *Save
+	route []Stop
 	// at is the room of the route the hero is in, and side is the side-branch room branched off from route[at] when inside one.
 	at   int
 	side *Stop
@@ -234,18 +237,20 @@ func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
-	r, err := newRun(c, seed, route)
+	r, err := blank(c, seed, route)
 	if err != nil {
 		return nil, err
 	}
-	r.unlocks = u
-	return r, nil
+	r.unlocks, r.saved = u, &Save{}
+	return r, r.begin()
 }
 
-func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
+// blank returns a run of seed along route that has not entered a room yet, holding the starting weapon and no relics.
+func blank(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 	rng := random.New(seed)
 	r := &Run{
 		content:      c,
+		seed:         seed,
 		route:        route,
 		waveRNG:      rng.Fork("waves"),
 		rewards:      loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
@@ -281,11 +286,25 @@ func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 		return nil, fmt.Errorf("sim: no weapon %q", c.Player.StartWeapon)
 	}
 	r.weapon = newWeapon(w)
-	if err := r.enter(0); err != nil {
+	return r, nil
+}
+
+// newRun returns a run of seed along route with the hero in its first room.
+func newRun(c *content.Content, seed uint64, route []Stop) (*Run, error) {
+	r, err := blank(c, seed, route)
+	if err != nil {
 		return nil, err
 	}
+	return r, r.begin()
+}
+
+// begin puts the hero in the first room of the route, with none of the events of entering it.
+func (r *Run) begin() error {
+	if err := r.enter(0); err != nil {
+		return err
+	}
 	r.events = r.events[:0]
-	return r, nil
+	return nil
 }
 
 // enter puts the hero at the start of room i of the route, with the room's dummies, enemies and first wave in place. The hero keeps its health, weapon and cooldowns; what was under way in the room before is dropped.
@@ -311,6 +330,9 @@ func (r *Run) currentStop() Stop {
 
 func (r *Run) enterStop(stop Stop, newZone bool) error {
 	c := r.content
+	if r.saved != nil {
+		*r.saved = r.snapshot(newZone)
+	}
 	room := stop.Layout
 	rows := room.Rows()
 	r.room = room

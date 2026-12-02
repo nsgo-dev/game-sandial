@@ -411,8 +411,10 @@ func (r *Run) applyBuild() {
 	m.JumpSpeed *= float32(math.Sqrt(1 + b.sum("jump_height")))
 	m.RunSpeed *= float32(1 + b.sum("move_speed"))
 	r.movement, r.runSpeed = m, m.RunSpeed
-	// The content check validated the movement, which a faster jump keeps valid.
-	_ = r.ctrl.SetConfig(m)
+	// The content check validated the movement, which a faster jump keeps valid. A run being resumed has no controller until it enters its room, which builds one with r.movement.
+	if r.ctrl != nil {
+		_ = r.ctrl.SetConfig(m)
+	}
 }
 
 // scaled turns seconds times factor into whole steps, at least one.
