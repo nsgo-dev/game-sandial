@@ -126,6 +126,8 @@ type Run struct {
 	shockwaves []shockwave
 	hook       hook
 	echoHooks  []hook
+	// afterimages are the gnomon blade's afterimages repeating the hero's hits.
+	afterimages []afterimage
 	// aimThreshold is how far the stick must be held up or down for a hit to strike that way.
 	aimThreshold float32
 	// dash counts the steps of the dodge's dash toward dashX, dashY, or is -1 when not dashing.
@@ -315,7 +317,7 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	r.tile, r.cols, r.rows = float32(room.TileSize), len(rows[0]), len(rows)
 	r.swing.cancel()
 	r.blades, r.arrows, r.shockwaves, r.echoHooks, r.echoes, r.pools, r.passed, r.choice, r.shop, r.storms = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-	r.hook = hook{}
+	r.hook, r.afterimages = hook{}, nil
 	r.fogs, r.grip, r.lastMove, r.hold, r.challenge = nil, nil, "", 0, nil
 	r.roomSkills, r.roomAirShells, r.pulse = 0, 0, 0
 	r.hop, r.freeze, r.charging, r.vaulting, r.slamming, r.stop, r.dash = -1, 0, -1, false, false, 0, -1
@@ -458,6 +460,7 @@ func (r *Run) Step(in Input) {
 	r.stepArrows()
 	r.stepShockwaves()
 	r.stepHook()
+	r.stepAfterimages()
 	r.stepTerrain()
 	r.stepDummies()
 	r.stepEnemies()

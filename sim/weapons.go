@@ -133,6 +133,8 @@ func (r *Run) useSkill() {
 		r.groundSlam()
 	case content.SkillFlyingHook:
 		r.castHook()
+	case content.SkillEcho:
+		r.castEcho()
 	}
 }
 
@@ -536,6 +538,8 @@ func (r *Run) stepEchoes() {
 			r.sendGroundWaves(e.x, e.y, e.boost, true)
 		case content.SkillFlyingHook:
 			r.castEchoHook(e.x, e.y, e.dx, e.dy, e.boost, e.air)
+		case content.SkillEcho:
+			r.leaveAfterimage(e.x, e.y, e.dir, e.boost, true)
 		}
 	}
 	r.echoes = kept
@@ -565,13 +569,17 @@ func (r *Run) growFoes(n int) {
 	for k := range r.echoHooks {
 		r.echoHooks[k].volley.hit = grow(r.echoHooks[k].volley.hit)
 	}
+	for k := range r.afterimages {
+		r.afterimages[k].swing.struck = grow(r.afterimages[k].swing.struck)
+		r.afterimages[k].volley.hit = grow(r.afterimages[k].volley.hit)
+	}
 }
 
 // equip swaps the held weapon for w, which drops what the old one had under way and starts w's skill ready.
 func (r *Run) equip(w *content.Weapon) {
 	r.weapon = newWeapon(w)
 	r.swing.cancel()
-	r.blades, r.arrows, r.shockwaves, r.echoHooks, r.echoes = nil, nil, nil, nil, nil
+	r.blades, r.arrows, r.shockwaves, r.echoHooks, r.echoes, r.afterimages = nil, nil, nil, nil, nil, nil
 	r.hook = hook{}
 	r.hop, r.charging, r.skillAge, r.vaulting, r.slamming = -1, -1, -1, false, false
 	r.applyBuild()

@@ -172,6 +172,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a piercing arrow that never charges", WeaponsFile, "skillCharge: 500ms", "skillCharge: 0s", "rows[2].skillCharge", "piercing_arrow needs a positive skillCharge", ""},
 		{"a ground slam without a range", WeaponsFile, "    skillRange: 520\n", "", "rows[3].skillRange", "ground_slam needs a positive skillRange", ""},
 		{"a flying hook without a speed", WeaponsFile, "    skillSpeed: 1600\n", "", "rows[4].skillSpeed", "flying_hook needs a positive skillSpeed", ""},
+		{"an echo that never repeats", WeaponsFile, "    skillDelay: 2s\n", "", "rows[5].skillDelay", "echo needs a positive skillDelay", ""},
 		{"a pull size without a pull speed", WeaponsFile, "    pullSpeed: 950\n", "", "rows[4].pullSpeed", "must be set together", ""},
 		{"an arrow that does not fly", WeaponsFile, "shotSpeed: 1600", "shotSpeed: 0", "rows[2].shotSpeed", "positive shotSpeed", ""},
 		{"an unknown attack kind", WeaponsFile, "attack: arrow", "attack: spear", "rows[2].attack", `unknown attack kind "spear"`, ""},

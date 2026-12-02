@@ -86,7 +86,7 @@ type storm struct {
 	hold int
 }
 
-// echo is a skill the afterimage will repeat once left reaches zero, from where the skill struck: x, y is the middle of a throw, shot or hook and the foot of a vault's stab or ground slam.
+// echo is a skill the afterimage will repeat once left reaches zero, from where the skill struck: x, y is the middle of a throw, shot, hook or afterimage and the foot of a vault's stab or ground slam.
 type echo struct {
 	left   int
 	x, y   float32

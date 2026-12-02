@@ -161,24 +161,28 @@ rows:
     placeholder: true
   - id: gnomon_blade
     name: 晷刃
-    damage: [7]
-    knockback: [80]
-    hitStop: [30ms]
-    attackInterval: 180ms
-    windup: 50ms
+    text: 拳套近身连打，攻速最快。技能残响：原地留下残影，几秒后残影重复刚才的攻击
+    damage: [6, 6, 6, 10]
+    knockback: [60, 60, 60, 260]
+    hitStop: [25ms, 25ms, 25ms, 60ms]
+    attackInterval: 160ms
+    windup: 40ms
     active: 50ms
-    comboWindow: 0s
-    comboEndLag: 0s
+    comboWindow: 250ms
+    comboEndLag: 150ms
     reach: 70
     hitHeight: 70
-    upDamage: 7
+    upDamage: 6
     upKnockback: 80
     upReach: 70
     upWidth: 70
     downDamage: 7
-    downKnockback: 80
+    downKnockback: 120
     downReach: 70
     downWidth: 60
-    skillDamage: 20
+    skill: echo
     skillCooldown: 7s
+    skillHitStop: 20ms
+    skillRecord: 2500ms
+    skillDelay: 2s
     placeholder: true
