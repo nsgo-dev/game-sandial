@@ -72,6 +72,14 @@ input:
           code: KeyI
         - kind: gamepadButton
           button: north
+    - name: pause
+      bindings:
+        - kind: key
+          key: escape
+        - kind: keyCode
+          code: KeyP
+        - kind: gamepadButton
+          button: start
   axes:
     - name: move
       negative: left

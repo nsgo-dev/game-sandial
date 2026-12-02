@@ -8,6 +8,9 @@ import (
 // EnhancedSuffix ends the id of an enhanced enemy: the enemy of enemies.yaml it enhances, followed by this.
 const EnhancedSuffix = "_enhanced"
 
+// EnhancedNameSuffix ends the name of an enhanced enemy: the name of the enemy it enhances, followed by this.
+const EnhancedNameSuffix = "·强化"
+
 // Enhancement is a row of data/enhanced.yaml: how the continent center strengthens a regular enemy of the earlier zones. Each row adds an enemy whose id is the enhanced one's followed by EnhancedSuffix, which zones and encounters send like any other.
 type Enhancement struct {
 	// ID is the enemy of enemies.yaml it enhances.
@@ -49,7 +52,7 @@ func (e *Enhancement) validate() error {
 func (e *Enhancement) enhance(base *Enemy) Enemy {
 	out := *base
 	out.ID = base.ID + EnhancedSuffix
-	out.Name = base.Name + "·强化"
+	out.Name = base.Name + EnhancedNameSuffix
 	out.Enhanced = true
 	out.Health = int(math.Round(float64(base.Health) * e.Health))
 	out.Damage = int(math.Round(float64(base.Damage) * e.Damage))

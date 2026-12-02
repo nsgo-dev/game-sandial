@@ -26,9 +26,6 @@ func storageOf(app *nsgotest.App) map[string]string {
 func quitInRoomOne(t *testing.T) map[string]string {
 	t.Helper()
 	app, a := startGame(t)
-	if a.prompt != nil {
-		t.Fatal("a first launch offers to continue a run")
-	}
 	play(app, a, keyboard{app}, 30*time.Second)
 	if a.run.Location().Room != 1 || !a.saves.Exists(runSlot) {
 		t.Fatalf("after the first room, the run is in room %d with a save: %v; want room 1, saved", a.run.Location().Room, a.saves.Exists(runSlot))
@@ -40,13 +37,13 @@ func quitInRoomOne(t *testing.T) map[string]string {
 	return storageOf(app)
 }
 
-// pick waits out the prompt's delay, then pushes right steps times and presses attack.
+// pick pushes down steps times on the screen open and presses attack.
 func pick(app *nsgotest.App, steps int) {
-	app.Advance(time.Second)
+	app.Advance(2 * frame)
 	for range steps {
-		app.KeyDown("right")
+		app.KeyDown("down")
 		app.Advance(2 * frame)
-		app.KeyUp("right")
+		app.KeyUp("down")
 		app.Advance(2 * frame)
 	}
 	app.KeyCodeDown("KeyJ")
@@ -57,21 +54,21 @@ func pick(app *nsgotest.App, steps int) {
 
 func TestLaunchingWithASavedRunContinuesItFromTheStartOfItsRoom(t *testing.T) {
 	saved := quitInRoomOne(t)
-	app, a := startGame(t, nsgotest.Storage(saved))
-	if a.prompt == nil || a.prompt.run == nil {
-		t.Fatal("launching with a saved run does not offer to continue it")
+	app, a := launch(t, nsgotest.Storage(saved))
+	if _, ok := a.top().(*titleScreen); !ok || a.saved == nil {
+		t.Fatal("launching with a saved run does not offer to continue it on the title")
 	}
 	d := &core.Drawing{}
-	drawPrompt(d, a, core.Size{Width: 1920, Height: 1080})
+	a.drawMenu(d, a.top(), core.Size{Width: 1920, Height: 1080})
 	text := strings.Join(drawnText(d), "|")
-	for _, want := range []string{"上一局还没打完", "继续", "第 1 个房间", fmt.Sprintf("生命 %d/100", a.prompt.run.Hero().Health), "新的一局"} {
+	for _, want := range []string{"继续", "第 2 个房间", fmt.Sprintf("生命 %d/100", a.saved.Hero().Health), "新的一局", "设置"} {
 		if !strings.Contains(text, want) {
-			t.Errorf("the prompt shows %q, want %q in it", text, want)
+			t.Errorf("the title shows %q, want %q in it", text, want)
 		}
 	}
 	pick(app, 0)
-	if a.prompt != nil || a.run.Location().Room != 1 {
-		t.Fatalf("after continuing, the prompt is %v and the run is in room %d, want room 1", a.prompt, a.run.Location().Room)
+	if a.top() != nil || a.run.Location().Room != 1 {
+		t.Fatalf("after continuing, %T is open and the run is in room %d, want room 1", a.top(), a.run.Location().Room)
 	}
 	sx, _, _ := a.run.Room().Find('P')
 	if start := float32((sx + 2) * a.run.Room().TileSize); a.run.Hero().Box.X > start {
@@ -81,10 +78,11 @@ func TestLaunchingWithASavedRunContinuesItFromTheStartOfItsRoom(t *testing.T) {
 
 func TestStartingANewRunInsteadDeletesTheSaveAndKeepsWhatItBroughtBack(t *testing.T) {
 	saved := quitInRoomOne(t)
-	app, a := startGame(t, nsgotest.Storage(saved))
+	app, a := launch(t, nsgotest.Storage(saved))
 	pick(app, 1)
-	if a.prompt != nil || a.camp == nil || a.saves.Exists(runSlot) {
-		t.Fatalf("after a new run, the prompt is %v, the camp %v and the save kept: %v; want the camp and no save", a.prompt, a.camp, a.saves.Exists(runSlot))
+	res, ok := a.top().(*resultsScreen)
+	if !ok || res.outcome != outcomeGaveUp || a.camp == nil || a.saves.Exists(runSlot) {
+		t.Fatalf("after a new run, %T is open, the camp %v and the save kept: %v; want the results of the run given up, the camp and no save", a.top(), a.camp, a.saves.Exists(runSlot))
 	}
 	if a.profile.Runs != 1 || !slices.Contains(a.profile.Milestones, "coast") {
 		t.Fatalf("the run given up left the profile at %+v, want it counted", a.profile)
@@ -100,19 +98,19 @@ func TestASaveOfANewerVersionIsRefusedForANewRun(t *testing.T) {
 		}
 		saved[k] = `{"version":999,` + v[len(head):]
 	}
-	app, a := startGame(t, nsgotest.Storage(saved))
-	if a.prompt == nil || a.prompt.run != nil || !strings.Contains(a.prompt.reason, "更新版本") {
-		t.Fatalf("a save of a newer version prompts %+v, want only a new run with the reason", a.prompt)
+	app, a := launch(t, nsgotest.Storage(saved))
+	if a.saved != nil || !strings.Contains(a.savedNote, "更新版本") {
+		t.Fatalf("a save of a newer version is offered as %v with the note %q, want only a new run with the reason", a.saved, a.savedNote)
 	}
 	pick(app, 0)
-	if a.prompt != nil || a.run.Location().Room != 0 {
-		t.Fatalf("after refusing the save, the prompt is %v and the run in room %d, want a new run", a.prompt, a.run.Location().Room)
+	if a.top() != nil || a.run.Location().Room != 0 {
+		t.Fatalf("after refusing the save, %T is open and the run in room %d, want a new run", a.top(), a.run.Location().Room)
 	}
 }
 
 func TestARunThatEndsDeletesItsSave(t *testing.T) {
 	saved := quitInRoomOne(t)
-	app, a := startGame(t, nsgotest.Storage(saved))
+	app, a := launch(t, nsgotest.Storage(saved))
 	pick(app, 0)
 	one, err := sim.New(a.content)
 	if err != nil {
@@ -131,8 +129,8 @@ func TestASaveOfVersion1ResumesWithTheWeaponsItOffered(t *testing.T) {
 	for k, v := range saved {
 		saved[k] = `{"version":1,` + v[len(head):]
 	}
-	_, a := startGame(t, nsgotest.Storage(saved))
-	if a.prompt == nil || a.prompt.run == nil || !a.prompt.run.Unlocks().Holds("pole") {
-		t.Fatalf("a version 1 save prompts %+v, want it migrated holding the weapons version 1 offered", a.prompt)
+	_, a := launch(t, nsgotest.Storage(saved))
+	if a.saved == nil || !a.saved.Unlocks().Holds("pole") {
+		t.Fatalf("a version 1 save offers %v, want it migrated holding the weapons version 1 offered", a.saved)
 	}
 }

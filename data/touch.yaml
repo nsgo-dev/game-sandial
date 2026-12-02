@@ -48,3 +48,12 @@ controls:
     label: Skill
     action: skill
     text: SKILL
+  - id: pause
+    kind: button
+    anchor: top
+    offset: {"y": 6}
+    size: {width: 52, height: 40}
+    label: Pause
+    action: pause
+    icon: pause
+    shape: rect

@@ -27,13 +27,28 @@ func TestMain(m *testing.M) { nsgotest.Main(m) }
 
 const frame = sim.StepDuration
 
-// startGame starts the app in a landscape phone-sized window and returns it with its app.
+// chinese starts the app on a phone set to Chinese, the language the tests read the screens in.
+var chinese = nsgotest.Environment(core.Environment{Locale: "zh-Hans-CN", Lifecycle: core.LifecycleActive})
+
+// startGame starts the app in a landscape phone-sized window, starts from the title as its first item does, and returns it with its app.
 func startGame(t *testing.T, opts ...nsgotest.Option) (*nsgotest.App, *app) {
+	t.Helper()
+	app, a := launch(t, opts...)
+	if _, ok := a.top().(*titleScreen); !ok {
+		t.Fatalf("the game opened on %T, want the title", a.top())
+	}
+	a.leaveTitle(false)
+	app.Advance(2 * frame)
+	return app, a
+}
+
+// launch starts the app in a landscape phone-sized window and returns it with its app, on the screen it opens on.
+func launch(t *testing.T, opts ...nsgotest.Option) (*nsgotest.App, *app) {
 	t.Helper()
 	var a *app
 	tapp := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 		return newRoot(cx, func(g *app) { a = g })
-	}, append([]nsgotest.Option{nsgotest.Size(844, 390), nsgotest.ManualFrames()}, opts...)...)
+	}, append([]nsgotest.Option{nsgotest.Size(844, 390), nsgotest.ManualFrames(), chinese}, opts...)...)
 	tapp.Advance(3 * frame)
 	if a == nil {
 		t.Fatal("the game did not start")
@@ -81,10 +96,12 @@ type touchscreen struct {
 	app  *nsgotest.App
 	a    *app
 	down map[int]core.Point
+	// at is where each button was pressed, where its finger lifts even if the button has gone since.
+	at map[string]core.Point
 }
 
 func newTouchscreen(app *nsgotest.App, a *app) *touchscreen {
-	return &touchscreen{app: app, a: a, down: map[int]core.Point{}}
+	return &touchscreen{app: app, a: a, down: map[int]core.Point{}, at: map[string]core.Point{}}
 }
 
 // frame returns where control id is on screen.
@@ -112,12 +129,12 @@ func (s *touchscreen) push(dx float32) {
 
 // press holds the finger on button id, or lifts it.
 func (s *touchscreen) press(id string, down bool) {
-	f := s.frame(id)
-	at := core.Point{X: f.Origin.X + f.Size.Width/2, Y: f.Origin.Y + f.Size.Height/2}
 	if down {
-		s.finger(2, at, core.GestureBegan)
+		f := s.frame(id)
+		s.at[id] = core.Point{X: f.Origin.X + f.Size.Width/2, Y: f.Origin.Y + f.Size.Height/2}
+		s.finger(2, s.at[id], core.GestureBegan)
 	} else {
-		s.finger(2, at, core.GestureEnded)
+		s.finger(2, s.at[id], core.GestureEnded)
 	}
 }
 
@@ -442,32 +459,37 @@ func TestEachButtonActionHasAKeyAControllerButtonAndATouchButton(t *testing.T) {
 	}
 }
 
-func TestTouchLayoutPutsTheStickLeftAndFourButtonsRight(t *testing.T) {
-	app, a := startGame(t)
-	_ = app
-	half := a.currentViewSize().Width / 2
+func TestTouchLayoutPutsTheStickLeftFourButtonsRightAndPauseOnTop(t *testing.T) {
+	_, a := startGame(t)
+	view := a.currentViewSize()
+	half := view.Width / 2
 	buttons := map[string]bool{}
 	for _, c := range a.touch.Controls() {
 		right := c.Frame.Origin.X >= half
-		switch c.Kind {
-		case input.TouchKindStick:
+		switch {
+		case c.Kind == input.TouchKindStick:
 			if right {
 				t.Errorf("the stick is on the right at %+v", c.Frame)
 			}
-		case input.TouchKindButton:
+		case c.Kind == input.TouchKindButton && a.touch.Button(c.ID).Action == ActionPause:
+			if c.Frame.Origin.Y > view.Height/4 || c.Frame.Origin.X > half || c.Frame.Origin.X+c.Frame.Size.Width < half {
+				t.Errorf("the pause button is at %+v, want it in the middle of the top", c.Frame)
+			}
+			buttons[ActionPause] = true
+		case c.Kind == input.TouchKindButton:
 			if !right {
 				t.Errorf("button %s is on the left at %+v", c.ID, c.Frame)
 			}
 			buttons[a.touch.Button(c.ID).Action] = true
 		}
 	}
-	for _, action := range []string{sim.ActionAttack, sim.ActionJump, sim.ActionDodge, sim.ActionSkill} {
+	for _, action := range []string{sim.ActionAttack, sim.ActionJump, sim.ActionDodge, sim.ActionSkill, ActionPause} {
 		if !buttons[action] {
 			t.Errorf("no touch button presses %s", action)
 		}
 	}
-	if len(buttons) != 4 {
-		t.Errorf("the touch buttons press %v, want exactly the four actions", buttons)
+	if len(buttons) != 5 {
+		t.Errorf("the touch buttons press %v, want exactly the four actions and pause", buttons)
 	}
 	if s := a.touch.Stick("move"); s == nil || s.AxisXName != sim.AxisMoveX || s.AxisYName != sim.AxisMoveY {
 		t.Errorf("the stick drives %+v, want the move and move_y axes", s)
@@ -579,6 +601,7 @@ func drawnText(d *core.Drawing) []string {
 }
 
 func TestTheHUDShowsEachTagsProgressTowardItsNextTier(t *testing.T) {
+	setLanguage(langZh)
 	c := content.Default()
 	tags := []sim.TagProgress{{Tag: &c.Tags[0], Count: 3, Next: 4}, {Tag: &c.Tags[3], Count: 1, Next: 2}}
 	d := &core.Drawing{}
@@ -589,6 +612,7 @@ func TestTheHUDShowsEachTagsProgressTowardItsNextTier(t *testing.T) {
 }
 
 func TestTheChoiceShowsEachOptionsNameKindAndEffect(t *testing.T) {
+	setLanguage(langZh)
 	c := content.Default()
 	ch := sim.Choice{Options: []sim.Option{{Kind: sim.OptionRelic, Relic: c.Relic("quicksand_bell")}, {Kind: sim.OptionParts, Amount: 30}, {Kind: sim.OptionWeapon, Weapon: c.Weapon("pole")}}, Ready: true}
 	d := &core.Drawing{}
@@ -602,6 +626,7 @@ func TestTheChoiceShowsEachOptionsNameKindAndEffect(t *testing.T) {
 }
 
 func TestTheShopShowsEachShelfsPriceAndTheButtons(t *testing.T) {
+	setLanguage(langZh)
 	c := content.Default()
 	s := sim.Shop{Shelves: []sim.Shelf{
 		{Kind: content.ShelfRelic, Relic: c.Relic("quicksand_bell"), Price: 100},

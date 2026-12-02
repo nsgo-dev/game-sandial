@@ -105,7 +105,7 @@ func drawGripPrompt(d *core.Drawing, h sim.Hero, camX, camY float32) {
 	x := hx - float32(n)*(pip+gap)/2 + gap/2
 	y := h.Box.Y - camY - 76
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
-	d.FillText("连按闪避挣脱", hx, y-24, hudFont)
+	d.FillText(tr("grip.prompt"), hx, y-24, hudFont)
 	d.SetStrokeColor(colInk).SetLineWidth(outline)
 	for i := range n {
 		c := colCloak

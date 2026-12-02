@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"time"
 
@@ -39,25 +40,49 @@ type app struct {
 	endingOn bool
 	ending   int
 	endHeld  bool
-	// saves keeps the run in progress between rooms, and prompt asks at launch whether to continue the run a save holds.
-	saves  *save.Store
-	prompt *resumePrompt
+	// saves keeps the run in progress between rooms; saved is the run a save holds for the title to continue, and savedNote why a save cannot be continued.
+	saves     *save.Store
+	saved     *sim.Run
+	savedNote string
 	// profile is the progress kept across runs in profiles; profileLocked keeps a profile this version could not read from being saved over, and profileNote says why.
 	profile       sim.Profile
 	profiles      *save.Store
 	profileLocked bool
 	profileNote   string
-	// camp is the screen between runs while it is open, and virtual the game's size in points as last drawn, which taps on it are placed in.
+	// camp is the screen between runs while it is open; virtual is the game's size in points as last drawn, ui the interface's size in interface points and uiK the game points an interface point covers, which taps are placed in.
 	camp    *camp
 	virtual core.Size
-	// hero plays Ilo's animations, dying counts the steps her death has shown before the camp opens, and low reports a device of the low quality preset.
-	hero  *heroAnim
-	dying int
-	low   bool
+	ui      core.Size
+	uiK     float32
+	// hero plays Ilo's animations, dying counts the steps her death has shown before the camp opens, low says the art keeps to the lower tiers and lowDevice that the device is of the low quality preset.
+	hero      *heroAnim
+	dying     int
+	low       bool
+	lowDevice bool
+	// stack holds the menu screens open, the top one taking the input; results waits for the ending to show before it opens.
+	stack   []menuScreen
+	results *resultsScreen
+	// heldPause is whether pause was held on the step before.
+	heldPause bool
+	// settings are the player's settings, kept in settingsStore; video puts the display settings into effect on a desktop.
+	settings      settings
+	settingsStore *save.SettingsStore[settings]
+	video         *screen.Video
+	// shake is how strongly the screen shakes, and shakeAge counts the steps since it began.
+	shake    float32
+	shakeAge int
+	scope    *core.Scope
 }
 
 // deathWait is how many steps the hero's death shows before the camp opens.
 const deathWait = 3 * sim.StepRate / 2
+
+// shakeSteps is how many steps a shake of the screen lasts, and shakeHurt and shakeBreak how far, in game points, a hit taken and something shattered shake it at full strength.
+const (
+	shakeLength = sim.StepRate / 4
+	shakeHurt   = 14
+	shakeBreak  = 8
+)
 
 // endingWait is how many steps the ending shows before a press opens the camp screen.
 const endingWait = 2 * sim.StepRate
@@ -88,7 +113,10 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		seed:     uint64(time.Now().UnixNano()),
 		saves:    runSaves(cx.Storage()),
 		profiles: profileSaves(cx.Storage()),
+		scope:    cx,
+		uiK:      1,
 	}
+	a.settingsStore = settingsStore(cx.Storage())
 	a.palettes = newPalettes(a.content)
 	art, err := loadIlo()
 	if err != nil {
@@ -96,7 +124,13 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		panic(err)
 	}
 	a.hero = newHeroAnim(art)
-	a.low = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
+	a.lowDevice = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
+	if screen.CanFullScreen(cx.Env()) {
+		w, h := Project.WindowSize()
+		a.video = &screen.Video{NativeWindowSize: core.Size{Width: w, Height: h}}
+		a.video.Run(cx)
+	}
+	a.loadSettings()
 	if path := os.Getenv(ReplayEnv); path != "" {
 		rec, err := replay.LoadFile(path)
 		if err != nil {
@@ -106,11 +140,7 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 	} else {
 		a.loadProfile()
 		a.newRun(a.profile.Unlocks(a.content))
-		a.offerResume()
-		if a.prompt == nil && a.profile.Runs > 0 {
-			// A player back for another run spends what earlier runs brought back first.
-			a.camp = &camp{brought: -1}
-		}
+		a.openTitle()
 	}
 
 	Project.BindInput(a.actions)
@@ -122,6 +152,13 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 	}
 	touch.BindActions(a.actions)
 	a.touch = touch
+	a.layTouch()
+	// A run pauses when the app leaves the foreground, as a phone call or switching apps takes it, at once, since the loop stops stepping in the background.
+	cx.Effect(func() {
+		if cx.Env().Lifecycle() != core.LifecycleActive && a.playing() {
+			a.pause()
+		}
+	})
 
 	loop := &game.Loop{
 		Rate:   sim.StepRate,
@@ -157,24 +194,35 @@ func (a *app) watch(rec *replay.Recording) {
 	a.newRun(sim.Unlocks{})
 }
 
-// update runs one fixed step: it samples the input and steps the run, saving it on entering each room and starting a new one once the route is cleared or the hero dies.
+// update runs one fixed step: it samples the input and steps the open menu screen, or the run, saving it on entering each room, pausing it on a press of pause, and summing it up once the route is cleared or the hero dies.
 func (a *app) update(dt time.Duration) {
 	a.actions.Step()
 	a.touch.Update(dt)
+	a.layTouch()
 	if a.playback != nil {
 		a.replayStep()
 		return
 	}
-	if a.prompt != nil {
-		a.stepPrompt(sim.ReadInput(a.actions))
+	in := sim.ReadInput(a.actions)
+	held := a.actions.Pressed(ActionPause)
+	pause := held && !a.heldPause
+	a.heldPause = held
+	if a.shakeAge < shakeLength {
+		a.shakeAge++
+	}
+	if len(a.stack) > 0 {
+		a.stepMenu(in, held)
 		return
 	}
 	if a.endingOn {
 		a.ending++
-		in := sim.ReadInput(a.actions)
 		pressed := in.Attack || in.Jump
 		if a.ending > endingWait && pressed && !a.endHeld {
 			a.ending, a.endingOn = 0, false
+			if a.results != nil {
+				a.openScreen(a.results)
+				a.results = nil
+			}
 		}
 		a.endHeld = pressed
 		return
@@ -183,32 +231,73 @@ func (a *app) update(dt time.Duration) {
 		a.hero.step(a.run)
 		if a.dying++; a.dying > deathWait {
 			a.dying = 0
-			a.bringBack(a.run)
+			a.openScreen(a.bringBack(a.run, outcomeDied))
 		}
 		return
 	}
 	if a.camp != nil {
-		a.stepCamp(sim.ReadInput(a.actions))
+		if pause {
+			a.openTitle()
+			return
+		}
+		a.stepCamp(in)
 		return
 	}
-	a.run.Step(sim.ReadInput(a.actions))
+	if pause {
+		a.pause()
+		return
+	}
+	a.run.Step(in)
 	a.hero.step(a.run)
 	a.keep()
 	for _, e := range a.run.Events() {
-		if e.Kind == sim.EventEnter {
+		switch e.Kind {
+		case sim.EventEnter:
 			a.cleared++
+		case sim.EventHurt:
+			a.shakeScreen(shakeHurt)
+		case sim.EventShatter, sim.EventShieldBreak:
+			a.shakeScreen(shakeBreak)
 		}
 	}
 	switch a.run.State() {
 	case sim.Cleared:
 		a.cleared++
-		a.bringBack(a.run)
-		a.endingOn = finale(a.run)
+		res := a.bringBack(a.run, outcomeCleared)
+		if a.endingOn = finale(a.run); a.endingOn {
+			a.results = res
+		} else {
+			a.openScreen(res)
+		}
 	case sim.Dead:
 		a.died++
-		// Her death plays out before the camp opens.
+		// Her death plays out before the results.
 		a.dying = 1
 	}
+}
+
+// playing reports whether a run is being played: no screen open over it, and neither the camp, the ending nor a recording showing.
+func (a *app) playing() bool {
+	return len(a.stack) == 0 && a.camp == nil && !a.endingOn && a.dying == 0 && a.playback == nil && a.run.State() == sim.Playing
+}
+
+// shakeScreen starts a shake of strength in game points, scaled by the settings, unless a stronger one is still going.
+func (a *app) shakeScreen(strength float32) {
+	s := strength * float32(a.settings.Shake)
+	if a.shakeAge < shakeLength && a.shake*float32(shakeLength-a.shakeAge)/shakeLength > s {
+		return
+	}
+	a.shake, a.shakeAge = s, 0
+}
+
+// shakeOffset returns how far the shake moves the world this step, fading as it runs out.
+func (a *app) shakeOffset() (x, y float32) {
+	if a.shakeAge >= shakeLength || a.shake == 0 {
+		return 0, 0
+	}
+	fade := a.shake * float32(shakeLength-a.shakeAge) / shakeLength
+	t := float64(a.shakeAge)
+	return fade * float32(math.Sin(t*2.3)), fade * float32(math.Cos(t*3.1))
 }
 
 // replayStep steps the watched run by its recorded input and, once it ends or the recording runs out, holds the end on screen and plays it again.
@@ -242,7 +331,7 @@ func fill() core.Style {
 	return core.Style{Position: core.Absolute, Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0)}
 }
 
-// view lays out the game view, which hears the input and draws the run and the touch controls.
+// view lays out the game view, which hears the input and draws the run, the HUD and the screens over it, and the touch controls.
 func (a *app) view() core.Node {
 	gameView := core.View{
 		TestID:    "game-view",
@@ -252,45 +341,27 @@ func (a *app) view() core.Node {
 			a.viewSize = b.Size
 			a.touch.Resize(b.Size, a.env.SafeArea())
 		},
+		OnPan: a.panEditor,
 		Children: []core.Node{
 			core.Canvas{
-				TestID: "game-canvas",
-				Label:  "Game",
-				Style:  fill(),
-				OnPress: func(ev core.PressEvent) {
-					if a.camp == nil || a.endingOn {
-						return
-					}
-					if pt, ok := a.viewport.ViewToGame(a.currentViewSize(), ev.Position); ok {
-						a.tapCamp(pt)
-					}
-				},
+				TestID:  "game-canvas",
+				Label:   "Game",
+				Style:   fill(),
+				OnPress: a.press,
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
-					a.hero.tier = a.hero.art.tier(a.viewport.Layout(size).ScaleX*a.env.PixelRatio(), a.low)
+					scale := a.viewport.Layout(size).ScaleX
+					a.hero.tier = a.hero.art.tier(scale*a.env.PixelRatio(), a.low)
+					a.uiK = uiScale(scale)
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						a.virtual = virtual
-						if p := a.prompt; p != nil {
-							run := a.run
-							if p.run != nil {
-								run = p.run
-							}
-							drawRun(d, run, virtual, a.palettes.gradeOfRun(run), a.hero)
-							drawPrompt(d, a, virtual)
-							return
-						}
-						drawRun(d, a.run, virtual, a.palettes.gradeOfRun(a.run), a.hero)
-						switch {
-						case a.endingOn:
-							drawEnding(d, virtual)
-						case a.camp != nil:
-							drawCamp(d, a, virtual)
-						}
-						if p := a.playback; p != nil {
-							drawPlayback(d, virtual, p.StepIndex(), p.TotalSteps())
-						}
+						a.ui = core.Size{Width: virtual.Width / core.Points(a.uiK), Height: virtual.Height / core.Points(a.uiK)}
+						a.draw(d, virtual)
 					})
 					a.touch.Draw(d)
+					if t, ok := a.top().(*touchEditor); ok {
+						drawTouchEditor(d, a, t)
+					}
 				},
 			},
 		},
@@ -300,5 +371,71 @@ func (a *app) view() core.Node {
 	return core.View{
 		Style:    core.Style{FlexGrow: 1, Background: core.RGB(0x10162b)},
 		Children: []core.Node{gameView},
+	}
+}
+
+// draw draws the game on the virtual canvas of size: the world, shaken, then in interface points the HUD and the screen open over it.
+func (a *app) draw(d *core.Drawing, size core.Size) {
+	top := a.top()
+	d.Save()
+	defer d.Restore()
+	if !a.solid() {
+		sx, sy := a.shakeOffset()
+		drawWorld(d, a.run, size, a.palettes.gradeOfRun(a.run), a.hero, sx, sy)
+		d.Scale(a.uiK, a.uiK)
+		switch {
+		case a.camp != nil:
+			// The camp is between runs, so the HUD of the run that ended stands down.
+		case top == nil:
+			drawHUD(d, a.run, a.ui, a.detail())
+		default:
+			// A screen over the run leaves the HUD's bars, without the notices, choices and shops it would cover.
+			drawBars(d, a.run, a.ui, a.detail())
+		}
+		switch {
+		case a.endingOn:
+			drawEnding(d, a.ui)
+		case a.camp != nil && top == nil:
+			drawCamp(d, a, a.ui)
+		}
+		if p := a.playback; p != nil {
+			drawPlayback(d, a.ui, p.StepIndex(), p.TotalSteps())
+		}
+	} else {
+		d.Scale(a.uiK, a.uiK)
+	}
+	if top != nil {
+		a.drawMenu(d, top, a.ui)
+	}
+}
+
+// solid reports whether a screen open hides the world, as the title and the screens opened from it do.
+func (a *app) solid() bool {
+	for _, s := range a.stack {
+		if s.page(a).solid {
+			return true
+		}
+	}
+	return false
+}
+
+// press acts on a tap or click on the canvas: the editor picks the control under it, and the menu screen or the camp acts on what is under it.
+func (a *app) press(ev core.PressEvent) {
+	if _, ok := a.top().(*touchEditor); ok {
+		if i := a.controlAt(ev.Position); i >= 0 {
+			a.top().(*touchEditor).sel = i
+			return
+		}
+	}
+	pt, ok := a.viewport.ViewToGame(a.currentViewSize(), ev.Position)
+	if !ok {
+		return
+	}
+	pt = core.Point{X: pt.X / core.Points(a.uiK), Y: pt.Y / core.Points(a.uiK)}
+	switch {
+	case a.top() != nil:
+		a.tapMenu(pt)
+	case a.camp != nil && !a.endingOn:
+		a.tapCamp(pt)
 	}
 }
