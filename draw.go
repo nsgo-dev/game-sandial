@@ -124,6 +124,9 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade) {
 		drawStatuses(d, e, g)
 	}
 	drawFogs(d, run, g)
+	for _, a := range run.Afterimages() {
+		drawAfterimage(d, a, run.Weapon(), g)
+	}
 	drawHero(d, run.Hero(), run.Weapon(), g)
 	drawHeld(d, run.Hero(), g)
 	drawGrip(d, run, g)
@@ -709,6 +712,8 @@ func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon, g grade) {
 		drawHammer(d, h, g)
 	case w.Skill == content.SkillFlyingHook:
 		drawChain(d, h, g)
+	case w.Skill == content.SkillEcho:
+		drawFists(d, h, g)
 	default:
 		drawSlash(d, h, g)
 	}
@@ -842,6 +847,51 @@ func drawChain(d *core.Drawing, h sim.Hero, g grade) {
 	default:
 		d.SetFillColor(g.of(colSteel)).BeginPath().Ellipse(cx+f*b.W*0.35, cy+b.H*0.1, 10, 10).Fill().Stroke()
 	}
+}
+
+// drawFists draws the gnomon blade's gauntlets: raised before the hero between hits, drawn back during the windup and thrown across the strike box while active, alternating hands from hit to hit.
+func drawFists(d *core.Drawing, h sim.Hero, g grade) {
+	b := h.Box
+	f := float32(h.Facing)
+	cx, cy := b.Center()
+	// Odd hits throw the near hand a little lower than the far one.
+	y := cy - b.H*0.08
+	if h.Hit%2 == 0 {
+		y = cy + b.H*0.08
+	}
+	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline).SetFillColor(g.of(colSteel))
+	switch h.Phase {
+	case sim.PhaseActive:
+		s := h.Strike
+		tip := s.Right()
+		if f < 0 {
+			tip = s.X
+		}
+		fx := tip - f*16
+		d.BeginPath().MoveTo(cx, y).LineTo(fx, y).Stroke()
+		d.BeginPath().RoundRect(fx-16, y-14, 32, 28, 8).Fill().Stroke()
+		d.SetStrokeColor(g.of(colScarf)).BeginPath().MoveTo(fx+f*20, y-18).LineTo(fx+f*30, y).LineTo(fx+f*20, y+18).Stroke()
+	case sim.PhaseWindup:
+		d.BeginPath().RoundRect(cx-f*b.W*0.45-14, y-12, 28, 24, 8).Fill().Stroke()
+	default:
+		d.BeginPath().RoundRect(cx+f*b.W*0.45-13, cy-b.H*0.12-11, 26, 22, 8).Fill().Stroke()
+		d.BeginPath().RoundRect(cx+f*b.W*0.2-13, cy-11, 26, 22, 8).Fill().Stroke()
+	}
+}
+
+// drawAfterimage draws a gnomon blade's afterimage as a faded copy of the hero in the hit it repeats, fainter once it stops taking in the hero's attacks.
+func drawAfterimage(d *core.Drawing, a sim.Afterimage, w *content.Weapon, g grade) {
+	d.Save()
+	defer d.Restore()
+	alpha := float32(0.5)
+	if !a.Recording {
+		alpha = 0.35
+	}
+	if a.Echo {
+		alpha *= 0.75
+	}
+	d.SetAlpha(alpha)
+	drawHero(d, a.Pose, w, g)
 }
 
 // drawShockwave draws a ground slam's shockwave running along the floor, faded when an afterimage sent it.

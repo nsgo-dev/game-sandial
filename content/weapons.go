@@ -17,11 +17,13 @@ const (
 	SkillGroundSlam = "ground_slam"
 	// SkillFlyingHook is the hook chain's skill: throw a hook to a wall or an enemy and pull the hero to it.
 	SkillFlyingHook = "flying_hook"
+	// SkillEcho is the gnomon blade's skill: leave an afterimage where the hero stands, which repeats the basic attacks the hero makes next a little later.
+	SkillEcho = "echo"
 )
 
 var skillKinds = map[string]bool{
 	SkillBoomerang: true, SkillPoleVault: true, SkillPiercingArrow: true,
-	SkillGroundSlam: true, SkillFlyingHook: true,
+	SkillGroundSlam: true, SkillFlyingHook: true, SkillEcho: true,
 }
 
 // AttackArrow is the kind of basic attack that looses an arrow where the hero faces instead of striking in front, and lets the hero move while it shoots. A weapon whose attack is empty strikes in front.
@@ -75,6 +77,9 @@ type Weapon struct {
 	SkillSize  int     `table:"skillSize"`
 	// SkillCharge is how long the piercing arrow charges, the hero standing still, before it flies.
 	SkillCharge time.Duration `table:"skillCharge"`
+	// SkillRecord is how long after the echo is left the afterimage takes in the hero's basic attacks, and SkillDelay how long after the hero it repeats each, with the hit's numbers and SkillHitStop.
+	SkillRecord time.Duration `table:"skillRecord"`
+	SkillDelay  time.Duration `table:"skillDelay"`
 	// PullMaxSize is the largest enemy width and height, in game points, the basic attack pulls toward the hero at up to PullSpeed, in game points per second; both are zero for a weapon that knocks back.
 	PullMaxSize int     `table:"pullMaxSize"`
 	PullSpeed   float32 `table:"pullSpeed"`
@@ -169,8 +174,13 @@ func (w *Weapon) validate() error {
 	if w.Skill != "" && w.Text == "" {
 		return cellf("text", "say what the weapon and its skill do", "a weapon with a skill has no text")
 	}
-	if w.SkillCharge < 0 {
-		return cellf("skillCharge", "set it to zero or a positive duration", "skillCharge %v is negative", w.SkillCharge)
+	for _, f := range []struct {
+		field string
+		v     time.Duration
+	}{{"skillCharge", w.SkillCharge}, {"skillRecord", w.SkillRecord}, {"skillDelay", w.SkillDelay}} {
+		if f.v < 0 {
+			return cellf(f.field, "set it to zero or a positive duration", "%s %v is negative", f.field, f.v)
+		}
 	}
 	need := map[string][]string{
 		SkillBoomerang:     {"skillHopX", "skillHopY", "skillSpeed", "skillRange", "skillSize"},
@@ -178,10 +188,12 @@ func (w *Weapon) validate() error {
 		SkillPiercingArrow: {"skillSpeed", "skillRange", "skillSize", "skillCharge"},
 		SkillGroundSlam:    {"skillSpeed", "skillRange", "skillSize"},
 		SkillFlyingHook:    {"skillSpeed", "skillRange", "skillSize"},
+		SkillEcho:          {"skillRecord", "skillDelay"},
 	}[w.Skill]
 	values := map[string]float64{
 		"skillHopX": float64(w.SkillHopX), "skillHopY": float64(w.SkillHopY), "skillSpeed": float64(w.SkillSpeed),
 		"skillRange": float64(w.SkillRange), "skillSize": float64(w.SkillSize), "skillCharge": w.SkillCharge.Seconds(),
+		"skillRecord": w.SkillRecord.Seconds(), "skillDelay": w.SkillDelay.Seconds(),
 	}
 	for _, field := range need {
 		if values[field] <= 0 {

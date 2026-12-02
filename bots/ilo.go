@@ -596,7 +596,7 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		if skill && obs.Weapon.Skill == content.SkillFlyingHook && obs.Grid != nil && !clearShot(obs.Grid, hx, hy, ex, ey) {
 			skill = false
 		}
-		if (attack && aim == 0 || skill && (obs.Weapon == nil || obs.Weapon.Skill != content.SkillGroundSlam)) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging && !h.Slamming && !h.Hooking {
+		if (attack && aim == 0 || skill && (obs.Weapon == nil || obs.Weapon.Skill != content.SkillGroundSlam && obs.Weapon.Skill != content.SkillEcho)) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging && !h.Slamming && !h.Hooking {
 			// Attacks and skills go where the hero faces: turn to the target first with a nudge of the stick.
 			move, attack, skill = float32(dir)*turnNudge, false, false
 		}
@@ -713,7 +713,7 @@ func level(w *content.Weapon, hy float32, box physics.Box) bool {
 // kiteGap is how close the bot lets an enemy come before it backs off shooting with a bow.
 const kiteGap = 220
 
-// skillFits reports whether w's skill would land on an enemy dx across and dy apart from the hero, gap between them: the boomerang, piercing arrow, ground slam and flying hook along the hero's row, and the vault where it comes down.
+// skillFits reports whether w's skill would land on an enemy dx across and dy apart from the hero, gap between them: the boomerang, piercing arrow, ground slam and flying hook along the hero's row, the vault where it comes down, and the echo's afterimage on an enemy within the reach of the hits it will repeat.
 func skillFits(w *content.Weapon, dx, gap, dy float32) bool {
 	if w == nil || dy >= 60 {
 		return false
@@ -727,6 +727,8 @@ func skillFits(w *content.Weapon, dx, gap, dy float32) bool {
 		return dx < float32(w.SkillRange)*0.85
 	case content.SkillFlyingHook:
 		return gap > 80 && dx < float32(w.SkillRange)*0.85
+	case content.SkillEcho:
+		return gap < float32(w.Reach)
 	}
 	return dx < 480
 }

@@ -200,8 +200,8 @@ func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 			t.Fatalf("seed %d: picking %s left %s held", seed, got[0].ID, r.Weapon().ID)
 		}
 	}
-	if len(weapons) != 4 {
-		t.Fatalf("the boss offered only %v, want the pole, longbow, hammer and chain", weapons)
+	if len(weapons) != 5 {
+		t.Fatalf("the boss offered only %v, want the pole, longbow, hammer, chain and gnomon blade", weapons)
 	}
 }
 
@@ -221,7 +221,7 @@ func TestSwappingDropsTheOldWeaponsSkillAndKeepsTheRelicsCooldownCut(t *testing.
 }
 
 func TestTheGnomonEchoRepeatsEveryWeaponsSkill(t *testing.T) {
-	for _, id := range []string{"pole", "longbow", "hammer", "chain"} {
+	for _, id := range []string{"pole", "longbow", "hammer", "chain", "gnomon_blade"} {
 		r := armed(t, id, "#...............................#\n#P.......D..D..D...............E#\n#################################\n")
 		give(t, r, "gnomon_pendant", "old_pocket_watch", "dawn_shard", "rewind_gear", "scale_stone", "slow_clock")
 		var echoes int
@@ -240,17 +240,17 @@ func TestTheGnomonEchoRepeatsEveryWeaponsSkill(t *testing.T) {
 }
 
 func TestEveryWeaponReplaysExactly(t *testing.T) {
-	for _, id := range []string{"pole", "longbow", "hammer", "chain"} {
-		play := func() (Hero, []Arrow, []Shockwave, []Hook) {
+	for _, id := range []string{"pole", "longbow", "hammer", "chain", "gnomon_blade"} {
+		play := func() (Hero, []Arrow, []Shockwave, []Hook, []Afterimage) {
 			r := armed(t, id, "#...............................#\n#P.......D..D..D...............E#\n#################################\n")
 			for i := range 10 * StepRate {
 				r.Step(Input{MoveX: float32(i/90%2*2 - 1), Attack: i%7 < 2, Skill: i%200 == 3, Dodge: i%61 == 0, Jump: i%45 < 10})
 			}
-			return r.Hero(), r.Arrows(), r.Shockwaves(), r.Hooks()
+			return r.Hero(), r.Arrows(), r.Shockwaves(), r.Hooks(), r.Afterimages()
 		}
-		h1, a1, s1, k1 := play()
-		h2, a2, s2, k2 := play()
-		if h1 != h2 || !slices.Equal(a1, a2) || !slices.Equal(s1, s2) || !slices.Equal(k1, k2) {
+		h1, a1, s1, k1, i1 := play()
+		h2, a2, s2, k2, i2 := play()
+		if h1 != h2 || !slices.Equal(a1, a2) || !slices.Equal(s1, s2) || !slices.Equal(k1, k2) || !slices.Equal(i1, i2) {
 			t.Errorf("the %s played two different runs from the same inputs", id)
 		}
 	}
@@ -378,5 +378,87 @@ func TestFlyingHookHooksAWallOrEnemyAndPullsTheHero(t *testing.T) {
 	}
 	if r.Hero().Box.X <= startX+150 {
 		t.Fatalf("after enemy hook hero stood at %v from %v, want hero pulled to the dummy", r.Hero().Box.X, startX)
+	}
+}
+
+func TestTheGnomonBladeAttacksFastestOfAllWeapons(t *testing.T) {
+	c := content.Default()
+	blade := c.Weapon("gnomon_blade")
+	for i := range c.Weapons {
+		if w := &c.Weapons[i]; w != blade && w.AttackInterval <= blade.AttackInterval {
+			t.Errorf("the %s attacks every %v, no slower than the gnomon blade's %v", w.ID, w.AttackInterval, blade.AttackInterval)
+		}
+	}
+	if blade.Hits() < 3 {
+		t.Errorf("the gnomon blade's combo has %d hits, want a flurry of at least 3", blade.Hits())
+	}
+}
+
+// echoHits counts the hits of the gnomon blade's afterimages over n steps of in.
+func echoHits(r *Run, n int, in func(i int) Input) (hits []Event) {
+	for _, e := range hitsOf(r, n, in) {
+		if e.Source == "gnomon_blade/skill" {
+			hits = append(hits, e)
+		}
+	}
+	return hits
+}
+
+func TestTheEchoRepeatsTheAttacksFromWhereItWasLeft(t *testing.T) {
+	w := content.Default().Weapon("gnomon_blade")
+	r := armed(t, "gnomon_blade", "#...........................#\n#.PD.......................E#\n#############################\n")
+	r.Step(Input{Skill: true})
+	if got := r.Afterimages(); len(got) != 1 || !got[0].Recording {
+		t.Fatalf("the echo left %+v, want one afterimage recording", got)
+	}
+	left := r.Afterimages()[0].Pose.Box
+	// Three hits on the dummy, then walk away: the afterimage stays and repeats them.
+	gap := steps(w.AttackInterval) + 2
+	var heroHits int
+	for _, e := range hitsOf(r, 3*gap, func(i int) Input { return Input{Attack: i%gap == 0} }) {
+		if e.Source == w.ID {
+			heroHits++
+		}
+	}
+	if heroHits != 3 {
+		t.Fatalf("the hero landed %d hits, want 3", heroHits)
+	}
+	away := func(int) Input { return Input{MoveX: -1} }
+	hits := echoHits(r, steps(w.SkillDelay)-3*gap+11, away)
+	if a := r.Afterimages(); len(hits) != 1 || len(a) != 1 || a[0].Pose.Box != left || r.Hero().Box == left {
+		t.Fatalf("after %d repeated hits the afterimage is %+v, want it repeating the first where it was left at %+v as the hero walks away", len(hits), a, left)
+	}
+	hits = append(hits, echoHits(r, 3*gap, away)...)
+	if len(hits) != 3 {
+		t.Fatalf("the afterimage repeated %d hits, want the hero's 3", len(hits))
+	}
+	for i, e := range hits {
+		if e.Damage != w.Damage[i] {
+			t.Errorf("repeated hit %d dealt %d, want the combo's %d", i+1, e.Damage, w.Damage[i])
+		}
+	}
+	// Once its recording is over and it has repeated all, it fades.
+	hitsOf(r, steps(w.SkillRecord)+steps(w.SkillDelay), func(int) Input { return Input{} })
+	if a := r.Afterimages(); len(a) != 0 {
+		t.Fatalf("the afterimage still stands: %+v", a)
+	}
+}
+
+func TestTheGnomonSetEchoesTheEchoWithASecondAfterimage(t *testing.T) {
+	w := content.Default().Weapon("gnomon_blade")
+	r := armed(t, "gnomon_blade", "#...........................#\n#.PD.......................E#\n#############################\n")
+	give(t, r, "gnomon_pendant", "old_pocket_watch", "dawn_shard", "rewind_gear", "scale_stone", "slow_clock")
+	r.Step(Input{Skill: true})
+	// Wait for the set's afterimage, then strike once: both afterimages record it and repeat it.
+	hitsOf(r, StepRate, func(int) Input { return Input{} })
+	if n := len(r.Afterimages()); n != 2 {
+		t.Fatalf("%d afterimages stand, want the echo's and the set's", n)
+	}
+	if !r.Afterimages()[1].Echo {
+		t.Fatal("the second afterimage is not marked as the set's echo")
+	}
+	hits := echoHits(r, steps(w.SkillDelay)+StepRate, func(i int) Input { return Input{Attack: i == 0} })
+	if len(hits) != 2 {
+		t.Fatalf("the afterimages repeated %d hits, want the one hit twice", len(hits))
 	}
 }

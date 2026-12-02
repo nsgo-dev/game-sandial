@@ -199,14 +199,18 @@ func (r *Run) startHit(i int) {
 	default:
 		r.lastMove = CopySlash
 	}
+	r.recordHit()
 }
 
 // hitbox returns the box the current hit strikes: ahead, from the hero's middle to reach beyond its front, hitHeight tall about its middle; up or down, from its middle to the strike's reach beyond its top or bottom, the strike's width wide about its middle.
 func (r *Run) hitbox() physics.Box {
-	b := r.body.Bounds()
+	return hitboxAt(r.body.Bounds(), r.weapon.row, r.swing.dir, r.swing.aim)
+}
+
+// hitboxAt returns the box a hit of row toward dir and aim strikes from a figure standing at b, as hitbox describes.
+func hitboxAt(b physics.Box, row *content.Weapon, dir, aim int) physics.Box {
 	cx, cy := b.Center()
-	row := r.weapon.row
-	switch r.swing.aim {
+	switch aim {
 	case AimUp:
 		w, h := float32(row.UpWidth), b.H/2+float32(row.UpReach)
 		return physics.Box{X: cx - w/2, Y: cy - h, W: w, H: h}
@@ -216,7 +220,7 @@ func (r *Run) hitbox() physics.Box {
 	}
 	w, h := b.W/2+float32(row.Reach), float32(row.HitHeight)
 	x := cx
-	if r.swing.dir < 0 {
+	if dir < 0 {
 		x = cx - w
 	}
 	return physics.Box{X: x, Y: cy - h/2, W: w, H: h}
@@ -328,6 +332,7 @@ func (r *Run) strikeFoes() (stop int) {
 			land(i, strike{damage: dmg, knockback: kb, dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air, breakShield: w.row.BreaksShield(), pull: w.row.PullMaxSize > 0})
 			stop = max(stop, w.hitStop[h])
 		}
+		stop = max(stop, r.strikeAfterimages(i, hurt))
 		for k := range r.shockwaves {
 			sw := &r.shockwaves[k]
 			if !sw.live || sw.struck[i] || !overlaps(sw.box(), hurt) {
