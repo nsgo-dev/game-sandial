@@ -59,10 +59,19 @@ func (r *Room) reachGrid() *physics.Grid {
 	return g
 }
 
+// reachMove is how a move the reach check tries leaves the tile it starts on.
+type reachMove int
+
+const (
+	reachWalk reachMove = iota
+	reachJump
+	reachDrop
+)
+
 // reachCache keeps what Reach found for each room and hero, which depends on nothing else, so loading the content again skips playing every move once more.
 var reachCache sync.Map
 
-// Reach returns, for every tile of the room, whether the hero of p moving with cfg can stand on it from the start: it plays every run, walk and jump from each tile reached so far with the platformer controller the run uses, each with and without a dash once airborne, straight or up toward where it moves. A basket carries the hero to every height of its shaft, up or down.
+// Reach returns, for every tile of the room, whether the hero of p moving with cfg can stand on it from the start: it plays every run, walk, jump and drop through a one-way floor from each tile reached so far with the platformer controller the run uses, each with and without its air jumps at the top of each rise and then a dash, straight or up toward where it moves, pulling up onto the ledges it pushes into after a jump as the run does. A basket carries the hero to every height of its shaft, up or down.
 func (r *Room) Reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 	key := fmt.Sprintf("%d|%q|%+v|%+v", r.TileSize, r.Tiles, *p, cfg)
 	if v, ok := reachCache.Load(key); ok {
@@ -121,59 +130,91 @@ func (r *Room) reach(p *Player, cfg platformer.Config) ([][]bool, error) {
 	}
 	pw, ph := float32(p.Width), float32(p.Height)
 	dashSteps, _ := p.Dash()
+	airJumps := []int{0}
+	if p.AirJumps > 0 {
+		airJumps = append(airJumps, p.AirJumps)
+	}
 	for len(queue) > 0 {
 		from := queue[0]
 		queue = queue[1:]
-		for _, jump := range []bool{false, true} {
-			for _, dir := range []float32{-1, 0, 1} {
-				// The dashes tried: none, then along the move and up from it.
-				dashes := [][2]float32{{0, 0}, {dir, 0}, {dir * math.Sqrt2 / 2, -math.Sqrt2 / 2}}
-				if dir == 0 {
-					dashes = [][2]float32{{0, 0}, {0, -1}}
-				}
-				for _, dash := range dashes {
-					for _, hold := range reachHolds {
-						if dir == 0 && hold > 0 {
-							break
-						}
-						body := physics.NewBoxBody(float32(from[0])*tile+(tile-pw)/2, float32(from[1]+1)*tile-ph, pw, ph)
-						ch := physics.NewCharacterBody(body)
-						ch.Grounded, body.Grounded = true, true
-						ctrl, err := platformer.NewController(ch, cfg)
-						if err != nil {
-							return nil, err
-						}
-						airborne, dashAt := false, -1
-						for step := 0; step < reachSteps; step++ {
-							switch {
-							case dashAt >= 0 && step-dashAt < dashSteps:
-								p.DashStep(ch, grid, dash[0], dash[1], step-dashAt, cfg.RunSpeed)
-							case dash != [2]float32{} && dashAt < 0 && airborne && body.VY >= 0:
-								dashAt = step
-								p.DashStep(ch, grid, dash[0], dash[1], 0, cfg.RunSpeed)
-							default:
-								in := platformer.Input{JumpPressed: jump && step == 0, JumpHeld: jump}
-								if step < hold {
-									in.Move = dir
-								}
-								ctrl.Step(in, grid, nil, nil, StepDuration)
-							}
-							if !ch.Grounded {
-								airborne = true
-								continue
-							}
-							b := body.Bounds()
-							x, y := int((b.X+b.W/2)/tile), int((b.Y+b.H)/tile+0.5)-1
-							if x >= 0 && x < cols && y >= 0 && y < len(rows) {
-								reach(x, y)
-							}
-							if airborne || step >= hold {
+		start := physics.NewBoxBody(float32(from[0])*tile+(tile-pw)/2, float32(from[1]+1)*tile-ph, pw, ph).Bounds()
+		moves := []reachMove{reachWalk, reachJump}
+		if OnOneWay(grid, start) {
+			moves = append(moves, reachDrop)
+		}
+		for _, move := range moves {
+			for _, airs := range airJumps {
+				for _, dir := range []float32{-1, 0, 1} {
+					// The dashes tried: none, then along the move and up from it.
+					dashes := [][2]float32{{0, 0}, {dir, 0}, {dir * math.Sqrt2 / 2, -math.Sqrt2 / 2}}
+					if dir == 0 {
+						dashes = [][2]float32{{0, 0}, {0, -1}}
+					}
+					for _, dash := range dashes {
+						for _, hold := range reachHolds {
+							if dir == 0 && hold > 0 {
 								break
 							}
-						}
-						if dash != [2]float32{} && dashAt < 0 {
-							// A move that never left the ground has nothing to dash from; its holds after this one land where its walk did.
-							break
+							body := physics.NewBoxBody(start.X, start.Y, pw, ph)
+							ch := physics.NewCharacterBody(body)
+							ch.Grounded, body.Grounded = true, true
+							ctrl, err := platformer.NewController(ch, cfg)
+							if err != nil {
+								return nil, err
+							}
+							if move == reachDrop {
+								body.OneWayDrop = true
+							}
+							airborne, dashAt, airLeft, jumped := false, -1, airs, move == reachJump
+							for step := 0; step < reachSteps; step++ {
+								switch {
+								case dashAt >= 0 && step-dashAt < dashSteps:
+									p.DashStep(ch, grid, dash[0], dash[1], step-dashAt, cfg.RunSpeed)
+								case dash != [2]float32{} && dashAt < 0 && airborne && body.VY >= 0 && airLeft == 0:
+									dashAt = step
+									p.DashStep(ch, grid, dash[0], dash[1], 0, cfg.RunSpeed)
+								default:
+									in := platformer.Input{JumpPressed: move == reachJump && step == 0, JumpHeld: move == reachJump}
+									if step < hold {
+										in.Move = dir
+									}
+									ctrl.Step(in, grid, nil, nil, StepDuration)
+									if ch.Grounded || body.VY < 0 {
+										break
+									}
+									if airborne && airLeft > 0 {
+										// An air jump at the top of each rise, as the run makes it on a press the controller leaves unused.
+										airLeft--
+										body.VY = -p.AirJumpSpeed * cfg.JumpSpeed / p.JumpSpeed
+										ctrl.Reset()
+										jumped = true
+									} else if x, y, ok := p.Ledge(grid, body.Bounds(), int(in.Move)); jumped && ok {
+										b := body.Bounds()
+										body.Translate(x-b.X, y-b.Y)
+										body.VX, body.VY = 0, 0
+										ctrl.Reset()
+									}
+								}
+								if body.OneWayDrop && body.Bounds().Bottom() > start.Bottom()+1 {
+									body.OneWayDrop = false
+								}
+								if !ch.Grounded {
+									airborne = true
+									continue
+								}
+								b := body.Bounds()
+								x, y := int((b.X+b.W/2)/tile), int((b.Y+b.H)/tile+0.5)-1
+								if x >= 0 && x < cols && y >= 0 && y < len(rows) {
+									reach(x, y)
+								}
+								if airborne || step >= hold {
+									break
+								}
+							}
+							if (dash != [2]float32{} || airs > 0) && !airborne {
+								// A move that never left the ground has nothing to dash or jump in the air from; its holds after this one land where its walk did.
+								break
+							}
 						}
 					}
 				}

@@ -94,6 +94,10 @@ const (
 	EventBounce
 	// EventPractise is the hero doing Target, a goal of the tutorial room's lesson, toward the times the lesson asks.
 	EventPractise
+	// EventAirJump is the hero jumping in the air, EventLedge it catching a ledge to pull up onto and EventDrop it dropping through a one-way floor.
+	EventAirJump
+	EventLedge
+	EventDrop
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -173,6 +177,12 @@ func (k EventKind) String() string {
 		return "bounce"
 	case EventPractise:
 		return "practise"
+	case EventAirJump:
+		return "air_jump"
+	case EventLedge:
+		return "ledge"
+	case EventDrop:
+		return "drop"
 	}
 	return "unknown"
 }
@@ -195,9 +205,9 @@ type Event struct {
 type Attack struct {
 	Damage int
 	Source string
-	// from is the enemy that struck, for the relics that answer it, or nil; contact reports its body touching the hero rather than a move, and tick a fog, hold or shadow draining health over time, which neither waits for nor starts the recovery after a hit.
-	from          *enemy
-	contact, tick bool
+	// from is the enemy that struck, for the relics that answer it, or nil, and tick a fog, hold or shadow draining health over time, which neither waits for nor starts the recovery after a hit.
+	from *enemy
+	tick bool
 }
 
 // vitals are the hero's health and dodge, timed in steps from the player table.

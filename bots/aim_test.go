@@ -53,14 +53,6 @@ func TestIloDriftsOverWhatItDownStrikesToChainTheBounce(t *testing.T) {
 	}
 }
 
-func TestIloStepsBackOutOfAnEnemysBody(t *testing.T) {
-	// The flea stands inside the hero's front, touching its body.
-	in := fightOne(t, box(100, 0, 44, 84), box(130, 50, 44, 34), 1, true)
-	if in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveX] >= 0 {
-		t.Fatalf("touching a flea the bot pressed %v, want a step back away from it", in)
-	}
-}
-
 func TestIloDashesFromAWindupOutByItsZonesNearerEnd(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -268,35 +260,5 @@ func TestIloJumpsLowWavesAndDodgesThroughHighOnes(t *testing.T) {
 				t.Fatalf("against a %v-point wave the bot jumped %v and dodged %v toward %v; want a jump over a low one and a dodge into a high one", tc.h, jumped, dodged, dash)
 			}
 		})
-	}
-}
-
-func TestIloRunsOutFromUnderAClapAwayFromAnArmResting(t *testing.T) {
-	g := physics.NewGrid(32, 18, 60, 60)
-	g.FillRect(0, 16, 32, 2, physics.TileSolid)
-	w := content.Default().Weapon("dagger")
-	bot := newBot(t, "")
-	var in playtest.InputState
-	for step := range 30 {
-		obs := &Observation{
-			Grid:   g,
-			Hero:   sim.Hero{Box: box(600, 876, 44, 84), Facing: 1, Grounded: true, DodgeReady: true},
-			Weapon: w,
-			Reach:  float32(w.Reach),
-			View:   box(0, 0, 1920, viewH),
-			Signals: []sim.Signal{
-				{Attacker: box(530, 30, 180, 108), Zone: box(530, 0, 180, 960), Age: step, Windup: 66, Source: "floodgate/clap"},
-				{Attacker: box(1010, 30, 180, 108), Zone: box(1010, 0, 180, 960), Age: step, Windup: 66, Source: "floodgate/clap"},
-			},
-			// The arm of the last clap rests on the ground just left of the hero.
-			BossParts: []physics.Box{box(440, 852, 180, 108)},
-		}
-		in = bot.Decide(step, sim.StepDuration, obs, newStream())
-		if in.Axes[sim.AxisMoveX] < 0 {
-			t.Fatalf("step %d: the bot pressed %v, want it kept off the resting arm on its left", step, in)
-		}
-	}
-	if in.Axes[sim.AxisMoveX] <= 0 {
-		t.Fatalf("under the clap the bot pressed %v, want a run right, between the arms", in)
 	}
 }

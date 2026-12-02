@@ -20,7 +20,7 @@ type Player struct {
 	// The dodge dashes DashDistance game points at DashSpeed, in game points per second, all within its invulnerable time.
 	DashDistance int     `table:"dashDistance"`
 	DashSpeed    float32 `table:"dashSpeed"`
-	// HurtInvulnerable is how long the hero ignores hits after one lands, so touching an enemy cannot hurt it every step.
+	// HurtInvulnerable is how long the hero ignores hits after one lands.
 	HurtInvulnerable time.Duration `table:"hurtInvulnerable"`
 	// BounceSpeed is how fast, in game points per second, a down strike landing on something sends the hero up, and BounceShotReach how far below the hero's middle a down shot must land to bounce it.
 	BounceSpeed     float32 `table:"bounceSpeed"`
@@ -32,6 +32,12 @@ type Player struct {
 	// Width and Height are the collision box in game points.
 	Width  int `table:"width"`
 	Height int `table:"height"`
+	// AirJumps is how many jumps the hero makes in the air before it lands, each rising at AirJumpSpeed.
+	AirJumps     int     `table:"airJumps"`
+	AirJumpSpeed float32 `table:"airJumpSpeed"`
+	// LedgeReach is how far above its head the airborne hero catches the top of a ledge in front of it, and LedgeClimb how long pulling up onto it takes.
+	LedgeReach int           `table:"ledgeReach"`
+	LedgeClimb time.Duration `table:"ledgeClimb"`
 
 	// The rest are the platformer controller's tunables, as platformer.Config documents them.
 	CoyoteTime      time.Duration `table:"coyoteTime"`
@@ -106,6 +112,12 @@ func (p *Player) validate() error {
 	}
 	if p.Width <= 0 || p.Height <= 0 {
 		return cellf("width", "set width and height to positive numbers", "size %dx%d is not positive", p.Width, p.Height)
+	}
+	if p.AirJumps < 0 || p.AirJumps > 0 && p.AirJumpSpeed <= 0 {
+		return cellf("airJumps", "set airJumps to zero or more, and airJumpSpeed to a positive number", "%d air jumps at %v cannot rise", p.AirJumps, p.AirJumpSpeed)
+	}
+	if p.LedgeReach < 0 || p.LedgeClimb < 0 {
+		return cellf("ledgeReach", "set ledgeReach and ledgeClimb to zero or more", "ledge reach %d over %v is negative", p.LedgeReach, p.LedgeClimb)
 	}
 	if err := p.movement().Validate(); err != nil {
 		// The controller names its tunables in snake_case; the table spells them in camelCase.

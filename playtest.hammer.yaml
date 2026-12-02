@@ -87,12 +87,6 @@ metrics:
       kind: event
       key: dodged
       aggregate: mean
-  - name: contact_hits
-    label: Contact hits taken
-    measure:
-      kind: event
-      key: contact_hit
-      aggregate: mean
   - name: defeated
     label: Enemies beaten
     measure:

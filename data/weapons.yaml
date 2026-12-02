@@ -35,7 +35,7 @@ rows:
   - id: pole
     name: 测杆
     text: 长距离突刺，刺中前方细长的一条。技能撑杆跳：向前高高跃起，落地时刺击地面
-    damage: [21]
+    damage: [23]
     knockback: [200]
     hitStop: [60ms]
     attackInterval: 450ms
@@ -45,16 +45,16 @@ rows:
     comboEndLag: 0s
     reach: 220
     hitHeight: 30
-    upDamage: 21
+    upDamage: 23
     upKnockback: 200
     upReach: 200
     upWidth: 30
-    downDamage: 21
+    downDamage: 23
     downKnockback: 200
     downReach: 160
     downWidth: 30
     skill: pole_vault
-    skillDamage: 30
+    skillDamage: 33
     skillCooldown: 7s
     skillKnockback: 400
     skillHitStop: 90ms
@@ -99,7 +99,7 @@ rows:
   - id: hammer
     name: 残骸锤
     text: 慢速重击，能击退敌人、打破盾牌。技能震地：砸地放出左右两道冲击波
-    damage: [32]
+    damage: [25]
     knockback: [700]
     hitStop: [140ms]
     attackInterval: 800ms
@@ -109,16 +109,16 @@ rows:
     comboEndLag: 0s
     reach: 120
     hitHeight: 120
-    upDamage: 32
+    upDamage: 25
     upKnockback: 700
     upReach: 110
     upWidth: 140
-    downDamage: 36
+    downDamage: 28
     downKnockback: 700
     downReach: 120
     downWidth: 140
     skill: ground_slam
-    skillDamage: 45
+    skillDamage: 35
     skillCooldown: 8s
     skillKnockback: 700
     skillHitStop: 100ms

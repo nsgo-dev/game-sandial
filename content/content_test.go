@@ -202,9 +202,8 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a dash that outlasts its invulnerability", PlayerFile, "dashSpeed: 1100", "dashSpeed: 200", "rows[0].dashSpeed", "end vulnerable", ""},
 		{"no recovery after a hit", PlayerFile, "hurtInvulnerable: 1s", "hurtInvulnerable: 0s", "rows[0].hurtInvulnerable", "not positive", ""},
 		{"a bounce that does not rise", PlayerFile, "bounceSpeed: 860", "bounceSpeed: 0", "rows[0].bounceSpeed", "not positive", ""},
-		{"a contact hit as strong as the move", EnemiesFile, "    damage: 6\n    contactDamage: 1\n", "    damage: 6\n    contactDamage: 6\n", "rows[0].contactDamage", "outside 0 to damage 6", ""},
-		{"a boss contact hit as strong as its weakest move", BossesFile, "    contactDamage: 2\n", "    contactDamage: 9\n", "rows[0].contactDamage", "not below the weakest move's 9", ""},
-		{"a surveyor foot as strong as its weakest move", BossesFile, "footContactDamage: 2", "footContactDamage: 12", "rows[1].footContactDamage", "not below the weakest move's 12", ""},
+		{"air jumps that do not rise", PlayerFile, "airJumpSpeed: 980", "airJumpSpeed: 0", "rows[0].airJumps", "cannot rise", ""},
+		{"a ledge reach below the head", PlayerFile, "ledgeReach: 40", "ledgeReach: -1", "rows[0].ledgeReach", "negative", ""},
 		{"an aim the stick cannot reach", PlayerFile, "aimThreshold: 0.5", "aimThreshold: 1.5", "rows[0].aimThreshold", "out of range", ""},
 		{"a weapon without an up strike", WeaponsFile, "    upDamage: 8\n", "", "rows[0].upDamage", "not positive", ""},
 		{"a weapon without a down strike", WeaponsFile, "    downWidth: 70\n", "", "rows[0].downWidth", "not positive", ""},
@@ -551,10 +550,18 @@ func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
 			"tiles: |\n  #......................................#\n  #......................................#\n",
 			"tiles: |\n  #.........x............................#\n  #.......=====..........................#\n",
 			dataPath(LayoutsDir + "/combat_ledges.yaml")},
-		{"a jump too low for the ledges even with a dash", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 700", dataPath(LayoutsDir + "/canyon_square.yaml")},
+		{"a hero too weak to climb the ledges", PlayerFile, "jumpSpeed: 1090", "jumpSpeed: 700", dataPath(LayoutsDir + "/canyon_square.yaml")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Load(edited(t, tc.file, tc.old, tc.new))
+			fsys := edited(t, tc.file, tc.old, tc.new).(fstest.MapFS)
+			if tc.file == PlayerFile {
+				// No air jump, next to no dash and no reach above its head leave the jump alone to climb by.
+				f := fsys[PlayerFile]
+				for _, kv := range [][2]string{{"airJumps: 1", "airJumps: 0"}, {"ledgeReach: 40", "ledgeReach: 0"}, {"dashDistance: 88", "dashDistance: 4"}} {
+					f.Data = bytes.Replace(f.Data, []byte(kv[0]), []byte(kv[1]), 1)
+				}
+			}
+			_, err := Load(fsys)
 			le, ok := loaderr.As(err)
 			if !ok || le.File != tc.wantFile || le.Field != "tiles" || le.Line == 0 || !strings.Contains(err.Error(), "cannot get to 'x'") {
 				t.Fatalf("Load = %v, want %s refused for a spawn point the hero cannot get to", err, tc.wantFile)
@@ -563,25 +570,32 @@ func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
 	}
 }
 
+// ledgesReached counts the ledge tiles of r the hero of p can stand on.
+func ledgesReached(t *testing.T, r *Room, p *Player) int {
+	t.Helper()
+	reached, err := r.Reach(p, p.movement())
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	cols, rows := r.FindAll(GlyphLedge)
+	for i := range cols {
+		if reached[rows[i]-1][cols[i]] {
+			n++
+		}
+	}
+	return n
+}
+
+// lowJump is a jump that falls short of combat_ledges' lower ledges even pulling up onto them, without help.
+const lowJump = 500
+
 func TestTheDashReachesLedgesAJumpAloneCannot(t *testing.T) {
 	c := Default()
 	r := c.Layouts["combat_ledges"]
 	p := c.Player
-	p.JumpSpeed = 950
-	ledges := func() int {
-		reached, err := r.Reach(&p, p.movement())
-		if err != nil {
-			t.Fatal(err)
-		}
-		n := 0
-		cols, rows := r.FindAll(GlyphLedge)
-		for i := range cols {
-			if reached[rows[i]-1][cols[i]] {
-				n++
-			}
-		}
-		return n
-	}
+	p.JumpSpeed, p.AirJumps = lowJump, 0
+	ledges := func() int { return ledgesReached(t, r, &p) }
 	all, _ := r.FindAll(GlyphLedge)
 	if n := ledges(); n != len(all) {
 		t.Fatalf("a lower jump with the dash stands on %d of %d ledge tiles, want all", n, len(all))
@@ -589,6 +603,37 @@ func TestTheDashReachesLedgesAJumpAloneCannot(t *testing.T) {
 	p.DashDistance = 1
 	if n := ledges(); n == len(all) {
 		t.Fatal("a lower jump with next to no dash still stands on every ledge tile")
+	}
+}
+
+func TestTheAirJumpReachesLedgesASingleJumpCannot(t *testing.T) {
+	c := Default()
+	r := c.Layouts["combat_ledges"]
+	p := c.Player
+	p.JumpSpeed, p.DashDistance = lowJump, 1
+	ledges := func() int { return ledgesReached(t, r, &p) }
+	all, _ := r.FindAll(GlyphLedge)
+	if n := ledges(); n != len(all) {
+		t.Fatalf("a lower jump with an air jump stands on %d of %d ledge tiles, want all", n, len(all))
+	}
+	p.AirJumps = 0
+	if n := ledges(); n == len(all) {
+		t.Fatal("a lower jump with no air jump still stands on every ledge tile")
+	}
+}
+
+func TestADropReachesWhatIsUnderAOneWayFloor(t *testing.T) {
+	c := Default()
+	r := &Room{Version: 1, Name: "Test", TileSize: 60, Tiles: "#.......#\n#.P....E#\n#=======#\n#.....x.#\n#########\n"}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	reached, err := r.Reach(&c.Player, c.Movement)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if x, y, _ := r.Find(GlyphSpawn); !reached[y][x] {
+		t.Fatal("the spawn point under the one-way floor is out of reach, want a drop through to it")
 	}
 }
 

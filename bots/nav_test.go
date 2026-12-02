@@ -27,7 +27,7 @@ func tallRoom(t *testing.T, name string) (*content.Room, physics.TileGrid, []sim
 func TestIloPlansAClimbFromTheStartToTheExitOfEveryCanyonRoom(t *testing.T) {
 	for _, name := range []string{"canyon_terraces", "canyon_dwellings", "canyon_square"} {
 		room, grid, baskets := tallRoom(t, name)
-		m := newNavMap(grid, baskets)
+		m := newNavMap(grid, baskets, true)
 		sx, sy, _ := room.Find(content.GlyphStart)
 		ex, ey, _ := room.Find(content.GlyphExit)
 		p := m.path(node{sx, sy}, node{ex, ey})
@@ -137,7 +137,7 @@ func TestIloWaitsForAWormInFrontOfTheStretchOfWallItCreepsAlong(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newBot(t, "").(*Ilo)
-			b.nav = newNavMap(grid, baskets)
+			b.nav = newNavMap(grid, baskets, true)
 			n := b.wallSpot(&track{enemy: true, box: tc.worm, view: sim.Enemy{Wall: 1, Hidden: true}}, hero)
 			if n == nil || n.x < 1 || n.x > 2 || n.y < tc.top || n.y > tc.bot {
 				t.Fatalf("the bot waits at %v for a worm in the wall %s, want in front of its stretch of wall, rows %d to %d", n, tc.name, tc.top, tc.bot)
@@ -162,5 +162,78 @@ func TestIloClimbsToWhatWalksALedgeAboveIt(t *testing.T) {
 	}
 	if b.chase == nil || b.chase.y != 12 {
 		t.Fatalf("the bot heads for %v, want the ledge the swarm mech walks", b.chase)
+	}
+}
+
+// shelfRoom is a room taller than the view with its exit on a one-way shelf five tiles over the floor, out of a single jump's reach, and the hero on the floor at column 1.
+func shelfRoom() (physics.TileGrid, physics.Box) {
+	g := physics.NewGrid(20, 20, 60, 60)
+	g.FillRect(0, 19, 20, 1, physics.TileSolid)
+	g.FillRect(0, 0, 1, 20, physics.TileSolid)
+	g.FillRect(19, 0, 1, 20, physics.TileSolid)
+	g.FillRect(4, 14, 4, 1, physics.TileOneWay)
+	return g, box(6*60, 12*60, 60, 120)
+}
+
+func TestIloPlansAJumpInTheAirOnlyWhenItHasOne(t *testing.T) {
+	g, _ := shelfRoom()
+	if p := newNavMap(g, nil, false).path(node{1, 18}, node{6, 13}); len(p) != 0 {
+		t.Fatalf("without an air jump the bot plans %v to a shelf five tiles up, want no plan", p)
+	}
+	p := newNavMap(g, nil, true).path(node{1, 18}, node{6, 13})
+	if len(p) == 0 || p[len(p)-1].kind != edgeJump {
+		t.Fatalf("with an air jump the bot plans %v, want a jump up to the shelf", p)
+	}
+}
+
+func TestIloJumpsAgainAtTheTopOfAJumpThatFallsShort(t *testing.T) {
+	g, exit := shelfRoom()
+	// The hero stands where the plan jumps from.
+	p := newNavMap(g, nil, true).path(node{1, 18}, node{6, 13})
+	from := node{1, 18}
+	if len(p) > 1 {
+		from = p[len(p)-2].to
+	}
+	w := content.Default().Weapon("dagger")
+	obs := &Observation{
+		Grid: g, Exit: exit, ExitOpen: true, AirJumps: 1, Weapon: w, Reach: float32(w.Reach), View: box(0, 60, viewW, viewH),
+		Hero: sim.Hero{Box: box(float32(from.x)*60+8, 19*60-84, 44, 84), Facing: 1, Grounded: true, DodgeReady: true, AirJumps: 1},
+	}
+	b := newBot(t, "").(*Ilo)
+	if in := b.Decide(0, sim.StepDuration, obs, newStream()); !in.Actions[sim.ActionJump] {
+		t.Fatalf("under the shelf the bot pressed %v, want a jump", in)
+	}
+	// Near the top of the jump, still below the shelf.
+	obs.Hero.Grounded, obs.Hero.VY = false, -40
+	obs.Hero.Box.Y -= 200
+	pressed := false
+	for step := 1; step < 4 && !pressed; step++ {
+		pressed = b.Decide(step, sim.StepDuration, obs, newStream()).Actions[sim.ActionJump]
+	}
+	if !pressed {
+		t.Fatal("at the top of a jump short of the shelf the bot did not press jump again")
+	}
+	obs.Hero.AirJumps = 0
+	b.Decide(5, sim.StepDuration, obs, newStream())
+	if in := b.Decide(6, sim.StepDuration, obs, newStream()); in.Actions[sim.ActionJump] && !b.jumpHeld {
+		t.Fatalf("with no air jump left the bot pressed %v", in)
+	}
+}
+
+func TestIloDropsThroughALedgeToTheExitBelow(t *testing.T) {
+	g := physics.NewGrid(20, 20, 60, 60)
+	g.FillRect(0, 19, 20, 1, physics.TileSolid)
+	g.FillRect(0, 0, 1, 20, physics.TileSolid)
+	g.FillRect(19, 0, 1, 20, physics.TileSolid)
+	// A one-way floor from wall to wall: the way down is through it.
+	g.FillRect(1, 10, 18, 1, physics.TileOneWay)
+	w := content.Default().Weapon("dagger")
+	obs := &Observation{
+		Grid: g, Exit: box(10*60, 17*60, 60, 120), ExitOpen: true, AirJumps: 1, Weapon: w, Reach: float32(w.Reach), View: box(0, 0, viewW, viewH),
+		Hero: sim.Hero{Box: box(10*60+8, 10*60-84, 44, 84), Facing: 1, Grounded: true, DodgeReady: true, AirJumps: 1},
+	}
+	in := newBot(t, "").Decide(0, sim.StepDuration, obs, newStream())
+	if !in.Actions[sim.ActionJump] || in.Axes[sim.AxisMoveY] >= 0 {
+		t.Fatalf("on a one-way floor over the exit the bot pressed %v, want down and jump", in)
 	}
 }

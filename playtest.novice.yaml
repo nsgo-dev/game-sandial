@@ -302,11 +302,23 @@ metrics:
       kind: event
       key: bounce
       aggregate: mean
-  - name: contact_hits
-    label: Contact hits taken
+  - name: air_jumps
+    label: Jumps in the air
     measure:
       kind: event
-      key: contact_hit
+      key: air_jump
+      aggregate: mean
+  - name: ledges
+    label: Ledges climbed
+    measure:
+      kind: event
+      key: ledge
+      aggregate: mean
+  - name: drops
+    label: Drops through one-way floors
+    measure:
+      kind: event
+      key: drop
       aggregate: mean
   - name: defeated
     label: Enemies beaten

@@ -30,8 +30,6 @@ const (
 	// EventUpStrike and EventDownStrike are the hero starting an up or down strike; the tag is the weapon.
 	EventUpStrike   = "up_strike"
 	EventDownStrike = "down_strike"
-	// EventContactHit is the hero hurt by touching an enemy's or boss's body; the tag is the attacker.
-	EventContactHit = "contact_hit"
 	// SeriesAttacksByMove counts the attacks wound up at the hero by attacker and move; SeriesHitsByMove, SeriesDeathsByMove and SeriesDeathsByRoom count hits taken by enemy and move, and deaths by killer and by zone and room.
 	SeriesAttacksByMove = "attacks_by_move"
 	SeriesHitsByMove    = "hits_by_move"
@@ -47,13 +45,12 @@ const (
 	// SeriesWeapons counts the weapons runs swapped to, and SeriesDefeatsByWeapon the enemies beaten by the weapon held, so each weapon's share of the fighting stands out.
 	SeriesWeapons         = "weapons"
 	SeriesDefeatsByWeapon = "defeats_by_weapon"
-	// The series by weapon held tell each weapon's play apart in runs that swap: the runs ending and clearing with it, the time it was held, the hits taken by enemy bodies and by their moves while holding it, and the damage it dealt. Rates per minute divide by the time held.
-	SeriesEndsByWeapon        = "ends_by_weapon"
-	SeriesClearsByWeapon      = "clears_by_weapon"
-	SeriesTimeByWeapon        = "time_by_weapon"
-	SeriesContactHitsByWeapon = "contact_hits_by_weapon"
-	SeriesMoveHitsByWeapon    = "move_hits_by_weapon"
-	SeriesDamageByWeapon      = "damage_by_weapon"
+	// The series by weapon held tell each weapon's play apart in runs that swap: the runs ending and clearing with it, the time it was held, the hits taken while holding it, and the damage it dealt. Rates per minute divide by the time held.
+	SeriesEndsByWeapon     = "ends_by_weapon"
+	SeriesClearsByWeapon   = "clears_by_weapon"
+	SeriesTimeByWeapon     = "time_by_weapon"
+	SeriesMoveHitsByWeapon = "move_hits_by_weapon"
+	SeriesDamageByWeapon   = "damage_by_weapon"
 	// CounterPartsEarned and CounterPartsSpent count the parts a run earned and spent.
 	CounterPartsEarned = "parts_earned"
 	CounterPartsSpent  = "parts_spent"
@@ -219,7 +216,6 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesEndsByWeapon, "Runs ending by weapon held", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesClearsByWeapon, "Clears by weapon held", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesTimeByWeapon, "Time holding each weapon", "min", playtest.AggSum, nil)
-	metrics.ConfigureSeries(SeriesContactHitsByWeapon, "Contact hits taken by weapon held", "hits", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesMoveHitsByWeapon, "Move hits taken by weapon held", "hits", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesDamageByWeapon, "Damage dealt by weapon held", "damage", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesZonesReached, "Runs reaching each zone", "runs", playtest.AggSum, nil)
@@ -344,12 +340,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.StopTimer(bossTimer(run.Zone().Boss))
 			case e.Kind == sim.EventHurt && e.Source != "":
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
-				if id, ok := strings.CutSuffix(e.Source, "/"+sim.MoveContact); ok {
-					metrics.Event(EventContactHit, float64(x), float64(y), id)
-					metrics.AddSeries(SeriesContactHitsByWeapon, run.Weapon().ID, 1)
-				} else {
-					metrics.AddSeries(SeriesMoveHitsByWeapon, run.Weapon().ID, 1)
-				}
+				metrics.AddSeries(SeriesMoveHitsByWeapon, run.Weapon().ID, 1)
 			case e.Kind == sim.EventHit:
 				metrics.AddSeries(SeriesDamageByWeapon, run.Weapon().ID, float64(e.Damage))
 			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:

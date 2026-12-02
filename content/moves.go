@@ -13,8 +13,6 @@ const MovesFile = "moves.yaml"
 
 // The moves no single behavior owns.
 const (
-	// MoveContact is an enemy's or boss's body touching the hero.
-	MoveContact = "contact"
 	// MoveShade is the sundial's shadow, which hurts the hero standing in it while the dial's heart is hidden.
 	MoveShade = "shade"
 	// CrustAttacker is the salt crust, whose only move, MoveCollapse, is its fall under the hero.
@@ -70,14 +68,8 @@ func MainMove(behavior string) string {
 	return ""
 }
 
-// Moves returns every move the enemy hits the hero with: its behavior's, then its body's when touching hurts.
-func (e *Enemy) Moves() []string {
-	out := slices.Clone(behaviorMoves[e.Behavior])
-	if e.ContactDamage > 0 && e.Behavior != "" {
-		out = append(out, MoveContact)
-	}
-	return out
-}
+// Moves returns every move the enemy hits the hero with, its behavior's.
+func (e *Enemy) Moves() []string { return slices.Clone(behaviorMoves[e.Behavior]) }
 
 // Moves returns the moves of the boss's patterns, those of echo tiers included, each once in the order they first come: the boss moves the codex lists.
 func (b *Boss) Moves() []string {
@@ -92,15 +84,9 @@ func (b *Boss) Moves() []string {
 	return out
 }
 
-// HitMoves returns the boss's moves and what else of it can hit the hero: its body, and the sundial's shadow.
+// HitMoves returns the boss's moves and what else of it can hit the hero: the sundial's shadow.
 func (b *Boss) HitMoves() []string {
 	out := b.Moves()
-	if b.Behavior == "" {
-		return out
-	}
-	if b.ContactDamage > 0 {
-		out = append(out, MoveContact)
-	}
 	if b.Behavior == BossSundial {
 		out = append(out, MoveShade)
 	}

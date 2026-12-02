@@ -73,6 +73,9 @@ type Ilo struct {
 	explored []node
 	landX    float32
 	plan     []edge
+	// landY is the floor the planned jump under way lands on, or 0; airPress is that the bot jumps again in the air this step, and through that it drops through the one-way floor it stands on.
+	landY             float32
+	airPress, through bool
 	// heading is the node the bot last headed for, headingLeft the fewest edges it has had left to it and headingAt the step it last got nearer.
 	heading                node
 	headingLeft, headingAt int
@@ -248,26 +251,30 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	var jump, attack, dodge, skill bool
 	var dash int
 	dodge, dash = b.wantDodge(obs, dt)
+	b.through = false
 	move, aim, jump, attack, skill = b.fight(obs)
+	through := b.through
 	if m, a, j, at, s, ok := b.practise(obs); ok {
 		move, aim, jump, attack, skill = m, a, j, at, s
+		through = false
 	} else if m, j, ok := b.rise(obs); ok {
 		move, aim, jump, attack, skill = m, 0, j, false, false
+		through = b.through
 	} else if m, ok := b.cover(obs.Hero.Box); ok {
 		move, aim, attack, skill = m, 0, false, false
-		jump = b.hurdle(obs, sign(m))
+		jump, through = b.hurdle(obs, sign(m)), false
 	} else if m, ok := b.escape(obs); ok {
-		move, aim, attack, skill = m, 0, false, false
+		move, aim, attack, skill, through = m, 0, false, false, false
 	} else if m, ok := b.fogOut(obs); ok {
-		move, aim, attack, skill = m, 0, false, false
+		move, aim, attack, skill, through = m, 0, false, false, false
 	} else if m, ok := b.shadeOut(obs); ok {
-		move, aim, attack, skill = m, 0, false, false
-	} else if m, j, ok := clearParts(obs, move); ok {
-		move, jump, attack, skill = m, j, false, false
-	} else if m, j, ok := b.clearBodies(obs); ok {
-		move, jump, attack, skill = m, j, false, false
+		move, aim, attack, skill, through = m, 0, false, false, false
 	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move)) || fogAhead(obs, sign(move)) || b.shadeAhead(obs, sign(move))) {
 		move = 0
+	}
+	if through && jump && obs.Hero.Grounded {
+		// Down with the jump drops through the one-way floor underfoot.
+		aim, attack, skill = -1, false, false
 	}
 	if obs.Hero.Phase != sim.PhaseNone && !b.mashes {
 		// A press during a hit queues the next one, which then strikes where the stick points when this one ends rather than where the bot aims now.
@@ -320,6 +327,16 @@ func press(held *bool, want bool) bool {
 
 // holdJump starts a jump when asked and holds it, a short while or to its full height over a shockwave, then lets go for a step before the next. A jump that lands before its hold runs out lets go then, or the held button would swallow the jump that comes next.
 func (b *Ilo) holdJump(want, grounded bool) bool {
+	// In the air a press jumps again, which the bot makes only when it means to: a jump still held lets go first, and the press comes a step later.
+	air := b.airPress
+	b.airPress = false
+	if !grounded && want && !air {
+		want = false
+	}
+	if air && b.jumpHeld {
+		b.jumpLeft, b.jumpHeld = 0, false
+		return false
+	}
 	if b.jumpLeft > 0 && !grounded {
 		b.airborne = true
 	}
@@ -581,8 +598,10 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		ex, _ := obs.Exit.Center()
 		dir = sign(ex - hx)
 		if h.Grounded && obs.Grid != nil && obs.Exit.Y >= h.Box.Bottom() {
-			// Standing on a ledge over the exit, it steps off the ledge's nearer end.
-			if d := dropSide(obs.Grid, h.Box); d != 0 {
+			// Standing on a ledge over the exit, it drops through a one-way one, or else steps off the ledge's nearer end.
+			if content.OnOneWay(obs.Grid, h.Box) {
+				jump, drop, b.through = true, true, true
+			} else if d := dropSide(obs.Grid, h.Box); d != 0 {
 				dir, drop = d, true
 			}
 		}
@@ -626,6 +645,9 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		case target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box) && (ranged || target.view.Behavior == content.BehaviorShoot || target.view.Behavior == content.BehaviorSwoop):
 			// The bow shoots straight up, and an up strike reaches a drone hovering low: get under what flies above.
 			move = float32(dir)
+		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && content.OnOneWay(obs.Grid, h.Box):
+			// It stands on a one-way ledge above the target: drop through toward it.
+			move, jump, drop, b.through = float32(dir), true, true, true
 		case h.Grounded && target.box.Top() >= h.Box.Bottom() && obs.Grid != nil && dropSide(obs.Grid, h.Box) != 0:
 			// It stands on a ledge above the target: step off the end toward the target, or else the nearer end, rather than strike the air over it. It keeps to the end it chose, which a target under the ledge's middle would flip as the hero passes over it.
 			if descend == 0 || !edgeToward(obs.Grid, h.Box, descend) {
@@ -704,78 +726,8 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	return move, aim, jump, attack, skill
 }
 
-// bodyGap is how near, side to side, the bot lets an enemy's body come before stepping back from it, and jumpGap how far from a shield it must start a jump to clear the body behind it.
-const (
-	bodyGap = 6
-	jumpGap = 40
-)
-
-// touches reports whether t's body, which hurts to touch while it shows, stands level with hero.
-func touches(t *track, hero physics.Box) bool {
-	v := t.view
-	if v.Hidden || v.Still || v.Reflected || v.Aloft || v.Cut || v.Holding {
-		return false
-	}
-	return t.box.Y < hero.Bottom() && hero.Y < t.box.Bottom()
-}
-
-// clearParts returns how to keep the grounded hero, about to move at move, off a boss's foot or arm: step out of one it stands in, and jump one low enough ahead or stop short of a taller one; ok is false while none is near.
-func clearParts(obs *Observation, move float32) (m float32, jump, ok bool) {
-	h := obs.Hero
-	if !h.Grounded || h.Invulnerable {
-		return 0, false, false
-	}
-	hx, _ := h.Box.Center()
-	for _, p := range obs.BossParts {
-		if p.Y >= h.Box.Bottom() || h.Box.Y >= p.Bottom() {
-			continue
-		}
-		px, _ := p.Center()
-		gap := abs(px-hx) - (p.W+h.Box.W)/2
-		away := float32(sign(hx - px))
-		switch {
-		case gap < 0:
-			// Walled in under it, as in a pit its stomp opened, it jumps out.
-			return away, obs.Grid != nil && blocked(obs.Grid, h.Box.Translated(away*4, 0)), true
-		case gap < partGap && move*away < 0 && p.H <= partHurdle:
-			return move, true, true
-		case gap < partGap && move*away < 0:
-			return 0, false, true
-		}
-	}
-	return 0, false, false
-}
-
-// clearBodies returns the way to step the grounded hero out of an enemy's body it touches, whichever enemy it fights, or to jump over it from a wall; ok is false while it touches none.
-func (b *Ilo) clearBodies(obs *Observation) (move float32, jump, ok bool) {
-	h := obs.Hero
-	if !h.Grounded || h.Invulnerable {
-		return 0, false, false
-	}
-	hx, _ := h.Box.Center()
-	near := grow(h.Box, bodyGap)
-	for i := range b.tracks {
-		t := &b.tracks[i]
-		if !t.enemy || !touches(t, h.Box) || !overlaps(near, t.box) || t.view.Behavior == content.BehaviorMirror {
-			// A mirror shade keeps to the hero across its water, and stepping out of the water only hides it: stand and fight it.
-			continue
-		}
-		tx, _ := t.box.Center()
-		away := float32(sign(hx - tx))
-		if obs.Grid != nil && blocked(obs.Grid, h.Box.Translated(away*4, 0)) {
-			// Pinned against a wall, it jumps over the body instead.
-			return -away, true, true
-		}
-		return away, false, true
-	}
-	return 0, false, false
-}
-
-// partGap is how near a boss's foot or arm the bot comes before jumping it or stopping, and partHurdle the tallest it jumps.
-const (
-	partGap    = 48
-	partHurdle = 120
-)
+// jumpGap is how far from a shield the bot must start a jump to clear the body behind it.
+const jumpGap = 40
 
 // hurdle reports whether a wall or a gap stands ahead of the grounded hero running toward dir, to jump.
 func (b *Ilo) hurdle(obs *Observation, dir int) bool {

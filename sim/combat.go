@@ -466,52 +466,6 @@ func (r *Run) stepEnemies() {
 	r.stepRust()
 }
 
-// touchHero hurts the hero for touching an enemy's body, the surveyor's foot at rest or the floodgate's arms slammed down, outside a dodge and the recovery after a hit.
-func (r *Run) touchHero() {
-	if r.vitals.invulnerableNow() || r.vitals.recoverLeft > 0 || r.vitals.health <= 0 {
-		return
-	}
-	hero := r.body.Bounds()
-	for _, e := range r.enemies {
-		if e.touching() && overlaps(hero, e.box()) {
-			a := Attack{Damage: e.row.ContactDamage, Source: e.row.ID + "/" + MoveContact, contact: true}
-			if !e.boss {
-				a.from = e
-			}
-			r.hurt(a)
-			return
-		}
-	}
-	b := r.boss
-	if b == nil || b.beaten {
-		return
-	}
-	touch := func(box physics.Box, dmg int) bool {
-		if dmg <= 0 || box.Empty() || !overlaps(hero, box) {
-			return false
-		}
-		r.hurt(Attack{Damage: dmg, Source: b.source(MoveContact), contact: true})
-		return true
-	}
-	// A foot or arm raised over the hero during a windup is its move's signal, which the move itself strikes from.
-	raised := b.phase == EnemyWindup
-	if b.row.Behavior == content.BossSurveyor && !(raised && b.move == content.MoveStomp) && touch(b.foot, b.row.FootContactDamage) {
-		return
-	}
-	if b.row.Behavior == content.BossFloodgate {
-		// The arms hurt once slammed down on the ground; hung at the frame's sides they are part of it.
-		for i, a := range b.arms {
-			down := a.Bottom() >= b.floor
-			if down && !(raised && b.move == content.MoveSlam && i == b.arm) && touch(a, b.row.ArmContactDamage) {
-				return
-			}
-		}
-	}
-}
-
-// MoveContact names an enemy's or boss's body touching the hero, as its hits report after the attacker's id.
-const MoveContact = content.MoveContact
-
 // collectSignals gathers the attack signal of every dummy, enemy and boss winding up a strike.
 func (r *Run) collectSignals() {
 	r.signals = r.signals[:0]

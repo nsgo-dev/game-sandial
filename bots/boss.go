@@ -204,7 +204,7 @@ func (b *Ilo) watchGates(obs *Observation, dt time.Duration, rng *random.Stream)
 		delay, _ := b.notice(dt, rng)
 		b.gate = gateTrack{top: top, alertAt: b.step + delay}
 		// Slams break ledges and the second phase drops some, so the plan is drawn anew from the room as it stands.
-		b.nav = newNavMap(obs.Grid, obs.Baskets)
+		b.nav = newNavMap(obs.Grid, obs.Baskets, obs.AirJumps > 0)
 	}
 }
 
@@ -219,9 +219,10 @@ func (b *Ilo) rise(obs *Observation) (move float32, jump, ok bool) {
 		if b.landX == 0 {
 			return 0, false, true
 		}
-		return b.steer(h.Box), false, true
+		move, jump := b.fly(h)
+		return move, jump, true
 	}
-	b.landX = 0
+	b.landX, b.landY = 0, 0
 	if h.Box.Bottom() <= g.top+1 {
 		return 0, false, true
 	}
@@ -389,7 +390,7 @@ func (b *Ilo) escape(obs *Observation) (move float32, ok bool) {
 				x = s.zone.Right() + h.W/2 + 10
 			}
 			spot := physics.Box{X: x - h.W/2, Y: h.Y, W: h.W, H: h.H}
-			if b.covered(spot, s) || blocked(obs.Grid, spot) || onPart(spot, obs.BossParts) {
+			if b.covered(spot, s) || blocked(obs.Grid, spot) {
 				continue
 			}
 			if d := abs(x - hx); best < 0 || d < best {
@@ -402,16 +403,6 @@ func (b *Ilo) escape(obs *Observation) (move float32, ok bool) {
 		}
 	}
 	return float32(s.dir), true
-}
-
-// onPart reports whether spot touches a boss's part, such as an arm resting on the ground between claps.
-func onPart(spot physics.Box, parts []physics.Box) bool {
-	for _, p := range parts {
-		if overlaps(spot, p) {
-			return true
-		}
-	}
-	return false
 }
 
 // covered reports whether a noticed shadow other than except covers spot.

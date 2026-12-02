@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/oneo-me/game-test-02/content"
 )
 
@@ -119,109 +118,23 @@ func TestDownStrikesChainOffTheSameFoe(t *testing.T) {
 	}
 }
 
-// touchOf places the hero inside the first enemy's body and runs the contact check, returning the hurt it reported.
-func touchOf(r *Run) (Event, bool) {
-	e := r.enemies[0].box()
-	h := r.body.Bounds()
-	r.body.Translate(e.X-h.X, e.Bottom()-h.Bottom())
-	r.events = r.events[:0]
-	r.touchHero()
-	return eventOf(r.events, EventHurt)
-}
-
-func TestTouchingAnEnemyHurtsForLessThanItsMove(t *testing.T) {
+func TestTouchingABodyNeverHurts(t *testing.T) {
 	for _, g := range enemyGlyphs {
 		id, _ := content.EnemyFor(g)
 		t.Run(id, func(t *testing.T) {
-			r, row := lone(t, g, nil)
+			r, _ := lone(t, g, nil)
 			e := r.enemies[0]
-			// Show what hides, wake what stands still and bring the mirror shade within reach, for its body to touch.
+			// Show what hides, wake what stands still and bring the mirror shade within reach, between its attacks.
 			e.disguised, e.provoked, e.reflected, e.phase = false, true, false, EnemyRecover
-			if row.ContactDamage <= 0 || row.ContactDamage >= row.Damage {
-				t.Fatalf("contact damage %d, want above 0 and below the move's %d", row.ContactDamage, row.Damage)
-			}
-			hurt, ok := touchOf(r)
-			if !ok || hurt.Damage != row.ContactDamage || hurt.Source != id+"/contact" {
-				t.Fatalf("touching %s reported %+v, %v, want %d from %s/contact", id, hurt, ok, row.ContactDamage, id)
-			}
-		})
-	}
-}
-
-func TestHiddenAndHarmlessBodiesDealNoContact(t *testing.T) {
-	for _, tc := range []struct {
-		name  string
-		glyph byte
-		set   func(e *enemy)
-	}{
-		{"a buried sand ray", content.GlyphSandRay, func(e *enemy) { e.phase = EnemyIdle }},
-		{"a mirror shade out of water", content.GlyphMirrorShade, func(e *enemy) { e.reflected = true }},
-		{"a time-stalled figure before it wakes", content.GlyphStalled, func(e *enemy) { e.provoked, e.phase = false, EnemyIdle }},
-		{"an ambusher posing as wreckage", content.GlyphAmbusher, func(e *enemy) { e.disguised = true }},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			r, _ := lone(t, tc.glyph, nil)
-			tc.set(r.enemies[0])
-			if hurt, ok := touchOf(r); ok {
-				t.Fatalf("touching it reported %+v, want no hurt", hurt)
+			box, h := e.box(), r.body.Bounds()
+			r.body.Translate(box.X-h.X, box.Bottom()-h.Bottom())
+			r.Step(Input{})
+			if hurt, ok := eventOf(r.Events(), EventHurt); ok {
+				t.Fatalf("standing in its body reported %+v, want no hurt", hurt)
 			}
 		})
 	}
 }
-
-func TestTouchingABossHurtsOnlyWhereItsPartsAreWithinReach(t *testing.T) {
-	r := bossRun(t, nil)
-	b := r.boss
-	if b.core.aloft {
-		if hurt, ok := touchOf(r); ok {
-			t.Fatalf("touching the bell aloft reported %+v, want no hurt", hurt)
-		}
-	}
-	b.sink()
-	hurt, ok := touchOf(r)
-	if want := b.row.ContactDamage; !ok || hurt.Damage != want || hurt.Source != b.row.ID+"/contact" {
-		t.Fatalf("touching the sunk bell reported %+v, %v, want %d from %s/contact", hurt, ok, want, b.row.ID)
-	}
-	for _, tc := range []struct {
-		name string
-		zone int
-		// set puts the part where the test touches it and returns it, and hurts whether touching it there hurts.
-		set   func(b *boss) physics.Box
-		hurts bool
-		dmg   func(row *content.Boss) int
-	}{
-		{"the surveyor's foot at rest", 1, func(b *boss) physics.Box { return b.foot }, true, func(row *content.Boss) int { return row.FootContactDamage }},
-		{"the surveyor's foot raised for a stomp", 1, func(b *boss) physics.Box {
-			b.move, b.phase = content.MoveStomp, EnemyWindup
-			return b.foot
-		}, false, nil},
-		{"a floodgate arm slammed down", 2, func(b *boss) physics.Box {
-			b.arms[0].Y = b.floor - b.arms[0].H
-			return b.arms[0]
-		}, true, func(row *content.Boss) int { return row.ArmContactDamage }},
-		{"a floodgate arm hung at the frame", 2, func(b *boss) physics.Box { return b.arms[0] }, false, nil},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			r := zoneBossRun(t, tc.zone, nil)
-			at := tc.set(r.boss)
-			h := r.body.Bounds()
-			r.body.Translate(at.X-h.X, at.Bottom()-h.Bottom())
-			r.events = r.events[:0]
-			r.touchHero()
-			hurt, ok := eventOf(r.events, EventHurt)
-			if !tc.hurts {
-				if ok {
-					t.Fatalf("touching it reported %+v, want no hurt", hurt)
-				}
-				return
-			}
-			if want := tc.dmg(r.boss.row); !ok || hurt.Damage != want || hurt.Source != r.boss.row.ID+"/contact" {
-				t.Fatalf("touching it reported %+v, %v, want %d from %s/contact", hurt, ok, want, r.boss.row.ID)
-			}
-		})
-	}
-}
-
 func TestAHitLeavesTheHeroInvulnerableForAWhile(t *testing.T) {
 	r := testRun(t, emptyFloor)
 	full := r.Hero().Health
@@ -246,26 +159,6 @@ func TestAHitLeavesTheHeroInvulnerableForAWhile(t *testing.T) {
 	r.Step(Input{})
 	if !slices.Contains(kinds(r.Events()), EventHurt) {
 		t.Fatalf("a hit after the recovery reported %v, want it to land", kinds(r.Events()))
-	}
-}
-
-func TestContactCannotHitEveryStep(t *testing.T) {
-	r, row := lone(t, content.GlyphSaltShellBeast, nil)
-	e := r.enemies[0]
-	hits := 0
-	for range StepRate {
-		box := e.box()
-		h := r.body.Bounds()
-		r.body.Translate(box.X-h.X, 0)
-		r.Step(Input{})
-		for _, ev := range r.Events() {
-			if ev.Kind == EventHurt && ev.Source == row.ID+"/contact" {
-				hits++
-			}
-		}
-	}
-	if most := StepRate/steps(r.content.Player.HurtInvulnerable) + 1; hits == 0 || hits > most {
-		t.Fatalf("standing in its body for a second took %d contact hits, want 1 to %d", hits, most)
 	}
 }
 

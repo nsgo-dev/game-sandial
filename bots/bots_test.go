@@ -525,7 +525,8 @@ func TestTheUnlocksParamUnlocksEverything(t *testing.T) {
 // TestTheReportCountsTheRunsToUnlockEverything plays profiles up from fresh over a file's runs: every run reports the unlocks held, which never fall within a profile, and the run that holds them all reports how many runs it took, after which the next run starts a fresh profile.
 func TestTheReportCountsTheRunsToUnlockEverything(t *testing.T) {
 	t.Parallel()
-	cfg, _ := load(t, allPath, 20)
+	// Enough runs for two profiles even when one takes a few runs past the 12 of the goal.
+	cfg, _ := load(t, allPath, 24)
 	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
 	if err != nil {
 		t.Fatal(err)

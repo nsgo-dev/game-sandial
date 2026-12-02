@@ -145,11 +145,12 @@ func TestReadInputReadsEveryActionByName(t *testing.T) {
 	}
 }
 
-// fallOffLedge walks the hero off the right end of a raised floor and returns the run on the step it leaves the ground.
+// fallOffLedge walks the hero off the right end of a raised floor and returns the run on the step it leaves the ground, with no air jumps left, so a press in the air jumps only from the ground.
 func fallOffLedge(t *testing.T) *Run {
 	t.Helper()
 	r := testRun(t, "#..........#\n#..........#\n#..........#\n#P.........#\n####.......#\n#.........E#\n############\n")
 	stepUntil(t, r, Input{MoveX: 1}, 2*StepRate, func() bool { return !r.Hero().Grounded })
+	r.airJumps = 0
 	return r
 }
 

@@ -4,7 +4,6 @@ rows:
     name: 沙蚤
     health: 20
     damage: 6
-    contactDamage: 1
     attackInterval: 1.2s
     windup: 450ms
     speed: 260
@@ -27,7 +26,6 @@ rows:
     shielded: true
     health: 60
     damage: 10
-    contactDamage: 2
     attackInterval: 2s
     windup: 700ms
     speed: 90
@@ -47,7 +45,6 @@ rows:
     name: 拾荒鸟
     health: 30
     damage: 8
-    contactDamage: 1
     attackInterval: 2.5s
     windup: 600ms
     speed: 300
@@ -68,7 +65,6 @@ rows:
     name: 沙鳐
     health: 45
     damage: 12
-    contactDamage: 2
     attackInterval: 3s
     windup: 900ms
     speed: 200
@@ -87,8 +83,7 @@ rows:
   - id: salt_lizard
     name: 盐晶蜥
     health: 100
-    damage: 12
-    contactDamage: 2
+    damage: 16
     attackInterval: 2.5s
     windup: 800ms
     speed: 200
@@ -108,8 +103,7 @@ rows:
     name: 测量无人机
     machine: true
     health: 65
-    damage: 8
-    contactDamage: 1
+    damage: 11
     attackInterval: 1.8s
     windup: 700ms
     speed: 160
@@ -128,8 +122,7 @@ rows:
   - id: salt_pillar_sentinel
     name: 盐柱哨兵
     health: 140
-    damage: 10
-    contactDamage: 2
+    damage: 14
     attackInterval: 3s
     windup: 900ms
     speed: 0
@@ -147,8 +140,7 @@ rows:
   - id: mirror_shade
     name: 镜影
     health: 80
-    damage: 10
-    contactDamage: 2
+    damage: 14
     attackInterval: 2s
     windup: 700ms
     speed: 180
@@ -168,8 +160,7 @@ rows:
     elite: true
     shielded: true
     health: 650
-    damage: 18
-    contactDamage: 3
+    damage: 24
     attackInterval: 2.5s
     windup: 800ms
     speed: 120
@@ -191,8 +182,7 @@ rows:
     name: 城防机械
     machine: true
     health: 100
-    damage: 20
-    contactDamage: 1
+    damage: 35
     attackInterval: 3s
     windup: 1100ms
     speed: 80
@@ -211,8 +201,7 @@ rows:
   - id: canyon_vulture
     name: 峡谷秃鹫
     health: 45
-    damage: 12
-    contactDamage: 2
+    damage: 21
     attackInterval: 2.2s
     windup: 700ms
     speed: 320
@@ -232,8 +221,7 @@ rows:
   - id: cliff_worm
     name: 崖壁蠕虫
     health: 55
-    damage: 14
-    contactDamage: 2
+    damage: 24
     attackInterval: 2.5s
     windup: 800ms
     speed: 160
@@ -252,8 +240,7 @@ rows:
   - id: runaway_gondola
     name: 失控吊篮
     health: 70
-    damage: 18
-    contactDamage: 2
+    damage: 32
     attackInterval: 3s
     windup: 900ms
     speed: 160
@@ -276,8 +263,7 @@ rows:
     elite: true
     shielded: true
     health: 560
-    damage: 24
-    contactDamage: 3
+    damage: 42
     attackInterval: 2.5s
     windup: 800ms
     speed: 140
@@ -300,8 +286,7 @@ rows:
     name: 虫群机械
     machine: true
     health: 20
-    damage: 6
-    contactDamage: 1
+    damage: 7
     attackInterval: 1.6s
     windup: 400ms
     speed: 300
@@ -320,8 +305,7 @@ rows:
   - id: ambusher
     name: 伏击者
     health: 95
-    damage: 22
-    contactDamage: 3
+    damage: 24
     attackInterval: 3s
     windup: 700ms
     speed: 240
@@ -340,8 +324,7 @@ rows:
   - id: spore_cap
     name: 孢子菇
     health: 55
-    damage: 10
-    contactDamage: 1
+    damage: 11
     attackInterval: 2.5s
     windup: 800ms
     speed: 60
@@ -365,8 +348,7 @@ rows:
     name: 藤缠机甲
     machine: true
     health: 150
-    damage: 12
-    contactDamage: 2
+    damage: 13
     attackInterval: 3.5s
     windup: 1000ms
     speed: 100
@@ -389,8 +371,7 @@ rows:
     name: 母巢
     elite: true
     health: 1100
-    damage: 10
-    contactDamage: 2
+    damage: 11
     attackInterval: 4s
     windup: 1200ms
     speed: 0
@@ -412,8 +393,7 @@ rows:
   - id: time_lagger
     name: 时滞者
     health: 90
-    damage: 24
-    contactDamage: 3
+    damage: 31
     attackInterval: 2.5s
     windup: 800ms
     speed: 0
@@ -433,8 +413,7 @@ rows:
     name: 守门人
     elite: true
     health: 900
-    damage: 28
-    contactDamage: 4
+    damage: 36
     attackInterval: 2s
     windup: 600ms
     speed: 220
@@ -458,8 +437,7 @@ rows:
     name: 林冠枝爪
     machine: true
     health: 140
-    damage: 12
-    contactDamage: 2
+    damage: 16
     attackInterval: 2.4s
     windup: 700ms
     speed: 260

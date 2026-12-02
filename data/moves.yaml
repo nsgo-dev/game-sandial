@@ -4,130 +4,66 @@ rows:
     move: leap
     name: 扑跳
     tip: 它伏低身子就要扑过来，闪避穿过去或跳到一旁。
-  - attacker: sand_flea
-    move: contact
-    name: 碰撞
-    tip: 沙蚤成群贴身乱跳，别站在它们中间，往外拉开再打。
   - attacker: rust_crab_guard
     move: snap
     name: 钳击
     tip: 盾在前面，钳子只夹身前的地面；绕到它背后，或跳过它再打。
-  - attacker: rust_crab_guard
-    move: contact
-    name: 碰撞
-    tip: 它转身很慢，别贴在它盾前；跳到它身后就安全了。
   - attacker: scavenger_bird
     move: dive
     name: 俯冲
     tip: 它在空中闪信号就要贴地横扫，跳起来或闪避穿过去。
-  - attacker: scavenger_bird
-    move: contact
-    name: 碰撞
-    tip: 俯冲后它会爬升，别在它回升的路上跳；用上劈打它。
   - attacker: sand_ray
     move: burst
     name: 破土
     tip: 地面鼓起的地方它马上要冲出来，立刻离开那块地面。
-  - attacker: sand_ray
-    move: contact
-    name: 碰撞
-    tip: 它冲出地面后会落回原处，等它钻回地下再靠近。
   - attacker: salt_lizard
     move: charge
     name: 冲撞
     tip: 它停下来闪一下就会直线冲过来，跳过去或闪避穿过。
-  - attacker: salt_lizard
-    move: contact
-    name: 碰撞
-    tip: 冲撞停下的那一刻最安全，从侧后方打它，别站在它正面。
   - attacker: survey_drone
     move: shot
     name: 射击
     tip: 它瞄的是你闪信号时站的地方，信号一亮就挪开。
-  - attacker: survey_drone
-    move: contact
-    name: 碰撞
-    tip: 它总和你拉开距离，追它时别撞进它身体，跳起来用攻击够它。
   - attacker: salt_pillar_sentinel
     move: pulse
     name: 震波
     tip: 它不会动，震波沿地面向两侧扩散，在它闪信号时跳起来。
-  - attacker: salt_pillar_sentinel
-    move: contact
-    name: 碰撞
-    tip: 它站着不动，打完一轮就退开，别一直贴着它。
   - attacker: mirror_shade
     move: rise
     name: 倒影突袭
     tip: 它只能在你踩着水时打到你，离开水面就安全了。
-  - attacker: mirror_shade
-    move: contact
-    name: 碰撞
-    tip: 站在水里时它就在脚下，攻击完马上上岸。
   - attacker: salt_shell_beast
     move: slam
     name: 砸地
     tip: 它砸的是身前的地面，退到砸击范围外，砸完再上前打。
-  - attacker: salt_shell_beast
-    move: contact
-    name: 碰撞
-    tip: 厚壳让它很耐打，别站在它面前硬拼，打一下就退。
   - attacker: city_defense_mech
     move: smash
     name: 重锤
     tip: 它抬手要很久，看到信号就退开，锤落地后再上去打。
-  - attacker: city_defense_mech
-    move: contact
-    name: 碰撞
-    tip: 击退推不动它，别指望把它打开；从它头顶跳过去。
   - attacker: canyon_vulture
     move: swoop
     name: 飞扑
     tip: 它冲向信号亮起时你站的位置，信号一亮就换位置或闪避。
-  - attacker: canyon_vulture
-    move: contact
-    name: 碰撞
-    tip: 它会飞到你头顶，往上跳时小心撞到它，用上劈打它。
   - attacker: cliff_worm
     move: burst
     name: 破墙
     tip: 它在墙里爬到和你一样高才冲出，墙面一闪就离开那个高度。
-  - attacker: cliff_worm
-    move: contact
-    name: 碰撞
-    tip: 冲出后它会缩回墙里，别贴着墙站。
   - attacker: runaway_gondola
     move: ram
     name: 撞击
     tip: 它沿绳索冲过来，跳开它的路线；砍断绳子它就会掉下去。
-  - attacker: runaway_gondola
-    move: contact
-    name: 碰撞
-    tip: 吊篮挂在绳下来回跑，别站在它的高度上，打它头上的绳子。
   - attacker: city_guard_captain
     move: strike
     name: 挥砍
     tip: 它的挥砍有护盾挡着前面，绕到背后打，信号亮时退开。
-  - attacker: city_guard_captain
-    move: contact
-    name: 碰撞
-    tip: 它会叫来援兵，别被夹在它和援兵中间，先清掉小兵。
   - attacker: swarm_mech
     move: dart
     name: 突刺
     tip: 虫群一只接一只突刺，盯住闪信号的那只，闪避穿过去。
-  - attacker: swarm_mech
-    move: contact
-    name: 碰撞
-    tip: 它们围在身边乱窜，用范围攻击或跳到高处再打。
   - attacker: ambusher
     move: lunge
     name: 伏击
     tip: 看起来像残骸的东西可能是它，靠近可疑的残骸时准备闪避。
-  - attacker: ambusher
-    move: contact
-    name: 碰撞
-    tip: 现身后它会像冲锋者一样直冲，从侧面打它，别挡在它前面。
   - attacker: spore_cap
     move: puff
     name: 孢子喷发
@@ -136,10 +72,6 @@ rows:
     move: fog
     name: 孢子雾
     tip: 它倒下后会留下一团雾，持续伤人，马上走出雾里。
-  - attacker: spore_cap
-    move: contact
-    name: 碰撞
-    tip: 它慢慢挪近，打倒它前想好自己往哪退，别在它身上停留。
   - attacker: vine_mech
     move: grab
     name: 藤蔓缠绕
@@ -148,26 +80,14 @@ rows:
     move: squeeze
     name: 勒紧
     tip: 被缠住后连按闪避就能挣脱，越快越少挨勒。
-  - attacker: vine_mech
-    move: contact
-    name: 碰撞
-    tip: 它会一直走向你，别站着等，打完就拉开距离。
   - attacker: brood_mother
     move: slam
     name: 震地
     tip: 它不会动，靠近就会砸地，打两下就退出它的范围。
-  - attacker: brood_mother
-    move: contact
-    name: 碰撞
-    tip: 它身边的小怪会越来越多，先清小怪再贴近它。
   - attacker: time_lagger
     move: counter
     name: 反击
     tip: 打它一下它就会闪到你背后反击，出手后立刻转身准备闪避。
-  - attacker: time_lagger
-    move: contact
-    name: 碰撞
-    tip: 它反击后会停在原地，别撞上去，等它站定再打。
   - attacker: gatekeeper
     move: slash
     name: 复制·斩
@@ -188,18 +108,10 @@ rows:
     move: throw
     name: 复制·投掷
     tip: 你刚用技能，它会沿地面掷出一击，跳过去就行。
-  - attacker: gatekeeper
-    move: contact
-    name: 碰撞
-    tip: 守门人很结实，碰一下就疼，换着招式打它，别贴身站着。
   - attacker: canopy_claw
     move: swoop
     name: 飞扑
     tip: 枝爪冲向信号亮起时你站的位置，信号一亮就换位置。
-  - attacker: canopy_claw
-    move: contact
-    name: 碰撞
-    tip: 枝爪在你头顶盘旋，往上跳时留意它，用上劈打它。
   - attacker: tide_bell
     move: strike
     name: 落钟
@@ -216,10 +128,6 @@ rows:
     move: backflow
     name: 倒灌
     tip: 沙子会落在地上的阴影处，看到阴影就离开那里。
-  - attacker: tide_bell
-    move: contact
-    name: 碰撞
-    tip: 钟体下沉时别站在它正下方，从侧面打。
   - attacker: surveyor
     move: scan
     name: 扫描
@@ -236,10 +144,6 @@ rows:
     move: cross
     name: 交叉扫描
     tip: 两道激光从两侧墙壁同时扫来，只有两根盐柱之间是安全的。
-  - attacker: surveyor
-    move: contact
-    name: 碰撞
-    tip: 它的头跪下时别撞进身体里，站在旁边打。
   - attacker: floodgate
     move: slam
     name: 重臂
@@ -256,10 +160,6 @@ rows:
     move: clap
     name: 合击
     tip: 两只机械臂同时砸下，一只砸你，一只砸对面，往两者之间闪。
-  - attacker: floodgate
-    move: contact
-    name: 碰撞
-    tip: 机械臂卡在地上时别撞上去，趁它的头落地时攻击。
   - attacker: canopy
     move: sweep
     name: 横扫
@@ -272,10 +172,6 @@ rows:
     move: scatter
     name: 散落
     tip: 虫群机械落在阴影处，一处就在你头上，避开阴影，落地后清掉它们。
-  - attacker: canopy
-    move: contact
-    name: 碰撞
-    tip: 分裂后先打掉枝爪，别贴着树干站。
   - attacker: giant_sundial
     move: gnomon
     name: 晷针横扫
@@ -296,10 +192,6 @@ rows:
     move: shade
     name: 日影
     tip: 晷盘中心藏起来时它的影子会伤人，别站在影子里。
-  - attacker: giant_sundial
-    move: contact
-    name: 碰撞
-    tip: 别撞上晷盘，在它中心露出时攻击。
   - attacker: salt_crust
     move: collapse
     name: 盐壳塌陷

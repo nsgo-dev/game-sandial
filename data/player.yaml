@@ -13,6 +13,10 @@ rows:
     startWeapon: dagger
     width: 44
     height: 84
+    airJumps: 1
+    airJumpSpeed: 980
+    ledgeReach: 40
+    ledgeClimb: 150ms
     coyoteTime: 100ms
     jumpBuffer: 120ms
     jumpSpeed: 1090
