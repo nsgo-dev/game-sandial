@@ -32,7 +32,15 @@ func (r *Relic) id() string { return r.ID }
 // Describe returns Text with the effect's parameters filled in, such as "闪避后 1 秒内的攻击，让敌人减速 40%，持续 2 秒".
 func (r *Relic) Describe() string {
 	// validate refused every text whose placeholders do not fill.
-	s, _ := r.Effect.describe(r.Text)
+	return r.DescribeText(r.Text)
+}
+
+// DescribeText returns text, Text or a translation of it naming the same parameters, with the effect's parameters filled in.
+func (r *Relic) DescribeText(text string) string {
+	s, err := r.Effect.describe(text)
+	if err != nil {
+		return r.Describe()
+	}
 	return s
 }
 

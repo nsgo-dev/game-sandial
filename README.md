@@ -23,7 +23,8 @@
 - 60 relics across six tags, with set bonuses at 2, 4 and 6.
 - Five zones from dawn to dusk, each ending in a boss; a run takes 35 to 40 minutes.
 - Unlocks carry over between runs, but stats never do; ten echo tiers after the first clear.
-- Keyboard, controller and touch, with quit-and-resume between any two rooms.
+- Keyboard, controller and touch, with quit-and-resume between any two rooms, pause at any time and touch controls you can move and resize.
+- Chinese and English.
 
 ## Run
 
@@ -44,6 +45,7 @@ go tool nsgo dev -target android
 | Jump | Space, K | South (A / ×) | JUMP |
 | Dodge | L, Left Shift | East (B / ○) | DODGE |
 | Skill | I | North (Y / △) | SKILL |
+| Pause | Esc, P | Start | Pause button at the top |
 
 Attacks and skills go where the hero faces. Hold up while attacking to strike upward, or down in the air to strike downward; a down strike that lands bounces the hero up and gives back a dodge in the air. The dodge dashes toward the held direction, or ahead, and passes through enemies, whose bodies otherwise hurt to touch.
 

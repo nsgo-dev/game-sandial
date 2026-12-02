@@ -5,5 +5,5 @@ import "embed"
 
 // FS holds the tables, by file name, and the room layouts under rooms/.
 //
-//go:embed *.yaml rooms/*.yaml
+//go:embed *.yaml rooms/*.yaml l10n/*.yaml
 var FS embed.FS

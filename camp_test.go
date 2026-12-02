@@ -21,21 +21,35 @@ func endOneRoomRun(t *testing.T, app *nsgotest.App, a *app) {
 	}
 	a.run, a.cleared = one, 0
 	play(app, a, keyboard{app}, 30*time.Second)
-	if a.run.State() != sim.Cleared || a.camp == nil {
-		t.Fatalf("the run ended %v with the camp %v, want cleared and the camp open", a.run.State(), a.camp)
+	if _, ok := a.top().(*resultsScreen); a.run.State() != sim.Cleared || !ok {
+		t.Fatalf("the run ended %v with %T open, want cleared and the results", a.run.State(), a.top())
+	}
+	press(app, "KeyJ", time.Second)
+	if a.camp == nil || a.top() != nil {
+		t.Fatalf("after the results the camp is %v with %T over it, want the camp", a.camp, a.top())
 	}
 }
 
-// tap presses the game canvas at pt in game points, as a finger or the mouse does.
+// press waits wait, then presses and releases the key at code.
+func press(app *nsgotest.App, code string, wait time.Duration) {
+	app.Advance(wait)
+	app.KeyCodeDown(code)
+	app.Advance(2 * frame)
+	app.KeyCodeUp(code)
+	app.Advance(2 * frame)
+}
+
+// tap presses the game canvas at pt in interface points, as a finger or the mouse does.
 func tap(app *nsgotest.App, a *app, pt core.Point) {
-	at := a.viewport.GameToView(a.currentViewSize(), pt)
+	k := core.Points(a.uiK)
+	at := a.viewport.GameToView(a.currentViewSize(), core.Point{X: pt.X * k, Y: pt.Y * k})
 	app.PressAt("game-canvas", at)
 	app.Advance(2 * frame)
 }
 
 // tileCenter returns the middle of camp tile i, or of the tile that sets out when i is past the unlocks.
 func tileCenter(a *app, i int) core.Point {
-	tiles, depart, _ := campLayout(len(a.content.Unlocks), float32(a.virtual.Width))
+	tiles, depart, _ := campLayout(len(a.content.Unlocks), a.ui)
 	r := depart
 	if i < len(tiles) {
 		r = tiles[i]
@@ -64,9 +78,10 @@ func TestAnEndedRunIsKeptInTheProfileAndTheCampOpensOnTheNextLaunch(t *testing.T
 		t.Fatalf("the cleared run left the profile at %+v, want one run, the coast reached and the merge relics granted", p)
 	}
 
-	app2, b := startGame(t, nsgotest.Storage(storageOf(app)))
+	app2, b := launch(t, nsgotest.Storage(storageOf(app)))
+	press(app2, "KeyJ", time.Second)
 	if b.camp == nil || b.camp.brought != -1 || b.profile.Runs != 1 {
-		t.Fatalf("launching again shows the camp %+v with the profile %+v, want the camp and the run kept", b.camp, b.profile)
+		t.Fatalf("starting from the title again shows the camp %+v with the profile %+v, want the camp and the run kept", b.camp, b.profile)
 	}
 	app2.Advance(time.Second)
 	tap(app2, b, tileCenter(b, len(b.content.Unlocks)))
@@ -166,8 +181,10 @@ func TestScreenshotsOfTheCamp(t *testing.T) {
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 			return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, s core.Size) {
 				viewport.Draw(d, s, func(d *core.Drawing, virtual core.Size) {
+					k := uiScale(viewport.Layout(s).ScaleX)
 					drawRun(d, run, virtual, neutral, nil)
-					drawCamp(d, a, virtual)
+					d.Scale(k, k)
+					drawCamp(d, a, core.Size{Width: virtual.Width / core.Points(k), Height: virtual.Height / core.Points(k)})
 				})
 			}}
 		}, nsgotest.Size(size.w, size.h))

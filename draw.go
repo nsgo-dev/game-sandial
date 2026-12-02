@@ -59,8 +59,15 @@ func camera(run *sim.Run, size core.Size) (x, y float32) {
 
 // drawRun draws run on the virtual canvas of size, grading the world by g and leaving the HUD over it as painted.
 func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim) {
+	drawWorld(d, run, size, g, hero, 0, 0)
+	drawHUD(d, run, size, false)
+}
+
+// drawWorld draws the world of run on the virtual canvas of size, the camera moved by a shake of sx, sy, and grades it by g.
+func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim, sx, sy float32) {
 	vw, vh := float32(size.Width), float32(size.Height)
 	camX, camY := camera(run, size)
+	camX, camY = camX+sx, camY+sy
 
 	d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
 	// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
@@ -148,15 +155,15 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroA
 	d.Restore()
 	g.apply(d, vw, vh)
 	drawGripPrompt(d, run.Hero(), camX, camY)
-	drawHealth(d, run.Hero())
-	drawSkill(d, run.Hero(), run.Weapon())
-	drawShells(d, run.Hero())
-	drawTags(d, run.Tags(), run.Content().Sets)
-	drawRoute(d, run, vw)
-	drawParts(d, run.Parts(), vw)
+}
+
+// drawHUD draws the HUD of run over the world in an interface of size, with the finer numbers when detail says so, and the choice or shop open.
+func drawHUD(d *core.Drawing, run *sim.Run, size core.Size, detail bool) {
+	vw, vh := float32(size.Width), float32(size.Height)
+	drawBars(d, run, size, detail)
 	drawNotice(d, run, vw, vh)
 	drawZoneCard(d, run, vw, vh)
-	if fighting && !boss.Beaten {
+	if boss, fighting := run.Boss(); fighting && !boss.Beaten {
 		drawBossHealth(d, boss, vw)
 	}
 	if ch, ok := run.Choice(); ok {
@@ -167,23 +174,35 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroA
 	}
 }
 
-// hudFont is the font of the HUD's text.
-var hudFont = core.Font{Size: 32, Weight: core.FontWeightSemibold, Language: "zh-CN"}
+// drawBars draws the HUD's corners: health, the skill, the shells, the tags, the route and the parts, with the finer numbers when detail says so.
+func drawBars(d *core.Drawing, run *sim.Run, size core.Size, detail bool) {
+	vw := float32(size.Width)
+	drawHealth(d, run.Hero(), detail)
+	drawSkill(d, run.Hero(), run.Weapon())
+	drawShells(d, run.Hero())
+	drawTags(d, run.Tags(), run.Content().Sets)
+	drawRoute(d, run, vw)
+	drawParts(d, run.Parts(), vw)
+	if detail {
+		d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
+		d.FillText(tr("hud.relics", "count", len(run.Relics())), vw-48, 152, smallFont)
+	}
+}
 
 // drawRoute draws the zone, the hero's place on the route and the wave of a combat room in the top right corner.
 func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	loc := run.Location()
-	text := fmt.Sprintf("%s  %d/%d", run.Zone().Name, loc.Room+1, loc.Rooms)
+	text := fmt.Sprintf("%s  %d/%d", tx(run.Zone().Name), loc.Room+1, loc.Rooms)
 	switch loc.Kind {
 	case sim.RoomChest:
-		text += "  宝箱"
+		text += "  " + tr("room.chest")
 	case sim.RoomEvent:
-		text += "  事件"
+		text += "  " + tr("room.event")
 	case sim.RoomChallenge:
-		text += "  挑战"
+		text += "  " + tr("room.challenge")
 	}
 	if w, n := run.Wave(); n > 0 {
-		text += fmt.Sprintf("  第 %d/%d 波", w, n)
+		text += "  " + tr("hud.wave", "wave", w, "waves", n)
 	}
 	d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle)
 	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)
@@ -196,26 +215,26 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	if ch, ok := run.Challenge(); ok {
 		switch {
 		case ch.Failed:
-			lines = []string{"挑战失败"}
+			lines = []string{tr("challenge.failed")}
 		case ch.Kind == sim.ChallengeTimeLimit:
-			lines = []string{fmt.Sprintf("限时挑战  %.1f 秒", float64(ch.Left)/float64(sim.StepRate))}
+			lines = []string{tr("challenge.time", "seconds", fmt.Sprintf("%.1f", float64(ch.Left)/float64(sim.StepRate)))}
 		case ch.Kind == sim.ChallengeNoDamage:
-			lines = []string{"无伤挑战：不受伤害击败全部敌人"}
+			lines = []string{tr("challenge.nodamage")}
 		}
 	} else {
 		switch {
 		case placeholderBoss(run):
 			name := z.Boss
 			if b := run.Content().Boss(z.Boss); b != nil {
-				name = b.Name
+				name = tx(b.Name)
 			}
-			lines = []string{name + "还没有到来", "出口已经打开"}
+			lines = []string{tr("boss.absent", "boss", name), tr("boss.absent.exit")}
 		case run.Location().Kind == sim.RoomCamp:
 			name := z.Boss
 			if b := run.Content().Boss(z.Boss); b != nil {
-				name = b.Name
+				name = tx(b.Name)
 			}
-			lines = []string{"营地：生命已回复", "下一个 Boss：" + name, z.BossHint}
+			lines = []string{tr("camp.rest"), tr("camp.nextboss", "boss", name), tx(z.BossHint)}
 		default:
 			return
 		}
@@ -536,11 +555,11 @@ func drawSkill(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 		d.SetStrokeColor(colScarf).BeginPath().Ellipse(x, y, r+8, r+8).Stroke()
 	}
 	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
-	d.SetFillColor(colInk).FillText(w.Name, x+r+20, y, hudFont)
+	d.SetFillColor(colInk).FillText(tx(w.Name), x+r+20, y, hudFont)
 }
 
-// drawHealth draws the health bar in the top left corner.
-func drawHealth(d *core.Drawing, h sim.Hero) {
+// drawHealth draws the health bar in the top left corner, and with detail its numbers on it.
+func drawHealth(d *core.Drawing, h sim.Hero, detail bool) {
 	const x, y, w, ht = 48, 40, 360, 28
 	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
 	d.BeginPath().Rect(x, y, w, ht).Fill()
@@ -548,6 +567,10 @@ func drawHealth(d *core.Drawing, h sim.Hero) {
 		d.SetFillColor(colHealth).FillRect(x, y, w*float32(h.Health)/float32(h.MaxHealth), ht)
 	}
 	d.BeginPath().Rect(x, y, w, ht).Stroke()
+	if detail {
+		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
+		d.FillText(fmt.Sprintf("%d/%d", h.Health, h.MaxHealth), x+w/2, y+ht/2, core.Font{Size: 22, Weight: core.FontWeightBold, Language: smallFont.Language})
+	}
 }
 
 // drawPlayback marks a watched recording: a play sign and how far it has played, along the top right.
@@ -1056,7 +1079,7 @@ func drawBossHealth(d *core.Drawing, b sim.Boss, vw float32) {
 	const w, ht, y = 720, 24, 190
 	x := (vw - w) / 2
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle)
-	d.SetFillColor(colInk).FillText(b.Name, vw/2, y-34, hudFont)
+	d.SetFillColor(colInk).FillText(tx(b.Name), vw/2, y-34, hudFont)
 	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
 	d.BeginPath().Rect(x, y, w, ht).Fill()
 	if b.MaxHealth > 0 && b.Health > 0 {

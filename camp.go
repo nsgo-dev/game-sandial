@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -27,9 +26,9 @@ func (a *app) loadProfile() {
 	case err == nil || errors.Is(err, save.ErrNotFound):
 		return
 	case errors.Is(err, save.ErrFutureVersion):
-		a.profileNote = "进度档来自更新版本的游戏，这次的进度不会保存。"
+		a.profileNote = tr("profile.future")
 	default:
-		a.profileNote = "进度档读不了，这次的进度不会保存。"
+		a.profileNote = tr("profile.broken")
 	}
 	a.profile = sim.Profile{}
 	a.profileLocked = true
@@ -42,11 +41,12 @@ func (a *app) keepProfile() {
 	}
 }
 
-// bringBack adds what run brought back to the profile, which it ended or the player gave up, and opens the camp screen with it.
-func (a *app) bringBack(run *sim.Run) {
+// bringBack adds what run brought back to the profile, which it ended or the player gave up, opens the camp screen with it and returns the results that show before it.
+func (a *app) bringBack(run *sim.Run, outcome int) *resultsScreen {
 	granted := a.profile.Record(a.content, run)
 	a.keepProfile()
 	a.camp = &camp{brought: run.Memories(), granted: granted, cleared: run.State() == sim.Cleared, held: sim.Input{Attack: true, Jump: true}}
+	return &resultsScreen{run: run, outcome: outcome, memories: run.Memories(), granted: granted}
 }
 
 // camp is the screen between runs: the memories held, a tile for each unlock to buy or start option to pick, and a tile that sets out on the next run.
@@ -71,18 +71,22 @@ func (r rect) has(p core.Point) bool {
 	return float32(p.X) >= r.x && float32(p.X) < r.x+r.w && float32(p.Y) >= r.y && float32(p.Y) < r.y+r.h
 }
 
-// campLayout places the camp screen's n unlock tiles in rows across the middle of a vw-wide screen, the tile that sets out in the top right under the HUD, out of the way of the touch controls along the bottom, and the text of the tile under the cursor below the rows.
-func campLayout(n int, vw float32) (tiles []rect, depart, info rect) {
-	const tw, th, gap = 320, 124, 22
-	gw := float32(campCols*tw + (campCols-1)*gap)
+// campLayout places the camp screen's n unlock tiles in rows across the middle of an interface of size, the tile that sets out in the top right under the HUD, out of the way of the touch controls along the bottom, and the text of the tile under the cursor below the rows. An interface less than 1000 points tall, as a phone's, gets lower tiles closer together.
+func campLayout(n int, size core.Size) (tiles []rect, depart, info rect) {
+	vw, vh := float32(size.Width), float32(size.Height)
+	tw, th, gap, y0, top := float32(320), float32(124), float32(22), float32(244), float32(132)
+	if vh < 1000 {
+		th, gap, y0, top = 108, 14, 168, 52
+	}
+	tw = min(tw, (vw-2*margin-(campCols-1)*gap)/campCols)
+	gw := campCols*tw + (campCols-1)*gap
 	x0 := (vw - gw) / 2
-	y0 := float32(244)
 	for i := range n {
 		tiles = append(tiles, rect{x0 + float32(i%campCols)*(tw+gap), y0 + float32(i/campCols)*(th+gap), tw, th})
 	}
 	rows := float32((n + campCols - 1) / campCols)
-	depart = rect{x0 + gw - 320, 132, 320, 92}
-	info = rect{x0, y0 + rows*(th+gap) + 4, gw, 116}
+	depart = rect{x0 + gw - 320, top, 320, 104}
+	info = rect{x0, y0 + rows*(th+gap) + 4, gw, 96}
 	return tiles, depart, info
 }
 
@@ -128,7 +132,7 @@ func (a *app) tapCamp(pt core.Point) {
 	if p == nil || !p.ready(a) {
 		return
 	}
-	tiles, depart, _ := campLayout(len(a.content.Unlocks), float32(a.virtual.Width))
+	tiles, depart, _ := campLayout(len(a.content.Unlocks), a.ui)
 	if depart.has(pt) {
 		p.cursor = len(tiles)
 		a.campAct(p.cursor)
@@ -190,39 +194,39 @@ func campStatus(c *content.Content, p *sim.Profile, row *content.Unlock) (string
 	switch {
 	case p.Holds(row) && row.Kind == content.UnlockStart:
 		if !slices.Contains(p.Start, row.ID) {
-			return "已解锁 · 这局不用", colScarf
+			return tr("camp.unused"), colScarf
 		}
 		if row.Start == content.StartWeapon {
 			if w := c.Weapon(p.Weapon); w != nil {
-				return "开局使用 · " + w.Name, colInk
+				return tr("camp.used.weapon", "weapon", tx(w.Name)), colInk
 			}
 		}
-		return "开局使用", colInk
+		return tr("camp.used"), colInk
 	case p.Holds(row):
-		return "已解锁", colScarf
+		return tr("camp.unlocked"), colScarf
 	case !p.Reached(row):
-		when := milestoneName(c, row.After) + "后"
+		when := milestoneName(c, row.After)
 		if row.Auto() {
-			return when + "解锁", colScarf
+			return tr("camp.after.auto", "when", when), colScarf
 		}
-		return fmt.Sprintf("%s · %d 回忆", when, row.Cost), colScarf
+		return tr("camp.after.cost", "when", when, "cost", row.Cost), colScarf
 	case p.Memories < row.Cost:
-		return fmt.Sprintf("%d 回忆", row.Cost), colHealth
+		return tr("camp.cost", "cost", row.Cost), colHealth
 	}
-	return fmt.Sprintf("%d 回忆", row.Cost), colInk
+	return tr("camp.cost", "cost", row.Cost), colInk
 }
 
-// milestoneName names a milestone after a verb, short enough for a tile, such as "到大陆中心".
+// milestoneName names a milestone short enough for a tile, such as "到大陆中心".
 func milestoneName(c *content.Content, after string) string {
 	if after == content.AfterClear {
-		return "通关"
+		return tr("milestone.clear")
 	}
 	if z := c.Zone(after); z != nil {
-		return "到" + z.Name
+		return tr("milestone.zone", "zone", tx(z.Name))
 	}
 	for _, ev := range c.Events {
 		if ev.ID == after {
-			return "遇到" + ev.Name
+			return tr("milestone.event", "event", tx(ev.Name))
 		}
 	}
 	return after
@@ -234,65 +238,67 @@ func unlockText(c *content.Content, row *content.Unlock) string {
 	switch row.Kind {
 	case content.UnlockWeapon:
 		if w := c.Weapon(row.Weapon); w != nil {
-			return "武器加入掉落和商店：" + w.Text
+			return tr("unlock.weapon", "text", tx(w.Text))
 		}
 	case content.UnlockRelics:
 		for _, id := range row.Relics {
 			if r := c.Relic(id); r != nil {
-				names = append(names, r.Name)
+				names = append(names, tx(r.Name))
 			}
 		}
-		return "遗物加入掉落和商店：" + strings.Join(names, "、")
+		return tr("unlock.relics", "names", strings.Join(names, tr("list.sep")))
 	case content.UnlockEvents:
 		for _, id := range row.Events {
 			for _, ev := range c.Events {
 				if ev.ID == id {
-					names = append(names, ev.Name)
+					names = append(names, tx(ev.Name))
 				}
 			}
 		}
-		return "支线事件：" + strings.Join(names, "、")
+		return tr("unlock.events", "names", strings.Join(names, tr("list.sep")))
 	case content.UnlockStart:
 		switch row.Start {
 		case content.StartRelic:
-			return fmt.Sprintf("开局从 %d 个普通遗物里选 1 个。解锁后点一下切换这局用不用", row.Amount)
+			return tr("unlock.start.relic", "count", row.Amount)
 		case content.StartParts:
-			return fmt.Sprintf("开局多带 %d 零件。解锁后点一下切换这局用不用", row.Amount)
+			return tr("unlock.start.parts", "count", row.Amount)
 		case content.StartWeapon:
-			return "开局从已解锁的武器里选 1 把。解锁后每点一下换一把，换完一轮就不用"
+			return tr("unlock.start.weapon")
 		}
 	}
 	return ""
 }
 
-// drawCamp draws the camp screen over the run that ended.
+// drawCamp draws the camp screen over the run that ended, in an interface of size.
 func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	p, c, pr := a.camp, a.content, &a.profile
 	vw, vh := float32(size.Width), float32(size.Height)
 	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
-	tiles, depart, info := campLayout(len(c.Unlocks), vw)
+	tiles, depart, info := campLayout(len(c.Unlocks), size)
 	x0 := tiles[0].x
 
 	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
-	d.FillText(fmt.Sprintf("回忆 %d", pr.Memories), x0, 150, titleFont)
+	d.FillText(tr("camp.memories", "count", pr.Memories), x0, depart.y+28, titleFont)
 	var lines []string
 	switch {
 	case p.brought >= 0 && p.cleared:
-		lines = append(lines, fmt.Sprintf("通关了，带回 %d 点回忆", p.brought))
+		lines = append(lines, tr("camp.brought.cleared", "count", p.brought))
 	case p.brought >= 0:
-		lines = append(lines, fmt.Sprintf("这一局带回 %d 点回忆", p.brought))
+		lines = append(lines, tr("camp.brought", "count", p.brought))
 	}
 	if len(p.granted) > 0 {
 		var names []string
 		for _, g := range p.granted {
-			names = append(names, g.Name)
+			names = append(names, tx(g.Name))
 		}
-		lines = append(lines, "解锁了 "+strings.Join(names, "、"))
+		lines = append(lines, tr("results.granted", "names", strings.Join(names, tr("list.sep"))))
 	}
 	if a.profileNote != "" {
 		lines = append(lines, a.profileNote)
 	}
-	d.FillText(strings.Join(lines, " · "), x0, 202, smallFont)
+	for k, l := range wrap(d, strings.Join(lines, " · "), depart.x-x0-32, smallFont) {
+		d.FillText(l, x0, depart.y+76+float32(k)*34, smallFont)
+	}
 
 	box := func(r rect, on, lit bool) {
 		line, fill := colInk, colCloak
@@ -313,14 +319,15 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 		box(t, p.cursor == i, pr.Holds(row))
 		d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk)
 		lift := lifted(p.cursor == i)
-		d.FillText(row.Name, t.x+t.w/2, t.y+44-lift, titleFont)
+		name := tx(row.Name)
+		d.FillText(name, t.x+t.w/2, t.y+t.h*0.34-lift, fitFont(d, name, t.w-24, titleFont))
 		status, col := campStatus(c, pr, row)
-		d.SetFillColor(col).FillText(status, t.x+t.w/2, t.y+92-lift, smallFont)
+		d.SetFillColor(col).FillText(status, t.x+t.w/2, t.y+t.h*0.74-lift, fitFont(d, status, t.w-20, smallFont))
 	}
 	box(depart, p.cursor == len(tiles), false)
-	d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk).FillText("出发", depart.x+depart.w/2, depart.y+depart.h/2-lifted(p.cursor == len(tiles)), titleFont)
+	d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk).FillText(tr("camp.depart"), depart.x+depart.w/2, depart.y+depart.h/2-lifted(p.cursor == len(tiles)), titleFont)
 
-	text := "开始新的一局，带上已解锁的内容和选好的开局选项"
+	text := tr("camp.depart.text")
 	if p.cursor < len(tiles) {
 		text = unlockText(c, &c.Unlocks[p.cursor])
 	}
@@ -330,8 +337,17 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	}
 	if p.ready(a) {
 		d.SetTextAlign(core.TextAlignCenter).SetFillColor(colCloak)
-		d.FillText("方向选择 · 攻击确认 · 点两下解锁", vw/2, min(info.y+info.h+40, vh-40), hudFont)
+		d.FillText(tr("camp.hint"), vw/2, min(info.y+info.h+40, vh-40), hudFont)
 	}
+}
+
+// fitFont returns font, made smaller as far as two thirds of its size, so text fits width.
+func fitFont(d *core.Drawing, text string, width float32, font core.Font) core.Font {
+	minSize := font.Size * 2 / 3
+	for font.Size > minSize && d.MeasureText(text, font) > width {
+		font.Size -= 2
+	}
+	return font
 }
 
 // lifted returns how far a tile under the cursor rises.
