@@ -20,6 +20,7 @@ bot:
     dodgeLeadMs: 60
     mashPerSecond: 6
     mistimeMs: 300
+    readMs: 10000
     unlocks: fresh
 metrics:
   - name: clear_rate
@@ -172,6 +173,11 @@ metrics:
       kind: event
       key: zone
       aggregate: rate
+    goal:
+      summary: about 70% of novice first runs reach zone 2
+      source: design.md
+      min: 65
+      max: 75
   - name: elite_fight
     label: Elite fight length of wins
     unit: s
@@ -184,6 +190,41 @@ metrics:
     measure:
       kind: counter
       key: memories
+      aggregate: mean
+  - name: clear_relics
+    label: Relics of clears
+    unit: relics
+    measure:
+      kind: timer
+      key: clear_relics
+      aggregate: mean
+  - name: clear_parts
+    label: Parts earned in clears
+    unit: parts
+    measure:
+      kind: timer
+      key: clear_parts
+      aggregate: mean
+  - name: clear_shop_spend
+    label: Parts spent per shop in clears
+    unit: parts
+    measure:
+      kind: timer
+      key: clear_shop_spend
+      aggregate: mean
+  - name: clear_memories
+    label: Memories of clears
+    unit: memories
+    measure:
+      kind: timer
+      key: clear_memories
+      aggregate: mean
+  - name: lost_mid_memories
+    label: Memories of runs lost in zones 2 to 3
+    unit: memories
+    measure:
+      kind: timer
+      key: lost_mid_memories
       aggregate: mean
   - name: unlocks
     label: Unlocks held after every run

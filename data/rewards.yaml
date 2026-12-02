@@ -3,9 +3,9 @@ tables:
   - name: combat
     entries:
       - item: relic_choice
-        weight: 60
+        weight: 35
       - item: supplies
-        weight: 40
+        weight: 65
   - name: elite
     guaranteed:
       - item: elite_relic_choice

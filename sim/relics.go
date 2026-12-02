@@ -265,12 +265,15 @@ func (r *Run) offerRelicChoice(chest bool) {
 	r.open(opts, content.RewardRelicChoice)
 }
 
-// offerBossChoice offers relicChoices options in a random order: bossWeapons weapons other than the one held, and rare or legendary relics for the rest, or common ones while the pool holds neither. Options the pools run short of are left out.
+// offerBossChoice offers relicChoices options in a random order: at the economy table's bossWeaponChance, bossWeapons weapons other than the one held, and rare or legendary relics for the rest, or common ones while the pool holds neither. Options the pools run short of are left out.
 func (r *Run) offerBossChoice() {
 	e := &r.content.Economy
 	weapons := r.weaponPool(nil)
 	random.Shuffle(r.relicRNG, weapons)
 	weapons = weapons[:min(e.BossWeapons, len(weapons))]
+	if len(weapons) > 0 && !r.relicRNG.Chance(e.BossWeaponChance) {
+		weapons = nil
+	}
 	relics := offerRelics(r.relicRNG, rarest(r.relicPool(true)), e.RelicChoices-len(weapons), r.build.counts)
 	var opts []Option
 	for _, w := range weapons {

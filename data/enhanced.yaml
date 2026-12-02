@@ -2,99 +2,99 @@ version: 1
 rows:
   - id: sand_flea
     health: 1.5
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.8
     pack: 1
     placeholder: true
   - id: rust_crab_guard
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.85
     placeholder: true
   - id: scavenger_bird
     health: 1.5
-    damage: 1.4
+    damage: 1.6
     speed: 1.1
     interval: 0.8
     placeholder: true
   - id: sand_ray
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.8
     placeholder: true
   - id: salt_lizard
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.15
     interval: 0.85
     placeholder: true
   - id: survey_drone
     health: 1.5
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.8
     placeholder: true
   - id: salt_pillar_sentinel
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1
     interval: 0.8
     placeholder: true
   - id: mirror_shade
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.85
     placeholder: true
   - id: city_defense_mech
     health: 1.5
-    damage: 1.3
+    damage: 1.5
     speed: 1.1
     interval: 0.85
     placeholder: true
   - id: canyon_vulture
     health: 1.5
-    damage: 1.4
+    damage: 1.6
     speed: 1.1
     interval: 0.85
     placeholder: true
   - id: cliff_worm
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.85
     placeholder: true
   - id: runaway_gondola
     health: 1.5
-    damage: 1.3
+    damage: 1.5
     speed: 1.2
     interval: 0.85
     placeholder: true
   - id: swarm_mech
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.1
     interval: 0.85
     pack: 1
     placeholder: true
   - id: ambusher
     health: 1.5
-    damage: 1.3
+    damage: 1.5
     speed: 1.1
     interval: 0.85
     placeholder: true
   - id: spore_cap
     health: 1.6
-    damage: 1.4
+    damage: 1.6
     speed: 1.2
     interval: 0.85
     placeholder: true
   - id: vine_mech
     health: 1.5
-    damage: 1.3
+    damage: 1.5
     speed: 1.1
     interval: 0.85
     placeholder: true

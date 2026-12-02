@@ -4,7 +4,7 @@ rows:
     name: 潮钟
     behavior: tide_bell
     machine: true
-    health: 800
+    health: 850
     width: 150
     height: 130
     contactDamage: 2
@@ -16,7 +16,7 @@ rows:
     rest: 1200ms
     strikeWindup: 900ms
     sink: 2s
-    waveDamage: 8
+    waveDamage: 9
     waveSpeed: 640
     waveWidth: 44
     waveHeight: 60
@@ -36,7 +36,7 @@ rows:
     behavior: surveyor
     room: surveyor
     machine: true
-    health: 1300
+    health: 1800
     width: 170
     height: 110
     contactDamage: 2
@@ -57,7 +57,7 @@ rows:
     triangulateWidth: 150
     laserTime: 300ms
     stompWindup: 1100ms
-    stompDamage: 14
+    stompDamage: 12
     stompWidth: 180
     stompHeight: 160
     collapse: 240
@@ -68,25 +68,25 @@ rows:
     behavior: floodgate
     room: floodgate
     machine: true
-    health: 1600
+    health: 1400
     width: 200
     height: 140
-    contactDamage: 2
-    armContactDamage: 2
+    contactDamage: 1
+    armContactDamage: 1
     aloft: 520
     towerWidth: 600
     towerHeight: 840
-    pattern: [slam, gates, summon, slam, gates]
+    pattern: [slam, gates, slam, summon, slam, gates]
     opening: 2s
     rest: 1200ms
     slamWindup: 900ms
-    slamDamage: 16
+    slamDamage: 14
     slamWidth: 180
     slams: 4
-    stuck: 3s
+    stuck: 4s
     rebuild: 5s
     gateWindup: 1500ms
-    gateDamage: 18
+    gateDamage: 16
     gateSpeed: 360
     gateHeight: 300
     summonWindup: 1200ms
@@ -99,7 +99,7 @@ rows:
     behavior: canopy
     room: canopy
     machine: true
-    health: 1800
+    health: 2200
     width: 160
     height: 120
     contactDamage: 2
@@ -110,21 +110,21 @@ rows:
     opening: 2s
     rest: 1200ms
     sweepWindup: 1s
-    sweepDamage: 14
+    sweepDamage: 18
     sweepSpeed: 900
     sweepWidth: 80
     sweepHeight: 80
     droop: 2500ms
     rootWindup: 1100ms
     roots: 3
-    rootDamage: 14
+    rootDamage: 18
     rootWidth: 140
     rootHeight: 220
     rootTime: 300ms
     scatterWindup: 1200ms
     scatter: swarm_mech
     scatterCount: 3
-    scatterDamage: 8
+    scatterDamage: 10
     scatterWidth: 120
     secondPhase: 0.5
     claw: canopy_claw
@@ -135,7 +135,7 @@ rows:
     behavior: sundial
     room: sundial
     machine: true
-    health: 5200
+    health: 5800
     width: 160
     height: 160
     contactDamage: 2
@@ -152,7 +152,7 @@ rows:
     rest: 1200ms
     heartOpen: 3s
     gnomonWindup: 1200ms
-    gnomonDamage: 14
+    gnomonDamage: 16
     gnomonSpeed: 420
     gnomonWidth: 60
     gnomonHeight: 60
@@ -160,7 +160,7 @@ rows:
     duskSweeps: 2
     sweepGap: 700ms
     shadeDamage: 2
-    shadeTick: 600ms
+    shadeTick: 800ms
     shadeHeight: 140
     shadeWidth: 360
     shadeSpeed: 140
@@ -168,7 +168,7 @@ rows:
     litSpots: 3
     litWidth: 240
     lightWindup: 1000ms
-    lightDamage: 14
+    lightDamage: 18
     lightRows: 3
     lightWidth: 140
     lightSpacing: 420

@@ -3,58 +3,58 @@ rows:
   - id: pole
     name: 测杆
     kind: weapon
-    cost: 8
+    cost: 12
     weapon: pole
   - id: longbow
     name: 长弓
     kind: weapon
-    cost: 10
+    cost: 14
     weapon: longbow
   - id: chain
     name: 钩链
     kind: weapon
-    cost: 12
+    cost: 16
     weapon: chain
   - id: hammer
     name: 残骸锤
     kind: weapon
-    cost: 12
+    cost: 16
     weapon: hammer
   - id: gnomon_blade
     name: 晷刃
     kind: weapon
-    cost: 15
+    cost: 22
     after: center
     weapon: gnomon_blade
   - id: sand_relics
     name: 沙的遗物
     kind: relics
-    cost: 6
+    cost: 8
     relics: [sand_trap, sand_heart, stasis_vial]
   - id: rust_relics
     name: 锈的遗物
     kind: relics
-    cost: 6
+    cost: 8
     relics: [salvage_manual, rust_core, acid_rain_can]
   - id: wind_relics
     name: 风的遗物
     kind: relics
-    cost: 6
+    cost: 8
     relics: [swift_sash, wind_eye, chaser_feather]
   - id: salt_relics
     name: 盐的遗物
     kind: relics
-    cost: 6
+    cost: 8
     relics: [reflecting_slab, salt_wall, white_salt]
   - id: gnomon_relics
     name: 晷的遗物
     kind: relics
-    cost: 6
+    cost: 8
     relics: [slow_clock, double_scale, stopped_clock]
   - id: scavenge_relics
     name: 拾遗的遗物
     kind: relics
-    cost: 6
+    cost: 8
     relics: [collector_badge, lucky_coin, memory_page]
   - id: cross_relics
     name: 跨标签遗物
@@ -69,19 +69,19 @@ rows:
   - id: start_relic
     name: 开局遗物
     kind: start
-    cost: 10
+    cost: 14
     start: relic
     amount: 3
   - id: start_parts
     name: 开局零件
     kind: start
-    cost: 6
+    cost: 9
     start: parts
     amount: 50
   - id: start_weapon
     name: 开局武器
     kind: start
-    cost: 8
+    cost: 11
     start: weapon
   - id: first_events
     name: 支线事件

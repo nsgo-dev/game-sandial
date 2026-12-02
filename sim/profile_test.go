@@ -123,21 +123,21 @@ func TestAProfileBringsBackMemoriesAndMilestonesAndBuysUnlocks(t *testing.T) {
 		t.Fatalf("the route has no %s", id)
 		return 0
 	}
-	r.at, r.memories, r.state = zone("canyon_city"), 9, Dead
+	r.at, r.memories, r.state = zone("canyon_city"), 12, Dead
 	r.seenEvents["forgotten_armory"] = true
 	granted := p.Record(c, r)
 	if got := unlockIDs(granted); !slices.Equal(got, []string{"cross_relics"}) {
 		t.Fatalf("first reaching the canyon city granted %v, want the cross-tag relics", got)
 	}
-	if p.Memories != 9 || p.Earned != 9 || p.Runs != 1 || !slices.Contains(p.Milestones, "salt_flats") || !slices.Equal(p.SeenEvents, []string{"forgotten_armory"}) {
+	if p.Memories != 12 || p.Earned != 12 || p.Runs != 1 || !slices.Contains(p.Milestones, "salt_flats") || !slices.Equal(p.SeenEvents, []string{"forgotten_armory"}) {
 		t.Fatalf("the profile after one run is %+v", p)
 	}
 
 	gnomon, pole, chain := c.Unlock("gnomon_blade"), c.Unlock("pole"), c.Unlock("chain")
 	if err := p.Buy(chain); !errors.Is(err, ErrCannotUnlock) {
-		t.Fatalf("buying the chain with 9 memories: %v", err)
+		t.Fatalf("buying the chain with 12 memories: %v", err)
 	}
-	if err := p.Buy(pole); err != nil || p.Memories != 9-pole.Cost {
+	if err := p.Buy(pole); err != nil || p.Memories != 12-pole.Cost {
 		t.Fatalf("buying the pole: %v, %d memories left", err, p.Memories)
 	}
 	if err := p.Buy(pole); err == nil {

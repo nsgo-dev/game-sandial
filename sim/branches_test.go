@@ -298,10 +298,10 @@ func TestEventRoomChoicesApplyOutcomesAndDisableUnaffordableCosts(t *testing.T) 
 	if _, ok := r.Choice(); !ok {
 		t.Fatal("picking a disabled event option closed the choice")
 	}
-	// Pick option 1 (+30 parts).
+	// Pick option 1 (+30 parts, times the zone's income).
 	r.pick(1)
-	if r.Parts() != 30 {
-		t.Errorf("parts = %d, want 30", r.Parts())
+	if want := int(math.Round(30 * c.Zones[0].IncomeScale)); r.Parts() != want {
+		t.Errorf("parts = %d, want %d", r.Parts(), want)
 	}
 
 	// Now test buried_sundial_shard (-15% health, +1 memory).

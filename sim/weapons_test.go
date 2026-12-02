@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"math"
 	"slices"
 	"testing"
 
@@ -152,8 +153,41 @@ func TestADodgeCancelsTheChargeWithoutSpendingTheSkill(t *testing.T) {
 	}
 }
 
+func TestTheBossOffersWeaponsOnlyAtItsChance(t *testing.T) {
+	c := *content.Default()
+	offers := func(chance float64) int {
+		c.Economy.BossWeaponChance = chance
+		n := 0
+		for seed := range uint64(40) {
+			r, err := newRun(&c, seed, []Stop{{Kind: RoomBoss, Layout: c.Layouts[content.LayoutBoss]}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := r.unlock(weaponsUnlocked(&c)); err != nil {
+				t.Fatal(err)
+			}
+			r.offerBossChoice()
+			ch, _ := r.Choice()
+			if slices.ContainsFunc(ch.Options, func(o Option) bool { return o.Kind == OptionWeapon }) {
+				n++
+			}
+		}
+		return n
+	}
+	if n := offers(0); n != 0 {
+		t.Errorf("at chance 0, %d of 40 boss choices offered a weapon", n)
+	}
+	if n := offers(0.5); n < 8 || n > 32 {
+		t.Errorf("at chance 0.5, %d of 40 boss choices offered a weapon, want about half", n)
+	}
+	if n := offers(1); n != 40 {
+		t.Errorf("at chance 1, %d of 40 boss choices offered a weapon", n)
+	}
+}
+
 func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 	c := *content.Default()
+	c.Economy.BossWeaponChance = 1
 	c.Relics = slices.Clone(c.Relics)
 	for i := range c.Relics {
 		if c.Relics[i].Rarity == content.Rare {
@@ -180,7 +214,7 @@ func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 			}
 			return r.choice != nil
 		})
-		if want := c.Economy.BossParts; parts != want {
+		if want := int(math.Round(float64(c.Economy.BossParts) * c.Zones[0].IncomeScale)); parts != want {
 			t.Fatalf("seed %d: the beaten boss gave %d parts, want bossParts %d", seed, parts, want)
 		}
 		ch, _ := r.Choice()
