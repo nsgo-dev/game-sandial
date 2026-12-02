@@ -1,4 +1,9 @@
-<h1 align="center">沙晷</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/banner/zh-dark.webp">
+    <img alt="沙晷" src=".github/banner/zh-light.webp">
+  </picture>
+</p>
 
 <p align="center">
   <a href="README.md">English</a> |

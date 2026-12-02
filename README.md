@@ -1,4 +1,9 @@
-<h1 align="center">Sandial</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/banner/en-dark.webp">
+    <img alt="Sandial" src=".github/banner/en-light.webp">
+  </picture>
+</p>
 
 <p align="center">
   <strong>English</strong> |
