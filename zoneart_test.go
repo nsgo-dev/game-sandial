@@ -695,6 +695,11 @@ var canyonShots = []struct {
 	{"floodgate-gates-windup", floodgateIn(content.MoveGates, sim.EnemyWindup, false, 60)},
 	{"floodgate-gates", floodgateIn(content.MoveGates, sim.EnemyAttack, false, 30)},
 	{"floodgate-summon-windup", floodgateIn(content.MoveSummon, sim.EnemyWindup, false, 50)},
+	{"floodgate-clap-windup", floodgateIn(content.MoveClap, sim.EnemyWindup, false, 50)},
+	{"floodgate-clap", func(run *sim.Run, z *zoneAnim) bool {
+		b, ok := run.Boss()
+		return ok && b.Behavior == content.BossFloodgate && b.Move == content.MoveClap && b.Phase == sim.EnemyWindup && b.Age == 5 && b.Arms[0].Bottom() >= b.Frame.Bottom()-1
+	}},
 	{"floodgate-second-phase", func(run *sim.Run, z *zoneAnim) bool { return z.gate.phased == 4 }},
 	{"ledge-growing", func(run *sim.Run, z *zoneAnim) bool {
 		return slices.ContainsFunc(z.ledgeSince, func(k int) bool { return k == 4 }) && run.Location().Kind == sim.RoomBoss &&
