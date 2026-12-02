@@ -166,7 +166,7 @@ func TestScreenshotsOfTheCamp(t *testing.T) {
 		app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 			return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, s core.Size) {
 				viewport.Draw(d, s, func(d *core.Drawing, virtual core.Size) {
-					drawRun(d, run, virtual, neutral)
+					drawRun(d, run, virtual, neutral, nil)
 					drawCamp(d, a, virtual)
 				})
 			}}

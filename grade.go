@@ -6,9 +6,9 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// grade is the time-of-day palette of art/style/README.md: it takes a neutral color c to (l + (c − l) × sat) × mul + add, with l its Rec. 709 luminance.
+// grade is the time-of-day palette of art/style/README.md: it takes a neutral color c to (l + (c − l) × sat) × mul + add, with l its luminance.
 //
-// The placeholder art is flat fills, and the grade is affine in c, so grading each fill as it is set looks the same as grading the finished screen, blending included, at no cost to the GPU. Art drawn from images will need the screen graded instead.
+// The world is drawn in neutral colors, images and flat fills alike, and the grade is laid over the finished world as full-screen blends, so one grade costs three fills however much is drawn under it.
 type grade struct {
 	mul, add [3]float32
 	sat      float32
@@ -26,17 +26,32 @@ func gradeOf(s content.PaletteStop) grade {
 	}
 }
 
-// of returns c graded, keeping its alpha.
-func (g grade) of(c core.Color) core.Color {
-	r, gr, b, a := c.Components()
-	in := [3]float32{float32(r), float32(gr), float32(b)}
-	l := 0.2126*in[0] + 0.7152*in[1] + 0.0722*in[2]
+// gradeGray is the source of the desaturating blend; the saturation blend takes only its saturation, which is none.
+var gradeGray = core.RGB(0x808080)
+
+// apply grades what the canvas holds within w × h: the saturation blend with a gray mixes each pixel toward its luminance by 1 − sat, then a multiply and an additive fill tint it. The blend weighs luminance 0.3, 0.59 and 0.11 where the cards use Rec. 709, and cannot raise saturation, so a stop above 1 draws at 1.
+func (g grade) apply(d *core.Drawing, w, h float32) {
+	d.Save()
+	if g.sat < 1 {
+		d.SetComposite(core.CompositeSaturation).SetAlpha(1-max(g.sat, 0)).SetFillColor(gradeGray).FillRect(0, 0, w, h)
+		d.SetAlpha(1)
+	}
+	if g.mul != [3]float32{1, 1, 1} {
+		d.SetComposite(core.CompositeMultiply).SetFillColor(rgbOf(g.mul)).FillRect(0, 0, w, h)
+	}
+	if g.add != [3]float32{} {
+		d.SetComposite(core.CompositeLighter).SetFillColor(rgbOf(g.add)).FillRect(0, 0, w, h)
+	}
+	d.Restore()
+}
+
+// rgbOf returns the opaque color of channels from 0 to 1.
+func rgbOf(c [3]float32) core.Color {
 	var out uint32
-	for i, v := range in {
-		v = (l+(v-l)*g.sat)*g.mul[i] + g.add[i]
+	for _, v := range c {
 		out = out<<8 | uint32(min(max(v, 0), 1)*255+0.5)
 	}
-	return core.RGBA(out, float32(a))
+	return core.RGB(out)
 }
 
 // lerp blends from g to h by t from 0 to 1.

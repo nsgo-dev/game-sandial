@@ -103,3 +103,26 @@ export:
     - platform: android
       targets: [android_arm64]
     - platform: web
+assets:
+  atlases:
+    - name: ilo-4k
+      in: art/characters/ilo/frames
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ilo-1080
+      in: art/tiers/1080/ilo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ilo-540
+      in: art/tiers/540/ilo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048

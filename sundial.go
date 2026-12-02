@@ -51,31 +51,31 @@ func sundialGrade(c *content.Content, b sim.Boss) grade {
 }
 
 // drawSundial draws the sundial: its shadow on the ground, a pedestal under the dial face whose marks glow while they wind up, the face outlined by the signal while it winds up, the gnomon leaning to the hour or standing upright at noon, the platforms its dial turns, and the old civilization's figures fading in and out at the edges as an hour begins.
-func drawSundial(d *core.Drawing, run *sim.Run, b sim.Boss, sg *sim.Signal, g grade) {
+func drawSundial(d *core.Drawing, run *sim.Run, b sim.Boss, sg *sim.Signal) {
 	for _, h := range run.Hazards() {
 		if shade(h.Source) {
 			z := h.Box
 			d.Save()
 			d.SetAlpha(0.35)
-			d.SetFillColor(g.of(colInk)).FillRect(z.X, z.Y, z.W, z.H)
+			d.SetFillColor(colInk).FillRect(z.X, z.Y, z.W, z.H)
 			d.SetAlpha(0.6)
 			d.FillRect(z.X, z.Bottom()-12, z.W, 12)
 			d.Restore()
 		}
 	}
-	drawFigures(d, run, b, g)
+	drawFigures(d, run, b)
 	t, e := b.Frame, b.Emitter
 	cx, cy := e.X+e.W/2, e.Y+e.H/2
 	rad := e.W / 2
-	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
-	d.SetFillColor(g.of(colTower)).BeginPath().
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
+	d.SetFillColor(colTower).BeginPath().
 		MoveTo(cx-t.W*0.3, t.Bottom()).LineTo(cx-t.W*0.16, cy).LineTo(cx+t.W*0.16, cy).LineTo(cx+t.W*0.3, t.Bottom()).
 		ClosePath().Fill().Stroke()
-	line, width := signalOutline(sg, g)
+	line, width := signalOutline(sg)
 	d.SetStrokeColor(line).SetLineWidth(width)
-	d.SetFillColor(g.of(colDial)).BeginPath().Ellipse(cx, cy, rad, rad).Fill().Stroke()
+	d.SetFillColor(colDial).BeginPath().Ellipse(cx, cy, rad, rad).Fill().Stroke()
 	// The hour marks round the rim, and the heart's dark socket in the middle.
-	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
 	d.BeginPath()
 	for i := range 12 {
 		a := float64(i) * math.Pi / 6
@@ -83,16 +83,16 @@ func drawSundial(d *core.Drawing, run *sim.Run, b sim.Boss, sg *sim.Signal, g gr
 		d.MoveTo(cx+c*rad*0.78, cy+s*rad*0.78).LineTo(cx+c*rad*0.94, cy+s*rad*0.94)
 	}
 	d.Stroke()
-	d.SetFillColor(g.of(colDoor)).BeginPath().Ellipse(cx, cy, b.Core.W*0.6, b.Core.H*0.6).Fill().Stroke()
-	drawGnomon(d, b, cx, cy, t.Y, rad, g)
-	d.SetFillColor(g.of(colDial)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetFillColor(colDoor).BeginPath().Ellipse(cx, cy, b.Core.W*0.6, b.Core.H*0.6).Fill().Stroke()
+	drawGnomon(d, b, cx, cy, t.Y, rad)
+	d.SetFillColor(colDial).SetStrokeColor(colInk).SetLineWidth(outline)
 	for _, p := range b.Platforms {
 		d.BeginPath().RoundRect(p.X, p.Y, p.W, p.H+8, 6).Fill().Stroke()
 	}
 }
 
 // drawGnomon draws the gnomon from the middle of the dial: upright at noon, leaning back toward the wall it sweeps from at dawn and dusk, and lying flat while it sweeps along the ground.
-func drawGnomon(d *core.Drawing, b sim.Boss, cx, cy, top, rad float32, g grade) {
+func drawGnomon(d *core.Drawing, b sim.Boss, cx, cy, top, rad float32) {
 	length := cy - top
 	angle := float32(-math.Pi / 2)
 	switch {
@@ -108,13 +108,13 @@ func drawGnomon(d *core.Drawing, b sim.Boss, cx, cy, top, rad float32, g grade) 
 	// A blade tapering to its tip, wide at the hinge.
 	w := rad * 0.1
 	tx, ty := cx+c*length, cy+s*length
-	d.SetFillColor(g.of(colBell)).SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetFillColor(colBell).SetStrokeColor(colInk).SetLineWidth(outline)
 	d.BeginPath().MoveTo(cx-s*w, cy+c*w).LineTo(tx, ty).LineTo(cx+s*w, cy-c*w).ClosePath().Fill().Stroke()
 	d.BeginPath().Ellipse(cx, cy, w*1.2, w*1.2).Fill().Stroke()
 }
 
 // drawFigures draws, for a moment as each hour begins, faint figures of the old civilization at the arena's edges, keeping the hour they were stopped in: setting out at dawn, standing at the market at noon and watching the sun go down at dusk. They are decoration and take no part in the fight.
-func drawFigures(d *core.Drawing, run *sim.Run, b sim.Boss, g grade) {
+func drawFigures(d *core.Drawing, run *sim.Run, b sim.Boss) {
 	if b.HourAge >= figureTime {
 		return
 	}
@@ -124,7 +124,7 @@ func drawFigures(d *core.Drawing, run *sim.Run, b sim.Boss, g grade) {
 	floor := b.Frame.Bottom()
 	d.Save()
 	d.SetAlpha(alpha)
-	d.SetFillColor(g.of(colFigure)).SetStrokeColor(g.of(colFigure)).SetLineWidth(outline * 1.5)
+	d.SetFillColor(colFigure).SetStrokeColor(colFigure).SetLineWidth(outline * 1.5)
 	for i, x := range []float32{150, 260, rw - 260, rw - 150} {
 		f := float32(1)
 		if x > rw/2 {
@@ -158,24 +158,24 @@ func drawFigure(d *core.Drawing, x, floor, f float32, hour sim.Hour, i int) {
 }
 
 // drawSundialHeart draws the dial's heart over its hurtbox, translated to the middle of its bottom: a cut gem in a bronze ring, glowing as the weak point while it is down, open to hits.
-func drawSundialHeart(d *core.Drawing, e sim.Enemy, w, h float32, fill func(core.Color) core.Color, g grade) {
-	d.SetFillColor(fill(g.of(colBell))).BeginPath().Ellipse(0, -h/2, w/2, h/2).Fill().Stroke()
-	gem := g.of(colDoor)
+func drawSundialHeart(d *core.Drawing, e sim.Enemy, w, h float32, fill func(core.Color) core.Color) {
+	d.SetFillColor(fill(colBell)).BeginPath().Ellipse(0, -h/2, w/2, h/2).Fill().Stroke()
+	gem := colDoor
 	if !e.Aloft {
-		gem = g.of(colSignal)
+		gem = colSignal
 	}
 	d.SetFillColor(fill(gem)).BeginPath().
 		MoveTo(0, -h*0.85).LineTo(w*0.3, -h/2).LineTo(0, -h*0.15).LineTo(-w*0.3, -h/2).ClosePath().Fill().Stroke()
 }
 
 // drawSundialHazard draws the gnomon sweeping along the ground, a pillar of light, or a bullet of the marks.
-func drawSundialHazard(d *core.Drawing, h sim.Hazard, g grade) {
+func drawSundialHazard(d *core.Drawing, h sim.Hazard) {
 	b := h.Box
-	d.SetStrokeColor(g.of(colInk)).SetLineWidth(outline)
+	d.SetStrokeColor(colInk).SetLineWidth(outline)
 	switch {
 	case h.VY != 0:
 		cx, cy := b.X+b.W/2, b.Y+b.H/2
-		d.SetFillColor(g.of(colBell)).BeginPath().
+		d.SetFillColor(colBell).BeginPath().
 			MoveTo(cx, b.Y).LineTo(b.Right(), cy).LineTo(cx, b.Bottom()).LineTo(b.X, cy).ClosePath().Fill().Stroke()
 	case h.VX != 0:
 		// The gnomon's tip leads, its blade trailing back along the ground.
@@ -184,19 +184,19 @@ func drawSundialHazard(d *core.Drawing, h sim.Hazard, g grade) {
 		if h.VX < 0 {
 			f, front = -1, b.X
 		}
-		d.SetFillColor(g.of(colBell)).BeginPath().
+		d.SetFillColor(colBell).BeginPath().
 			MoveTo(front, b.Bottom()-b.H*0.3).LineTo(front-f*b.W*3, b.Y).LineTo(front-f*b.W*3, b.Bottom()).ClosePath().Fill().Stroke()
 	default:
 		d.Save()
 		d.SetAlpha(0.8)
-		d.SetFillColor(g.of(colLight)).BeginPath().Rect(b.X, b.Y, b.W, b.H).Fill()
+		d.SetFillColor(colLight).BeginPath().Rect(b.X, b.Y, b.W, b.H).Fill()
 		d.SetFillColor(core.RGB(0xffffff)).FillRect(b.X+b.W*0.3, b.Y, b.W*0.4, b.H)
 		d.Restore()
 	}
 }
 
 // drawHeld draws a clock face round a hero that stopped time holds, its hand standing still.
-func drawHeld(d *core.Drawing, h sim.Hero, g grade) {
+func drawHeld(d *core.Drawing, h sim.Hero) {
 	if !h.Held {
 		return
 	}
@@ -204,7 +204,7 @@ func drawHeld(d *core.Drawing, h sim.Hero, g grade) {
 	r := max(h.Box.W, h.Box.H) * 0.75
 	d.Save()
 	d.SetAlpha(0.8)
-	d.SetStrokeColor(g.of(colFigure)).SetLineWidth(outline * 1.5)
+	d.SetStrokeColor(colFigure).SetLineWidth(outline * 1.5)
 	d.BeginPath().Ellipse(cx, cy, r, r).Stroke()
 	d.BeginPath().MoveTo(cx, cy).LineTo(cx, cy-r*0.8).MoveTo(cx, cy).LineTo(cx+r*0.5, cy).Stroke()
 	d.Restore()
@@ -214,12 +214,12 @@ func drawHeld(d *core.Drawing, h sim.Hero, g grade) {
 func stopZone(sg sim.Signal) bool { return strings.HasSuffix(sg.Source, "/"+content.MoveStop) }
 
 // drawStopSignal rings the dial face with widening circles while time is about to stop, instead of hatching the whole arena.
-func drawStopSignal(d *core.Drawing, sg sim.Signal, g grade) {
+func drawStopSignal(d *core.Drawing, sg sim.Signal) {
 	e := sg.Attacker
 	cx, cy := e.X+e.W/2, e.Y+e.H/2
 	k := float32(sg.Age) / float32(max(sg.Windup, 1))
 	d.Save()
-	d.SetStrokeColor(g.of(colSignal)).SetLineWidth(outline * 1.5)
+	d.SetStrokeColor(colSignal).SetLineWidth(outline * 1.5)
 	for i := range 3 {
 		r := e.W/2 + (sg.Zone.W/2)*mod(k+float32(i)/3, 1)
 		d.SetAlpha(0.3 + 0.5*k)

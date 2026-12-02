@@ -7,6 +7,7 @@ import (
 
 	"github.com/nsgo-dev/game"
 	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/quality"
 	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/game/pkg/screen"
@@ -49,7 +50,14 @@ type app struct {
 	// camp is the screen between runs while it is open, and virtual the game's size in points as last drawn, which taps on it are placed in.
 	camp    *camp
 	virtual core.Size
+	// hero plays Ilo's animations, dying counts the steps her death has shown before the camp opens, and low reports a device of the low quality preset.
+	hero  *heroAnim
+	dying int
+	low   bool
 }
+
+// deathWait is how many steps the hero's death shows before the camp opens.
+const deathWait = 3 * sim.StepRate / 2
 
 // endingWait is how many steps the ending shows before a press opens the camp screen.
 const endingWait = 2 * sim.StepRate
@@ -82,6 +90,13 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		profiles: profileSaves(cx.Storage()),
 	}
 	a.palettes = newPalettes(a.content)
+	art, err := loadIlo()
+	if err != nil {
+		// The tests load the embedded table and atlases, so this only happens after an edit they would have caught.
+		panic(err)
+	}
+	a.hero = newHeroAnim(art)
+	a.low = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
 	if path := os.Getenv(ReplayEnv); path != "" {
 		rec, err := replay.LoadFile(path)
 		if err != nil {
@@ -129,6 +144,9 @@ func (a *app) newRun(u sim.Unlocks) {
 		panic(err)
 	}
 	a.run = r
+	if a.hero != nil {
+		a.hero.reset()
+	}
 }
 
 // watch plays rec from its start, on the route of its seed, instead of the player's input.
@@ -161,11 +179,20 @@ func (a *app) update(dt time.Duration) {
 		a.endHeld = pressed
 		return
 	}
+	if a.dying > 0 {
+		a.hero.step(a.run)
+		if a.dying++; a.dying > deathWait {
+			a.dying = 0
+			a.bringBack(a.run)
+		}
+		return
+	}
 	if a.camp != nil {
 		a.stepCamp(sim.ReadInput(a.actions))
 		return
 	}
 	a.run.Step(sim.ReadInput(a.actions))
+	a.hero.step(a.run)
 	a.keep()
 	for _, e := range a.run.Events() {
 		if e.Kind == sim.EventEnter {
@@ -179,7 +206,8 @@ func (a *app) update(dt time.Duration) {
 		a.endingOn = finale(a.run)
 	case sim.Dead:
 		a.died++
-		a.bringBack(a.run)
+		// Her death plays out before the camp opens.
+		a.dying = 1
 	}
 }
 
@@ -188,7 +216,11 @@ func (a *app) replayStep() {
 	if a.run.State() == sim.Playing && !a.playback.Done() {
 		a.playback.Step()
 		a.run.Step(sim.ReadInput(a.playback))
+		a.hero.step(a.run)
 		return
+	}
+	if a.run.State() == sim.Dead {
+		a.hero.step(a.run)
 	}
 	if a.ended++; a.ended >= replayPause {
 		a.playback.Reset()
@@ -235,6 +267,7 @@ func (a *app) view() core.Node {
 				},
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
+					a.hero.tier = a.hero.art.tier(a.viewport.Layout(size).ScaleX*a.env.PixelRatio(), a.low)
 					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
 						a.virtual = virtual
 						if p := a.prompt; p != nil {
@@ -242,11 +275,11 @@ func (a *app) view() core.Node {
 							if p.run != nil {
 								run = p.run
 							}
-							drawRun(d, run, virtual, a.palettes.gradeOfRun(run))
+							drawRun(d, run, virtual, a.palettes.gradeOfRun(run), a.hero)
 							drawPrompt(d, a, virtual)
 							return
 						}
-						drawRun(d, a.run, virtual, a.palettes.gradeOfRun(a.run))
+						drawRun(d, a.run, virtual, a.palettes.gradeOfRun(a.run), a.hero)
 						switch {
 						case a.endingOn:
 							drawEnding(d, virtual)
