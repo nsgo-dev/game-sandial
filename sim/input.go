@@ -12,8 +12,12 @@ const (
 
 // Input is what a player or a bot holds during one step: the stick, positive right and up, and the four buttons.
 type Input struct {
-	MoveX, MoveY               float32
-	Jump, Attack, Dodge, Skill bool
+	MoveX  float32 `json:"moveX,omitempty"`
+	MoveY  float32 `json:"moveY,omitempty"`
+	Jump   bool    `json:"jump,omitempty"`
+	Attack bool    `json:"attack,omitempty"`
+	Dodge  bool    `json:"dodge,omitempty"`
+	Skill  bool    `json:"skill,omitempty"`
 }
 
 // Source is anything that reads held actions and axes by name, such as the game's input.Actions or a playtest bot's replay.ActionSource.

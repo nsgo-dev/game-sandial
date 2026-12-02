@@ -57,21 +57,37 @@ func drawShells(d *core.Drawing, h sim.Hero) {
 	}
 }
 
-// drawChoice draws the reward, fork or event on offer as cards across the middle of the screen, the one under the cursor raised and outlined in the scarf color.
+// drawChoice draws the reward, fork or event on offer as cards across the middle of the screen.
 func drawChoice(d *core.Drawing, ch sim.Choice, tags []content.Tag, vw, vh float32) {
+	cards := make([]card, len(ch.Options))
+	for i, o := range ch.Options {
+		cards[i].title, cards[i].sub, cards[i].body = optionText(tags, o)
+		cards[i].disabled = o.Disabled
+	}
+	drawCards(d, ch.Title, ch.Body, cards, ch.Cursor, ch.Ready, vw, vh)
+}
+
+// card is one option drawn by drawCards: its title, the line under it and what it does.
+type card struct {
+	title, sub, body string
+	disabled         bool
+}
+
+// drawCards draws cards across the middle of the screen under title and body, the one under the cursor raised and outlined in the scarf color, and once ready how to pick one.
+func drawCards(d *core.Drawing, title, text string, cards []card, cursor int, ready bool, vw, vh float32) {
 	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
 	const cw, chh, gap = 400, 340, 36
-	n := float32(len(ch.Options))
+	n := float32(len(cards))
 	x0 := (vw - n*cw - (n-1)*gap) / 2
 	y0 := (vh - chh) / 2
-	if ch.Body != "" {
+	if text != "" {
 		y0 += 80
 	}
-	if ch.Title != "" {
+	if title != "" {
 		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
 		ty := y0 - 64
-		if ch.Body != "" {
-			lines := wrap(d, ch.Body, 960, smallFont)
+		if text != "" {
+			lines := wrap(d, text, 960, smallFont)
 			bh := float32(len(lines))*38 + 40
 			by := y0 - bh - 32
 			d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
@@ -83,37 +99,36 @@ func drawChoice(d *core.Drawing, ch sim.Choice, tags []content.Tag, vw, vh float
 			ty = by - 44
 			d.SetFillColor(colCloak)
 		}
-		d.FillText(ch.Title, vw/2, ty, titleFont)
+		d.FillText(title, vw/2, ty, titleFont)
 	}
-	for i, o := range ch.Options {
+	for i, c := range cards {
 		x, y := x0+float32(i)*(cw+gap), y0
 		line := colInk
-		if i == ch.Cursor {
+		if i == cursor {
 			y -= 16
 			line = colScarf
 		}
 		d.SetFillColor(colCloak).SetStrokeColor(line).SetLineWidth(outline * 1.5)
 		d.BeginPath().RoundRect(x, y, cw, chh, 12).Fill().Stroke()
-		title, sub, body := optionText(tags, o)
 		titleCol := colInk
-		if o.Disabled {
+		if c.disabled {
 			titleCol = colScarf
 		}
 		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(titleCol)
-		for k, l := range wrap(d, title, cw-48, titleFont) {
+		for k, l := range wrap(d, c.title, cw-48, titleFont) {
 			d.FillText(l, x+cw/2, y+52+float32(k)*44, titleFont)
 		}
 		subCol := colScarf
-		if o.Disabled {
+		if c.disabled {
 			subCol = colHealth
 		}
-		d.SetFillColor(subCol).FillText(sub, x+cw/2, y+116, smallFont)
+		d.SetFillColor(subCol).FillText(c.sub, x+cw/2, y+116, smallFont)
 		d.SetFillColor(titleCol)
-		for k, l := range wrap(d, body, cw-56, smallFont) {
+		for k, l := range wrap(d, c.body, cw-56, smallFont) {
 			d.FillText(l, x+cw/2, y+168+float32(k)*38, smallFont)
 		}
 	}
-	if ch.Ready {
+	if ready {
 		d.SetTextAlign(core.TextAlignCenter).SetFillColor(colCloak)
 		d.FillText("左右选择 · 攻击确认", vw/2, y0+chh+64, hudFont)
 	}
