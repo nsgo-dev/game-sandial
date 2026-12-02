@@ -77,6 +77,8 @@ const (
 	TallyClearShopSpend  = "clear_shop_spend"
 	TallyClearMemories   = "clear_memories"
 	TallyLostMidMemories = "lost_mid_memories"
+	// TallyEchoClear is the tally of each echo tier's clear rate: 100 for a run of the tier that cleared and 0 for one that did not, as echoTally names it.
+	TallyEchoClear = "clear_rate_echo_"
 	// SeriesSideRooms counts side-branch rooms entered per run by type (chest, event, challenge), and CounterSide* count each type for top-level playtest metrics.
 	SeriesSideRooms      = "side_rooms"
 	CounterSideChest     = "side_chest"
@@ -91,17 +93,37 @@ const (
 	unlocksAll   = "all"
 )
 
+// The bot param echo sets the echo tier the runs of a file play at: a tier from 0, standard, to the top of difficulty.yaml, standard by default, or echoAll, every tier in turn by seed, so one report holds each tier's clear rate.
+const (
+	paramEcho = "echo"
+	echoAll   = "all"
+)
+
 // unlocksOf returns the unlocks cfg's bot param sets.
 func unlocksOf(cfg *playtest.Config) sim.Unlocks {
 	return sim.Unlocks{All: cfg.Bot.Params[paramUnlocks] == unlocksAll}
 }
 
-// SimFor returns the playtest.SimFactory of cfg: NewSim, with the unlocks its bot's unlocks param sets, and a profile its runs build up in seed order.
+// echoOf returns the echo tier cfg's bot param sets for the run of seed.
+func echoOf(c *content.Content, cfg *playtest.Config, seed uint64) int {
+	v := cfg.Bot.Params[paramEcho]
+	if v == echoAll {
+		return int(seed % uint64(c.MaxEcho()+1))
+	}
+	n, _ := number(v)
+	return int(n)
+}
+
+// echoTally names the tally of echo tier n's clear rate, such as clear_rate_echo_3; standard is tier 0.
+func echoTally(n int) string { return fmt.Sprintf("%s%d", TallyEchoClear, n) }
+
+// SimFor returns the playtest.SimFactory of cfg: NewSim, with the unlocks and echo tier its bot's params set, and a profile its runs build up in seed order.
 func SimFor(cfg *playtest.Config) playtest.SimFactory {
-	u := unlocksOf(cfg)
 	c := content.Default()
 	t := &ledger{content: c, runs: len(cfg.Runs.ResolveSeeds())}
 	return func(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
+		u := unlocksOf(cfg)
+		u.Echo = echoOf(c, cfg, seed)
 		return newSim(c, seed, src, metrics, u, cfg.Runs.MaxSteps(), t)
 	}
 }
@@ -304,11 +326,13 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				recordTally(metrics, TallyClearShopSpend, metrics.Counter(CounterPartsSpent)/float64(visited))
 			}
 			recordTally(metrics, TallyClearMemories, metrics.Counter(CounterMemories))
+			recordTally(metrics, echoTally(run.Echo()), 100)
 			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			t.record(run, judge)
+			recordTally(metrics, echoTally(run.Echo()), 0)
 			if z := run.Location().Zone; z == 1 || z == 2 {
 				recordTally(metrics, TallyLostMidMemories, metrics.Counter(CounterMemories))
 			}
@@ -326,6 +350,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			metrics.Event(EventStall, float64(x), float64(y), stall(run))
 			metrics.AddSeries(SeriesStallsByRoom, place(run.Location()), 1)
 			t.record(run, judge)
+			recordTally(metrics, echoTally(run.Echo()), 0)
 		}
 	}
 	return playtest.Sim{Step: step, Observe: func() any { return eyes.observe() }, FrameStats: stats}, nil

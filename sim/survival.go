@@ -1,6 +1,9 @@
 package sim
 
-import "time"
+import (
+	"math"
+	"time"
+)
 
 // steps turns a table duration into whole fixed steps, rounded to the nearest and at least one, so every timer of a run counts steps rather than time.
 func steps(d time.Duration) int {
@@ -202,6 +205,8 @@ type vitals struct {
 	dodgeAge int
 	// recover is how many steps the hero ignores hits after one lands, and recoverLeft how many of them remain.
 	recover, recoverLeft int
+	// taken scales the damage of every hit, as the echo tier sets it.
+	taken float64
 }
 
 func (v *vitals) dodgeReady() bool { return v.dodgeAge < 0 || v.dodgeAge >= v.cooldown }
@@ -235,7 +240,11 @@ func (v *vitals) hit(a Attack, events []Event) []Event {
 		}
 		return append(events, Event{Kind: kind, Source: a.Source})
 	}
-	dmg := min(max(a.Damage, 0), v.health)
+	dmg := a.Damage
+	if v.taken > 0 {
+		dmg = int(math.Round(float64(dmg) * v.taken))
+	}
+	dmg = min(max(dmg, 0), v.health)
 	v.health -= dmg
 	if !a.tick {
 		v.recoverLeft = v.recover

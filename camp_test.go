@@ -47,12 +47,15 @@ func tap(app *nsgotest.App, a *app, pt core.Point) {
 	app.Advance(2 * frame)
 }
 
-// tileCenter returns the middle of camp tile i, or of the tile that sets out when i is past the unlocks.
+// tileCenter returns the middle of camp tile i, of the tile that sets out when i is just past the unlocks, or of the one that picks the echo tier after it.
 func tileCenter(a *app, i int) core.Point {
-	tiles, depart, _ := campLayout(len(a.content.Unlocks), a.ui)
+	tiles, depart, echo, _ := campLayout(len(a.content.Unlocks), a.ui)
 	r := depart
-	if i < len(tiles) {
+	switch {
+	case i < len(tiles):
 		r = tiles[i]
+	case i > len(tiles):
+		r = echo
 	}
 	return core.Point{X: core.Points(r.x + r.w/2), Y: core.Points(r.y + r.h/2)}
 }
@@ -87,6 +90,51 @@ func TestAnEndedRunIsKeptInTheProfileAndTheCampOpensOnTheNextLaunch(t *testing.T
 	tap(app2, b, tileCenter(b, len(b.content.Unlocks)))
 	if b.camp != nil || !b.run.Unlocks().Holds("merge_relics") {
 		t.Fatalf("setting out left the camp %v and started a run holding %+v", b.camp, b.run.Unlocks())
+	}
+}
+
+func TestAClearUnlocksEchoOneWhichTheCampPicksBeforeARun(t *testing.T) {
+	app, a := startGame(t)
+	if a.echoTile() >= 0 {
+		t.Fatal("the camp offers echo tiers before a clear")
+	}
+	one, err := sim.New(a.content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.run, a.cleared = one, 0
+	play(app, a, keyboard{app}, 30*time.Second)
+	res, ok := a.top().(*resultsScreen)
+	if !ok || res.echo != 1 || a.profile.TopEcho(a.content) != 1 {
+		t.Fatalf("the first clear opened %T unlocking echo %d, want the results unlocking echo 1", a.top(), a.profile.TopEcho(a.content))
+	}
+	press(app, "KeyJ", time.Second)
+	app.Advance(time.Second)
+	echo := a.echoTile()
+	if echo < 0 {
+		t.Fatal("the camp after a clear offers no echo tier")
+	}
+	// From the tile that sets out, left reaches the echo tier.
+	a.camp.cursor = len(a.content.Unlocks)
+	app.KeyCodeDown("KeyA")
+	app.Advance(2 * frame)
+	app.KeyCodeUp("KeyA")
+	app.Advance(2 * frame)
+	if a.camp.cursor != echo {
+		t.Fatalf("left from the tile that sets out moved to %d, want the echo tier at %d", a.camp.cursor, echo)
+	}
+	press(app, "KeyJ", 0)
+	if a.profile.Tier != 1 {
+		t.Fatalf("attack on the echo tier picked %d, want echo 1", a.profile.Tier)
+	}
+	tap(app, a, tileCenter(a, echo))
+	if a.profile.Tier != 0 {
+		t.Fatalf("a tap past the top tier picked %d, want standard again", a.profile.Tier)
+	}
+	tap(app, a, tileCenter(a, echo))
+	tap(app, a, tileCenter(a, len(a.content.Unlocks)))
+	if a.camp != nil || a.run.Echo() != 1 {
+		t.Fatalf("setting out left the camp %v with a run at echo %d, want echo 1", a.camp, a.run.Echo())
 	}
 }
 
@@ -169,7 +217,8 @@ func TestScreenshotsOfTheCamp(t *testing.T) {
 	}
 	a := &app{content: c, profile: sim.Profile{
 		Memories: 9, Runs: 3, Unlocked: []string{"pole", "sand_relics", "cross_relics", "start_weapon"},
-		Milestones: []string{"coast", "salt_flats", "canyon_city"}, Start: []string{"start_weapon"}, Weapon: "pole",
+		Milestones: []string{"coast", "salt_flats", "canyon_city", content.AfterClear}, Start: []string{"start_weapon"}, Weapon: "pole",
+		Echo: 3, Tier: 2,
 	}}
 	a.camp = &camp{brought: 7, granted: []*content.Unlock{c.Unlock("cross_relics")}, cursor: 4, age: 100}
 	a.profile.Unlocked, a.profile.Milestones = a.profile.Unlocked[:2], a.profile.Milestones[:2]

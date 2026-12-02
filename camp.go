@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -43,18 +45,36 @@ func (a *app) keepProfile() {
 
 // bringBack adds what run brought back to the profile, which it ended or the player gave up, opens the camp screen with it and returns the results that show before it.
 func (a *app) bringBack(run *sim.Run, outcome int) *resultsScreen {
+	top := a.profile.TopEcho(a.content)
 	granted := a.profile.Record(a.content, run)
 	a.keepProfile()
-	a.camp = &camp{brought: run.Memories(), granted: granted, cleared: run.State() == sim.Cleared, held: sim.Input{Attack: true, Jump: true}}
-	return &resultsScreen{run: run, outcome: outcome, memories: run.Memories(), granted: granted}
+	var echo int
+	if a.profile.TopEcho(a.content) > top {
+		echo = a.profile.TopEcho(a.content)
+	}
+	a.camp = &camp{brought: run.Memories(), granted: granted, echo: echo, cleared: run.State() == sim.Cleared, held: sim.Input{Attack: true, Jump: true}}
+	return &resultsScreen{run: run, outcome: outcome, memories: run.Memories(), granted: granted, echo: echo}
+}
+
+// grantedNames names the unlocks a run's milestones gave and the echo tier its clear unlocked, if any.
+func grantedNames(granted []*content.Unlock, echo int) []string {
+	var names []string
+	for _, g := range granted {
+		names = append(names, tx(g.Name))
+	}
+	if echo > 0 {
+		names = append(names, echoName(echo))
+	}
+	return names
 }
 
 // camp is the screen between runs: the memories held, a tile for each unlock to buy or start option to pick, and a tile that sets out on the next run.
 type camp struct {
 	cursor int
-	// brought is the memories the last run brought back, or -1 when the screen opens at launch; granted are the unlocks its milestones gave, and cleared that it cleared.
+	// brought is the memories the last run brought back, or -1 when the screen opens at launch; granted are the unlocks its milestones gave, echo the echo tier its clear unlocked or 0, and cleared that it cleared.
 	brought int
 	granted []*content.Unlock
+	echo    int
 	cleared bool
 	// age counts the steps shown, and held is the input of the step before, to tell a press from a hold; it starts held, so the press that ended the run buys nothing.
 	age  int
@@ -71,8 +91,8 @@ func (r rect) has(p core.Point) bool {
 	return float32(p.X) >= r.x && float32(p.X) < r.x+r.w && float32(p.Y) >= r.y && float32(p.Y) < r.y+r.h
 }
 
-// campLayout places the camp screen's n unlock tiles in rows across the middle of an interface of size, the tile that sets out in the top right under the HUD, out of the way of the touch controls along the bottom, and the text of the tile under the cursor below the rows. An interface less than 1000 points tall, as a phone's, gets lower tiles closer together.
-func campLayout(n int, size core.Size) (tiles []rect, depart, info rect) {
+// campLayout places the camp screen's n unlock tiles in rows across the middle of an interface of size, the tile that sets out in the top right under the HUD, out of the way of the touch controls along the bottom, the tile that picks the echo tier left of it, and the text of the tile under the cursor below the rows. An interface less than 1000 points tall, as a phone's, gets lower tiles closer together.
+func campLayout(n int, size core.Size) (tiles []rect, depart, echo, info rect) {
 	vw, vh := float32(size.Width), float32(size.Height)
 	tw, th, gap, y0, top := float32(320), float32(124), float32(22), float32(244), float32(132)
 	if vh < 1000 {
@@ -86,8 +106,17 @@ func campLayout(n int, size core.Size) (tiles []rect, depart, info rect) {
 	}
 	rows := float32((n + campCols - 1) / campCols)
 	depart = rect{x0 + gw - 320, top, 320, 104}
+	echo = rect{depart.x - gap - 320, top, 320, 104}
 	info = rect{x0, y0 + rows*(th+gap) + 4, gw, 96}
-	return tiles, depart, info
+	return tiles, depart, echo, info
+}
+
+// echoTile returns the camp cursor of the tile that picks the echo tier, which shows once a clear has unlocked echo 1, or -1 while it does not.
+func (a *app) echoTile() int {
+	if a.profile.TopEcho(a.content) == 0 {
+		return -1
+	}
+	return len(a.content.Unlocks) + 1
 }
 
 // stepCamp moves the camp's cursor by the stick and, on a press once the choice delay has passed, acts on the tile under it.
@@ -95,8 +124,14 @@ func (a *app) stepCamp(in sim.Input) {
 	p := a.camp
 	p.age++
 	n := len(a.content.Unlocks)
+	echo := a.echoTile()
 	const push = 0.5
 	switch {
+	case p.cursor == echo && in.MoveX >= push && p.held.MoveX < push:
+		p.cursor = n
+	case p.cursor == echo:
+	case p.cursor == n && echo >= 0 && in.MoveX <= -push && p.held.MoveX > -push:
+		p.cursor = echo
 	case in.MoveX >= push && p.held.MoveX < push:
 		p.cursor = min(p.cursor+1, n)
 	case in.MoveX <= -push && p.held.MoveX > -push:
@@ -132,10 +167,17 @@ func (a *app) tapCamp(pt core.Point) {
 	if p == nil || !p.ready(a) {
 		return
 	}
-	tiles, depart, _ := campLayout(len(a.content.Unlocks), a.ui)
+	tiles, depart, echo, _ := campLayout(len(a.content.Unlocks), a.ui)
 	if depart.has(pt) {
 		p.cursor = len(tiles)
 		a.campAct(p.cursor)
+		return
+	}
+	if at := a.echoTile(); at >= 0 && echo.has(pt) {
+		if p.cursor == at {
+			a.campAct(at)
+		}
+		p.cursor = at
 		return
 	}
 	for i, t := range tiles {
@@ -149,12 +191,17 @@ func (a *app) tapCamp(pt core.Point) {
 	}
 }
 
-// campAct acts on tile i: buys an unlock for sale, picks or drops a start option held, cycling a weapon start through the weapons unlocked, or sets out on the next run.
+// campAct acts on tile i: buys an unlock for sale, picks or drops a start option held, cycling a weapon start through the weapons unlocked, picks the next echo tier unlocked, after the top one standard again, or sets out on the next run.
 func (a *app) campAct(i int) {
 	c, pr := a.content, &a.profile
-	if i == len(c.Unlocks) {
+	switch i {
+	case len(c.Unlocks):
 		a.camp = nil
 		a.newRun(pr.Unlocks(c))
+		return
+	case a.echoTile():
+		pr.PickEcho(c, (pr.Unlocks(c).Echo+1)%(pr.TopEcho(c)+1))
+		a.keepProfile()
 		return
 	}
 	row := &c.Unlocks[i]
@@ -274,8 +321,9 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	p, c, pr := a.camp, a.content, &a.profile
 	vw, vh := float32(size.Width), float32(size.Height)
 	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
-	tiles, depart, info := campLayout(len(c.Unlocks), size)
+	tiles, depart, echo, info := campLayout(len(c.Unlocks), size)
 	x0 := tiles[0].x
+	tier, echoAt := pr.Unlocks(c).Echo, a.echoTile()
 
 	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
 	d.FillText(tr("camp.memories", "count", pr.Memories), x0, depart.y+28, titleFont)
@@ -286,17 +334,13 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	case p.brought >= 0:
 		lines = append(lines, tr("camp.brought", "count", p.brought))
 	}
-	if len(p.granted) > 0 {
-		var names []string
-		for _, g := range p.granted {
-			names = append(names, tx(g.Name))
-		}
+	if names := grantedNames(p.granted, p.echo); len(names) > 0 {
 		lines = append(lines, tr("results.granted", "names", strings.Join(names, tr("list.sep"))))
 	}
 	if a.profileNote != "" {
 		lines = append(lines, a.profileNote)
 	}
-	for k, l := range wrap(d, strings.Join(lines, " · "), depart.x-x0-32, smallFont) {
+	for k, l := range wrap(d, strings.Join(lines, " · "), echo.x-x0-32, smallFont) {
 		d.FillText(l, x0, depart.y+76+float32(k)*34, smallFont)
 	}
 
@@ -326,10 +370,21 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	}
 	box(depart, p.cursor == len(tiles), false)
 	d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk).FillText(tr("camp.depart"), depart.x+depart.w/2, depart.y+depart.h/2-lifted(p.cursor == len(tiles)), titleFont)
+	if echoAt >= 0 {
+		on := p.cursor == echoAt
+		box(echo, on, tier > 0)
+		lift := lifted(on)
+		d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk).FillText(echoName(tier), echo.x+echo.w/2, echo.y+echo.h*0.36-lift, titleFont)
+		top := tr("camp.echo.top", "tier", echoName(pr.TopEcho(c)))
+		d.SetFillColor(colScarf).FillText(top, echo.x+echo.w/2, echo.y+echo.h*0.74-lift, fitFont(d, top, echo.w-20, smallFont))
+	}
 
 	text := tr("camp.depart.text")
-	if p.cursor < len(tiles) {
+	switch {
+	case p.cursor < len(tiles):
 		text = unlockText(c, &c.Unlocks[p.cursor])
+	case p.cursor == echoAt:
+		text = echoText(c, tier)
 	}
 	d.SetTextAlign(core.TextAlignStart).SetFillColor(colCloak)
 	for k, l := range wrap(d, text, info.w, smallFont) {
@@ -356,4 +411,47 @@ func lifted(on bool) float32 {
 		return 8
 	}
 	return 0
+}
+
+// echoName names echo tier n, or standard for 0.
+func echoName(n int) string {
+	if n == 0 {
+		return tr("echo.standard")
+	}
+	return tr("echo.name", "tier", n)
+}
+
+// echoText describes what echo tier n adds to the tiers before it.
+func echoText(c *content.Content, n int) string {
+	switch n {
+	case 0:
+		return tr("camp.echo.standard")
+	case 1:
+		return tr("camp.echo.first", "rule", echoRule(c.Tiers[0]))
+	}
+	return tr("camp.echo.text", "rule", echoRule(c.Tiers[n-1]))
+}
+
+// echoRule describes the restriction tier t adds, such as "敌人生命 +15%".
+func echoRule(t content.Tier) string {
+	pct := func(v float64) string { return fmt.Sprintf("%+d%%", int(math.Round(v*100))) }
+	switch {
+	case t.EnemyHealth != 0:
+		return tr("echo.rule.enemyHealth", "pct", pct(t.EnemyHealth))
+	case t.CampHeal != 0:
+		return tr("echo.rule.campHeal", "pct", fmt.Sprintf("%d%%", int(math.Round(t.CampHeal*100))))
+	case t.EliteRooms != 0:
+		return tr("echo.rule.eliteRooms", "count", t.EliteRooms)
+	case t.ShopPrices != 0:
+		return tr("echo.rule.shopPrices", "pct", pct(t.ShopPrices))
+	case t.AttackInterval != 0:
+		return tr("echo.rule.attackInterval", "pct", pct(t.AttackInterval))
+	case t.RelicChoices != 0:
+		return tr("echo.rule.relicChoices", "count", t.RelicChoices)
+	case t.CombatElites != 0:
+		return tr("echo.rule.combatElites")
+	case t.DamageTaken != 0:
+		return tr("echo.rule.damageTaken", "pct", pct(t.DamageTaken))
+	}
+	return tr("echo.rule.reserved")
 }

@@ -11,7 +11,7 @@ import (
 // ProfileVersion is the version of the Profile format, which a device keeps as it does a Save: a change to the format raises it and adds a migration.
 const ProfileVersion = 1
 
-// Profile is the progress a device keeps across runs: memories, the unlocks they and milestones bought, the firsts reached and the events met. It holds no stat a run starts with but the start options picked, which only unlocked content fills.
+// Profile is the progress a device keeps across runs: memories, the unlocks they and milestones bought, the firsts reached, the events met and the echo tiers cleared. It holds no stat a run starts with but the start options picked, which only unlocked content fills.
 type Profile struct {
 	// Memories are those earned and not spent, Earned every memory brought back, and Runs the runs ended.
 	Memories int `json:"memories"`
@@ -26,6 +26,9 @@ type Profile struct {
 	// Start names the start options picked for the next run, and Weapon its weapon when the weapon start is among them.
 	Start  []string `json:"start,omitempty"`
 	Weapon string   `json:"weapon,omitempty"`
+	// Echo is the highest echo tier clears have unlocked, and Tier the one picked for the next run, 0 for standard.
+	Echo int `json:"echo,omitempty"`
+	Tier int `json:"tier,omitempty"`
 }
 
 // ErrCannotUnlock reports an unlock a profile cannot buy: already held, past a milestone not reached, short of memories or coming by itself.
@@ -69,7 +72,7 @@ func (p *Profile) grant(c *content.Content) []*content.Unlock {
 	return out
 }
 
-// Record adds what run r brought back to p when it ends, cleared, lost or given up: its memories, the zones it reached, a clear and the events it met. It returns the unlocks the new milestones granted.
+// Record adds what run r brought back to p when it ends, cleared, lost or given up: its memories, the zones it reached, a clear, which unlocks the echo tier above its own, and the events it met. It returns the unlocks the new milestones granted.
 func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 	p.Runs++
 	p.Memories += r.Memories()
@@ -88,7 +91,24 @@ func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 			p.SeenEvents = append(p.SeenEvents, id)
 		}
 	}
+	if r.State() == Cleared {
+		p.Echo = max(p.TopEcho(c), min(r.Echo()+1, c.MaxEcho()))
+	}
 	return p.grant(c)
+}
+
+// TopEcho returns the highest echo tier p may pick: the one its clears have reached, and at least echo 1 once it has cleared, within the tiers c has.
+func (p *Profile) TopEcho(c *content.Content) int {
+	top := p.Echo
+	if slices.Contains(p.Milestones, content.AfterClear) {
+		top = max(top, 1)
+	}
+	return min(top, c.MaxEcho())
+}
+
+// PickEcho picks echo tier n for the next run, 0 for standard, within those p has unlocked.
+func (p *Profile) PickEcho(c *content.Content, n int) {
+	p.Tier = min(max(n, 0), p.TopEcho(c))
 }
 
 // Complete reports whether p holds every unlock.
@@ -138,7 +158,7 @@ func (p *Profile) unlocks(c *content.Content) Unlocks {
 	return u
 }
 
-// Unlocks returns what p adds to its next run: the unlocks it holds that the content still has, and the start options picked of those.
+// Unlocks returns what p adds to its next run: the unlocks it holds that the content still has, the start options picked of those and the echo tier picked.
 func (p *Profile) Unlocks(c *content.Content) Unlocks {
 	u := p.unlocks(c)
 	weapon := false
@@ -151,5 +171,6 @@ func (p *Profile) Unlocks(c *content.Content) Unlocks {
 	if weapon && slices.ContainsFunc(p.Weapons(c), func(w *content.Weapon) bool { return w.ID == p.Weapon && w.ID != c.Player.StartWeapon }) {
 		u.Weapon = p.Weapon
 	}
+	u.Echo = min(max(p.Tier, 0), p.TopEcho(c))
 	return u
 }

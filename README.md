@@ -59,6 +59,7 @@ go tool game playtest             # bot playtest report, skilled player
 go tool game playtest -config playtest.novice.yaml -out playtest.novice.report.yaml -recordings playtest-recordings/novice  # the same as a novice
 go tool game playtest -config playtest.random.yaml -out playtest.random.report.yaml -recordings playtest-recordings/random  # skilled, taking relics at random
 go tool game playtest -config playtest.all-unlocked.yaml -out playtest.all-unlocked.report.yaml -recordings playtest-recordings/all-unlocked  # skilled, with everything unlocked
+go tool game playtest -config playtest.echo.yaml -out playtest.echo.report.yaml -recordings playtest-recordings/echo  # skilled, with everything unlocked, at each echo tier in turn
 GAME_REPLAY=playtest-recordings/run_001_seed_1.replay.yaml go tool nsgo dev  # watch a recorded run
 ```
 

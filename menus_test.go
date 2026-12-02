@@ -363,13 +363,13 @@ func TestEveryScreenFitsAPhoneWithTargetsLargeEnough(t *testing.T) {
 				}
 			}
 		}
-		tiles, depart, info := campLayout(len(c.Unlocks), ui)
-		for _, r := range append(tiles, depart, info) {
+		tiles, depart, echo, info := campLayout(len(c.Unlocks), ui)
+		for _, r := range append(tiles, depart, echo, info) {
 			if r.x < 0 || r.x+r.w > float32(ui.Width) || r.y+r.h > float32(ui.Height)-40 {
 				t.Errorf("%s: the camp puts a box off a phone at %+v", l, r)
 			}
 		}
-		for _, r := range append(tiles, depart) {
+		for _, r := range append(tiles, depart, echo) {
 			if r.h*pt < input.MinTouchTarget {
 				t.Errorf("%s: a camp tile is %v points tall on a phone", l, r.h*pt)
 			}

@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/oneo-me/game-test-02/content"
@@ -72,10 +73,11 @@ func Route(c *content.Content, seed uint64) ([]Stop, error) {
 	if len(c.Zones) == 0 {
 		return nil, fmt.Errorf("sim: no zones")
 	}
-	rng := random.New(seed).Fork("route")
+	root := random.New(seed)
+	rng, echo := root.Fork("route"), root.Fork("echo")
 	route := []Stop{{Kind: RoomStart, Layout: c.Room}}
 	for zone := range c.Zones {
-		path, err := zonePath(c, zone, rng)
+		path, err := zonePath(c, zone, rng, echo)
 		if err != nil {
 			return nil, err
 		}
@@ -90,8 +92,8 @@ func Route(c *content.Content, seed uint64) ([]Stop, error) {
 	return route, nil
 }
 
-// zonePath returns the rooms of zone's main path, its camp and its boss, or nil while the zone has no encounters to play.
-func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) {
+// zonePath returns the rooms of zone's main path, its camp and its boss, or nil while the zone has no encounters to play. In a zone that has elites, the echo tier turns some combat rooms into elite rooms and mixes an elite into others, drawn from echo so the rest of the route stays as standard draws it.
+func zonePath(c *content.Content, zone int, rng, echo *random.Stream) ([]Stop, error) {
 	z := &c.Zones[zone]
 	var regular, elite []*content.Encounter
 	for _, e := range c.ZoneEncounters(z.ID) {
@@ -113,12 +115,20 @@ func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) 
 	}
 	random.Shuffle(rng, regular)
 	random.Shuffle(rng, elite)
+	combat, elites := z.CombatRooms, z.EliteRooms
+	if len(elite) > 0 {
+		moved := max(0, min(c.Echo.EliteRooms, combat-1))
+		combat, elites = combat-moved, elites+moved
+	}
 	var path []Stop
-	for i := range z.CombatRooms {
+	for i := range combat {
 		e := regular[i%len(regular)]
+		if len(z.Elites) > 0 && c.Echo.CombatElites > 0 && echo.Float64() < c.Echo.CombatElites {
+			e = withElite(e, z.Elites[echo.Intn(len(z.Elites))])
+		}
 		path = append(path, Stop{Kind: RoomCombat, Zone: zone, Encounter: e, Layout: c.Layouts[e.Layout]})
 	}
-	for i := range z.EliteRooms {
+	for i := range elites {
 		e := elite[i%len(elite)]
 		path = append(path, Stop{Kind: RoomElite, Zone: zone, Encounter: e, Layout: c.Layouts[e.Layout]})
 	}
@@ -133,7 +143,7 @@ func zonePath(c *content.Content, zone int, rng *random.Stream) ([]Stop, error) 
 		}
 		random.Shuffle(rng, slots)
 		for k, idx := range slots {
-			side := rollBranch(c, zone, z, regular, z.CombatRooms+k, rng)
+			side := rollBranch(c, zone, z, regular, combat+k, rng)
 			path[idx].Branch = &side
 			path[idx].BranchRank = k + 1
 		}
@@ -157,4 +167,18 @@ func rollBranch(c *content.Content, zone int, z *content.Zone, regular []*conten
 		e := regular[encIdx%len(regular)]
 		return Stop{Kind: RoomChallenge, Zone: zone, Encounter: e, Layout: c.Layouts[e.Layout]}
 	}
+}
+
+// withElite returns a copy of e that sends elite in its last wave too, under an id of both.
+func withElite(e *content.Encounter, elite string) *content.Encounter {
+	out := *e
+	out.ID = e.ID + "+" + elite
+	out.Wave1, out.Wave2 = slices.Clone(e.Wave1), slices.Clone(e.Wave2)
+	switch {
+	case len(e.Wave3) > 0:
+		out.Wave3 = append(slices.Clone(e.Wave3), elite)
+	default:
+		out.Wave2 = append(out.Wave2, elite)
+	}
+	return &out
 }
