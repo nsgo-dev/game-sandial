@@ -1,0 +1,12 @@
+{
+  "fill": { "automatic-gradient": "display-p3:0.64,0.90,0.82,1" },
+  "groups": [
+    { "layers": [
+      { "image-name": "01-dune-front.svg", "name": "01-dune-front" },
+      { "image-name": "02-dune-back.svg", "name": "02-dune-back" },
+      { "image-name": "03-gnomon.svg", "name": "03-gnomon" },
+      { "image-name": "04-sun.svg", "name": "04-sun" }
+    ] }
+  ],
+  "supported-platforms": { "squares": "shared" }
+}
