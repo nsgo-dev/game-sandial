@@ -1,0 +1,1735 @@
+{
+  "frames": {
+    "mirror-shade/attack-01.png": {
+      "frame": {
+        "x": 1277,
+        "y": 451,
+        "w": 74,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 13,
+        "w": 74,
+        "h": 85
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 100
+      }
+    },
+    "mirror-shade/attack-02.png": {
+      "frame": {
+        "x": 272,
+        "y": 498,
+        "w": 107,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 15,
+        "w": 107,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 100
+      }
+    },
+    "mirror-shade/attack-03.png": {
+      "frame": {
+        "x": 158,
+        "y": 555,
+        "w": 43,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 1,
+        "w": 43,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 100
+      }
+    },
+    "mirror-shade/death-01.png": {
+      "frame": {
+        "x": 152,
+        "y": 119,
+        "w": 36,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 1,
+        "w": 36,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 105
+      }
+    },
+    "mirror-shade/death-02.png": {
+      "frame": {
+        "x": 1960,
+        "y": 1,
+        "w": 57,
+        "h": 102
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 2,
+        "w": 57,
+        "h": 102
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 105
+      }
+    },
+    "mirror-shade/death-03.png": {
+      "frame": {
+        "x": 1948,
+        "y": 313,
+        "w": 58,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 6,
+        "w": 58,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 105
+      }
+    },
+    "mirror-shade/death-04.png": {
+      "frame": {
+        "x": 158,
+        "y": 477,
+        "w": 61,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 82,
+        "w": 61,
+        "h": 17
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 105
+      }
+    },
+    "mirror-shade/hurt-01.png": {
+      "frame": {
+        "x": 70,
+        "y": 617,
+        "w": 70,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 70,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 92
+      }
+    },
+    "mirror-shade/hurt-02.png": {
+      "frame": {
+        "x": 1212,
+        "y": 488,
+        "w": 53,
+        "h": 79
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 13,
+        "w": 53,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 92
+      }
+    },
+    "mirror-shade/move-01.png": {
+      "frame": {
+        "x": 94,
+        "y": 301,
+        "w": 34,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 1,
+        "w": 34,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 105
+      }
+    },
+    "mirror-shade/move-02.png": {
+      "frame": {
+        "x": 1960,
+        "y": 107,
+        "w": 62,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 4,
+        "w": 62,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 105
+      }
+    },
+    "mirror-shade/move-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 617,
+        "w": 65,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 11,
+        "w": 65,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 105
+      }
+    },
+    "mirror-shade/move-04.png": {
+      "frame": {
+        "x": 1957,
+        "y": 210,
+        "w": 48,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 4,
+        "w": 48,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 105
+      }
+    },
+    "mirror-shade/windup-01.png": {
+      "frame": {
+        "x": 1685,
+        "y": 439,
+        "w": 86,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 10,
+        "w": 86,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 93
+      }
+    },
+    "mirror-shade/windup-02.png": {
+      "frame": {
+        "x": 1754,
+        "y": 343,
+        "w": 85,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 85,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 93
+      }
+    },
+    "salt-crystal-lizard/attack-01.png": {
+      "frame": {
+        "x": 1293,
+        "y": 393,
+        "w": 144,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 7,
+        "w": 144,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 62
+      }
+    },
+    "salt-crystal-lizard/attack-02.png": {
+      "frame": {
+        "x": 980,
+        "y": 387,
+        "w": 151,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 8,
+        "w": 151,
+        "h": 51
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 62
+      }
+    },
+    "salt-crystal-lizard/attack-03.png": {
+      "frame": {
+        "x": 701,
+        "y": 395,
+        "w": 137,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 1,
+        "w": 137,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 62
+      }
+    },
+    "salt-crystal-lizard/death-01.png": {
+      "frame": {
+        "x": 406,
+        "y": 472,
+        "w": 128,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 1,
+        "w": 128,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 92
+      }
+    },
+    "salt-crystal-lizard/death-02.png": {
+      "frame": {
+        "x": 1293,
+        "y": 334,
+        "w": 147,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 33,
+        "w": 147,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 92
+      }
+    },
+    "salt-crystal-lizard/death-03.png": {
+      "frame": {
+        "x": 983,
+        "y": 442,
+        "w": 137,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 35,
+        "w": 137,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 92
+      }
+    },
+    "salt-crystal-lizard/death-04.png": {
+      "frame": {
+        "x": 1603,
+        "y": 340,
+        "w": 147,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 55,
+        "w": 147,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 92
+      }
+    },
+    "salt-crystal-lizard/hurt-01.png": {
+      "frame": {
+        "x": 410,
+        "y": 298,
+        "w": 116,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 1,
+        "w": 116,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 62
+      }
+    },
+    "salt-crystal-lizard/hurt-02.png": {
+      "frame": {
+        "x": 680,
+        "y": 460,
+        "w": 131,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 9,
+        "w": 131,
+        "h": 53
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 62
+      }
+    },
+    "salt-crystal-lizard/move-01.png": {
+      "frame": {
+        "x": 545,
+        "y": 471,
+        "w": 129,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 1,
+        "w": 129,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 139,
+        "h": 58
+      }
+    },
+    "salt-crystal-lizard/move-02.png": {
+      "frame": {
+        "x": 545,
+        "y": 411,
+        "w": 131,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 1,
+        "w": 131,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 139,
+        "h": 58
+      }
+    },
+    "salt-crystal-lizard/move-03.png": {
+      "frame": {
+        "x": 406,
+        "y": 411,
+        "w": 135,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 135,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 139,
+        "h": 58
+      }
+    },
+    "salt-crystal-lizard/move-04.png": {
+      "frame": {
+        "x": 842,
+        "y": 442,
+        "w": 137,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 137,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 139,
+        "h": 58
+      }
+    },
+    "salt-crystal-lizard/windup-01.png": {
+      "frame": {
+        "x": 1444,
+        "y": 351,
+        "w": 146,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 8,
+        "w": 146,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 148,
+        "h": 53
+      }
+    },
+    "salt-crystal-lizard/windup-02.png": {
+      "frame": {
+        "x": 1135,
+        "y": 432,
+        "w": 138,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 1,
+        "w": 138,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 148,
+        "h": 53
+      }
+    },
+    "salt-pillar-sentinel/attack-01.png": {
+      "frame": {
+        "x": 567,
+        "y": 1,
+        "w": 135,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 1,
+        "w": 135,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 119,
+        "w": 147,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 147,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/attack-03.png": {
+      "frame": {
+        "x": 199,
+        "y": 112,
+        "w": 101,
+        "h": 179
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 1,
+        "w": 101,
+        "h": 179
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/death-01.png": {
+      "frame": {
+        "x": 1077,
+        "y": 1,
+        "w": 87,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 1,
+        "w": 87,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/death-02.png": {
+      "frame": {
+        "x": 1348,
+        "y": 1,
+        "w": 98,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 5,
+        "w": 98,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/death-03.png": {
+      "frame": {
+        "x": 702,
+        "y": 183,
+        "w": 117,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 19,
+        "w": 117,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/death-04.png": {
+      "frame": {
+        "x": 158,
+        "y": 498,
+        "w": 110,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 126,
+        "w": 110,
+        "h": 53
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/hurt-01.png": {
+      "frame": {
+        "x": 434,
+        "y": 116,
+        "w": 99,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 99,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/hurt-02.png": {
+      "frame": {
+        "x": 985,
+        "y": 1,
+        "w": 88,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 1,
+        "w": 88,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/move-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 301,
+        "w": 89,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/move-02.png": {
+      "frame": {
+        "x": 706,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/move-03.png": {
+      "frame": {
+        "x": 799,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/move-04.png": {
+      "frame": {
+        "x": 892,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 89,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/windup-01.png": {
+      "frame": {
+        "x": 152,
+        "y": 295,
+        "w": 90,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 1,
+        "w": 90,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 180
+      }
+    },
+    "salt-pillar-sentinel/windup-02.png": {
+      "frame": {
+        "x": 304,
+        "y": 116,
+        "w": 126,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 126,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 180
+      }
+    },
+    "salt-shell-beast/attack-01.png": {
+      "frame": {
+        "x": 1168,
+        "y": 116,
+        "w": 171,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 4,
+        "w": 171,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 115
+      }
+    },
+    "salt-shell-beast/attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 194,
+        "h": 114
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 194,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 115
+      }
+    },
+    "salt-shell-beast/attack-03.png": {
+      "frame": {
+        "x": 384,
+        "y": 1,
+        "w": 179,
+        "h": 111
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 2,
+        "w": 179,
+        "h": 111
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 115
+      }
+    },
+    "salt-shell-beast/death-01.png": {
+      "frame": {
+        "x": 823,
+        "y": 183,
+        "w": 153,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 1,
+        "w": 153,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 110
+      }
+    },
+    "salt-shell-beast/death-02.png": {
+      "frame": {
+        "x": 980,
+        "y": 183,
+        "w": 153,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 9,
+        "w": 153,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 110
+      }
+    },
+    "salt-shell-beast/death-03.png": {
+      "frame": {
+        "x": 1294,
+        "y": 237,
+        "w": 153,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 17,
+        "w": 153,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 110
+      }
+    },
+    "salt-shell-beast/death-04.png": {
+      "frame": {
+        "x": 246,
+        "y": 410,
+        "w": 156,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 23,
+        "w": 156,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 110
+      }
+    },
+    "salt-shell-beast/hurt-01.png": {
+      "frame": {
+        "x": 1450,
+        "y": 1,
+        "w": 166,
+        "h": 118
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 13,
+        "w": 166,
+        "h": 118
+      },
+      "sourceSize": {
+        "w": 167,
+        "h": 131
+      }
+    },
+    "salt-shell-beast/hurt-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 483,
+        "w": 153,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 1,
+        "w": 153,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 167,
+        "h": 131
+      }
+    },
+    "salt-shell-beast/move-01.png": {
+      "frame": {
+        "x": 1137,
+        "y": 230,
+        "w": 153,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 153,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 155,
+        "h": 99
+      }
+    },
+    "salt-shell-beast/move-02.png": {
+      "frame": {
+        "x": 1137,
+        "y": 331,
+        "w": 152,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 152,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 155,
+        "h": 99
+      }
+    },
+    "salt-shell-beast/move-03.png": {
+      "frame": {
+        "x": 980,
+        "y": 286,
+        "w": 153,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 153,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 155,
+        "h": 99
+      }
+    },
+    "salt-shell-beast/move-04.png": {
+      "frame": {
+        "x": 823,
+        "y": 294,
+        "w": 153,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 153,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 155,
+        "h": 99
+      }
+    },
+    "salt-shell-beast/shell-attack-01.png": {
+      "frame": {
+        "x": 537,
+        "y": 297,
+        "w": 160,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 3,
+        "w": 160,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 114
+      }
+    },
+    "salt-shell-beast/shell-attack-02.png": {
+      "frame": {
+        "x": 1168,
+        "y": 1,
+        "w": 176,
+        "h": 111
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 176,
+        "h": 111
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 114
+      }
+    },
+    "salt-shell-beast/shell-attack-03.png": {
+      "frame": {
+        "x": 1620,
+        "y": 1,
+        "w": 166,
+        "h": 111
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 1,
+        "w": 166,
+        "h": 111
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 114
+      }
+    },
+    "salt-shell-beast/shell-hurt-01.png": {
+      "frame": {
+        "x": 246,
+        "y": 298,
+        "w": 160,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 160,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 111
+      }
+    },
+    "salt-shell-beast/shell-hurt-02.png": {
+      "frame": {
+        "x": 1790,
+        "y": 1,
+        "w": 166,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 166,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 111
+      }
+    },
+    "salt-shell-beast/shell-move-01.png": {
+      "frame": {
+        "x": 1790,
+        "y": 115,
+        "w": 163,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 163,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 165,
+        "h": 112
+      }
+    },
+    "salt-shell-beast/shell-move-02.png": {
+      "frame": {
+        "x": 1450,
+        "y": 123,
+        "w": 162,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 162,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 165,
+        "h": 112
+      }
+    },
+    "salt-shell-beast/shell-move-03.png": {
+      "frame": {
+        "x": 1616,
+        "y": 226,
+        "w": 162,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 162,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 165,
+        "h": 112
+      }
+    },
+    "salt-shell-beast/shell-move-04.png": {
+      "frame": {
+        "x": 537,
+        "y": 183,
+        "w": 161,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 161,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 165,
+        "h": 112
+      }
+    },
+    "salt-shell-beast/shell-windup-01.png": {
+      "frame": {
+        "x": 1782,
+        "y": 229,
+        "w": 162,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 162,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 112
+      }
+    },
+    "salt-shell-beast/shell-windup-02.png": {
+      "frame": {
+        "x": 1451,
+        "y": 237,
+        "w": 148,
+        "h": 110
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 148,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 112
+      }
+    },
+    "salt-shell-beast/windup-01.png": {
+      "frame": {
+        "x": 199,
+        "y": 1,
+        "w": 181,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 181,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 182,
+        "h": 109
+      }
+    },
+    "salt-shell-beast/windup-02.png": {
+      "frame": {
+        "x": 1620,
+        "y": 116,
+        "w": 163,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 3,
+        "w": 163,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 182,
+        "h": 109
+      }
+    },
+    "survey-drone/attack-01.png": {
+      "frame": {
+        "x": 1616,
+        "y": 525,
+        "w": 85,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 85,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 93,
+        "h": 80
+      }
+    },
+    "survey-drone/attack-02.png": {
+      "frame": {
+        "x": 1441,
+        "y": 400,
+        "w": 87,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 2,
+        "w": 87,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 93,
+        "h": 80
+      }
+    },
+    "survey-drone/attack-03.png": {
+      "frame": {
+        "x": 1594,
+        "y": 381,
+        "w": 87,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 1,
+        "w": 87,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 93,
+        "h": 80
+      }
+    },
+    "survey-drone/death-01.png": {
+      "frame": {
+        "x": 1934,
+        "y": 415,
+        "w": 87,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 87,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 89
+      }
+    },
+    "survey-drone/death-02.png": {
+      "frame": {
+        "x": 1532,
+        "y": 460,
+        "w": 80,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 2,
+        "w": 80,
+        "h": 85
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 89
+      }
+    },
+    "survey-drone/death-03.png": {
+      "frame": {
+        "x": 1355,
+        "y": 537,
+        "w": 73,
+        "h": 77
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 11,
+        "w": 73,
+        "h": 77
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 89
+      }
+    },
+    "survey-drone/death-04.png": {
+      "frame": {
+        "x": 1843,
+        "y": 343,
+        "w": 88,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 25,
+        "w": 88,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 89
+      }
+    },
+    "survey-drone/hurt-01.png": {
+      "frame": {
+        "x": 903,
+        "y": 502,
+        "w": 75,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 3,
+        "w": 75,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 85
+      }
+    },
+    "survey-drone/hurt-02.png": {
+      "frame": {
+        "x": 1843,
+        "y": 403,
+        "w": 87,
+        "h": 79
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 87,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 85
+      }
+    },
+    "survey-drone/move-01.png": {
+      "frame": {
+        "x": 815,
+        "y": 502,
+        "w": 84,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 6,
+        "w": 84,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 91
+      }
+    },
+    "survey-drone/move-02.png": {
+      "frame": {
+        "x": 983,
+        "y": 495,
+        "w": 84,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 1,
+        "w": 84,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 91
+      }
+    },
+    "survey-drone/move-03.png": {
+      "frame": {
+        "x": 1124,
+        "y": 488,
+        "w": 84,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 8,
+        "w": 84,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 91
+      }
+    },
+    "survey-drone/move-04.png": {
+      "frame": {
+        "x": 1775,
+        "y": 486,
+        "w": 85,
+        "h": 79
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 5,
+        "w": 85,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 91
+      }
+    },
+    "survey-drone/windup-01.png": {
+      "frame": {
+        "x": 1438,
+        "y": 478,
+        "w": 81,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 81,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 84
+      }
+    },
+    "survey-drone/windup-02.png": {
+      "frame": {
+        "x": 1355,
+        "y": 451,
+        "w": 79,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 2,
+        "w": 79,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 84
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-enemies-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2023,
+      "h": 711
+    },
+    "scale": "1"
+  }
+}

@@ -239,3 +239,108 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: salt_flats-enemies-4k
+      in: art/zones/salt_flats/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-enemies-1080
+      in: art/tiers/1080/salt_flats/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-enemies-540
+      in: art/tiers/540/salt_flats/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-boss-4k
+      in: art/zones/salt_flats/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-boss-1080
+      in: art/tiers/1080/salt_flats/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-boss-540
+      in: art/tiers/540/salt_flats/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-tiles-4k
+      in: art/zones/salt_flats/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-tiles-1080
+      in: art/tiers/1080/salt_flats/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-tiles-540
+      in: art/tiers/540/salt_flats/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-props-4k
+      in: art/zones/salt_flats/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-props-1080
+      in: art/tiers/1080/salt_flats/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-props-540
+      in: art/tiers/540/salt_flats/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-scene-4k
+      in: art/zones/salt_flats/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-scene-1080
+      in: art/tiers/1080/salt_flats/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-scene-540
+      in: art/tiers/540/salt_flats/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096

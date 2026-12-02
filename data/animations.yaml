@@ -43,7 +43,7 @@ animations:
   - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
 weapons: {dagger: knife, pole: pole, longbow: bow}
-# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death. anchor back pins the pivot to the back of the hurtbox instead of its middle; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
+# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle; still plays the move loop standing, for an enemy that never moves; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
 enemies:
   - id: sand_flea
     zone: coast
@@ -82,3 +82,53 @@ enemies:
       - {name: attack, canvas: [343, 204], pivot: [186, 202], ms: [100, 0, 0], cues: [recover]}
       - {name: hurt, canvas: [339, 147], pivot: [192, 145], ms: [80, 120]}
       - {name: death, canvas: [341, 164], pivot: [186, 162], ms: [100, 120, 150, 0]}
+  - id: salt_lizard
+    zone: salt_flats
+    dir: salt-crystal-lizard
+    clips:
+      - {name: move, canvas: [277, 115], pivot: [150, 113], ms: [80, 80, 80, 80], loop: true}
+      - {name: windup, canvas: [296, 106], pivot: [160, 104], ms: [300, 0]}
+      - {name: attack, canvas: [304, 123], pivot: [168, 121], ms: [60, 0, 0], cues: [recover]}
+      - {name: hurt, canvas: [263, 123], pivot: [144, 121], ms: [80, 120]}
+      - {name: death, canvas: [298, 184], pivot: [161, 182], ms: [100, 120, 150, 0]}
+  - id: survey_drone
+    zone: salt_flats
+    dir: survey-drone
+    clips:
+      - {name: move, canvas: [180, 182], pivot: [90, 180], ms: [110, 110, 110, 110], loop: true}
+      - {name: windup, canvas: [167, 167], pivot: [76, 165], ms: [250, 0]}
+      - {name: attack, canvas: [185, 160], pivot: [96, 158], ms: [80, 120, 0]}
+      - {name: hurt, canvas: [176, 169], pivot: [84, 167], ms: [80, 120]}
+      - {name: death, canvas: [197, 178], pivot: [97, 176], ms: [100, 0, 120, 0], cues: [land]}
+  - id: salt_pillar_sentinel
+    zone: salt_flats
+    dir: salt-pillar-sentinel
+    still: true
+    clips:
+      - {name: move, canvas: [179, 359], pivot: [90, 357], ms: [400, 400, 400, 400], loop: true}
+      - {name: windup, canvas: [253, 359], pivot: [122, 357], ms: [300, 0]}
+      - {name: attack, canvas: [298, 359], pivot: [144, 357], ms: [80, 200, 0]}
+      - {name: hurt, canvas: [200, 359], pivot: [111, 357], ms: [80, 120]}
+      - {name: death, canvas: [244, 359], pivot: [111, 357], ms: [120, 140, 160, 0]}
+  - id: mirror_shade
+    zone: salt_flats
+    dir: mirror-shade
+    clips:
+      - {name: move, canvas: [136, 209], pivot: [71, 207], ms: [110, 110, 110, 110], loop: true}
+      - {name: windup, canvas: [175, 185], pivot: [79, 183], ms: [250, 0]}
+      - {name: attack, canvas: [216, 199], pivot: [81, 197], ms: [60, 120, 0]}
+      - {name: hurt, canvas: [141, 184], pivot: [64, 182], ms: [80, 120]}
+      - {name: death, canvas: [126, 209], pivot: [61, 207], ms: [80, 100, 120, 0]}
+  - id: salt_shell_beast
+    zone: salt_flats
+    dir: salt-shell-beast
+    clips:
+      - {name: shell-move, canvas: [330, 223], pivot: [157, 221], ms: [160, 160, 160, 160], loop: true}
+      - {name: shell-windup, canvas: [326, 223], pivot: [159, 221], ms: [300, 0]}
+      - {name: shell-attack, canvas: [355, 227], pivot: [168, 225], ms: [80, 0, 0], cues: [recover]}
+      - {name: shell-hurt, canvas: [336, 222], pivot: [157, 220], ms: [80, 140]}
+      - {name: move, canvas: [310, 198], pivot: [151, 196], ms: [140, 140, 140, 140], loop: true}
+      - {name: windup, canvas: [363, 218], pivot: [179, 216], ms: [300, 0]}
+      - {name: attack, canvas: [389, 230], pivot: [190, 228], ms: [80, 0, 0], cues: [recover]}
+      - {name: hurt, canvas: [333, 261], pivot: [166, 259], ms: [80, 140]}
+      - {name: death, canvas: [320, 219], pivot: [156, 217], ms: [120, 140, 160, 0]}

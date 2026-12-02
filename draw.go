@@ -83,7 +83,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	if !zone.drawArtTiles(d, run, camX, camY, vw, vh) {
 		drawTiles(d, run, camX, camY, vw, vh)
 	}
-	drawTerrain(d, run)
+	if !zone.drawArtTerrain(d, run) {
+		drawTerrain(d, run)
+	}
 	drawCanyon(d, run)
 	drawForest(d, run)
 	drawRopes(d, run)
@@ -103,7 +105,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	if fighting {
 		switch boss.Behavior {
 		case content.BossSurveyor:
-			drawTripod(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot))
+			if !zone.drawSurveyor(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot), bossFlash(run)) {
+				drawTripod(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot))
+			}
 		case content.BossFloodgate:
 			drawGateFrame(d, boss, signals)
 		case content.BossCanopy:
@@ -141,6 +145,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	for _, a := range run.Afterimages() {
 		drawAfterimage(d, a, run.Weapon())
 	}
+	zone.drawReflections(d, run, func() { drawHero(d, run.Hero(), run.Weapon(), hero) })
 	drawHero(d, run.Hero(), run.Weapon(), hero)
 	drawHeld(d, run.Hero())
 	drawGrip(d, run)

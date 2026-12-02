@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1929,
+        "y": 1,
+        "w": 960,
+        "h": 147
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 393,
+        "w": 960,
+        "h": 147
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 965,
+        "y": 1,
+        "w": 960,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 354,
+        "w": 960,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 960,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 353,
+        "w": 960,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-scene-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2890,
+      "h": 189
+    },
+    "scale": "1"
+  }
+}

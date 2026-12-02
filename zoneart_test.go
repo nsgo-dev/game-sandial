@@ -2,6 +2,7 @@ package main
 
 import (
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -247,6 +248,155 @@ func TestTheTideBellTakesThePoseOfItsMove(t *testing.T) {
 	}
 }
 
+func TestTheShellBeastWearsItsShellUntilItBreaks(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := newZoneAnim(art)
+	beast := sim.Enemy{ID: "salt_shell_beast", Box: physics.Box{X: 100, Y: 100, W: 150, H: 100}, Facing: 1, SinceHit: -1, Shell: 120, MaxShell: 120}
+	a := z.newEnemyAnim(beast)
+	show := func(e sim.Enemy) (string, int) {
+		a.step(e)
+		c, i := a.pose()
+		return c.Name, i
+	}
+	beast.Box.X += 5
+	if c, _ := show(beast); c != "shell-move" {
+		t.Fatalf("shelled and moving it plays %s, want shell-move", c)
+	}
+	beast.SinceHit = 0
+	if c, _ := show(beast); c != "shell-hurt" {
+		t.Fatalf("hit on the shell it plays %s, want shell-hurt", c)
+	}
+	beast.Phase, beast.Age, beast.SinceHit = sim.EnemyWindup, 20, -1
+	if c, i := show(beast); c != "shell-windup" || i != 1 {
+		t.Fatalf("shelled and winding up it shows %s %d, want shell-windup 2", c, i+1)
+	}
+	beast.Shell, beast.Age = 0, 21
+	if c, i := show(beast); c != clipWindup || i != 1 {
+		t.Fatalf("its shell broken mid-windup it shows %s %d, want the plain windup 2", c, i+1)
+	}
+	if c := a.corpse().clip.Name; c != clipDeath {
+		t.Errorf("beaten it plays %s, want death", c)
+	}
+}
+
+func TestTheSentinelWatchesAboutStandingStill(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := newZoneAnim(art)
+	e := sim.Enemy{ID: "salt_pillar_sentinel", Box: physics.Box{X: 100, Y: 100, W: 70, H: 170}, Facing: 1, SinceHit: -1}
+	a := z.newEnemyAnim(e)
+	seen := map[int]bool{}
+	for range 2 * sim.StepRate {
+		a.step(e)
+		_, i := a.pose()
+		seen[i] = true
+	}
+	if len(seen) != 4 {
+		t.Errorf("standing two seconds it shows frames %v of its watch, want all 4", seen)
+	}
+}
+
+func TestTheSurveyorTakesThePoseOfItsMove(t *testing.T) {
+	b := sim.Boss{ID: "surveyor", Behavior: content.BossSurveyor}
+	for _, tc := range []struct {
+		move  string
+		phase sim.EnemyPhase
+		open  bool
+		want  tripodPose
+	}{
+		{"", sim.EnemyIdle, false, tripodPose{"hub", "head", "emitter"}},
+		{content.MoveScan, sim.EnemyWindup, false, tripodPose{"hub", "head-scan", "emitter-charge"}},
+		{content.MoveScan, sim.EnemyAttack, false, tripodPose{"hub", "head-scan", "emitter-charge"}},
+		{content.MoveTriangulate, sim.EnemyWindup, false, tripodPose{"hub-aim", "head", "emitter-triangulate"}},
+		{content.MoveStomp, sim.EnemyWindup, false, tripodPose{"hub", "head", "emitter"}},
+		{content.MoveStomp, sim.EnemyRecover, true, tripodPose{"hub", "head-kneel", "emitter"}},
+	} {
+		b.Move, b.Phase, b.Open = tc.move, tc.phase, tc.open
+		if got := surveyorPose(b); got != tc.want {
+			t.Errorf("%q in phase %d, open %v, poses %+v, want %+v", tc.move, tc.phase, tc.open, got, tc.want)
+		}
+	}
+}
+
+func TestTheSurveyorsKneesBowOutAndSplayAsItKneels(t *testing.T) {
+	dist := func(x0, y0, x1, y1 float32) float32 { return float32(math.Hypot(float64(x1-x0), float64(y1-y0))) }
+	for _, tc := range []struct {
+		name           string
+		hx, hy, ax, ay float32
+		bow            int
+		wantX          float32
+	}{
+		// In 4K pixels, y down from the hinges: the README's left leg standing and kneeling, and the middle leg standing.
+		{"left standing", -176, 0, -420, 1145, -1, 0},
+		{"left kneeling", -176, 0, -420, 665, -1, -730},
+		{"middle standing", 0, 0, 0, 1145, 1, 0},
+	} {
+		kx, ky, s := knee(tc.hx, tc.hy, tc.ax, tc.ay, surveyorUpper, surveyorLower, tc.bow)
+		if s != 1 {
+			t.Errorf("%s: stretched by %v, want the struts at length", tc.name, s)
+		}
+		if u, l := dist(tc.hx, tc.hy, kx, ky), dist(kx, ky, tc.ax, tc.ay); abs(u-surveyorUpper) > 0.5 || abs(l-surveyorLower) > 0.5 {
+			t.Errorf("%s: struts %v and %v long, want %d and %d", tc.name, u, l, surveyorUpper, surveyorLower)
+		}
+		if side := kx - (tc.hx+tc.ax)/2; side*float32(tc.bow) <= 0 {
+			t.Errorf("%s: the knee at %v bows the wrong way", tc.name, kx)
+		}
+		if tc.wantX != 0 && abs(kx-tc.wantX) > 15 {
+			t.Errorf("%s: the knee splays to %v, want about %v", tc.name, kx, tc.wantX)
+		}
+	}
+	// A foot raised out of reach straightens the leg and stretches it.
+	if _, _, s := knee(0, 0, 900, 900, surveyorUpper, surveyorLower, 1); s <= 1 {
+		t.Errorf("out of reach the leg stretches by %v, want more than 1", s)
+	}
+}
+
+func TestCrustCracksFallsAndLiesOpen(t *testing.T) {
+	z := &zoneAnim{fell: []int{-1}}
+	const ts, windup = 60, 42
+	box := physics.Box{X: 120, Y: 600, W: 180, H: 60}
+	draw := func(k sim.Crust) (base []string, over [][3]int) {
+		add := func(name string, c, r int) bool { base = append(base, name); return true }
+		z.addCrust(add, &over, []sim.Crust{k}, windup, ts, 3, 10, "")
+		return base, over
+	}
+	if base, over := draw(sim.Crust{Box: box}); !slices.Equal(base, []string{"crust"}) || len(over) != 0 {
+		t.Errorf("whole it draws %v under %v", base, over)
+	}
+	if _, over := draw(sim.Crust{Box: box, Cracking: true, Age: 5}); len(over) != 1 || over[0][0] != 0 {
+		t.Errorf("early in its windup it lays %v over, want the first crack", over)
+	}
+	if _, over := draw(sim.Crust{Box: box, Cracking: true, Age: 30}); len(over) != 1 || over[0][0] != 1 {
+		t.Errorf("late in its windup it lays %v over, want the second crack", over)
+	}
+	z.fell[0] = crustFall - 1
+	if base, over := draw(sim.Crust{Box: box, Gone: true}); !slices.Equal(base, []string{"crust-gone"}) || len(over) != 1 || over[0][0] != 4 {
+		t.Errorf("falling it draws %v under %v, want the open hollow under the last frame of the fall", base, over)
+	}
+	z.fell[0] = crustFall
+	if _, over := draw(sim.Crust{Box: box, Gone: true}); len(over) != 0 {
+		t.Errorf("fallen it still lays %v over", over)
+	}
+}
+
+func TestPillarsStandWhereTheRoomPutsThem(t *testing.T) {
+	room := content.Default().Layouts["surveyor"]
+	cols := pillarColumns(room)
+	if len(cols) != 4 {
+		t.Fatalf("the surveyor's room has %d pillars, want 4", len(cols))
+	}
+	for _, b := range cols {
+		if b.H != 3*float32(room.TileSize) {
+			t.Errorf("a pillar is %v tall, want three tiles", b.H)
+		}
+	}
+}
+
 // coastShots are the moments TestScreenshotsOfTheCoast looks for in a bot's run, each the first step it is seen.
 var coastShots = []struct {
 	name string
@@ -301,7 +451,73 @@ func bellIn(move string, phase sim.EnemyPhase, open bool, age int) func(*sim.Run
 }
 
 // TestScreenshotsOfTheCoast plays the skilled bot's run through the coast and saves the screen at a key moment of each enemy and of the Tide Bell, under the coast's dawn and dusk grades in turn, for review; nsgo test -target keeps the pictures.
-func TestScreenshotsOfTheCoast(t *testing.T) {
+func TestScreenshotsOfTheCoast(t *testing.T) { screenshotZone(t, tideBellZone, coastShots) }
+
+// saltShots are the moments TestScreenshotsOfTheSaltFlats looks for in a bot's run, each the first step it is seen.
+var saltShots = []struct {
+	name string
+	at   func(run *sim.Run, z *zoneAnim) bool
+}{
+	{"room", func(run *sim.Run, z *zoneAnim) bool { return run.Location().ZoneSteps == 30 }},
+	{"crust-cracking", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Crusts(), func(k sim.Crust) bool { return k.Cracking && k.Age == 30 })
+	}},
+	{"crust-falling", func(run *sim.Run, z *zoneAnim) bool { return slices.Contains(z.fell, 6) }},
+	{"crust-open", func(run *sim.Run, z *zoneAnim) bool { return slices.Contains(z.fell, 60) }},
+	{"salt-lizard-windup", enemyIn("salt_lizard", sim.EnemyWindup, 10)},
+	{"salt-lizard-attack", enemyIn("salt_lizard", sim.EnemyAttack, 8)},
+	{"survey-drone-windup", enemyIn("survey_drone", sim.EnemyWindup, 20)},
+	{"survey-drone-attack", enemyIn("survey_drone", sim.EnemyAttack, 6)},
+	{"salt-pillar-sentinel-windup", enemyIn("salt_pillar_sentinel", sim.EnemyWindup, 20)},
+	{"salt-pillar-sentinel-attack", enemyIn("salt_pillar_sentinel", sim.EnemyAttack, 8)},
+	{"mirror-shade-reflected", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool { return e.ID == "mirror_shade" && e.Reflected })
+	}},
+	{"mirror-shade-windup", enemyIn("mirror_shade", sim.EnemyWindup, 20)},
+	{"mirror-shade-attack", enemyIn("mirror_shade", sim.EnemyAttack, 6)},
+	{"salt-shell-beast-shell-windup", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool {
+			return e.ID == "salt_shell_beast" && e.Shell > 0 && e.Phase == sim.EnemyWindup && e.Age == 20
+		})
+	}},
+	{"salt-shell-beast-broken", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool { return e.ID == "salt_shell_beast" && e.Shell == 0 && e.Age == 10 })
+	}},
+	{"hurt", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.enemies, func(a enemyAnim) bool { return a.frames != nil && a.hurt == 3 && a.phase == sim.EnemyIdle })
+	}},
+	{"death", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.corpses, func(a enemyAnim) bool { return a.age == 12 })
+	}},
+	{"surveyor-idle", surveyorIn("", sim.EnemyIdle, false, 40)},
+	{"surveyor-scan-windup", surveyorIn(content.MoveScan, sim.EnemyWindup, false, 50)},
+	{"surveyor-scan", surveyorIn(content.MoveScan, sim.EnemyAttack, false, 40)},
+	{"surveyor-triangulate-windup", surveyorIn(content.MoveTriangulate, sim.EnemyWindup, false, 40)},
+	{"surveyor-stomp-windup", surveyorIn(content.MoveStomp, sim.EnemyWindup, false, 40)},
+	{"surveyor-kneel", surveyorIn(content.MoveStomp, sim.EnemyRecover, true, 30)},
+	{"pillar-damaged", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Pillars(), func(p sim.Pillar) bool { return p.Health < p.MaxHealth })
+	}},
+	{"pillar-shattered", func(run *sim.Run, z *zoneAnim) bool {
+		return run.Location().Kind == sim.RoomBoss && len(run.Pillars()) < len(pillarColumns(run.Room()))
+	}},
+}
+
+func surveyorIn(move string, phase sim.EnemyPhase, open bool, age int) func(*sim.Run, *zoneAnim) bool {
+	return func(run *sim.Run, z *zoneAnim) bool {
+		b, ok := run.Boss()
+		return ok && b.Behavior == content.BossSurveyor && b.Open == open && b.Move == move && b.Phase == phase && b.Age == age
+	}
+}
+
+// TestScreenshotsOfTheSaltFlats plays the skilled bot's run through the salt flats and saves the screen at a key moment of each enemy, the terrain and the Surveyor, for review; nsgo test -target keeps the pictures.
+func TestScreenshotsOfTheSaltFlats(t *testing.T) { screenshotZone(t, surveyorZone, saltShots) }
+
+// screenshotZone plays the skilled bot's run and saves the screen at each of shots in zone, under the zone's grade at that moment.
+func screenshotZone(t *testing.T, zone string, shots []struct {
+	name string
+	at   func(run *sim.Run, z *zoneAnim) bool
+}) {
 	if testing.Short() {
 		t.Skip("plays a bot's run")
 	}
@@ -309,7 +525,8 @@ func TestScreenshotsOfTheCoast(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.Runs.Count, cfg.Runs.MaxDuration = 1, 8*time.Minute
+	// Long enough for the bot to reach the salt flats' boss.
+	cfg.Runs.Count, cfg.Runs.MaxDuration = 1, 20*time.Minute
 	res, err := playtest.Run(cfg, bots.NewSim, playtest.RunOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -333,14 +550,19 @@ func TestScreenshotsOfTheCoast(t *testing.T) {
 	pal := newPalettes(run.Content())
 	g := neutral
 	taken := map[string]bool{}
-	// next plays the run on to the first moment of a shot not yet taken, and returns its name, or "" once the coast is behind.
+	reached := false
+	// next plays the run on to the first moment in zone of a shot not yet taken, and returns its name, or "" once the zone is behind.
 	next := func() string {
-		for !p.Done() && run.State() == sim.Playing && run.Zone().ID == tideBellZone {
+		for !p.Done() && run.State() == sim.Playing && (!reached || run.Zone().ID == zone) {
 			p.Step()
 			run.Step(sim.ReadInput(p))
 			hero.step(run)
 			z.step(run)
-			for _, shot := range coastShots {
+			if run.Zone().ID != zone {
+				continue
+			}
+			reached = true
+			for _, shot := range shots {
 				if !taken[shot.name] && shot.at(run, z) {
 					taken[shot.name] = true
 					g = pal.gradeOfRun(run)
@@ -376,10 +598,10 @@ func TestScreenshotsOfTheCoast(t *testing.T) {
 		if name == "" {
 			break
 		}
-		app.Screenshot("coast/" + name)
+		app.Screenshot(zone + "/" + name)
 	}
 	var missed []string
-	for _, shot := range coastShots {
+	for _, shot := range shots {
 		if !taken[shot.name] {
 			missed = append(missed, shot.name)
 		}

@@ -39,9 +39,22 @@ type enemyFrames struct {
 	Zone string `yaml:"zone"`
 	Dir  string `yaml:"dir"`
 	// Anchor back pins the pivot to the back of the hurtbox, as the rust crab guard reaches forward from it.
-	Anchor string  `yaml:"anchor"`
-	Clips  []*clip `yaml:"clips"`
-	clips  map[string]*clip
+	Anchor string `yaml:"anchor"`
+	// Still plays the move loop standing, as the salt pillar sentinel's eye looks about without its ever moving.
+	Still bool    `yaml:"still"`
+	Clips []*clip `yaml:"clips"`
+	clips map[string]*clip
+}
+
+// shellLook prefixes the animations a shelled enemy plays while its shell holds.
+const shellLook = "shell-"
+
+// look returns animation name in the look of an enemy whose shell holds or not, the plain one where it has no shell look.
+func (e *enemyFrames) look(name string, shell bool) *clip {
+	if c := e.clips[shellLook+name]; shell && c != nil {
+		return c
+	}
+	return e.clips[name]
 }
 
 // frameName is the name of frame i of c in the zone's enemies atlas.
@@ -173,9 +186,27 @@ func loadZoneArt() (*zoneArt, error) {
 		}
 		art.enemies[e.ID] = e
 	}
-	if s := art.scenes[tideBellZone]; s != nil {
-		for _, p := range tideBellParts {
-			if err := art.packed(tideBellZone, partBoss, p+".png"); err != nil {
+	for _, b := range []struct {
+		zone  string
+		parts []string
+	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}} {
+		if art.scenes[b.zone] == nil {
+			continue
+		}
+		for _, p := range b.parts {
+			if err := art.packed(b.zone, partBoss, p+".png"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if art.scenes[surveyorZone] != nil {
+		for _, name := range saltTiles {
+			if err := art.packed(surveyorZone, partTiles, name+".png"); err != nil {
+				return nil, err
+			}
+		}
+		for _, name := range pillarLooks {
+			if err := art.packed(surveyorZone, partProps, name+".png"); err != nil {
 				return nil, err
 			}
 		}
@@ -203,6 +234,9 @@ type zoneAnim struct {
 	enemies []enemyAnim
 	corpses []enemyAnim
 	bell    bellAnim
+	tripod  tripodAnim
+	// fell counts the steps since each of the room's slabs of crust gave way, by its place in run.Crusts().
+	fell []int
 	// sprites and rects are reused to batch the tiles into one draw.
 	sprites []core.RSXform
 	rects   []core.Bounds
@@ -218,6 +252,8 @@ func newZoneAnim(art *zoneArt) *zoneAnim {
 func (z *zoneAnim) reset() {
 	z.enemies, z.corpses = z.enemies[:0], z.corpses[:0]
 	z.bell = bellAnim{arm: tideBellArmIdle, moved: 1 << 20}
+	z.tripod = tripodAnim{moved: 1 << 20}
+	z.fell = z.fell[:0]
 }
 
 // atlas returns the tier drawn of the zone's part, or nil when the zone has no art.
@@ -249,6 +285,8 @@ type enemyAnim struct {
 	facing   int
 	phase    sim.EnemyPhase
 	sinceHit int
+	// shell is whether its shell held the step before, which picks the look of its animations.
+	shell bool
 	// clip plays age steps in, its holds let go at the steps in cues; walk counts the steps it has moved, which the move loop follows, and hurt the steps into a hurt, or -1.
 	clip       *clip
 	age        int
@@ -270,10 +308,13 @@ const (
 	corpseGravity = 2600
 )
 
-// play starts clip name.
+// play starts clip name, in the enemy's look.
 func (a *enemyAnim) play(name string) {
-	a.clip, a.age, a.cues = a.frames.clips[name], 0, a.cues[:0]
+	a.clip, a.age, a.cues = a.frames.look(name, a.shell), 0, a.cues[:0]
 }
+
+// playing returns the name of the animation playing, whatever its look.
+func (a *enemyAnim) playing() string { return strings.TrimPrefix(a.clip.Name, shellLook) }
 
 // cue lets go of the clip's holds up to and including the next one cue name lets go, if one is still held.
 func (a *enemyAnim) cue(name string) {
@@ -287,7 +328,7 @@ func (a *enemyAnim) cue(name string) {
 // step follows e one step, as it moves, winds up, attacks, recovers and takes hits.
 func (a *enemyAnim) step(e sim.Enemy) {
 	defer func() {
-		a.box, a.phase, a.sinceHit = e.Box, e.Phase, e.SinceHit
+		a.box, a.phase, a.sinceHit, a.shell = e.Box, e.Phase, e.SinceHit, e.Shell > 0
 		if e.Facing != 0 {
 			a.facing = e.Facing
 		}
@@ -303,15 +344,20 @@ func (a *enemyAnim) step(e sim.Enemy) {
 	if a.frames == nil {
 		return
 	}
+	if shell := e.Shell > 0; shell != a.shell {
+		// The shell breaking swaps the look of what plays, on where it stands.
+		a.shell = shell
+		a.clip = a.frames.look(a.playing(), shell)
+	}
 	switch e.Phase {
 	case sim.EnemyWindup:
-		if a.clip.Name != clipWindup {
+		if a.playing() != clipWindup {
 			a.play(clipWindup)
 		}
 		// The windup follows the enemy's own steps, which a slow stretches.
 		a.age = e.Age
 	case sim.EnemyAttack:
-		if a.phase != sim.EnemyAttack || a.clip.Name != clipAttack {
+		if a.phase != sim.EnemyAttack || a.playing() != clipAttack {
 			a.play(clipAttack)
 		} else {
 			a.age++
@@ -320,7 +366,7 @@ func (a *enemyAnim) step(e sim.Enemy) {
 			a.cue(cueLevel)
 		}
 	case sim.EnemyRecover:
-		if a.clip.Name != clipAttack {
+		if a.playing() != clipAttack {
 			// Seen first while recovering, it shows its attack's end.
 			a.play(clipAttack)
 			a.age = 1 << 20
@@ -329,10 +375,10 @@ func (a *enemyAnim) step(e sim.Enemy) {
 		}
 		a.cue(cueRecover)
 	default:
-		if a.clip.Name != clipMove {
+		if a.playing() != clipMove {
 			a.play(clipMove)
 		}
-		if moved {
+		if moved || a.frames.Still {
 			a.walk++
 		}
 		a.age = a.walk
@@ -343,7 +389,7 @@ func (a *enemyAnim) step(e sim.Enemy) {
 // pose returns the animation and frame to draw: a hurt over moving or recovering, which leaves the windup and the attack to read.
 func (a *enemyAnim) pose() (*clip, int) {
 	if a.hurt >= 0 && a.dead == 0 && (a.phase == sim.EnemyIdle || a.phase == sim.EnemyRecover) {
-		h := a.frames.clips[clipHurt]
+		h := a.frames.look(clipHurt, a.shell)
 		if i, done := h.frameCued(a.hurt, nil); !done {
 			return h, i
 		}
@@ -354,7 +400,7 @@ func (a *enemyAnim) pose() (*clip, int) {
 
 // newEnemyAnim starts following e.
 func (z *zoneAnim) newEnemyAnim(e sim.Enemy) enemyAnim {
-	a := enemyAnim{id: e.ID, frames: z.art.enemies[e.ID], box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, hurt: -1}
+	a := enemyAnim{id: e.ID, frames: z.art.enemies[e.ID], box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, hurt: -1}
 	if a.facing == 0 {
 		a.facing = 1
 	}
@@ -438,6 +484,21 @@ func (z *zoneAnim) step(run *sim.Run) {
 	}
 	z.corpses = kept
 	z.bell.step(run)
+	z.tripod.step(run)
+	crusts := run.Crusts()
+	for len(z.fell) < len(crusts) {
+		z.fell = append(z.fell, 1<<20)
+	}
+	for i, k := range crusts {
+		switch {
+		case !k.Gone:
+			z.fell[i] = -1
+		case z.fell[i] < 0:
+			z.fell[i] = 0
+		default:
+			z.fell[i]++
+		}
+	}
 }
 
 // corpse turns a into the body of a beaten enemy, falling if its death waits to land.
@@ -483,12 +544,12 @@ func (z *zoneAnim) anim(i int, e sim.Enemy) *enemyAnim {
 	return &z.enemies[i]
 }
 
-// drawEnemy draws e, which run.Enemies() lists at i, from its frames, outlined by the attack signal while it winds up and brightened when hit, and reports whether it has frames; the Tide Bell's bell is drawn with its lighthouse.
+// drawEnemy draws e, which run.Enemies() lists at i, from its frames, outlined by the attack signal while it winds up and brightened when hit, and reports whether it has frames; the Tide Bell's bell is drawn with its lighthouse and the Surveyor's head with its tripod.
 func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal) bool {
 	if z == nil {
 		return false
 	}
-	if e.Behavior == content.BossTideBell && z.atlas(tideBellZone, partBoss) != nil {
+	if e.Behavior == content.BossTideBell && z.atlas(tideBellZone, partBoss) != nil || e.Behavior == content.BossSurveyor && z.atlas(surveyorZone, partBoss) != nil {
 		return true
 	}
 	f := z.art.enemies[e.ID]
@@ -503,6 +564,13 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 	}
 	c, frame := a.pose()
 	flash := e.SinceHit >= 0 && e.SinceHit < 4
+	if e.Reflected {
+		// A mirror shade out of reach lives in its pool's reflection, upside down under the water line and faint.
+		d.Save()
+		defer d.Restore()
+		d.Translate(0, 2*e.Box.Bottom()).Scale(1, -1)
+		d.SetAlpha(shadeAlpha)
+	}
 	z.drawEnemyFrame(d, a, e.Box, e.Hidden, c, frame, sg, flash)
 	return true
 }
@@ -577,9 +645,9 @@ func (z *zoneAnim) drawSprite(d *core.Drawing, t *atlasTier, fr sprite.Frame, x,
 	}
 }
 
-// tileNames are the tiles of a zone's tile set; drawArtTiles picks among them.
+// tileNames are the tiles every zone's tile set has; drawArtTiles picks among them, and in place of one a set lacks, such as the coast's tuft, the plain top.
 var tileNames = []string{
-	"ground-top", "ground-top-2", "ground-top-3", "ground-top-tuft",
+	"ground-top", "ground-top-2", "ground-top-3",
 	"ground-fill", "ground-fill-2", "ground-fill-3",
 	"ground-left", "ground-right", "ground-bottom",
 	"ground-top-left", "ground-top-right", "ground-bottom-left", "ground-bottom-right",
@@ -657,6 +725,17 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		gl := at(c, r)
 		return gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphCrust
 	}
+	runEnd := func(c, r int, glyph byte) string {
+		switch l, rt := at(c-1, r) == glyph, at(c+1, r) == glyph; {
+		case !l && rt:
+			return "-left"
+		case l && !rt:
+			return "-right"
+		}
+		return ""
+	}
+	crusts := run.Crusts()
+	windup := float32(run.Content().Terrain.CrustWindup.Seconds() * sim.StepRate)
 	grid := run.Grid()
 	ledge := func(c, r int) bool {
 		return at(c, r) == content.GlyphLedge && grid.TileFlagsAt(c, r)&physics.TileOneWay != 0
@@ -666,10 +745,16 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	g := 1 / t.density
 	// A tile drawn for 4K covers its 60 points at two pixels a point; k makes up for a tier's rounding.
 	z.sprites, z.rects = z.sprites[:0], z.rects[:0]
-	add := func(name string, c, r int) {
+	// over are the frames laid over the tiles, the crust's cracks and its fall, drawn after them.
+	var over [][3]int
+	overNames := []string{"crust-crack-1", "crust-crack-2", "crust-fall-01", "crust-fall-02", "crust-fall-03"}
+	add := func(name string, c, r int) bool {
 		fr, ok := t.atlas.Frames[name+".png"]
+		if !ok && name == "ground-top-tuft" {
+			fr, ok = t.atlas.Frames["ground-top.png"]
+		}
 		if !ok {
-			return
+			return false
 		}
 		k := ts / (fr.Width * g)
 		z.rects = append(z.rects, core.Bounds{
@@ -681,10 +766,13 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 			TX:   float32(c)*ts + fr.OffsetX*g*k,
 			TY:   float32(r)*ts + fr.OffsetY*g*k,
 		})
+		return true
 	}
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
 			switch {
+			case at(c, r) == content.GlyphCrust && z.addCrust(add, &over, crusts, windup, ts, c, r, runEnd(c, r, content.GlyphCrust)):
+			case at(c, r) == content.GlyphWater && add(waterTile(c, runEnd(c, r, content.GlyphWater)), c, r):
 			case solid(c, r):
 				add(tileAt(solid, c, r), c, r)
 			case ledge(c, r):
@@ -699,8 +787,53 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 			}
 		}
 	}
+	for _, o := range over {
+		add(overNames[o[0]], o[1], o[2])
+	}
 	d.DrawAtlas(t.atlas.Image, z.rects, z.sprites, nil)
 	return true
+}
+
+// crustFall is how long a slab of crust takes to fall through its three frames, in steps.
+const crustFall = 3 * 80 * sim.StepRate / 1000
+
+// addCrust adds the crust tile at c, r, end being its place in its run: whole, gone, or whole under a crack, which over gets, as it cracks through its windup's two halves, and gone under its fall for crustFall steps after it gives way. It reports false where the zone's tile set has no crust.
+func (z *zoneAnim) addCrust(add func(string, int, int) bool, over *[][3]int, crusts []sim.Crust, windup, ts float32, c, r int, end string) bool {
+	x, y := (float32(c)+0.5)*ts, (float32(r)+0.5)*ts
+	i := slices.IndexFunc(crusts, func(k sim.Crust) bool {
+		return x >= k.Box.X && x < k.Box.Right() && y >= k.Box.Y && y < k.Box.Bottom()
+	})
+	if i < 0 {
+		return add("crust"+end, c, r)
+	}
+	k := crusts[i]
+	if k.Gone {
+		if !add("crust-gone"+end, c, r) {
+			return false
+		}
+		if i < len(z.fell) && z.fell[i] >= 0 && z.fell[i] < crustFall {
+			*over = append(*over, [3]int{2 + z.fell[i]*3/crustFall, c, r})
+		}
+		return true
+	}
+	if !add("crust"+end, c, r) {
+		return false
+	}
+	if k.Cracking {
+		*over = append(*over, [3]int{min(int(2*float32(k.Age)/max(windup, 1)), 1), c, r})
+	}
+	return true
+}
+
+// waterTile returns the water tile of column c, end being its place in its pool, varying the plain water by place.
+func waterTile(c int, end string) string {
+	if end != "" {
+		return "water" + end
+	}
+	if h := uint32(c) * 2654435761; h>>16%3 == 0 {
+		return "water-2"
+	}
+	return "water"
 }
 
 // sceneHeight is the height of a scene layer's canvas, in game points.
