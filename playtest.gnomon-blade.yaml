@@ -5,7 +5,7 @@ scope:
   scene: coast
   template: platformer2d
 runs:
-  count: 100
+  count: 400
   seedStart: 1
   rate: 60
   maxDuration: 45m0s
@@ -31,10 +31,10 @@ metrics:
       key: finished
       aggregate: rate
     goal:
-      summary: within 10 points of the knife's 47% skilled clear rate
+      summary: within 10 points of the knife's 45% skilled clear rate
       source: design.md
-      min: 37
-      max: 57
+      min: 35
+      max: 55
   - name: deaths
     label: Deaths
     measure:

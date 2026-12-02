@@ -5,7 +5,7 @@ scope:
   scene: coast
   template: platformer2d
 runs:
-  count: 100
+  count: 500
   seedStart: 1
   rate: 60
   maxDuration: 45m0s
@@ -275,9 +275,9 @@ metrics:
   - name: unlock_runs
     label: Runs to unlock everything
     measure:
-      kind: counter
+      kind: timer
       key: unlock_runs
-      aggregate: max
+      aggregate: mean
     goal:
       summary: 8 to 12 runs unlock everything
       source: design.md
@@ -381,10 +381,11 @@ metrics:
       aggregate: count
   - name: missed_tier_4
     label: Runs without a 4-piece set by the end of zone 3
+    unit: '%'
     measure:
       kind: counter
       key: missed_tier_4
-      aggregate: count
+      aggregate: rate
     goal:
       summary: a main tag at 4 pieces by the end of zone 3
       source: design.md

@@ -56,6 +56,7 @@ go tool nsgo dev -target android
 ```sh
 go tool nsgo test ./...           # headless tests
 go tool game playtest             # bot playtest report, skilled player
+go tool game playtest -config playtest.quick.yaml -out playtest.quick.report.yaml -recordings playtest-recordings/quick  # the quick everyday check, skilled
 go tool game playtest -config playtest.novice.yaml -out playtest.novice.report.yaml -recordings playtest-recordings/novice  # the same as a novice
 go tool game playtest -config playtest.random.yaml -out playtest.random.report.yaml -recordings playtest-recordings/random  # skilled, taking relics at random
 go tool game playtest -config playtest.all-unlocked.yaml -out playtest.all-unlocked.report.yaml -recordings playtest-recordings/all-unlocked  # skilled, with everything unlocked

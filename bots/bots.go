@@ -71,10 +71,9 @@ const (
 	CounterTutorial = "tutorial_passed"
 	// CounterMemories counts the memories a run earned.
 	CounterMemories = "memories"
-	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run, and CounterUnlockRuns the runs it took to hold them all, set on the run that did.
-	CounterUnlocks    = "unlocks"
-	CounterUnlockRuns = "unlock_runs"
-	// CounterCodex is how many codex entries the profile the file's runs build up holds after the run, and CounterUntippedDeath 1 for a run lost to a move the death review has no tip for.
+	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run.
+	CounterUnlocks = "unlocks"
+	// CounterCodex is how many codex entries the file's runs have filled in by the run, and CounterUntippedDeath 1 for a run lost to a move the death review has no tip for.
 	CounterCodex         = "codex"
 	CounterUntippedDeath = "untipped_death"
 	// SeriesRelics counts the relics runs took, by id, and EventMergeRelic marks a run taking a merge relic; the tag is its id.
@@ -89,6 +88,8 @@ const (
 	TallyClearShopSpend  = "clear_shop_spend"
 	TallyClearMemories   = "clear_memories"
 	TallyLostMidMemories = "lost_mid_memories"
+	// TallyUnlockRuns is the runs a profile took to hold every unlock, recorded on the run that completed it.
+	TallyUnlockRuns = "unlock_runs"
 	// TallyEchoClear is the tally of each echo tier's clear rate: 100 for a run of the tier that cleared and 0 for one that did not, as echoTally names it.
 	TallyEchoClear = "clear_rate_echo_"
 	// TallyBossKill is the tally of each boss's kill share at each echo tier: 0 for a run of the tier reaching the boss and 100 for one it killed, as killTally names it, so a tier's new boss moves show against the tier before.

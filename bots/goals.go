@@ -63,7 +63,7 @@ func (j *judge) end() {
 
 // unlockRuns judges the runs the file's profile took to hold every unlock, or 0 when its runs ran out first.
 func (j *judge) unlockRuns(runs int) {
-	j.judge(CounterUnlockRuns, fmt.Sprintf("%d to %d runs to unlock everything", goalUnlockRunsMin, goalUnlockRunsMax), runs >= goalUnlockRunsMin && runs <= goalUnlockRunsMax)
+	j.judge(TallyUnlockRuns, fmt.Sprintf("%d to %d runs to unlock everything", goalUnlockRunsMin, goalUnlockRunsMax), runs >= goalUnlockRunsMin && runs <= goalUnlockRunsMax)
 }
 
 func (j *judge) judgeTier() {

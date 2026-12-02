@@ -7,21 +7,24 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// ledger is the profile a playtest file's runs build up in seed order, spending what each brings back on the cheapest unlock for sale, as a player saving for nothing in particular would. Each run still plays with the unlocks its file sets, so its replay stays exact; the ledger measures how many runs of that skill unlock everything.
+// ledger is the profile a playtest file's runs build up in seed order, spending what each brings back on the cheapest unlock for sale, as a player saving for nothing in particular would. Each run still plays with the unlocks its file sets, so its replay stays exact; the ledger measures how many runs of that skill unlock everything. Once a profile holds every unlock the next run starts a fresh one, so a file's runs measure many profiles and their mean holds steady across seed sets, where a single profile's count moves by several runs.
 type ledger struct {
 	content *content.Content
 	profile sim.Profile
-	// runs is how many runs the file plays, and done that the profile has held every unlock.
-	runs int
-	done bool
+	// seen is a profile every run of the file adds to and none restarts, which holds the codex the file's runs fill in.
+	seen sim.Profile
+	// runs is how many runs the file plays, played how many it has recorded, and completed how many profiles came to hold every unlock.
+	runs, played, completed int
 }
 
-// record adds run, which ended or timed out, to the profile, spends its memories, and reports the unlocks held; on the run that holds them all, or the file's last run short of them, it judges the runs it took.
+// record adds run, which ended or timed out, to the profile, spends its memories, and reports the unlocks held; on the run that holds them all it judges the runs it took and starts a fresh profile, and on the file's last run, when no profile held them all, it judges the runs as falling short.
 func (t *ledger) record(run *sim.Run, j *judge) {
 	if t == nil {
 		return
 	}
+	t.played++
 	t.profile.Record(t.content, run)
+	t.seen.Record(t.content, run)
 	for t.buy() {
 	}
 	held := 0
@@ -31,14 +34,14 @@ func (t *ledger) record(run *sim.Run, j *judge) {
 		}
 	}
 	j.metrics.SetCounter(CounterUnlocks, float64(held))
-	j.metrics.SetCounter(CounterCodex, float64(t.profile.Codex.Len()))
+	j.metrics.SetCounter(CounterCodex, float64(t.seen.Codex.Len()))
 	switch {
-	case t.done:
 	case t.profile.Complete(t.content):
-		t.done = true
-		j.metrics.SetCounter(CounterUnlockRuns, float64(t.profile.Runs))
+		t.completed++
+		recordTally(j.metrics, TallyUnlockRuns, float64(t.profile.Runs))
 		j.unlockRuns(t.profile.Runs)
-	case t.profile.Runs == t.runs:
+		t.profile = sim.Profile{}
+	case t.played == t.runs && t.completed == 0:
 		j.unlockRuns(0)
 	}
 }
