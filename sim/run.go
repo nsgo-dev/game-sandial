@@ -57,6 +57,8 @@ type Hero struct {
 	Health, MaxHealth int
 	// Invulnerable reports that a dodge is avoiding hits, DodgeReady that a dodge would start now, and Dashing that the dodge's dash is carrying the hero.
 	Invulnerable, DodgeReady, Dashing bool
+	// Recover counts down the steps the hero still ignores hits after the last one landed.
+	Recover int
 	// Hit is the hit of the basic combo under way, counting from 1, or 0 between hits; Phase and SwingAge are where it stands and how many steps it has run.
 	Hit      int
 	Phase    Phase
@@ -200,8 +202,10 @@ type Run struct {
 	platforms []*physics.MovingPlatform
 	// pulse counts the steps toward the next pulse of rust, and roomAirShells the shells air dodges grew in the room.
 	pulse, roomAirShells int
-	// airJump is a jump in the air a kill in the air gave back, until the hero lands.
-	airJump bool
+	// airJump is a jump in the air a kill in the air gave back, and airDodge a dodge in the air a down strike's bounce gave back, each until the hero lands.
+	airJump, airDodge bool
+	// bounceSpeed is how fast a bounce sends the hero up, and bounceShotReach how far below where a down shot was loosed it still bounces the hero.
+	bounceSpeed, bounceShotReach float32
 	// storms are the sandstorms skills left and the dust the hero trails, and trailX where the hero dropped its last dust.
 	storms []storm
 	trailX float32
@@ -249,29 +253,31 @@ func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
 func blank(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 	rng := random.New(seed)
 	r := &Run{
-		content:      c,
-		seed:         seed,
-		route:        route,
-		waveRNG:      rng.Fork("waves"),
-		rewards:      loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
-		relicRNG:     rng.Fork("relics"),
-		shopRNG:      rng.Fork("shop"),
-		procs:        rng.Fork("procs"),
-		bossRNG:      rng.Fork("boss"),
-		branchRNG:    rng.Fork("branches"),
-		seenEvents:   map[string]bool{},
-		build:        newBuild(c, nil),
-		movement:     c.Movement,
-		sinceSkill:   -1,
-		facing:       1,
-		aimThreshold: c.Player.AimThreshold,
-		dash:         -1,
-		skillAge:     -1,
-		hop:          -1,
-		charging:     -1,
-		gravity:      c.Movement.Gravity,
-		maxFall:      c.Movement.MaxFallSpeed,
-		runSpeed:     c.Movement.RunSpeed,
+		content:         c,
+		seed:            seed,
+		route:           route,
+		waveRNG:         rng.Fork("waves"),
+		rewards:         loot.NewRoller(c.RewardLibrary, rng.Fork("rewards")),
+		relicRNG:        rng.Fork("relics"),
+		shopRNG:         rng.Fork("shop"),
+		procs:           rng.Fork("procs"),
+		bossRNG:         rng.Fork("boss"),
+		branchRNG:       rng.Fork("branches"),
+		seenEvents:      map[string]bool{},
+		build:           newBuild(c, nil),
+		movement:        c.Movement,
+		sinceSkill:      -1,
+		facing:          1,
+		aimThreshold:    c.Player.AimThreshold,
+		bounceSpeed:     c.Player.BounceSpeed,
+		bounceShotReach: float32(c.Player.BounceShotReach),
+		dash:            -1,
+		skillAge:        -1,
+		hop:             -1,
+		charging:        -1,
+		gravity:         c.Movement.Gravity,
+		maxFall:         c.Movement.MaxFallSpeed,
+		runSpeed:        c.Movement.RunSpeed,
 		vitals: vitals{
 			health:       c.Player.Health,
 			maxHealth:    c.Player.Health,
@@ -279,6 +285,7 @@ func blank(c *content.Content, seed uint64, route []Stop) (*Run, error) {
 			invulnerable: steps(c.Player.DodgeInvulnerable),
 			perfect:      steps(c.Player.PerfectDodgeWindow),
 			dodgeAge:     -1,
+			recover:      steps(c.Player.HurtInvulnerable),
 		},
 	}
 	w := c.Weapon(c.Player.StartWeapon)
@@ -488,6 +495,7 @@ func (r *Run) Step(in Input) {
 	r.stepEnemies()
 	r.stepBoss()
 	r.stepDodgeEffects()
+	r.touchHero()
 	r.stepStorms()
 	r.stepFogs()
 	r.freeze = r.strikeFoes()
@@ -526,12 +534,23 @@ func (r *Run) Step(in Input) {
 	}
 }
 
+// dodgeReady reports whether a dodge pressed now would start: off cooldown, or else outside a dodge from one given back or, in the air, from a bounce or the extra air dodges.
+func (r *Run) dodgeReady() bool {
+	if r.vitals.dodgeReady() {
+		return true
+	}
+	if r.vitals.invulnerableNow() {
+		return false
+	}
+	return r.spareDodges > 0 || !r.body.Grounded && (r.airDodge || r.airLeft > 0)
+}
+
 // control moves, dodges and strikes the hero by in, whose new presses are press.
 func (r *Run) control(in, press Input) {
 	var dodged bool
 	grounded := r.body.Grounded
 	if grounded {
-		r.airLeft, r.airJump = r.airDodges, false
+		r.airLeft, r.airJump, r.airDodge = r.airDodges, false, false
 	}
 	r.events, dodged = r.vitals.step(press.Dodge, r.events)
 	if !dodged && press.Dodge && !r.vitals.invulnerableNow() {
@@ -539,6 +558,9 @@ func (r *Run) control(in, press Input) {
 		switch {
 		case r.spareDodges > 0:
 			r.spareDodges--
+			dodged = true
+		case !grounded && r.airDodge:
+			r.airDodge = false
 			dodged = true
 		case !grounded && r.airLeft > 0:
 			r.airLeft--
@@ -681,7 +703,7 @@ func (r *Run) Hero() Hero {
 	h := Hero{
 		Box: r.body.Bounds(), VX: r.body.VX, VY: r.body.VY, Grounded: r.body.Grounded, Facing: r.facing,
 		Health: r.vitals.health, MaxHealth: r.vitals.maxHealth,
-		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.vitals.dodgeReady(), Dashing: r.dash >= 0,
+		Invulnerable: r.vitals.invulnerableNow(), DodgeReady: r.dodgeReady(), Dashing: r.dash >= 0, Recover: r.vitals.recoverLeft,
 		Phase: r.swing.phase(&r.weapon), SkillReady: r.skillReady() && r.weapon.row.Skill != "" && r.charging < 0 && !r.slamming && !r.hook.live, SkillCharge: 1,
 		Hopping: r.hop >= 0, Charging: r.charging >= 0, Slamming: r.slamming, Hooking: r.hook.live && r.hook.latched,
 		Shells: r.shells,

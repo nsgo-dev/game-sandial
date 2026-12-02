@@ -45,6 +45,22 @@ func TestIloStrikesUpAndDownAtWhatIsAboveAndBelow(t *testing.T) {
 	}
 }
 
+func TestIloDriftsOverWhatItDownStrikesToChainTheBounce(t *testing.T) {
+	// The flea lies below and off to the right of the hero, still within the dagger's down strike.
+	in := fightOne(t, box(100, 0, 44, 84), box(130, 120, 44, 34), 1, false)
+	if !in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveY] >= 0 || in.Axes[sim.AxisMoveX] <= 0 {
+		t.Fatalf("over a flea off to its right the bot pressed %v, want a down strike drifting right", in)
+	}
+}
+
+func TestIloStepsBackOutOfAnEnemysBody(t *testing.T) {
+	// The flea stands inside the hero's front, touching its body.
+	in := fightOne(t, box(100, 0, 44, 84), box(130, 50, 44, 34), 1, true)
+	if in.Actions[sim.ActionAttack] || in.Axes[sim.AxisMoveX] >= 0 {
+		t.Fatalf("touching a flea the bot pressed %v, want a step back away from it", in)
+	}
+}
+
 func TestIloDashesFromAWindupOutByItsZonesNearerEnd(t *testing.T) {
 	for _, tc := range []struct {
 		name string

@@ -202,6 +202,16 @@ func (e *enemy) hurtbox() physics.Box {
 	return box
 }
 
+// still reports a time-stalled figure no hit has woken.
+func (e *enemy) still() bool {
+	return e.row.Behavior == content.BehaviorStalled && !e.provoked && e.phase == EnemyIdle
+}
+
+// touching reports whether its body hurts the hero it touches: not while hidden, out of reach, reflected, falling, still or holding the hero.
+func (e *enemy) touching() bool {
+	return e.row.ContactDamage > 0 && e.hittable() && !e.still() && !e.holding
+}
+
 func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft && !e.reflected && !e.cut }
 
 // source names the enemy and its move, as hits on the hero report them.
@@ -688,7 +698,7 @@ func (e *enemy) view() Enemy {
 		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
 		Shell: e.shell, MaxShell: e.row.ShellHealth, Reflected: e.reflected,
 		Rope: e.rope(), Cut: e.cut, Wall: e.wallDir, Holding: e.holding,
-		Enhanced: e.row.Enhanced, Still: e.row.Behavior == content.BehaviorStalled && !e.provoked && e.phase == EnemyIdle, Move: e.copy,
+		Enhanced: e.row.Enhanced, Still: e.still(), Move: e.copy,
 	}
 }
 

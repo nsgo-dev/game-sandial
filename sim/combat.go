@@ -320,6 +320,7 @@ func (r *Run) strikeFoes() (stop int) {
 	hx, hy := r.body.Bounds().Center()
 	land := r.landOn
 	stop, r.stop = r.stop, 0
+	bounce := false
 	for i := range r.foes() {
 		hurt, ok := r.hurtbox(i)
 		if !ok {
@@ -331,6 +332,7 @@ func (r *Run) strikeFoes() (stop int) {
 			dmg, kb := w.hitNumbers(h, r.swing.aim)
 			land(i, strike{damage: dmg, knockback: kb, dir: r.swing.dir, x: hx, y: hy, source: w.row.ID, air: r.swing.air, breakShield: w.row.BreaksShield(), pull: w.row.PullMaxSize > 0})
 			stop = max(stop, w.hitStop[h])
+			bounce = bounce || r.swing.aim == AimDown
 		}
 		stop = max(stop, r.strikeAfterimages(i, hurt))
 		for k := range r.shockwaves {
@@ -361,6 +363,7 @@ func (r *Run) strikeFoes() (stop int) {
 				continue
 			}
 			a.struck[i] = true
+			bounce = bounce || a.bounce && a.y-a.from <= r.bounceShotReach
 			s := strike{damage: a.damage, knockback: a.knockback, dir: a.dir, x: a.x, y: a.y, source: a.source, skill: a.pierce, air: a.air, boost: a.boost}
 			if a.pierce {
 				s.volley = &a.volley
@@ -371,7 +374,21 @@ func (r *Run) strikeFoes() (stop int) {
 			stop = max(stop, a.stop)
 		}
 	}
+	if bounce {
+		r.bounce()
+	}
 	return stop
+}
+
+// bounce sends the hero up off what its down strike landed on and gives back a dodge in the air, so down strikes can chain; a hop, a dash, a slam or the hook's pull keeps its own course.
+func (r *Run) bounce() {
+	if r.hop >= 0 || r.dash >= 0 || r.slamming || r.hook.live && r.hook.latched {
+		return
+	}
+	r.body.VY = -r.bounceSpeed
+	r.body.Grounded, r.ctrl.Body.Grounded = false, false
+	r.airDodge = true
+	r.events = append(r.events, Event{Kind: EventBounce, Source: r.weapon.row.ID})
 }
 
 // stepDummies moves the dummies and lands the slams that come due on the hero when it stands in their danger zone.
@@ -448,6 +465,52 @@ func (r *Run) stepEnemies() {
 	}
 	r.stepRust()
 }
+
+// touchHero hurts the hero for touching an enemy's body, the surveyor's foot at rest or the floodgate's arms slammed down, outside a dodge and the recovery after a hit.
+func (r *Run) touchHero() {
+	if r.vitals.invulnerableNow() || r.vitals.recoverLeft > 0 || r.vitals.health <= 0 {
+		return
+	}
+	hero := r.body.Bounds()
+	for _, e := range r.enemies {
+		if e.touching() && overlaps(hero, e.box()) {
+			a := Attack{Damage: e.row.ContactDamage, Source: e.row.ID + "/" + MoveContact, contact: true}
+			if !e.boss {
+				a.from = e
+			}
+			r.hurt(a)
+			return
+		}
+	}
+	b := r.boss
+	if b == nil || b.beaten {
+		return
+	}
+	touch := func(box physics.Box, dmg int) bool {
+		if dmg <= 0 || box.Empty() || !overlaps(hero, box) {
+			return false
+		}
+		r.hurt(Attack{Damage: dmg, Source: b.source(MoveContact), contact: true})
+		return true
+	}
+	// A foot or arm raised over the hero during a windup is its move's signal, which the move itself strikes from.
+	raised := b.phase == EnemyWindup
+	if b.row.Behavior == content.BossSurveyor && !(raised && b.move == content.MoveStomp) && touch(b.foot, b.row.FootContactDamage) {
+		return
+	}
+	if b.row.Behavior == content.BossFloodgate {
+		// The arms hurt once slammed down on the ground; hung at the frame's sides they are part of it.
+		for i, a := range b.arms {
+			down := a.Bottom() >= b.floor
+			if down && !(raised && b.move == content.MoveSlam && i == b.arm) && touch(a, b.row.ArmContactDamage) {
+				return
+			}
+		}
+	}
+}
+
+// MoveContact names an enemy's or boss's body touching the hero, as its hits report after the attacker's id.
+const MoveContact = "contact"
 
 // collectSignals gathers the attack signal of every dummy, enemy and boss winding up a strike.
 func (r *Run) collectSignals() {

@@ -7,6 +7,7 @@ rows:
     health: 800
     width: 150
     height: 130
+    contactDamage: 2
     aloft: 320
     towerWidth: 260
     towerHeight: 760
@@ -38,6 +39,8 @@ rows:
     health: 1300
     width: 170
     height: 110
+    contactDamage: 2
+    footContactDamage: 2
     aloft: 380
     towerWidth: 420
     towerHeight: 620
@@ -68,6 +71,8 @@ rows:
     health: 1600
     width: 200
     height: 140
+    contactDamage: 2
+    armContactDamage: 2
     aloft: 520
     towerWidth: 600
     towerHeight: 840
@@ -97,6 +102,7 @@ rows:
     health: 1800
     width: 160
     height: 120
+    contactDamage: 2
     aloft: 480
     towerWidth: 380
     towerHeight: 720
@@ -132,6 +138,7 @@ rows:
     health: 5200
     width: 160
     height: 160
+    contactDamage: 2
     aloft: 380
     towerWidth: 520
     towerHeight: 800

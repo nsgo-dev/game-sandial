@@ -244,6 +244,9 @@ func TestChallengeRoomRewardsRareOrMergeRelicOrMemoryAndFailsOnConditionBreak(t 
 	if cview, _ := r3.Challenge(); cview.Failed {
 		t.Fatal("salt shell stopping a hit failed no-damage challenge")
 	}
+	for r3.Hero().Recover > 0 {
+		r3.Step(Input{})
+	}
 	r3.strike(Attack{Damage: 10, Source: "test"})
 	r3.Step(Input{})
 	if cview, _ := r3.Challenge(); !cview.Failed {

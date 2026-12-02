@@ -140,11 +140,17 @@ func TestTheHeroStartsAtFullHealthFromTheTable(t *testing.T) {
 func TestRunningOutOfHealthEndsTheRun(t *testing.T) {
 	r := testRun(t, flat)
 	for r.Hero().Health > 30 {
+		for r.Hero().Recover > 0 {
+			r.Step(Input{})
+		}
 		r.strike(Attack{Damage: 35, Source: "test"})
 		r.Step(Input{})
 		if r.State() != Playing {
 			t.Fatalf("the run ended at %d health", r.Hero().Health)
 		}
+	}
+	for r.Hero().Recover > 0 {
+		r.Step(Input{})
 	}
 	r.strike(Attack{Damage: 35, Source: "test"})
 	r.Step(Input{})

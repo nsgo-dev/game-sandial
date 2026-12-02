@@ -213,6 +213,18 @@ metrics:
       kind: event
       key: down_strike
       aggregate: mean
+  - name: bounces
+    label: Down strike bounces
+    measure:
+      kind: event
+      key: bounce
+      aggregate: mean
+  - name: contact_hits
+    label: Contact hits taken
+    measure:
+      kind: event
+      key: contact_hit
+      aggregate: mean
   - name: defeated
     label: Enemies beaten
     measure:

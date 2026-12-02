@@ -45,7 +45,7 @@ go tool nsgo dev -target android
 | Dodge | L, Left Shift | East (B / ○) | DODGE |
 | Skill | I | North (Y / △) | SKILL |
 
-Attacks and skills go where the hero faces. Hold up while attacking to strike upward, or down in the air to strike downward; the dodge dashes toward the held direction, or ahead.
+Attacks and skills go where the hero faces. Hold up while attacking to strike upward, or down in the air to strike downward; a down strike that lands bounces the hero up and gives back a dodge in the air. The dodge dashes toward the held direction, or ahead, and passes through enemies, whose bodies otherwise hurt to touch.
 
 ## Development
 

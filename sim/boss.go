@@ -115,7 +115,7 @@ func newBoss(row *content.Boss, col, rowIdx int, tile float32, rng *random.Strea
 	x := float32(col)*tile + tile/2
 	tw, th := float32(row.TowerWidth), float32(row.TowerHeight)
 	core := newEnemy(&content.Enemy{
-		ID: row.ID, Name: row.Name, Machine: row.Machine, Health: row.Health,
+		ID: row.ID, Name: row.Name, Machine: row.Machine, Health: row.Health, ContactDamage: row.ContactDamage,
 		Width: row.Width, Height: row.Height, Behavior: row.Behavior,
 	}, x, floor, 0)
 	b := &boss{
