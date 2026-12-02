@@ -34,3 +34,7 @@ The HUD, touch controls, cards and screens, in [the style](../style/README.md) a
 - `results/ledger`: the results and death review page, its ribbon for the title; `stamp-cleared` and `stamp-fallen` go over it.
 - `codex/notebook`: the codex as an open field notebook with two ruled pages; `unknown` stands for an entry not found yet and `corner` pins a found one.
 - `menu/emblem`: the title screen's emblem, without text.
+
+## Logo
+
+`logo/logo.png` is 沙晷 over Sandial; `logo-zh.png` and `logo-en.png` carry one name each. A gnomon stands in a bank of sand and casts its shadow across it. The game draws the logo at half size or less on the title scene; `logo/contact.png` shows it there at half and phone size. The lettering is set in Noto Serif SC Black (SIL Open Font License), so the strokes are exact.
