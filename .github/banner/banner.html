@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Rendered by render.sh; query: ?lang=en|zh&theme=light|dark -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; }
+  .b { position: relative; width: 1280px; height: 320px; border-radius: 18px; overflow: hidden;
+       --bg: #F5F1E8; --ink: #1E1A17; --sub: #5B544C; --pill: rgba(30,26,23,.06); --pillb: rgba(30,26,23,.14);
+       --accent: #C2603F; background: var(--bg); font-family: "Avenir Next", "PingFang SC", sans-serif; }
+  .dark { --bg: #141833; --ink: #F3EEE6; --sub: #B5AFC8; --pill: rgba(255,255,255,.07); --pillb: rgba(255,255,255,.16);
+          --accent: #F08A63; }
+  .scene { position: absolute; right: 0; top: 0; width: 700px; height: 320px;
+           -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,.25) 70px, #000 230px); }
+  .scene img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: right; }
+  .brand { position: absolute; left: 64px; top: 0; bottom: 0; width: 560px;
+           display: flex; flex-direction: column; justify-content: center; }
+  .head { display: flex; align-items: center; gap: 18px; }
+  .head .icon { width: 64px; height: 64px; flex: none; }
+  h1 { margin: 0; color: var(--ink); font-size: 56px; font-weight: 700; letter-spacing: -.5px; line-height: 1; }
+  .zh h1 { font-family: "PingFang SC"; font-weight: 600; letter-spacing: 4px; }
+  p { margin: 20px 0 22px; color: var(--sub); font-size: 19px; line-height: 1.45; font-weight: 500; max-width: 520px; white-space: pre-line; }
+  .zh p { font-family: "PingFang SC"; font-weight: 400; font-size: 18px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pills span { color: var(--ink); font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+                background: var(--pill); box-shadow: inset 0 0 0 1px var(--pillb); }
+  .zh .pills span { font-family: "PingFang SC"; font-weight: 500; }
+  .stroke { position: absolute; inset: 0; border-radius: 18px; box-shadow: inset 0 0 0 1.5px rgba(15,23,42,.08); pointer-events: none; }
+  .dark .stroke { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); }
+</style>
+<div class="b" id="b">
+  <div class="scene"><img id="scene"></div>
+  <div class="brand">
+    <div class="head">
+      <img class="icon" id="icon">
+      <h1 id="t"></h1>
+    </div>
+    <p id="d"></p>
+    <div class="pills" id="f"></div>
+  </div>
+  <div class="stroke"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search), lang = q.get("lang") || "en", theme = q.get("theme") || "light";
+  const t = {
+    en: ["Sandial", "A side-scrolling action roguelike: cross a dried-up\ncontinent again and again, and set stopped time flowing.",
+         ["Manual combat", "6 weapons", "60 relics", "5 zones", "Desktop & phone"]],
+    zh: ["沙晷", "横版肉鸽动作游戏：一遍遍横穿干涸的大陆，\n用古代武器和遗物构筑打法，让停住的时间重新流动。",
+         ["全手动战斗", "6 把武器", "60 件遗物", "5 个区域", "电脑和手机"]],
+  }[lang];
+  const b = document.getElementById("b");
+  b.classList.add(theme, lang);
+  document.getElementById("t").textContent = t[0];
+  document.getElementById("d").textContent = t[1];
+  document.getElementById("f").innerHTML = t[2].map(s => `<span>${s}</span>`).join("");
+  document.getElementById("icon").src = `icon-${theme}.png`;
+  document.getElementById("scene").src = q.get("scene") || `scene-${theme}.png`;
+</script>
