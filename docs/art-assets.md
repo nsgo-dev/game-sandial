@@ -34,18 +34,18 @@ The icons are in [art/ui](../art/ui/README.md#icons), the projectiles and afteri
 
 ## 4. Enemies
 
-- 21 enemies, each with move, wind-up, attack, hurt and death. The design lists them by zone; zone 1's are in [art/zones/coast](../art/zones/coast/README.md) and zone 2's in [art/zones/salt_flats](../art/zones/salt_flats/README.md).
+- 21 enemies, each with move, wind-up, attack, hurt and death. The design lists them by zone; zone 1's are in [art/zones/coast](../art/zones/coast/README.md), zone 2's in [art/zones/salt_flats](../art/zones/salt_flats/README.md) and zone 3's in [art/zones/canyon_city](../art/zones/canyon_city/README.md).
 - Enhanced versions for the continent's center: recolor plus added parts.
 - Time-stalled figures and the gatekeeper elite.
 
 ## 5. Bosses
 
 - Tide Bell, Surveyor, Gate, Canopy (including its split form), Great Sundial (dawn, noon and dusk phases).
-- Delivered in parts, with the wind-up pose of each move. The Tide Bell is in [art/zones/coast](../art/zones/coast/README.md#tide-bell) and the Surveyor in [art/zones/salt_flats](../art/zones/salt_flats/README.md#surveyor).
+- Delivered in parts, with the wind-up pose of each move. The Tide Bell is in [art/zones/coast](../art/zones/coast/README.md#tide-bell), the Surveyor in [art/zones/salt_flats](../art/zones/salt_flats/README.md#surveyor) and the Gate (Floodgate) in [art/zones/canyon_city](../art/zones/canyon_city/README.md#floodgate).
 
 ## 6. Scenes, per zone
 
-The wind-sand coast's are in [art/zones/coast](../art/zones/coast/README.md#scene) and the white salt flats' in [art/zones/salt_flats](../art/zones/salt_flats/README.md#scene).
+The wind-sand coast's are in [art/zones/coast](../art/zones/coast/README.md#scene), the white salt flats' in [art/zones/salt_flats](../art/zones/salt_flats/README.md#scene) and the canyon city's in [art/zones/canyon_city](../art/zones/canyon_city/README.md#scene).
 
 - Far, middle and near parallax layers.
 - Tile set for ground, walls and one-way platforms.
