@@ -15,12 +15,12 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the novice, the skilled bot taking relics at random and the skilled bot with every relic in the pools.
+// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the novice, the skilled bot taking relics at random and the skilled bot with everything unlocked.
 const (
 	skilledPath = "../" + playtest.FileName
 	novicePath  = "../playtest.novice.yaml"
 	randomPath  = "../playtest.random.yaml"
-	allPath     = "../playtest.all-relics.yaml"
+	allPath     = "../playtest.all-unlocked.yaml"
 )
 
 // TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
@@ -377,13 +377,13 @@ func TestIloRefusesAnUnknownBuild(t *testing.T) {
 }
 
 func TestIloRefusesAnUnknownRelicPool(t *testing.T) {
-	if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{paramRelicPool: "rare"}}); err == nil {
-		t.Fatal("relicPool rare was accepted")
+	if _, err := NewIlo(playtest.BotConfig{Profile: Profile, Params: map[string]any{paramUnlocks: "rare"}}); err == nil {
+		t.Fatal("unlocks rare was accepted")
 	}
 }
 
-// TestTheRelicPoolParamUnlocksEveryRelic checks that runs of the file with every relic in the pools take relics the starting pool lacks, which the starting pool's runs never do.
-func TestTheRelicPoolParamUnlocksEveryRelic(t *testing.T) {
+// TestTheUnlocksParamUnlocksEverything checks that runs of the file with everything unlocked take relics the starting pool lacks and swap weapons, which a fresh profile's runs never do.
+func TestTheUnlocksParamUnlocksEverything(t *testing.T) {
 	t.Parallel()
 	c := content.Default()
 	for _, tc := range []struct {
@@ -395,17 +395,47 @@ func TestTheRelicPoolParamUnlocksEveryRelic(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		later := 0
+		later, swaps := 0, 0
 		for _, r := range res.Report.Runs {
 			for _, e := range r.Events {
 				if rel := c.Relic(e.Tag); e.Kind == sim.EventRelic.String() && rel != nil && !rel.Initial {
 					later++
 				}
+				if e.Kind == sim.EventWeapon.String() {
+					swaps++
+				}
 			}
 		}
-		if (later > 0) != tc.unlocked {
-			t.Errorf("%s: runs took %d relics outside the starting pool", tc.path, later)
+		if (later > 0) != tc.unlocked || (swaps > 0) != tc.unlocked {
+			t.Errorf("%s: runs took %d relics outside the starting pool and swapped weapons %d times", tc.path, later, swaps)
 		}
+	}
+}
+
+// TestTheReportCountsTheRunsToUnlockEverything plays a profile up from fresh over a file's runs: every run reports the unlocks held, which never fall, and the run that holds them all reports how many runs it took.
+func TestTheReportCountsTheRunsToUnlockEverything(t *testing.T) {
+	t.Parallel()
+	cfg, _ := load(t, allPath, 12)
+	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, done := 0.0, 0.0
+	for i, r := range res.Report.Runs {
+		n := r.Counters[CounterUnlocks]
+		if n < held || n == 0 {
+			t.Fatalf("run %d holds %v unlocks after %v", i+1, n, held)
+		}
+		held = n
+		if v := r.Counters[CounterUnlockRuns]; v > 0 {
+			if done > 0 || v != float64(i+1) {
+				t.Fatalf("run %d reports %v runs to unlock everything, after %v", i+1, v, done)
+			}
+			done = v
+		}
+	}
+	if total := float64(len(content.Default().Unlocks)); (done > 0) != (held == total) {
+		t.Fatalf("the runs ended holding %v of %v unlocks and reported %v runs to hold them all", held, total, done)
 	}
 }
 
@@ -421,7 +451,7 @@ func TestIloFightsWithEveryWeapon(t *testing.T) {
 		c := *content.Default()
 		c.Player.StartWeapon = w.ID
 		res, err := playtest.Run(cfg, func(seed uint64, src replay.ActionSource, m *playtest.Collector) (playtest.Sim, error) {
-			return newSim(&c, seed, src, m, sim.Unlocks{}, 0)
+			return newSim(&c, seed, src, m, sim.Unlocks{}, 0, nil)
 		}, playtest.RunOptions{})
 		if err != nil {
 			t.Fatal(err)

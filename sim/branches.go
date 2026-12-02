@@ -108,9 +108,9 @@ func (r *Run) openFork(branch *Stop) {
 	r.events = append(r.events, Event{Kind: EventChoice, Target: "fork"})
 }
 
-// openEvent picks an eligible event for the current zone and opens its choices.
+// openEvent picks an unlocked event eligible for the current zone and opens its choices.
 func (r *Run) openEvent() {
-	all := r.content.ZoneEvents(r.Zone().ID)
+	all := slices.DeleteFunc(r.content.ZoneEvents(r.Zone().ID), func(ev *content.Event) bool { return r.locked[ev.ID] })
 	if len(all) == 0 {
 		return
 	}
@@ -136,7 +136,8 @@ func (r *Run) openEvent() {
 			parts = int(math.Round(float64(parts) * r.Zone().IncomeScale))
 		}
 		health := int(math.Round(c.Health * float64(r.vitals.maxHealth)))
-		disabled := (parts < 0 && r.parts < -parts) || (health < 0 && r.vitals.health <= -health)
+		// A weapon swap with no other weapon unlocked would give nothing.
+		disabled := (parts < 0 && r.parts < -parts) || (health < 0 && r.vitals.health <= -health) || (c.Weapon && len(r.weaponPool(nil)) == 0)
 		opts[i] = Option{
 			Kind:        OptionEvent,
 			Label:       c.Text,

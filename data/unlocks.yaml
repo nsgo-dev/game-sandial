@@ -1,0 +1,89 @@
+version: 1
+rows:
+  - id: pole
+    name: 测杆
+    kind: weapon
+    cost: 8
+    weapon: pole
+  - id: longbow
+    name: 长弓
+    kind: weapon
+    cost: 10
+    weapon: longbow
+  - id: chain
+    name: 钩链
+    kind: weapon
+    cost: 12
+    weapon: chain
+  - id: hammer
+    name: 残骸锤
+    kind: weapon
+    cost: 12
+    weapon: hammer
+  - id: gnomon_blade
+    name: 晷刃
+    kind: weapon
+    cost: 15
+    after: center
+    weapon: gnomon_blade
+  - id: sand_relics
+    name: 沙的遗物
+    kind: relics
+    cost: 6
+    relics: [sand_trap, sand_heart, stasis_vial]
+  - id: rust_relics
+    name: 锈的遗物
+    kind: relics
+    cost: 6
+    relics: [salvage_manual, rust_core, acid_rain_can]
+  - id: wind_relics
+    name: 风的遗物
+    kind: relics
+    cost: 6
+    relics: [swift_sash, wind_eye, chaser_feather]
+  - id: salt_relics
+    name: 盐的遗物
+    kind: relics
+    cost: 6
+    relics: [reflecting_slab, salt_wall, white_salt]
+  - id: gnomon_relics
+    name: 晷的遗物
+    kind: relics
+    cost: 6
+    relics: [slow_clock, double_scale, stopped_clock]
+  - id: scavenge_relics
+    name: 拾遗的遗物
+    kind: relics
+    cost: 6
+    relics: [collector_badge, lucky_coin, memory_page]
+  - id: cross_relics
+    name: 跨标签遗物
+    kind: relics
+    after: canyon_city
+    relics: [rust_sandstorm, sands_of_time, salt_sand_guard, dust_rider, rust_wing, salt_wind, wind_mark, still_salt, scrap_recycling, salt_merchant_pact]
+  - id: merge_relics
+    name: 合并遗物
+    kind: relics
+    after: clear
+    relics: [dusk_sand, rusted_wind]
+  - id: start_relic
+    name: 开局遗物
+    kind: start
+    cost: 10
+    start: relic
+    amount: 3
+  - id: start_parts
+    name: 开局零件
+    kind: start
+    cost: 6
+    start: parts
+    amount: 50
+  - id: start_weapon
+    name: 开局武器
+    kind: start
+    cost: 8
+    start: weapon
+  - id: first_events
+    name: 支线事件
+    kind: events
+    events: [wandering_tinker, buried_sundial_shard, forgotten_armory]

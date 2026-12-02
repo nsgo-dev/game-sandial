@@ -149,7 +149,7 @@ func TestChestRoomOffersRelicChoiceOrWeaponAtTwentyPercent(t *testing.T) {
 	const trials = 400
 	relics, weapons := 0, 0
 	for seed := range uint64(trials) {
-		r, err := Start(c, seed+100)
+		r, err := StartWith(c, seed+100, weaponsUnlocked(c))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -189,7 +189,7 @@ func TestChallengeRoomRewardsRareOrMergeRelicOrMemoryAndFailsOnConditionBreak(t 
 	stop := &Stop{Kind: RoomChallenge, Zone: 0, Encounter: enc, Layout: c.Layouts[enc.Layout]}
 
 	// 1. Passing a time-limit challenge offers rare/legendary relic or memory.
-	r, err := StartWith(c, 1, Unlocks{AllRelics: true})
+	r, err := StartWith(c, 1, Unlocks{All: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func TestChallengeRoomRewardsRareOrMergeRelicOrMemoryAndFailsOnConditionBreak(t 
 	// 4. Merge (legendary) relics can appear in challenge rewards when unlocked.
 	sawMerge := false
 	for seed := range uint64(80) {
-		rm, _ := StartWith(c, seed+500, Unlocks{AllRelics: true})
+		rm, _ := StartWith(c, seed+500, Unlocks{All: true})
 		_ = rm.enterSide(stop)
 		rm.challenge = &challenge{kind: ChallengeNoDamage}
 		beatWaves(t, rm)

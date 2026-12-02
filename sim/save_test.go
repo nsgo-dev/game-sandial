@@ -11,7 +11,7 @@ import (
 
 // savedFields are the fields of Run that a Save holds or Resume rebuilds from it: what a run carries from room to room.
 var savedFields = []string{
-	"content", "unlocks", "seed", "saved", "route", "at", "side", "facing", "steps", "state", "held", "buffered", "vitals",
+	"content", "unlocks", "locked", "seed", "saved", "route", "at", "side", "facing", "steps", "state", "held", "buffered", "vitals",
 	"weapon", "skillAge", "skillClock", "aimThreshold", "gravity", "maxFall", "runSpeed", "killedBy", "parts", "partsExact",
 	"build", "movement", "shells", "still", "sinceSkill", "airDodges", "airLeft", "spareDodges", "passRestored", "airJump", "airDodge", "bounceSpeed", "bounceShotReach",
 	"memories", "zoneSteps", "seenEvents", "swing",
@@ -62,7 +62,7 @@ func roundTrip(t *testing.T, s Save) Save {
 // TestAResumedRunEntersItsRoomAsTheSavedRunDid walks a route through main-path and side rooms, taking what each offers, and resumes the save of every room: the resumed run must stand where the saved one did on entering it, with the same choice or shop on offer and the same save.
 func TestAResumedRunEntersItsRoomAsTheSavedRunDid(t *testing.T) {
 	c := content.Default()
-	r, err := StartWith(c, 5, Unlocks{AllRelics: true})
+	r, err := StartWith(c, 5, Unlocks{All: true, Start: []string{"start_relic", "start_parts", "start_weapon"}, Weapon: "pole"})
 	if err != nil {
 		t.Fatal(err)
 	}

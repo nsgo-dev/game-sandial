@@ -69,6 +69,8 @@ type Content struct {
 	RewardLibrary *loot.Library
 	Encounters    []Encounter
 	Events        []Event
+	// Unlocks are what progress outside runs adds to them.
+	Unlocks []Unlock
 	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
 	Layouts map[string]*Room
 	// baseEnemies is how many of Enemies come from enemies.yaml.
@@ -146,6 +148,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	} else if c.Events, err = ParseEvents(b); err != nil {
 		return nil, loaderr.WithFile(err, dataPath(EventsFile))
+	}
+	if c.Unlocks, err = loadRows[Unlock](l, UnlocksFile); err != nil {
+		return nil, err
 	}
 	if c.Layouts, err = l.layouts(); err != nil {
 		return nil, err

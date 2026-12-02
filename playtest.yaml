@@ -19,6 +19,7 @@ bot:
     dodgeAccuracy: 0.9
     dodgeLeadMs: 60
     mistimeMs: 250
+    unlocks: fresh
 metrics:
   - name: clear_rate
     label: Clear rate
@@ -183,6 +184,18 @@ metrics:
       kind: counter
       key: memories
       aggregate: mean
+  - name: unlocks
+    label: Unlocks held after every run
+    measure:
+      kind: counter
+      key: unlocks
+      aggregate: max
+  - name: unlock_runs
+    label: Runs to unlock everything
+    measure:
+      kind: counter
+      key: unlock_runs
+      aggregate: max
   - name: hurt
     label: Hits taken
     measure:
@@ -290,6 +303,12 @@ metrics:
     measure:
       kind: counter
       key: missed_weapon_chances
+      aggregate: count
+  - name: missed_unlock_runs
+    label: Unlock runs off 8 to 12
+    measure:
+      kind: counter
+      key: missed_unlock_runs
       aggregate: count
   - name: tier_2
     label: Time to the first 2-piece set

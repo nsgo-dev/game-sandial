@@ -89,7 +89,7 @@ type track struct {
 	ignoreUntil int
 }
 
-// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; relicPool, which SimFor reads for the run; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; and mashPerSecond, how fast it presses dodge to break a hold, 8 by default.
+// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; unlocks, which SimFor reads for the runs; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; and mashPerSecond, how fast it presses dodge to break a hold, 8 by default.
 func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 	b := &Ilo{
 		reactionMin:  cfg.ReactionMin,
@@ -106,9 +106,9 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 		mash:         8,
 	}
 	for name, v := range cfg.Params {
-		if name == paramRelicPool {
-			if v != poolStarting && v != poolAll {
-				return nil, fmt.Errorf("bots: %s param %s must be %s or %s", Profile, paramRelicPool, poolStarting, poolAll)
+		if name == paramUnlocks {
+			if v != unlocksFresh && v != unlocksAll {
+				return nil, fmt.Errorf("bots: %s param %s must be %s or %s", Profile, paramUnlocks, unlocksFresh, unlocksAll)
 			}
 			continue
 		}

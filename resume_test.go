@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,22 +79,26 @@ func TestLaunchingWithASavedRunContinuesItFromTheStartOfItsRoom(t *testing.T) {
 	}
 }
 
-func TestStartingANewRunInsteadDeletesTheSave(t *testing.T) {
+func TestStartingANewRunInsteadDeletesTheSaveAndKeepsWhatItBroughtBack(t *testing.T) {
 	saved := quitInRoomOne(t)
 	app, a := startGame(t, nsgotest.Storage(saved))
 	pick(app, 1)
-	if a.prompt != nil || a.run.Location().Room != 0 || a.saves.Exists(runSlot) {
-		t.Fatalf("after a new run, the prompt is %v, the run in room %d and the save kept: %v; want room 0 and no save", a.prompt, a.run.Location().Room, a.saves.Exists(runSlot))
+	if a.prompt != nil || a.camp == nil || a.saves.Exists(runSlot) {
+		t.Fatalf("after a new run, the prompt is %v, the camp %v and the save kept: %v; want the camp and no save", a.prompt, a.camp, a.saves.Exists(runSlot))
+	}
+	if a.profile.Runs != 1 || !slices.Contains(a.profile.Milestones, "coast") {
+		t.Fatalf("the run given up left the profile at %+v, want it counted", a.profile)
 	}
 }
 
 func TestASaveOfANewerVersionIsRefusedForANewRun(t *testing.T) {
 	saved := quitInRoomOne(t)
+	head := fmt.Sprintf(`{"version":%d,`, sim.SaveVersion)
 	for k, v := range saved {
-		if !strings.HasPrefix(v, `{"version":1,`) {
-			t.Fatalf("%s holds %.40s, want a save of version 1", k, v)
+		if !strings.HasPrefix(v, head) {
+			t.Fatalf("%s holds %.40s, want a save of version %d", k, v, sim.SaveVersion)
 		}
-		saved[k] = `{"version":999,` + v[len(`{"version":1,`):]
+		saved[k] = `{"version":999,` + v[len(head):]
 	}
 	app, a := startGame(t, nsgotest.Storage(saved))
 	if a.prompt == nil || a.prompt.run != nil || !strings.Contains(a.prompt.reason, "更新版本") {
@@ -117,5 +122,17 @@ func TestARunThatEndsDeletesItsSave(t *testing.T) {
 	play(app, a, keyboard{app}, 30*time.Second)
 	if a.saves.Exists(runSlot) {
 		t.Fatal("the save outlived the run that ended")
+	}
+}
+
+func TestASaveOfVersion1ResumesWithTheWeaponsItOffered(t *testing.T) {
+	saved := quitInRoomOne(t)
+	head := fmt.Sprintf(`{"version":%d,`, sim.SaveVersion)
+	for k, v := range saved {
+		saved[k] = `{"version":1,` + v[len(head):]
+	}
+	_, a := startGame(t, nsgotest.Storage(saved))
+	if a.prompt == nil || a.prompt.run == nil || !a.prompt.run.Unlocks().Holds("pole") {
+		t.Fatalf("a version 1 save prompts %+v, want it migrated holding the weapons version 1 offered", a.prompt)
 	}
 }

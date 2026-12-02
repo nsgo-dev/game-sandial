@@ -11,7 +11,7 @@ runs:
   maxDuration: 45m0s
 bot:
   profile: ilo
-  strategy: Skilled player, fights what is in sight, dashes from 90% of read windups on time, follows its main tag, with every relic in the pools
+  strategy: Skilled player, fights what is in sight, dashes from 90% of read windups on time, follows its main tag, with everything unlocked
   reactionMin: 180ms
   reactionMax: 260ms
   params:
@@ -19,7 +19,7 @@ bot:
     dodgeAccuracy: 0.9
     dodgeLeadMs: 60
     mistimeMs: 250
-    relicPool: all
+    unlocks: all
 metrics:
   - name: clear_rate
     label: Clear rate
@@ -184,6 +184,18 @@ metrics:
       kind: counter
       key: memories
       aggregate: mean
+  - name: unlocks
+    label: Unlocks held after every run
+    measure:
+      kind: counter
+      key: unlocks
+      aggregate: max
+  - name: unlock_runs
+    label: Runs to unlock everything
+    measure:
+      kind: counter
+      key: unlock_runs
+      aggregate: max
   - name: hurt
     label: Hits taken
     measure:
@@ -298,6 +310,12 @@ metrics:
     measure:
       kind: counter
       key: missed_weapon_chances
+      aggregate: count
+  - name: missed_unlock_runs
+    label: Unlock runs off 8 to 12
+    measure:
+      kind: counter
+      key: missed_unlock_runs
       aggregate: count
   - name: tier_2
     label: Time to the first 2-piece set

@@ -167,6 +167,9 @@ func TestTheBossOffersAWeaponAndRareRelicsAndItsParts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if err := r.unlock(weaponsUnlocked(&c)); err != nil {
+			t.Fatal(err)
+		}
 		var parts int
 		stepUntil(t, r, Input{}, 10*StepRate, func() bool {
 			r.boss.core.dead = true
