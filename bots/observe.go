@@ -2,12 +2,10 @@ package bots
 
 import (
 	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/oneo-me/game-test-02/camera"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
-
-// viewW and viewH are the narrowest view of the world a player gets: the 1920 × 1080 canvas, which wider screens only widen.
-const viewW, viewH = 1920, 1080
 
 // Observation is what a player sees on screen during one step, and all a bot may decide from: the room's tiles and exit, the hero, and the dummies, enemies, attack signals and boss hazards inside the view. It holds no future spawns, rolls or timers a player cannot see.
 type Observation struct {
@@ -44,7 +42,9 @@ type Observation struct {
 
 // observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
 type observer struct {
-	run    *sim.Run
+	run *sim.Run
+	// cam is the game's camera showing a desktop's view, which design.md sets; a phone shows a little less above and below.
+	cam    *camera.Camera
 	obs    Observation
 	choice sim.Choice
 	shop   sim.Shop
@@ -55,7 +55,12 @@ func (o *observer) observe() *Observation {
 	r := o.run
 	ob := &o.obs
 	ob.Grid, ob.Exit, ob.ExitOpen, ob.Hero = r.Grid(), r.Exit(), r.ExitOpen(), r.Hero()
-	ob.View = view(r)
+	if o.cam == nil {
+		c := &r.Content().Camera
+		o.cam = camera.New(c, c.Width, c.Height)
+	}
+	o.cam.Follow(r)
+	ob.View = o.cam.View(r)
 	ob.Weapon = r.Weapon()
 	ob.Reach = float32(ob.Weapon.Reach)
 	ob.Choice, ob.Lesson = nil, nil
@@ -120,19 +125,6 @@ func (o *observer) observe() *Observation {
 		}
 	}
 	return ob
-}
-
-// view returns the part of the room the game's camera shows on the narrowest screen: following the hero and kept inside the room.
-func view(r *sim.Run) physics.Box {
-	rw, rh := r.Size()
-	cx, cy := r.Hero().Box.Center()
-	axis := func(center, view, room float32) float32 {
-		if room <= view {
-			return (room - view) / 2
-		}
-		return max(0, min(center-view/2, room-view))
-	}
-	return physics.Box{X: axis(cx, viewW, rw), Y: axis(cy, viewH, rh), W: viewW, H: viewH}
 }
 
 func overlaps(a, b physics.Box) bool {

@@ -1,0 +1,13 @@
+version: 1
+rows:
+  - width: 1280
+    height: 720
+    compactWidth: 1067
+    compactHeight: 600
+    compactBelow: 540
+    lead: 160
+    leadSpeed: 480
+    deadAbove: 220
+    deadBelow: 40
+    settleSpeed: 720
+    placeholder: true

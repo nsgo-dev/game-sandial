@@ -7,6 +7,7 @@ import (
 
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/oneo-me/game-test-02/camera"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
 )
@@ -43,31 +44,23 @@ var (
 // signalFlash is how many steps the outline flashes at the start of a windup.
 const signalFlash = 6
 
-// camera returns the top left of the view of size onto run: following the hero, kept inside the room, and centered on a room smaller than the view.
-func camera(run *sim.Run, size core.Size) (x, y float32) {
-	vw, vh := float32(size.Width), float32(size.Height)
-	rw, rh := run.Size()
-	cx, cy := run.Hero().Box.Center()
-	axis := func(center, view, room float32) float32 {
-		if room <= view {
-			return (room - view) / 2
-		}
-		return max(0, min(center-view/2, room-view))
-	}
-	return axis(cx, vw, rw), axis(cy, vh, rh)
-}
-
-// drawRun draws run on the virtual canvas of size, grading the world by g and leaving the HUD over it as painted.
+// drawRun draws run on the virtual canvas of size through a desktop camera cut to the hero, grading the world by g and leaving the HUD over it as painted.
 func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim, zone *zoneAnim) {
-	drawWorld(d, run, size, g, hero, zone, 0, 0)
+	c := &run.Content().Camera
+	w, h := float32(size.Width), float32(size.Height)
+	k := camera.Zoom(c, w, h, false)
+	cam := camera.New(c, w/k, h/k)
+	cam.Follow(run)
+	drawWorld(d, run, cam.View(run), k, g, hero, zone)
 	drawHUD(d, run, size, false)
 }
 
-// drawWorld draws the world of run on the virtual canvas of size, the camera moved by a shake of sx, sy, and grades it by g: in the zone's art where zone has it, and in code-drawn placeholders elsewhere.
-func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroAnim, zone *zoneAnim, sx, sy float32) {
-	vw, vh := float32(size.Width), float32(size.Height)
-	camX, camY := camera(run, size)
-	camX, camY = camX+sx, camY+sy
+// drawWorld draws the part view of the world of run, k canvas points to a game point, and grades it by g: in the zone's art where zone has it, and in code-drawn placeholders elsewhere. Over it go the markers of attacks winding up off screen.
+func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g grade, hero *heroAnim, zone *zoneAnim) {
+	d.Save()
+	defer d.Restore()
+	d.Scale(k, k)
+	camX, camY, vw, vh := view.X, view.Y, view.W, view.H
 
 	if !zone.drawBackdrop(d, run, camX, camY, vw, vh) {
 		d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
@@ -176,6 +169,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	zone.drawForeground(d, run, camX, camY, vw)
 	g.apply(d, vw, vh)
 	drawGripPrompt(d, run.Hero(), camX, camY)
+	drawThreatMarkers(d, signals, view, run.Steps())
 }
 
 // drawHUD draws the HUD of run over the world in an interface of size, with the finer numbers when detail says so, and the choice or shop open.
@@ -1192,4 +1186,49 @@ func drawBossHealth(d *core.Drawing, b sim.Boss, vw float32) {
 		d.SetFillColor(colHealth).FillRect(x, y, w*float32(b.Health)/float32(b.MaxHealth), ht)
 	}
 	d.BeginPath().Rect(x, y, w, ht).Stroke()
+}
+
+// markerInset is how far inside the view's edge the marker of an attack winding up off screen stands, and markerSize how long it points, in game points.
+const markerInset, markerSize = 36, 30
+
+// threatMarker is where the marker of an attack winding up off screen stands in the view, and the angle it points at the attacker.
+type threatMarker struct {
+	x, y, angle float32
+	sg          sim.Signal
+}
+
+// threatMarkers returns a marker at the edge of view nearest each attacker winding up with neither it nor its danger zone in view.
+func threatMarkers(signals []sim.Signal, view physics.Box) []threatMarker {
+	var ms []threatMarker
+	for _, sg := range signals {
+		if overlapsBox(sg.Attacker, view) || overlapsBox(sg.Zone, view) {
+			continue
+		}
+		ax, ay := sg.Attacker.Center()
+		x := min(max(ax-view.X, markerInset), view.W-markerInset)
+		y := min(max(ay-view.Y, markerInset), view.H-markerInset)
+		ms = append(ms, threatMarker{x: x, y: y, angle: float32(math.Atan2(float64(ay-view.Y-y), float64(ax-view.X-x))), sg: sg})
+	}
+	return ms
+}
+
+// drawThreatMarkers draws the markers of attacks winding up off view as arrows in the signal's color, flashing at the windup's start and firming as it runs out.
+func drawThreatMarkers(d *core.Drawing, signals []sim.Signal, view physics.Box, step int) {
+	for _, m := range threatMarkers(signals, view) {
+		fill := colSignal
+		if m.sg.Age < signalFlash && step%2 == 0 {
+			fill = colFlash
+		}
+		d.Save()
+		d.Translate(m.x, m.y).Rotate(m.angle)
+		d.SetAlpha(0.6 + 0.4*float32(m.sg.Age)/float32(max(m.sg.Windup, 1)))
+		d.SetFillColor(fill).SetStrokeColor(colInk).SetLineWidth(outline)
+		d.BeginPath().MoveTo(markerSize/2, 0).LineTo(-markerSize/2, -markerSize/2).LineTo(-markerSize/4, 0).LineTo(-markerSize/2, markerSize/2).ClosePath().Fill().Stroke()
+		d.Restore()
+	}
+}
+
+// overlapsBox reports that a and b share some area.
+func overlapsBox(a, b physics.Box) bool {
+	return !a.Empty() && !b.Empty() && a.X < b.Right() && b.X < a.Right() && a.Y < b.Bottom() && b.Y < a.Bottom()
 }

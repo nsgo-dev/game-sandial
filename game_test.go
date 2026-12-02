@@ -534,21 +534,6 @@ func TestCanvasExpandsWithoutPixelScaling(t *testing.T) {
 	}
 }
 
-func TestCameraStaysInsideTheRoom(t *testing.T) {
-	run, err := sim.New(content.Default())
-	if err != nil {
-		t.Fatal(err)
-	}
-	x, y := camera(run, core.Size{Width: 2340, Height: 1080})
-	if x != 0 || y != 0 {
-		t.Fatalf("at the start the camera is at %v,%v, want the room's top left", x, y)
-	}
-	rw, _ := run.Size()
-	if x, _ := camera(run, core.Size{Width: core.Points(rw) + 200, Height: 1080}); x != -100 {
-		t.Fatalf("a view wider than the room puts the camera at %v, want it centered at -100", x)
-	}
-}
-
 func TestRequestsLandscape(t *testing.T) {
 	app := nsgotest.Start(t, Root, nsgotest.Size(844, 390), nsgotest.ManualFrames())
 	if app.Orientation != core.OrientationLandscape {

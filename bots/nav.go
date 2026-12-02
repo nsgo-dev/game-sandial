@@ -256,14 +256,17 @@ func (q *nodeQueue) Pop() any {
 	return v
 }
 
-// tall reports a room taller than the view, which the bot climbs by its plan.
+// climbHeight is the height of game points above which a room is a climb the bot plans its way up, rather than an arena it fights across by sight, however much of it the view shows.
+const climbHeight = 1080
+
+// tall reports a room the bot climbs by its plan.
 func tall(obs *Observation) bool {
 	if obs.Grid == nil {
 		return false
 	}
 	_, th := obs.Grid.TileSize()
 	_, rows := obs.Grid.GridSize()
-	return float32(rows)*th > viewH
+	return float32(rows)*th > climbHeight
 }
 
 // flies reports an enemy that comes to the hero through the air, whatever level the hero stands on.

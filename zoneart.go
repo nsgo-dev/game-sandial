@@ -1050,7 +1050,7 @@ func (z *zoneAnim) drawBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	return true
 }
 
-// roomProp returns the prop this room of run stands on layer l and where along the layer its middle stands, somewhere the camera's travel across the layer shows, or false if l has none.
+// roomProp returns the prop this room of run stands on layer l and where along the layer its middle stands, somewhere a desktop view's travel across the layer shows, or false if l has none.
 func (z *zoneAnim) roomProp(run *sim.Run, s *scene, l sceneLayer, rw float32) (sceneProp, float32, bool) {
 	var on []sceneProp
 	for _, p := range s.Props {
@@ -1067,7 +1067,8 @@ func (z *zoneAnim) roomProp(run *sim.Run, s *scene, l sceneLayer, rw float32) (s
 	p := on[pick%uint32(len(on))]
 	props := z.atlas(s.Zone, partProps)
 	w := props.atlas.Frames[p.Name+".png"].Width / props.density
-	span := 1920 + max(rw-1920, 0)*l.Scroll
+	vw := run.Content().Camera.Width
+	span := vw + max(rw-vw, 0)*l.Scroll
 	return p, w/2 + float32(pick>>8%1000)/1000*max(span-w, 0), true
 }
 
