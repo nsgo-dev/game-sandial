@@ -1,4 +1,4 @@
-# game-test-02 architecture
+# Sandial architecture
 
 A side-scrolling action roguelike built on [NSGo Game](https://github.com/nsgo-dev/game), starting from its `platformer2d` template. One Go codebase ships to macOS, Windows, Linux, iOS, Android and Web. The game splits into a deterministic simulation of a run, typed data tables that hold every tunable number, a presentation layer that draws and reads devices, and bots that play the simulation headless to check the numbers. The game design lives in [design.md](design.md).
 

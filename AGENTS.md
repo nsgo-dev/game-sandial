@@ -1,4 +1,4 @@
-# game-test-02
+# Sandial
 
 A side-scrolling action roguelike built with NSGo Game. Read [ARCHITECTURE.md](ARCHITECTURE.md) before coding, and [design.md](design.md) for the game design.
 

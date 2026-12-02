@@ -1,4 +1,4 @@
-<h1 align="center">game-test-02</h1>
+<h1 align="center">Sandial</h1>
 
 <p align="center">
   <strong>English</strong> |
