@@ -478,6 +478,31 @@ func (c *Content) checkBosses(l *loader, bosses map[string]int) error {
 		if need := runOut(b.PourWidth); b.BackflowWindup <= need {
 			return l.locate(BossesFile, i, cellf("backflowWindup", "make it longer than the run out from under a pour", "backflowWindup %v is not longer than the %v the hero takes to run out of a %d-point pour", b.BackflowWindup, need.Round(time.Millisecond), b.PourWidth))
 		}
+		if err := c.checkPeal(l, i, jump); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkPeal refuses a tide bell row i whose peal the hero could not avoid: high waves a jump clears, which would make them low ones, high waves a dodge cannot pass within its invulnerability, and high waves coming before a dodge spent on the last one is back.
+func (c *Content) checkPeal(l *loader, i int, jump float32) error {
+	b := &c.Bosses[i]
+	p := &c.Player
+	if !b.Uses(MovePeal) {
+		return nil
+	}
+	bad := func(field, fix, format string, args ...any) error {
+		return l.locate(BossesFile, i, cellf(field, fix, format, args...))
+	}
+	if float32(b.HighWaveHeight) < jump {
+		return bad("highWaveHeight", "make it at least the hero's jump, so the high waves call for a dodge", "a %d-point high wave is lower than the hero's %.0f-point jump", b.HighWaveHeight, jump)
+	}
+	if pass := time.Duration(float64(b.WaveWidth+p.Width) / float64(b.WaveSpeed) * float64(time.Second)); pass >= p.DodgeInvulnerable {
+		return bad("waveWidth", "make the waves narrower or faster, so a dodge passes a high one", "a high wave takes %v to pass the hero, not less than the %v a dodge avoids hits", pass.Round(time.Millisecond), p.DodgeInvulnerable)
+	}
+	if 2*b.PealGap <= p.DodgeCooldown {
+		return bad("pealGap", "make two gaps longer than the player's dodgeCooldown, so a dodge is back for each high wave", "high waves %v apart come within the %v dodge cooldown", 2*b.PealGap, p.DodgeCooldown)
 	}
 	return nil
 }
@@ -493,6 +518,18 @@ func (c *Content) checkFloodgate(l *loader, i int, room *Room, runOut func(int) 
 	}
 	if need := runOut(b.SlamWidth); b.SlamWindup <= need {
 		return bad("slamWindup", "make it longer than the run out from under an arm", "slamWindup %v is not longer than the %v the hero takes to run out of a %d-point arm", b.SlamWindup, need.Round(time.Millisecond), b.SlamWidth)
+	}
+	if b.Uses(MoveClap) {
+		// Between claps the arms rest on the ground for the first third of the windup, which may stand in the way out.
+		if need := runOut(b.SlamWidth); b.ClapWindup*2/3 <= need {
+			return bad("clapWindup", "make two thirds of it longer than the run out from under an arm", "clapWindup %v leaves %v once the arms rise, not longer than the %v the hero takes to run out of a %d-point arm", b.ClapWindup, b.ClapWindup*2/3, need.Round(time.Millisecond), b.SlamWidth)
+		}
+		if b.ClapApart-b.SlamWidth <= c.Player.Width {
+			return bad("clapApart", "set the arms further apart than slamWidth and the hero's width", "arms %d wide coming down %d apart leave no room for the %d-point hero between them", b.SlamWidth, b.ClapApart, c.Player.Width)
+		}
+		if floor := (len(room.Rows()[0]) - 2) * room.TileSize; b.ClapApart+b.SlamWidth > floor {
+			return bad("clapApart", "set the arms closer, so both come down inside the room", "arms %d apart do not both fit the %d-point floor", b.ClapApart, floor)
+		}
 	}
 	if float32(b.GateHeight) <= jump {
 		return bad("gateHeight", "make it taller than the hero's jump so only the upper ledges clear it", "%d-point gates are no taller than the hero's %.0f-point jump", b.GateHeight, jump)
@@ -598,8 +635,11 @@ func (c *Content) checkSurveyor(l *loader, i int, room *Room, runOut func(int) t
 	if need := runOut(b.StompWidth); b.StompWindup <= need {
 		return bad("stompWindup", "make it longer than the run out from under the foot", "stompWindup %v is not longer than the %v the hero takes to run out of a %d-point foot", b.StompWindup, need.Round(time.Millisecond), b.StompWidth)
 	}
-	if cols, _ := room.FindAll(GlyphPillar); len(cols) == 0 && slices.Contains(b.Pattern, MoveScan) {
+	if cols, _ := room.FindAll(GlyphPillar); len(cols) == 0 && b.Uses(MoveScan) {
 		return bad("room", "stand salt pillars (I) in the room to hide behind", "layout %q has no pillar to hide from the scan behind", b.Layout())
+	}
+	if b.Uses(MoveCross) && !room.pillarsApart(p.Width) {
+		return bad("room", "stand two salt pillars (I) on the ground with more than the hero's width between them", "layout %q has no two pillars to hide from the cross between", b.Layout())
 	}
 	return nil
 }

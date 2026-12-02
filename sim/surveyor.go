@@ -19,7 +19,7 @@ func (b *boss) plant() {
 	b.foot = physics.Box{X: b.x - w/2, Y: b.floor - w/3, W: w, H: w / 3}
 }
 
-// survey advances the surveyor's moves by a step: each windup marks where its move will land, the scan's and the falling laser's from its lens and the stomp's from its foot raised over the spot. After a stomp its head kneels for kneel, open to hits.
+// survey advances the surveyor's moves by a step: each windup marks where its move will land, the scans' and the falling laser's from its lens and the stomp's from its foot raised over the spot. After a stomp its head kneels for kneel, open to hits.
 func (r *Run) survey() {
 	b := r.boss
 	b.age++
@@ -35,6 +35,9 @@ func (r *Run) survey() {
 		}
 		b.setPhase(EnemyWindup)
 		b.spots = []physics.Box{r.surveyZone(b.move)}
+		if b.move == content.MoveCross {
+			b.spots = r.crossZones()
+		}
 		if b.move == content.MoveStomp {
 			z := b.spots[0]
 			b.foot.X = z.X + (z.W-b.foot.W)/2
@@ -48,12 +51,11 @@ func (r *Run) survey() {
 		b.spots = nil
 		switch b.move {
 		case content.MoveScan:
-			w, h := float32(row.ScanWidth), float32(row.ScanHeight)
-			// The laser comes in from the left wall, its front at the wall's inner face.
-			b.hazards = append(b.hazards, hazard{
-				box: physics.Box{X: r.tile - w, Y: b.floor - h, W: w, H: h}, dir: 1, speed: row.ScanSpeed,
-				damage: row.ScanDamage, lingers: true, source: b.source(content.MoveScan),
-			})
+			r.sendScan(content.MoveScan, 1)
+			b.setPhase(EnemyAttack)
+		case content.MoveCross:
+			r.sendScan(content.MoveCross, 1)
+			r.sendScan(content.MoveCross, -1)
 			b.setPhase(EnemyAttack)
 		case content.MoveTriangulate:
 			b.hazards = append(b.hazards, hazard{box: zone, left: steps(row.LaserTime), damage: row.TriangulateDamage, source: b.source(content.MoveTriangulate)})
@@ -86,17 +88,62 @@ func (r *Run) survey() {
 	}
 }
 
-// nextSurvey returns the next move of the pattern, passing over a scan while no pillar stands that it cannot shatter, which would leave nowhere to hide, or "" for a pattern of nothing else.
+// sendScan sends a scan's laser of move along the ground from the left wall, or from the right one for dir -1, its front at the wall's inner face.
+func (r *Run) sendScan(move string, dir int) {
+	b := r.boss
+	row := b.row
+	w, h := float32(row.ScanWidth), float32(row.ScanHeight)
+	x := r.tile - w
+	if dir < 0 {
+		rw, _ := r.Size()
+		x = rw - r.tile
+	}
+	b.hazards = append(b.hazards, hazard{
+		box: physics.Box{X: x, Y: b.floor - h, W: w, H: h}, dir: dir, speed: row.ScanSpeed,
+		damage: row.ScanDamage, lingers: true, source: b.source(move),
+	})
+}
+
+// nextSurvey returns the next move of the pattern, passing over a scan while no pillar stands that it cannot shatter, which would leave nowhere to hide, and a cross while two such pillars do not, or "" for a pattern of nothing else.
 func (r *Run) nextSurvey() string {
 	b := r.boss
 	for range b.row.Pattern {
 		move := b.row.Pattern[b.next]
 		b.next = (b.next + 1) % len(b.row.Pattern)
-		if move != content.MoveScan || r.scanStop() >= 0 {
+		switch {
+		case move == content.MoveScan && r.scanStop() < 0:
+		case move == content.MoveCross && r.crossStop() < 0:
+		default:
 			return move
 		}
 	}
 	return ""
+}
+
+// crossZones returns the ground the cross's lasers will sweep: from the left wall to the pillar that will stop the one from the left, and from the pillar that will stop the other to the right wall.
+func (r *Run) crossZones() []physics.Box {
+	b := r.boss
+	h := float32(b.row.ScanHeight)
+	rw, _ := r.Size()
+	left := r.surveyZone(content.MoveScan)
+	x := r.pillars[r.crossStop()].box.Right()
+	return []physics.Box{left, {X: x, Y: b.floor - h, W: rw - r.tile - x, H: h}}
+}
+
+// crossStop returns the pillar the cross's laser from the right wall would stop at, the rightmost standing on the boss's floor that a hit leaves standing, or -1 when it would be the one the laser from the left stops at, or none, leaving nowhere to hide from both.
+func (r *Run) crossStop() int {
+	b := r.boss
+	left := r.scanStop()
+	at := -1
+	for i, p := range r.pillars {
+		if p.health > 1 && p.box.Bottom() == b.floor && (at < 0 || p.box.X > r.pillars[at].box.X) {
+			at = i
+		}
+	}
+	if left < 0 || at == left {
+		return -1
+	}
+	return at
 }
 
 // surveyZone returns the ground move will strike: for a scan, from the left wall to the pillar that will stop it; for a laser or a stomp, the ground about the hero, kept inside the room's walls.

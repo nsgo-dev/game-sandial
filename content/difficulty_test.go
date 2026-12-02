@@ -2,6 +2,7 @@ package content
 
 import (
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -43,6 +44,11 @@ func TestEachEchoTierAddsItsRestrictionOnTopOfThoseBefore(t *testing.T) {
 		{5, func(e *Content) bool {
 			return e.Enemy("sand_flea").AttackInterval == base.AttackInterval*85/100 && e.Enemy("sand_flea").Windup == base.Windup
 		}, "attack interval -15%, windup kept"},
+		{6, func(e *Content) bool {
+			return e.Echo.BossMoves && slices.Contains(e.Boss("tide_bell").Pattern, MovePeal) && slices.Contains(e.Boss("surveyor").Pattern, MoveCross) &&
+				slices.Contains(e.Boss("floodgate").Pattern, MoveClap) && e.Boss("canopy").Claws == 3 &&
+				slices.Equal(e.Boss("giant_sundial").DuskPattern, e.Boss("giant_sundial").ExtraDuskPattern)
+		}, "each boss's extra move"},
 		{7, func(e *Content) bool { return e.Economy.RelicChoices == 2 }, "relic choices of 2"},
 		{8, func(e *Content) bool { return e.Echo.CombatElites > 0 }, "elites in combat rooms"},
 		{9, func(e *Content) bool {
@@ -56,7 +62,7 @@ func TestEachEchoTierAddsItsRestrictionOnTopOfThoseBefore(t *testing.T) {
 			t.Errorf("echo %d already brings %s", tc.tier-1, tc.want)
 		}
 	}
-	if c.Enemy("sand_flea").Health != base.Health || c.Economy.RelicChoices != 3 {
+	if c.Enemy("sand_flea").Health != base.Health || c.Economy.RelicChoices != 3 || slices.Contains(c.Boss("tide_bell").Pattern, MovePeal) || c.Boss("canopy").Claws != 2 {
 		t.Error("AtEcho changed the content it was called on")
 	}
 	if _, err := c.AtEcho(10); err == nil {

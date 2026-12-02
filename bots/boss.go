@@ -37,11 +37,11 @@ type shadowTrack struct {
 	dodged, seen bool
 }
 
-// scanTrack follows a scan the bot has noticed: the ground its laser will sweep, from its windup until the laser is gone.
+// scanTrack follows a scan or cross the bot has noticed: the ground its lasers will sweep, from its windup until the lasers are gone. Cover lies right of the pillar the laser from the left wall stops at, zone's right end, and left of the one the laser from the right wall stops at, back's left end, when a cross sends it.
 type scanTrack struct {
-	zone    physics.Box
-	alertAt int
-	seen    bool
+	zone, back physics.Box
+	alertAt    int
+	seen       bool
 }
 
 // gateTrack follows gates the bot has noticed closing: the top of the ground they close over, from their windup until they are gone, and the node above them it climbs to.
@@ -54,8 +54,13 @@ type gateTrack struct {
 // closes reports whether a move closes gates along the ground that no jump or dodge passes, only the ledges above them.
 func closes(source string) bool { return strings.HasSuffix(source, "/gates") }
 
-// sweeps reports whether a move sweeps a laser along the ground that no jump or dodge passes, only cover.
-func sweeps(source string) bool { return strings.HasSuffix(source, "/scan") }
+// sweeps reports whether a move sweeps a laser along the ground that no jump or dodge passes, only cover: a scan or the two lasers of a cross.
+func sweeps(source string) bool {
+	return strings.HasSuffix(source, "/scan") || strings.HasSuffix(source, "/cross")
+}
+
+// jumpClear is how tall a shockwave the bot has learned a full jump clears; it dodges through taller ones.
+const jumpClear float32 = 200
 
 // boss returns the track of a boss's body in sight, or nil.
 func (b *Ilo) boss() *track {
@@ -151,15 +156,25 @@ func (b *Ilo) watch(obs *Observation, dt time.Duration, rng *random.Stream) {
 
 // watchScan notices a scan's windup after the bot's reaction time and keeps its zone in mind until its laser is gone.
 func (b *Ilo) watchScan(obs *Observation, dt time.Duration, rng *random.Stream) {
+	var zone, back physics.Box
 	for _, s := range obs.Signals {
-		if sweeps(s.Source) {
-			if b.scan.zone != s.Zone {
-				delay, _ := b.notice(dt, rng)
-				b.scan = scanTrack{zone: s.Zone, alertAt: b.step + delay}
-			}
-			b.scan.seen = true
-			return
+		if !sweeps(s.Source) {
+			continue
 		}
+		// The laser from the left wall sweeps from its inner face; the cross's other one ends at the right wall.
+		if s.Zone.X <= tileW+1 {
+			zone = s.Zone
+		} else {
+			back = s.Zone
+		}
+	}
+	if !zone.Empty() {
+		if b.scan.zone != zone || b.scan.back != back {
+			delay, _ := b.notice(dt, rng)
+			b.scan = scanTrack{zone: zone, back: back, alertAt: b.step + delay}
+		}
+		b.scan.seen = true
+		return
 	}
 	for _, h := range obs.Hazards {
 		if sweeps(h.Source) {
@@ -261,7 +276,7 @@ func (b *Ilo) above(from node, top float32) (*node, []edge) {
 	return best, bestPath
 }
 
-// cover returns the way to run to hide from a noticed scan: right, past the pillar it stops at, while the hero stands in its way.
+// cover returns the way to run to hide from a noticed scan or cross: right, past the pillar the laser from the left stops at, while the hero stands in its way, and left, past the one the laser from the right stops at.
 func (b *Ilo) cover(hero physics.Box) (move float32, ok bool) {
 	if b.scan.zone.Empty() || b.step < b.scan.alertAt {
 		return 0, false
@@ -270,12 +285,21 @@ func (b *Ilo) cover(hero physics.Box) (move float32, ok bool) {
 	if hero.X < b.scan.zone.Right()+tileW {
 		return 1, true
 	}
+	if !b.scan.back.Empty() && hero.Right() > b.scan.back.X-tileW {
+		return -1, true
+	}
 	return 0, false
 }
 
-// scanAhead reports whether moving toward dir steps back into a noticed scan's way.
+// scanAhead reports whether moving toward dir steps back into a noticed scan's or cross's way.
 func (b *Ilo) scanAhead(hero physics.Box, dir int) bool {
-	return !b.scan.zone.Empty() && b.step >= b.scan.alertAt && dir < 0 && hero.X-24 < b.scan.zone.Right()+tileW
+	if b.scan.zone.Empty() || b.step < b.scan.alertAt {
+		return false
+	}
+	if dir > 0 {
+		return !b.scan.back.Empty() && hero.Right()+24 > b.scan.back.X-tileW
+	}
+	return hero.X-24 < b.scan.zone.Right()+tileW
 }
 
 // tileW is the width of a room's tile, the width of a salt pillar.
@@ -297,7 +321,7 @@ func waveEta(w *waveTrack, hero sim.Hero, dt time.Duration) int {
 	return int(gap / (max(closing, 1) * float32(dt.Seconds())))
 }
 
-// overWave reports whether to jump a shockwave about to arrive, early or late by its offset, and the way to dash through it when caught too low in the air, or 0.
+// overWave reports whether to jump a shockwave about to arrive, early or late by its offset, and the way to dash through it when caught too low in the air or when it stands too tall to jump, or 0.
 func (b *Ilo) overWave(obs *Observation, dt time.Duration) (jump bool, dash int) {
 	h := obs.Hero
 	for i := range b.waves {
@@ -307,6 +331,13 @@ func (b *Ilo) overWave(obs *Observation, dt time.Duration) (jump bool, dash int)
 		}
 		k := waveEta(w, h, dt)
 		if k < 0 || k > waveLead+w.offset {
+			continue
+		}
+		if w.box.H > jumpClear {
+			// Too tall to jump: dash through it as it arrives, against the way it runs.
+			if k <= toSteps(b.lead, dt)+w.offset && b.canDodge(obs) {
+				w.answered, dash = true, -sign(w.vx)
+			}
 			continue
 		}
 		switch {
@@ -342,7 +373,7 @@ func (b *Ilo) inShadow(hero physics.Box) *shadowTrack {
 	return nil
 }
 
-// escape returns the way out from under the shadow the hero stands in: the nearer side whose floor no other shadow covers and no wall blocks.
+// escape returns the way out from under the shadow the hero stands in: the nearer side whose floor no other shadow, wall or resting part of a boss covers.
 func (b *Ilo) escape(obs *Observation) (move float32, ok bool) {
 	h := obs.Hero.Box
 	s := b.inShadow(h)
@@ -358,7 +389,7 @@ func (b *Ilo) escape(obs *Observation) (move float32, ok bool) {
 				x = s.zone.Right() + h.W/2 + 10
 			}
 			spot := physics.Box{X: x - h.W/2, Y: h.Y, W: h.W, H: h.H}
-			if b.covered(spot, s) || blocked(obs.Grid, spot) {
+			if b.covered(spot, s) || blocked(obs.Grid, spot) || onPart(spot, obs.BossParts) {
 				continue
 			}
 			if d := abs(x - hx); best < 0 || d < best {
@@ -371,6 +402,16 @@ func (b *Ilo) escape(obs *Observation) (move float32, ok bool) {
 		}
 	}
 	return float32(s.dir), true
+}
+
+// onPart reports whether spot touches a boss's part, such as an arm resting on the ground between claps.
+func onPart(spot physics.Box, parts []physics.Box) bool {
+	for _, p := range parts {
+		if overlaps(spot, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // covered reports whether a noticed shadow other than except covers spot.

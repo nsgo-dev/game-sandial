@@ -199,3 +199,104 @@ func TestIloClimbsAboveClosingGatesAndHoldsThere(t *testing.T) {
 		}
 	}
 }
+
+func TestIloHidesFromACrossBetweenThePillarsItsLasersStopAt(t *testing.T) {
+	g := physics.NewGrid(32, 18, 60, 60)
+	g.FillRect(0, 16, 32, 2, physics.TileSolid)
+	g.FillRect(7, 13, 1, 3, physics.TileSolid)
+	g.FillRect(25, 13, 1, 3, physics.TileSolid)
+	cross := []sim.Signal{
+		{Attacker: box(950, 450, 56, 56), Zone: box(60, 360, 360, 600), Windup: 84, Source: "surveyor/cross"},
+		{Attacker: box(950, 450, 56, 56), Zone: box(1560, 360, 300, 600), Windup: 84, Source: "surveyor/cross"},
+	}
+	decide := func(x float32) playtest.InputState {
+		w := content.Default().Weapon("dagger")
+		obs := &Observation{
+			Grid:    g,
+			Hero:    sim.Hero{Box: box(x, 876, 44, 84), Facing: -1, Grounded: true, DodgeReady: true},
+			Weapon:  w,
+			Reach:   float32(w.Reach),
+			View:    box(0, 0, 1920, viewH),
+			Signals: cross,
+		}
+		return newBot(t, "").Decide(0, sim.StepDuration, obs, newStream())
+	}
+	if in := decide(200); in.Axes[sim.AxisMoveX] <= 0 {
+		t.Errorf("in the left laser's way the bot pressed %v, want a run right toward its pillar", in)
+	}
+	if in := decide(1700); in.Axes[sim.AxisMoveX] >= 0 {
+		t.Errorf("in the right laser's way the bot pressed %v, want a run left toward its pillar", in)
+	}
+	for _, x := range []float32{490, 1450} {
+		if in := decide(x); x < 900 && in.Axes[sim.AxisMoveX] < 0 || x > 900 && in.Axes[sim.AxisMoveX] > 0 {
+			t.Errorf("between the pillars at %v the bot pressed %v, want it to stay out of both lasers' way", x, in)
+		}
+	}
+}
+
+func TestIloJumpsLowWavesAndDodgesThroughHighOnes(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		h    float32
+		high bool
+	}{{"low", 60, false}, {"high", 260, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			bot := newBot(t, "")
+			w := content.Default().Weapon("dagger")
+			hero := box(400, 876, 44, 84)
+			jumped, dodged, dash := false, false, 0.0
+			for step := range 60 {
+				// A wave runs left at the hero from 400 points off.
+				x := hero.Right() + 400 - float32(step)*640/sim.StepRate
+				if x < hero.X {
+					break
+				}
+				obs := &Observation{
+					Hero:    sim.Hero{Box: hero, Facing: 1, Grounded: true, DodgeReady: true},
+					Weapon:  w,
+					Reach:   float32(w.Reach),
+					View:    box(0, 0, viewW, viewH),
+					Hazards: []sim.Hazard{{Box: box(x, 960-tc.h, 44, tc.h), VX: -640, Source: "tide_bell/peal"}},
+				}
+				in := bot.Decide(step, sim.StepDuration, obs, newStream())
+				jumped = jumped || in.Actions[sim.ActionJump]
+				if in.Actions[sim.ActionDodge] {
+					dodged, dash = true, in.Axes[sim.AxisMoveX]
+				}
+			}
+			if tc.high && (!dodged || dash <= 0 || jumped) || !tc.high && !jumped {
+				t.Fatalf("against a %v-point wave the bot jumped %v and dodged %v toward %v; want a jump over a low one and a dodge into a high one", tc.h, jumped, dodged, dash)
+			}
+		})
+	}
+}
+
+func TestIloRunsOutFromUnderAClapAwayFromAnArmResting(t *testing.T) {
+	g := physics.NewGrid(32, 18, 60, 60)
+	g.FillRect(0, 16, 32, 2, physics.TileSolid)
+	w := content.Default().Weapon("dagger")
+	bot := newBot(t, "")
+	var in playtest.InputState
+	for step := range 30 {
+		obs := &Observation{
+			Grid:   g,
+			Hero:   sim.Hero{Box: box(600, 876, 44, 84), Facing: 1, Grounded: true, DodgeReady: true},
+			Weapon: w,
+			Reach:  float32(w.Reach),
+			View:   box(0, 0, 1920, viewH),
+			Signals: []sim.Signal{
+				{Attacker: box(530, 30, 180, 108), Zone: box(530, 0, 180, 960), Age: step, Windup: 66, Source: "floodgate/clap"},
+				{Attacker: box(1010, 30, 180, 108), Zone: box(1010, 0, 180, 960), Age: step, Windup: 66, Source: "floodgate/clap"},
+			},
+			// The arm of the last clap rests on the ground just left of the hero.
+			BossParts: []physics.Box{box(440, 852, 180, 108)},
+		}
+		in = bot.Decide(step, sim.StepDuration, obs, newStream())
+		if in.Axes[sim.AxisMoveX] < 0 {
+			t.Fatalf("step %d: the bot pressed %v, want it kept off the resting arm on its left", step, in)
+		}
+	}
+	if in.Axes[sim.AxisMoveX] <= 0 {
+		t.Fatalf("under the clap the bot pressed %v, want a run right, between the arms", in)
+	}
+}

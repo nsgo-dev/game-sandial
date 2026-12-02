@@ -100,6 +100,76 @@ metrics:
       kind: timer
       key: clear_rate_echo_9
       aggregate: mean
+  - name: boss_kill_share_echo_5_tide_bell
+    label: Tide Bell kill share at echo 5
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_5_tide_bell
+      aggregate: mean
+  - name: boss_kill_share_echo_6_tide_bell
+    label: Tide Bell kill share at echo 6
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_6_tide_bell
+      aggregate: mean
+  - name: boss_kill_share_echo_5_surveyor
+    label: Surveyor kill share at echo 5
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_5_surveyor
+      aggregate: mean
+  - name: boss_kill_share_echo_6_surveyor
+    label: Surveyor kill share at echo 6
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_6_surveyor
+      aggregate: mean
+  - name: boss_kill_share_echo_5_floodgate
+    label: Floodgate kill share at echo 5
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_5_floodgate
+      aggregate: mean
+  - name: boss_kill_share_echo_6_floodgate
+    label: Floodgate kill share at echo 6
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_6_floodgate
+      aggregate: mean
+  - name: boss_kill_share_echo_5_canopy
+    label: Canopy kill share at echo 5
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_5_canopy
+      aggregate: mean
+  - name: boss_kill_share_echo_6_canopy
+    label: Canopy kill share at echo 6
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_6_canopy
+      aggregate: mean
+  - name: boss_kill_share_echo_5_giant_sundial
+    label: Great Sundial kill share at echo 5
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_5_giant_sundial
+      aggregate: mean
+  - name: boss_kill_share_echo_6_giant_sundial
+    label: Great Sundial kill share at echo 6
+    unit: '%'
+    measure:
+      kind: timer
+      key: boss_kill_share_echo_6_giant_sundial
+      aggregate: mean
   - name: deaths
     label: Deaths
     measure:

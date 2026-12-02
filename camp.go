@@ -452,6 +452,8 @@ func echoRule(t content.Tier) string {
 		return tr("echo.rule.combatElites")
 	case t.DamageTaken != 0:
 		return tr("echo.rule.damageTaken", "pct", pct(t.DamageTaken))
+	case t.BossMoves:
+		return tr("echo.rule.bossMoves")
 	}
 	return tr("echo.rule.reserved")
 }

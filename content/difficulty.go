@@ -26,8 +26,10 @@ type Tier struct {
 	RelicChoices int `table:"relicChoices"`
 	// CombatElites is the chance that a combat room of a zone that has elites sends one of them in its last wave.
 	CombatElites float64 `table:"combatElites"`
-	Reserved     bool    `table:"reserved"`
-	Placeholder  bool    `table:"placeholder"`
+	// BossMoves gives each boss its extra move, playing the extra cells of its row in data/bosses.yaml.
+	BossMoves   bool `table:"bossMoves"`
+	Reserved    bool `table:"reserved"`
+	Placeholder bool `table:"placeholder"`
 }
 
 // restrictions returns the restrictions the row sets.
@@ -39,7 +41,7 @@ func (t *Tier) restrictions() []string {
 	}{
 		{"enemyHealth", t.EnemyHealth != 0}, {"attackInterval", t.AttackInterval != 0}, {"shopPrices", t.ShopPrices != 0},
 		{"damageTaken", t.DamageTaken != 0}, {"campHeal", t.CampHeal != 0}, {"eliteRooms", t.EliteRooms != 0},
-		{"relicChoices", t.RelicChoices != 0}, {"combatElites", t.CombatElites != 0},
+		{"relicChoices", t.RelicChoices != 0}, {"combatElites", t.CombatElites != 0}, {"bossMoves", t.BossMoves},
 	} {
 		if f.set {
 			out = append(out, f.field)
@@ -88,6 +90,8 @@ type Echo struct {
 	// EliteRooms is how many combat rooms of each zone that has elites become elite rooms, and CombatElites the chance a combat room there sends one of its elites.
 	EliteRooms   int
 	CombatElites float64
+	// BossMoves reports each boss fighting with its extra move.
+	BossMoves bool
 }
 
 // MaxEcho returns the highest echo tier of the table.
@@ -111,6 +115,7 @@ func (c *Content) AtEcho(n int) (*Content, error) {
 		out.Echo.DamageTaken *= 1 + t.DamageTaken
 		out.Echo.EliteRooms += t.EliteRooms
 		out.Echo.CombatElites = max(out.Echo.CombatElites, t.CombatElites)
+		out.Echo.BossMoves = out.Echo.BossMoves || t.BossMoves
 		if t.CampHeal != 0 {
 			out.Economy.CampHeal = t.CampHeal
 		}
@@ -124,6 +129,12 @@ func (c *Content) AtEcho(n int) (*Content, error) {
 		e := &out.Enemies[i]
 		e.Health = max(1, int(math.Round(float64(e.Health)*health)))
 		e.AttackInterval = time.Duration(math.Round(float64(e.AttackInterval) * interval))
+	}
+	if out.Echo.BossMoves {
+		out.Bosses = slices.Clone(c.Bosses)
+		for i := range out.Bosses {
+			out.Bosses[i].withExtra()
+		}
 	}
 	price := func(p int) int { return int(math.Round(float64(p) * prices)) }
 	ec := &out.Economy

@@ -13,7 +13,7 @@ const (
 	BossSurveyor = "surveyor"
 	// BossFloodgate is zone 3's boss: a giant gatekeeper machine whose arms slam down in turn, breaking the ledges they hit, whose gates close in from both walls under the upper ledges, and which calls city defense machines; at half health the arena's highest ledges fall.
 	BossFloodgate = "floodgate"
-	// BossCanopy is zone 4's boss: a swarm machine of wrecks joined into one body whose branches sweep along the ground both ways, which scatters swarm machines from its crown and stabs roots up from the ground; at half health it splits into a slow trunk and two flying claws, and the trunk shows its weak point only once both claws are down.
+	// BossCanopy is zone 4's boss: a swarm machine of wrecks joined into one body whose branches sweep along the ground both ways, which scatters swarm machines from its crown and stabs roots up from the ground; at half health it splits into a slow trunk and its flying claws, and the trunk shows its weak point only once every claw is down.
 	BossCanopy = "canopy"
 	// BossSundial is zone 5's boss and the last: a giant sundial whose three hours replay the day that was stopped, each with its own moves and shadow, the last of which beaten clears the run.
 	BossSundial = "sundial"
@@ -25,6 +25,8 @@ const (
 	MoveStrike = "strike"
 	// MoveEcho rings the bell aloft, sending shockwaves one after another at shrinking gaps.
 	MoveEcho = "echo"
+	// MovePeal rings the bell aloft, sending shockwaves one after another at a steady gap, low and high in turn: the low ones to jump and the high ones, too tall to jump, to dodge through.
+	MovePeal = "peal"
 	// MoveBackflow pours sand from the lighthouse top onto spots marked by shadows during its windup.
 	MoveBackflow = "backflow"
 )
@@ -35,6 +37,8 @@ const (
 	MoveScan = "scan"
 	// MoveTriangulate marks a triangle where the hero stands and drops a laser on it, shattering a pillar it falls on.
 	MoveTriangulate = "triangulate"
+	// MoveCross sweeps two lasers along the ground at once, one from each wall, each stopped as the scan's is by the first salt pillar from its wall it cannot shatter, so only the ground between those two pillars is safe. Without two such pillars standing the surveyor skips it.
+	MoveCross = "cross"
 	// MoveStomp brings a foot down where the hero stands, cracking the crust about it, then kneels the head to the ground, open to hits.
 	MoveStomp = "stomp"
 )
@@ -45,6 +49,8 @@ const (
 	MoveSlam = "slam"
 	// MoveGates closes two gates in from the walls along the ground, meeting in the middle; only the ledges above them are safe, and no dodge passes them.
 	MoveGates = "gates"
+	// MoveClap brings both arms down at once, one where the hero stands and the other ClapApart across the room from it, toward its middle, Claps times; after the last the arms stay stuck and the head drops, as after a slam.
+	MoveClap = "clap"
 	// MoveSummon opens the doors by the walls and lets out city defense machines, skipped while its last call still stands.
 	MoveSummon = "summon"
 )
@@ -94,6 +100,10 @@ type Boss struct {
 	TowerHeight int `table:"towerHeight"`
 	// Pattern lists the moves in the order it repeats them.
 	Pattern []string `table:"pattern"`
+	// ExtraPattern and ExtraDuskPattern replace Pattern and DuskPattern, and ExtraClaws Claws, in runs of an echo tier with bossMoves, bringing in the boss's extra move.
+	ExtraPattern     []string `table:"extraPattern"`
+	ExtraDuskPattern []string `table:"extraDuskPattern"`
+	ExtraClaws       int      `table:"extraClaws"`
 	// Opening is how long after the hero enters the first move starts, and Rest how long it waits between moves.
 	Opening time.Duration `table:"opening"`
 	Rest    time.Duration `table:"rest"`
@@ -110,6 +120,11 @@ type Boss struct {
 	EchoWaves  int           `table:"echoWaves"`
 	EchoGap    time.Duration `table:"echoGap"`
 	EchoShrink float64       `table:"echoShrink"`
+	// PealWaves is how many shockwaves the peal sends, PealGap apart, from a low one on; the high ones are HighWaveHeight tall.
+	PealWindup     time.Duration `table:"pealWindup"`
+	PealWaves      int           `table:"pealWaves"`
+	PealGap        time.Duration `table:"pealGap"`
+	HighWaveHeight int           `table:"highWaveHeight"`
 	// Pours is how many spots the backflow covers, one under the hero; each is PourWidth wide and PourHeight tall from the ground, and its sand falls for PourTime.
 	BackflowWindup time.Duration `table:"backflowWindup"`
 	Pours          int           `table:"pours"`
@@ -123,6 +138,8 @@ type Boss struct {
 	ScanSpeed  float32       `table:"scanSpeed"`
 	ScanWidth  int           `table:"scanWidth"`
 	ScanHeight int           `table:"scanHeight"`
+	// CrossWindup is the signal of the cross, whose two lasers are the scan's.
+	CrossWindup time.Duration `table:"crossWindup"`
 	// The triangulation's laser falls TriangulateWidth wide from the top of the room and burns for LaserTime.
 	TriangulateWindup time.Duration `table:"triangulateWindup"`
 	TriangulateDamage int           `table:"triangulateDamage"`
@@ -142,6 +159,10 @@ type Boss struct {
 	Slams      int           `table:"slams"`
 	Stuck      time.Duration `table:"stuck"`
 	Rebuild    time.Duration `table:"rebuild"`
+	// ClapWindup is the signal of each of the clap's Claps, and ClapApart how far apart the middles of its two arms come down.
+	ClapWindup time.Duration `table:"clapWindup"`
+	Claps      int           `table:"claps"`
+	ClapApart  int           `table:"clapApart"`
 	// The gates close GateHeight tall from the ground at GateSpeed in game points per second, each from its wall to the middle, and strike whoever they touch outside a dodge.
 	GateWindup time.Duration `table:"gateWindup"`
 	GateDamage int           `table:"gateDamage"`
@@ -173,8 +194,9 @@ type Boss struct {
 	ScatterCount  int           `table:"scatterCount"`
 	ScatterDamage int           `table:"scatterDamage"`
 	ScatterWidth  int           `table:"scatterWidth"`
-	// Claw names the flying enemy of data/enemies.yaml the split sends off as each of its two claws, and TrunkSpeed how fast the trunk then walks after the hero, in game points per second.
+	// Claw names the flying enemy of data/enemies.yaml the split sends off as each of its Claws claws, and TrunkSpeed how fast the trunk then walks after the hero, in game points per second.
 	Claw       string  `table:"claw"`
+	Claws      int     `table:"claws"`
 	TrunkSpeed float32 `table:"trunkSpeed"`
 	// NoonAt and DuskAt are the shares of the sundial's health at which noon and dusk start, and Grades the palette stops of data/palettes.yaml grading the screen at dawn, noon and dusk.
 	NoonAt      float64  `table:"noonAt"`
@@ -244,16 +266,22 @@ func (b *Boss) Windup(move string) time.Duration {
 		return b.StrikeWindup
 	case MoveEcho:
 		return b.EchoWindup
+	case MovePeal:
+		return b.PealWindup
 	case MoveBackflow:
 		return b.BackflowWindup
 	case MoveScan:
 		return b.ScanWindup
+	case MoveCross:
+		return b.CrossWindup
 	case MoveTriangulate:
 		return b.TriangulateWindup
 	case MoveStomp:
 		return b.StompWindup
 	case MoveSlam:
 		return b.SlamWindup
+	case MoveClap:
+		return b.ClapWindup
 	case MoveGates:
 		return b.GateWindup
 	case MoveSummon:
@@ -330,14 +358,16 @@ func (b *Boss) validate() error {
 	if b.EchoShrink >= 1 {
 		return cellf("echoShrink", "set it below 1 so each gap is shorter than the one before", "echoShrink %v does not shrink the gaps", b.EchoShrink)
 	}
-	if err := b.checkPattern([]string{MoveStrike, MoveEcho, MoveBackflow}); err != nil {
-		return err
+	if b.Uses(MovePeal) {
+		if err := positive([]cell{{"pealWindup", float32(b.PealWindup)}, {"pealWaves", float32(b.PealWaves)}, {"pealGap", float32(b.PealGap)}}); err != nil {
+			return err
+		}
+		if b.PealWaves < 2 {
+			return cellf("pealWaves", "send two or more, so a high wave follows a low one", "pealWaves %d is fewer than 2", b.PealWaves)
+		}
 	}
 	// The design gives every boss a fixed window to strike in, which the tide bell opens only by sinking after a strike.
-	if !slices.Contains(b.Pattern, MoveStrike) {
-		return cellf("pattern", "include strike, after which the bell sinks open to hits", "the pattern never opens the bell to hits")
-	}
-	return nil
+	return b.checkPatterns([]string{MoveStrike, MoveEcho, MovePeal, MoveBackflow}, MoveStrike, "include strike, after which the bell sinks open to hits", "the bell")
 }
 
 func (b *Boss) validateSurveyor() error {
@@ -351,14 +381,11 @@ func (b *Boss) validateSurveyor() error {
 	}); err != nil {
 		return err
 	}
-	if err := b.checkPattern([]string{MoveScan, MoveTriangulate, MoveStomp}); err != nil {
-		return err
+	if b.Uses(MoveCross) && b.CrossWindup <= 0 {
+		return cellf("crossWindup", "set it to a positive duration", "crossWindup %v is not positive", b.CrossWindup)
 	}
 	// The head kneels open to hits only after a stomp, the surveyor's fixed window.
-	if !slices.Contains(b.Pattern, MoveStomp) {
-		return cellf("pattern", "include stomp, after which the head kneels open to hits", "the pattern never opens the head to hits")
-	}
-	return nil
+	return b.checkPatterns([]string{MoveScan, MoveCross, MoveTriangulate, MoveStomp}, MoveStomp, "include stomp, after which the head kneels open to hits", "the head")
 }
 
 func (b *Boss) validateFloodgate() error {
@@ -376,14 +403,13 @@ func (b *Boss) validateFloodgate() error {
 	if b.SecondPhase <= 0 || b.SecondPhase >= 1 {
 		return cellf("secondPhase", "set it between 0 and 1, such as 0.5 for half health", "secondPhase %v is outside 0 to 1", b.SecondPhase)
 	}
-	if err := b.checkPattern([]string{MoveSlam, MoveGates, MoveSummon}); err != nil {
-		return err
+	if b.Uses(MoveClap) {
+		if err := positive([]cell{{"clapWindup", float32(b.ClapWindup)}, {"claps", float32(b.Claps)}, {"clapApart", float32(b.ClapApart)}}); err != nil {
+			return err
+		}
 	}
 	// The arms stay stuck and the head down only after a slam, the floodgate's fixed window.
-	if !slices.Contains(b.Pattern, MoveSlam) {
-		return cellf("pattern", "include slam, after which the head drops open to hits", "the pattern never opens the head to hits")
-	}
-	return nil
+	return b.checkPatterns([]string{MoveSlam, MoveClap, MoveGates, MoveSummon}, MoveSlam, "include slam, after which the head drops open to hits", "the head")
 }
 
 func (b *Boss) validateCanopy() error {
@@ -393,9 +419,12 @@ func (b *Boss) validateCanopy() error {
 		{"rootWindup", float32(b.RootWindup)}, {"roots", float32(b.Roots)}, {"rootDamage", float32(b.RootDamage)},
 		{"rootWidth", float32(b.RootWidth)}, {"rootHeight", float32(b.RootHeight)}, {"rootTime", float32(b.RootTime)},
 		{"scatterWindup", float32(b.ScatterWindup)}, {"scatterCount", float32(b.ScatterCount)}, {"scatterDamage", float32(b.ScatterDamage)},
-		{"scatterWidth", float32(b.ScatterWidth)}, {"trunkSpeed", b.TrunkSpeed},
+		{"scatterWidth", float32(b.ScatterWidth)}, {"trunkSpeed", b.TrunkSpeed}, {"claws", float32(b.Claws)},
 	}); err != nil {
 		return err
+	}
+	if b.ExtraClaws != 0 && b.ExtraClaws <= b.Claws {
+		return cellf("extraClaws", "send more claws than claws, or leave it out", "extraClaws %d is not more than claws %d", b.ExtraClaws, b.Claws)
 	}
 	if b.Scatter == "" {
 		return cellf("scatter", "name the enemy the scatter drops", "scatter is empty")
@@ -406,14 +435,8 @@ func (b *Boss) validateCanopy() error {
 	if b.SecondPhase <= 0 || b.SecondPhase >= 1 {
 		return cellf("secondPhase", "set it between 0 and 1, such as 0.5 for half health", "secondPhase %v is outside 0 to 1", b.SecondPhase)
 	}
-	if err := b.checkPattern([]string{MoveSweep, MoveRoots, MoveScatter}); err != nil {
-		return err
-	}
 	// The crown droops open to hits only after a sweep, the canopy's fixed window.
-	if !slices.Contains(b.Pattern, MoveSweep) {
-		return cellf("pattern", "include sweep, after which the crown droops open to hits", "the pattern never opens the crown to hits")
-	}
-	return nil
+	return b.checkPatterns([]string{MoveSweep, MoveRoots, MoveScatter}, MoveSweep, "include sweep, after which the crown droops open to hits", "the crown")
 }
 
 func (b *Boss) validateSundial() error {
@@ -440,6 +463,9 @@ func (b *Boss) validateSundial() error {
 	if b.DuskAt <= 0 || b.DuskAt >= b.NoonAt {
 		return cellf("duskAt", "set it above 0 and below noonAt, so dusk follows noon", "duskAt %v is outside 0 to noonAt %v", b.DuskAt, b.NoonAt)
 	}
+	if len(b.ExtraPattern) > 0 {
+		return cellf("extraPattern", "give the sundial its extra moves in extraDuskPattern", "the sundial plays only extraDuskPattern")
+	}
 	if len(b.Grades) != 3 {
 		return cellf("grades", "name three palette stops: dawn, noon and dusk", "%d grades", len(b.Grades))
 	}
@@ -453,7 +479,11 @@ func (b *Boss) validateSundial() error {
 		{"pattern", b.Pattern, []string{MoveGnomon}, MoveGnomon, "a sweep"},
 		{"noonPattern", b.NoonPattern, []string{MoveLight, MoveMarks}, MoveLight, "the light"},
 		{"duskPattern", b.DuskPattern, []string{MoveGnomon, MoveStop}, MoveGnomon, "a sweep"},
+		{"extraDuskPattern", b.ExtraDuskPattern, []string{MoveGnomon, MoveStop}, MoveGnomon, "a sweep"},
 	} {
+		if h.field == "extraDuskPattern" && len(h.pattern) == 0 {
+			continue
+		}
 		if err := checkMoves(h.field, h.pattern, h.moves); err != nil {
 			return err
 		}
@@ -494,9 +524,46 @@ func (b *Boss) checkContact() error {
 	return nil
 }
 
-// checkPattern refuses an empty pattern or one naming a move outside moves.
-func (b *Boss) checkPattern(moves []string) error {
-	return checkMoves("pattern", b.Pattern, moves)
+// checkPatterns refuses an empty pattern, a pattern or extra pattern naming a move outside moves, and one never playing anchor, the move after which the boss opens core to hits.
+func (b *Boss) checkPatterns(moves []string, anchor, fix, core string) error {
+	for _, p := range []struct {
+		field   string
+		pattern []string
+	}{{"pattern", b.Pattern}, {"extraPattern", b.ExtraPattern}} {
+		if p.field == "extraPattern" && len(p.pattern) == 0 {
+			continue
+		}
+		if err := checkMoves(p.field, p.pattern, moves); err != nil {
+			return err
+		}
+		if !slices.Contains(p.pattern, anchor) {
+			return cellf(p.field, fix, "the %s never opens %s to hits", p.field, core)
+		}
+	}
+	return nil
+}
+
+// Uses reports whether the boss plays move in any of its patterns, standard or extra.
+func (b *Boss) Uses(move string) bool {
+	for _, p := range [][]string{b.Pattern, b.ExtraPattern, b.NoonPattern, b.DuskPattern, b.ExtraDuskPattern} {
+		if slices.Contains(p, move) {
+			return true
+		}
+	}
+	return false
+}
+
+// withExtra makes the boss fight with its extra move, as an echo tier with bossMoves plays it.
+func (b *Boss) withExtra() {
+	if len(b.ExtraPattern) > 0 {
+		b.Pattern = b.ExtraPattern
+	}
+	if len(b.ExtraDuskPattern) > 0 {
+		b.DuskPattern = b.ExtraDuskPattern
+	}
+	if b.ExtraClaws > 0 {
+		b.Claws = b.ExtraClaws
+	}
 }
 
 // checkMoves refuses an empty pattern in field or one naming a move outside moves.

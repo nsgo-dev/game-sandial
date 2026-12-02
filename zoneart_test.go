@@ -234,6 +234,7 @@ func TestTheTideBellTakesThePoseOfItsMove(t *testing.T) {
 		{"", sim.EnemyIdle, false, nil, bellPose{"lamp", "bell", tideBellArmIdle}},
 		{content.MoveStrike, sim.EnemyWindup, false, nil, bellPose{"lamp", "bell-strike", tideBellArmStrike}},
 		{content.MoveEcho, sim.EnemyWindup, false, nil, bellPose{"lamp", "bell-echo", tideBellArmEcho}},
+		{content.MovePeal, sim.EnemyAttack, false, nil, bellPose{"lamp", "bell-echo", tideBellArmEcho}},
 		{content.MoveEcho, sim.EnemyAttack, false, []sim.Hazard{{VX: 640, Source: "tide_bell/echo", Age: 2}}, bellPose{"lamp", "bell", tideBellArmHit}},
 		{content.MoveBackflow, sim.EnemyWindup, false, nil, bellPose{"lamp-backflow", "bell", tideBellArmIdle}},
 		{"", sim.EnemyIdle, true, nil, bellPose{"lamp", "bell-sunk", tideBellArmIdle}},

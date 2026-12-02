@@ -19,7 +19,7 @@ func (b *boss) restArms() {
 	b.arms = [2]physics.Box{{X: t.X - w*0.6, Y: y, W: w, H: w * 0.6}, {X: t.Right() - w*0.4, Y: y, W: w, H: w * 0.6}}
 }
 
-// guard advances the floodgate's moves by a step: each slam raises an arm over where the hero stands and brings it down when its windup ends, the arms taking turns, and after the last the head drops between them for stuck, open to hits; the gates mark the ground they will close over, then close; the summon lets its machines out by the walls.
+// guard advances the floodgate's moves by a step: each slam raises an arm over where the hero stands and brings it down when its windup ends, the arms taking turns, or a clap both arms at once, and after the last the head drops between them for stuck, open to hits; the gates mark the ground they will close over, then close; the summon lets its machines out by the walls.
 func (r *Run) guard() {
 	b := r.boss
 	b.age++
@@ -38,19 +38,39 @@ func (r *Run) guard() {
 		case content.MoveSlam:
 			b.slamsLeft = row.Slams
 			r.aimArm()
+		case content.MoveClap:
+			b.slamsLeft = row.Claps
+			r.aimClap()
+			r.raiseClap()
 		case content.MoveGates:
 			b.spots = r.gateZones()
 		}
 	case EnemyWindup:
+		if b.move == content.MoveClap && b.age == b.windup(b.move)/3 {
+			// The arms rest where they came down for a third of the windup before rising for the next clap, as content checks.
+			r.raiseClap()
+		}
 		if b.age < b.windup(b.move) {
 			return
 		}
 		switch b.move {
 		case content.MoveSlam:
-			r.slam()
+			r.slam(b.arm, b.spots[0])
+			b.spots = nil
 			b.arm = 1 - b.arm
 			if b.slamsLeft--; b.slamsLeft > 0 {
 				r.aimArm()
+				b.age = 0
+				return
+			}
+			b.sink()
+			b.setPhase(EnemyRecover)
+		case content.MoveClap:
+			r.slam(0, b.spots[0])
+			r.slam(1, b.spots[1])
+			b.spots = nil
+			if b.slamsLeft--; b.slamsLeft > 0 {
+				r.aimClap()
 				b.age = 0
 				return
 			}
@@ -113,15 +133,39 @@ func (r *Run) aimArm() {
 	a.X, a.Y = zone.X, r.tile/2
 }
 
-// slam brings the raised arm down on its column, striking the hero in it and breaking every ledge it passes.
-func (r *Run) slam() {
+// aimClap marks the columns the clap will bring the arms down on, ClapApart apart: one over the hero and the other toward the farther wall, the pair kept inside the room's walls.
+func (r *Run) aimClap() {
 	b := r.boss
-	zone := b.spots[0]
-	b.spots = nil
-	if overlaps(r.body.Bounds(), zone) {
-		r.hurt(Attack{Damage: b.row.SlamDamage, Source: b.source(content.MoveSlam)})
+	w, apart := float32(b.row.SlamWidth), float32(b.row.ClapApart)
+	rw, _ := r.Size()
+	lo, hi := r.tile+w/2, rw-r.tile-w/2
+	hx, _ := r.body.Bounds().Center()
+	left := hx
+	if hx-lo > hi-hx {
+		left = hx - apart
 	}
-	a := &b.arms[b.arm]
+	left = max(lo, min(left, hi-apart))
+	b.spots = nil
+	for _, x := range []float32{left, left + apart} {
+		b.spots = append(b.spots, physics.Box{X: x - w/2, Y: 0, W: w, H: b.floor})
+	}
+}
+
+// raiseClap raises each arm over the clap's column on its side.
+func (r *Run) raiseClap() {
+	b := r.boss
+	for i, z := range b.spots {
+		b.arms[i].X, b.arms[i].Y = z.X, r.tile/2
+	}
+}
+
+// slam brings arm down on its column zone, striking the hero in it and breaking every ledge it passes.
+func (r *Run) slam(arm int, zone physics.Box) {
+	b := r.boss
+	if overlaps(r.body.Bounds(), zone) {
+		r.hurt(Attack{Damage: b.row.SlamDamage, Source: b.source(b.move)})
+	}
+	a := &b.arms[arm]
 	a.Y = b.floor - a.H
 	for col := int(zone.X / r.tile); float32(col)*r.tile < zone.Right(); col++ {
 		for row := 0; float32(row)*r.tile < b.floor; row++ {

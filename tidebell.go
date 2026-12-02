@@ -56,8 +56,8 @@ func tideBellPose(b sim.Boss, hazards []sim.Hazard) bellPose {
 		p.bell = "bell-sunk"
 	case b.Move == content.MoveStrike && b.Phase == sim.EnemyWindup:
 		p.bell, p.arm = "bell-strike", tideBellArmStrike
-	case b.Move == content.MoveEcho && (b.Phase == sim.EnemyWindup || b.Phase == sim.EnemyAttack):
-		// Between the echo's strikes it rings on, the arm cocked for the next.
+	case (b.Move == content.MoveEcho || b.Move == content.MovePeal) && (b.Phase == sim.EnemyWindup || b.Phase == sim.EnemyAttack):
+		// Between the echo's or the peal's strikes it rings on, the arm cocked for the next.
 		p.bell, p.arm = "bell-echo", tideBellArmEcho
 	case b.Move == content.MoveBackflow && (b.Phase == sim.EnemyWindup || b.Phase == sim.EnemyAttack):
 		p.lamp = "lamp-backflow"

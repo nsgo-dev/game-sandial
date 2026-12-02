@@ -59,7 +59,7 @@ type boss struct {
 	move      string
 	phase     EnemyPhase
 	age, wait int
-	// echoLeft is how many shockwaves of the echo are still to come, and echoGap the steps until the next.
+	// echoLeft is how many shockwaves of the echo or the peal are still to come, and echoGap the steps until the next.
 	echoLeft int
 	echoGap  float64
 	spots    []physics.Box
@@ -233,11 +233,15 @@ func (r *Run) act() {
 		switch b.move {
 		case content.MoveStrike:
 			b.sink()
-			r.sendShockwave(content.MoveStrike)
+			r.sendShockwave(content.MoveStrike, row.WaveHeight)
 			b.setPhase(EnemyRecover)
 		case content.MoveEcho:
-			r.sendShockwave(content.MoveEcho)
+			r.sendShockwave(content.MoveEcho, row.WaveHeight)
 			b.echoLeft, b.echoGap = row.EchoWaves-1, float64(steps(row.EchoGap))
+			b.setPhase(EnemyAttack)
+		case content.MovePeal:
+			r.sendShockwave(content.MovePeal, row.WaveHeight)
+			b.echoLeft, b.echoGap = row.PealWaves-1, float64(steps(row.PealGap))
 			b.setPhase(EnemyAttack)
 		case content.MoveBackflow:
 			for _, s := range b.spots {
@@ -252,9 +256,23 @@ func (r *Run) act() {
 			if float64(b.age) < math.Round(b.echoGap) {
 				return
 			}
-			r.sendShockwave(content.MoveEcho)
+			r.sendShockwave(content.MoveEcho, row.WaveHeight)
 			b.age = 0
 			b.echoGap *= row.EchoShrink
+			if b.echoLeft--; b.echoLeft > 0 {
+				return
+			}
+		case content.MovePeal:
+			if float64(b.age) < b.echoGap {
+				return
+			}
+			// The waves go low and high in turn, from a low one.
+			h := row.WaveHeight
+			if (row.PealWaves-b.echoLeft)%2 == 1 {
+				h = row.HighWaveHeight
+			}
+			r.sendShockwave(content.MovePeal, h)
+			b.age = 0
 			if b.echoLeft--; b.echoLeft > 0 {
 				return
 			}
@@ -280,10 +298,10 @@ func (b *boss) rest() {
 	b.wait = steps(b.row.Rest)
 }
 
-// sendShockwave sends a shockwave of move along the ground from the foot of the tower toward the hero.
-func (r *Run) sendShockwave(move string) {
+// sendShockwave sends a shockwave of move, height tall, along the ground from the foot of the tower toward the hero.
+func (r *Run) sendShockwave(move string, height int) {
 	b := r.boss
-	w, h := float32(b.row.WaveWidth), float32(b.row.WaveHeight)
+	w, h := float32(b.row.WaveWidth), float32(height)
 	hx, _ := r.body.Bounds().Center()
 	dir, x := -1, b.x-float32(b.row.Width)/2-w
 	if hx > b.x {
@@ -365,7 +383,7 @@ func (r *Run) stepHazards() {
 	b.hazards = kept
 }
 
-// bossSignals adds the signals of the boss's windup: the bell's for a strike or an echo, over the ground the first shockwave leaves from; the lamp's over each spot the sand will pour on; the surveyor's lens over the ground its laser will sweep or fall on, and its foot over where it will land; the canopy's crown over the ground its sweep will run along or the spots its machines will land on, and its roots over where they will stab up.
+// bossSignals adds the signals of the boss's windup: the bell's for a strike, an echo or a peal, over the ground the first shockwave leaves from; the lamp's over each spot the sand will pour on; the surveyor's lens over the ground its laser will sweep or fall on, and its foot over where it will land; the canopy's crown over the ground its sweep will run along or the spots its machines will land on, and its roots over where they will stab up.
 func (r *Run) bossSignals() {
 	b := r.boss
 	if b == nil || b.beaten {
@@ -383,6 +401,9 @@ func (r *Run) bossSignals() {
 	if b.row.Behavior == content.BossFloodgate {
 		// The summon strikes no one: its doors opening are its signal.
 		from := []physics.Box{b.arms[b.arm]}
+		if b.move == content.MoveClap {
+			from = b.arms[:]
+		}
 		if b.move == content.MoveGates {
 			d := r.gateDoors()
 			from = d[:]
