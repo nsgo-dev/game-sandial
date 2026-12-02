@@ -121,7 +121,7 @@ func (r *Run) scatter() {
 	r.events = append(r.events, Event{Kind: EventSummon, Source: b.row.ID, Target: row.ID})
 }
 
-// split splits the canopy once the crown's health falls to its share: the crown rises out of reach over a slow trunk and two claws fly off its sides. Once both claws are down the crown drops to the ground, its weak point open to hits, and from then on droops after each sweep again.
+// split splits the canopy once the crown's health falls to its share: the crown rises out of reach over a slow trunk and its claws fly off its sides, taking turns between them, each one further out than the last on its side. Once every claw is down the crown drops to the ground, its weak point open to hits, and from then on droops after each sweep again.
 func (r *Run) split() {
 	b := r.boss
 	if b.second {
@@ -146,8 +146,9 @@ func (r *Run) split() {
 	b.raise()
 	b.rest()
 	row := r.content.Enemy(b.row.Claw)
-	for _, side := range []float32{-1, 1} {
-		e := newEnemy(row, b.x+side*(b.tower.W/2+float32(row.Width)), b.floor, steps(row.AttackInterval)/2)
+	for i := range b.row.Claws {
+		side := float32(2*(i%2) - 1)
+		e := newEnemy(row, b.x+side*(b.tower.W/2+float32(row.Width)*(1+1.5*float32(i/2))), b.floor, steps(row.AttackInterval)/2)
 		e.grid = r.grid
 		r.unstick(e)
 		b.claws = append(b.claws, e)

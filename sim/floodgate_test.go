@@ -33,7 +33,7 @@ func ledgeAt(r *Run, row int) int {
 }
 
 func TestEveryFloodgateMoveSignalsItsWindupThenStrikes(t *testing.T) {
-	for _, move := range []string{content.MoveSlam, content.MoveGates} {
+	for _, move := range []string{content.MoveSlam, content.MoveClap, content.MoveGates} {
 		t.Run(move, func(t *testing.T) {
 			r := floodgateRun(t, move)
 			// On the ground left of the head, away from the wall.
@@ -95,6 +95,63 @@ func TestTheArmsSlamInTurnAndBreakTheLedgesTheyHit(t *testing.T) {
 	}
 	if r.grid.TileFlagsAt(col+1, low)&physics.TileOneWay == 0 {
 		t.Fatal("the broken ledge did not grow back")
+	}
+}
+
+func TestTheClapBringsBothArmsDownAtOnceApartThenOpensTheHead(t *testing.T) {
+	for _, col := range []int{4, 10, 27} {
+		r := floodgateRun(t, content.MoveClap)
+		standOn(r, col, 16)
+		row := r.boss.row
+		stepUntil(t, r, Input{}, 5*StepRate, func() bool { return len(r.Signals()) > 0 })
+		sg := r.Signals()
+		if len(sg) != 2 || sg[0].Attacker != r.boss.arms[0] || sg[1].Attacker != r.boss.arms[1] {
+			t.Fatalf("hero at column %d: signals %+v, want one from each arm", col, sg)
+		}
+		a, b := sg[0].Zone, sg[1].Zone
+		if apart := b.X - a.X; apart != float32(row.ClapApart) || !overlaps(a, r.Hero().Box) && !overlaps(b, r.Hero().Box) {
+			t.Fatalf("hero %+v at column %d: arms over %+v and %+v, want them clapApart's %d apart, one over the hero", r.Hero().Box, col, a, b, row.ClapApart)
+		}
+		var claps []int
+		for range 10 * StepRate {
+			left := r.boss.slamsLeft
+			in := Input{}
+			// Run out from under the arm over the hero toward the side with room, waiting while an arm still rests that way.
+			if sg := r.Signals(); len(sg) == 2 {
+				h := r.Hero().Box
+				for _, z := range sg {
+					if !overlaps(z.Zone, h) {
+						continue
+					}
+					for _, d := range []float32{-1, 1} {
+						to := physics.Box{X: z.Zone.Right() + 1, Y: h.Y, W: h.W, H: h.H}
+						if d < 0 {
+							to.X = z.Zone.X - h.W - 1
+						}
+						if to.X > r.tile && to.Right() < float32(r.cols-1)*r.tile && !overlaps(to, r.boss.arms[0]) && !overlaps(to, r.boss.arms[1]) && !overlaps(to, sg[0].Zone) && !overlaps(to, sg[1].Zone) {
+							in.MoveX = d
+							break
+						}
+					}
+				}
+			}
+			r.Step(in)
+			if _, ok := eventOf(r.Events(), EventHurt); ok {
+				t.Fatalf("hero at column %d: running out from under the arm, the clap struck: %+v hero %+v spots %+v age %d", col, r.Events(), r.Hero().Box, r.boss.spots, r.boss.age)
+			}
+			if r.boss.slamsLeft != left || r.boss.phase == EnemyRecover && left == 1 {
+				claps = append(claps, r.Steps())
+				if r.boss.arms[0].Bottom() != r.boss.floor || r.boss.arms[1].Bottom() != r.boss.floor {
+					t.Fatalf("after a clap the arms stand at %+v, want both down on the ground", r.boss.arms)
+				}
+			}
+			if r.boss.phase == EnemyRecover {
+				break
+			}
+		}
+		if boss, _ := r.Boss(); len(claps) != row.Claps || !boss.Open {
+			t.Fatalf("hero at column %d: %d claps then the head open %v, want claps' %d then the head down", col, len(claps), boss.Open, row.Claps)
+		}
 	}
 }
 

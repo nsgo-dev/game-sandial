@@ -86,6 +86,8 @@ const (
 	TallyLostMidMemories = "lost_mid_memories"
 	// TallyEchoClear is the tally of each echo tier's clear rate: 100 for a run of the tier that cleared and 0 for one that did not, as echoTally names it.
 	TallyEchoClear = "clear_rate_echo_"
+	// TallyBossKill is the tally of each boss's kill share at each echo tier: 0 for a run of the tier reaching the boss and 100 for one it killed, as killTally names it, so a tier's new boss moves show against the tier before.
+	TallyBossKill = "boss_kill_share_echo_"
 	// SeriesSideRooms counts side-branch rooms entered per run by type (chest, event, challenge), and CounterSide* count each type for top-level playtest metrics.
 	SeriesSideRooms      = "side_rooms"
 	CounterSideChest     = "side_chest"
@@ -163,6 +165,9 @@ func SimFor(cfg *playtest.Config) playtest.SimFactory {
 		return newSim(c, seed, src, metrics, u, cfg.Runs.MaxSteps(), t)
 	}
 }
+
+// killTally names the tally of boss id's kill share at echo tier n, such as boss_kill_share_echo_6_surveyor.
+func killTally(n int, id string) string { return fmt.Sprintf("%s%d_%s", TallyBossKill, n, id) }
 
 // recordTally records v for the run as the timer name, whose seconds are v.
 func recordTally(metrics *playtest.Collector, name string, v float64) {
@@ -306,6 +311,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.StartTimer(bossTimer(run.Zone().Boss))
 				metrics.Event(EventBossReached, float64(x), float64(y), run.Zone().Boss)
 				metrics.AddSeries(SeriesBossesReached, run.Zone().Boss, 1)
+				recordTally(metrics, killTally(run.Echo(), run.Zone().Boss), 0)
 			case e.Kind == sim.EventClear && boss:
 				metrics.StopTimer(TimerBossFight)
 				metrics.StopTimer(bossTimer(run.Zone().Boss))
@@ -410,6 +416,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			if run.Location().Kind == sim.RoomBoss {
 				metrics.Event(EventBossDeath, float64(x), float64(y), run.KilledBy())
 				metrics.AddSeries(SeriesBossKills, run.Zone().Boss, 1)
+				recordTally(metrics, killTally(run.Echo(), run.Zone().Boss), 100)
 			}
 			metrics.Fail("killed by " + run.KilledBy() + " in " + room)
 		}

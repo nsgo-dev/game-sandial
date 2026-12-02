@@ -12,6 +12,7 @@ rows:
     towerWidth: 260
     towerHeight: 760
     pattern: [strike, backflow, strike, echo]
+    extraPattern: [strike, backflow, strike, echo, strike, peal]
     opening: 2s
     rest: 1200ms
     strikeWindup: 900ms
@@ -24,6 +25,10 @@ rows:
     echoWaves: 3
     echoGap: 1300ms
     echoShrink: 0.75
+    pealWindup: 1200ms
+    pealWaves: 4
+    pealGap: 900ms
+    highWaveHeight: 260
     backflowWindup: 1200ms
     pours: 3
     pourDamage: 12
@@ -45,6 +50,7 @@ rows:
     towerWidth: 420
     towerHeight: 620
     pattern: [scan, triangulate, stomp, triangulate, stomp]
+    extraPattern: [scan, triangulate, stomp, cross, triangulate, stomp]
     opening: 2s
     rest: 1s
     scanWindup: 1200ms
@@ -52,6 +58,7 @@ rows:
     scanSpeed: 340
     scanWidth: 240
     scanHeight: 600
+    crossWindup: 1400ms
     triangulateWindup: 1s
     triangulateDamage: 12
     triangulateWidth: 150
@@ -77,12 +84,16 @@ rows:
     towerWidth: 600
     towerHeight: 840
     pattern: [slam, gates, slam, summon, slam, gates]
+    extraPattern: [slam, gates, clap, summon, slam, gates]
     opening: 2s
     rest: 1200ms
     slamWindup: 900ms
     slamDamage: 14
     slamWidth: 180
     slams: 4
+    clapWindup: 1100ms
+    claps: 2
+    clapApart: 480
     stuck: 4s
     rebuild: 5s
     gateWindup: 1500ms
@@ -128,6 +139,8 @@ rows:
     scatterWidth: 120
     secondPhase: 0.5
     claw: canopy_claw
+    claws: 2
+    extraClaws: 3
     trunkSpeed: 60
     placeholder: true
   - id: giant_sundial
@@ -145,6 +158,7 @@ rows:
     pattern: [gnomon]
     noonPattern: [light, marks, light, marks]
     duskPattern: [gnomon, stop, gnomon, stop]
+    extraDuskPattern: [gnomon, stop, stop, gnomon, stop, stop]
     noonAt: 0.67
     duskAt: 0.34
     grades: [coast_dawn, coast_noon, center_dusk]

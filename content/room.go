@@ -136,6 +136,25 @@ func (r *Room) FindAll(g byte) (cols, rows []int) {
 	return cols, rows
 }
 
+// pillarsApart reports whether two salt pillars stand on the boss's floor with more than width points of ground between them.
+func (r *Room) pillarsApart(width int) bool {
+	_, by, ok := r.Find(GlyphBoss)
+	if !ok {
+		return false
+	}
+	last := -1
+	for x := 0; x < len(r.Rows()[by]); x++ {
+		if r.Rows()[by][x] != GlyphPillar {
+			continue
+		}
+		if last >= 0 && (x-last-1)*r.TileSize > width {
+			return true
+		}
+		last = x
+	}
+	return false
+}
+
 // LedgeRows returns the rows holding a ledge, top first.
 func (r *Room) LedgeRows() []int {
 	var out []int

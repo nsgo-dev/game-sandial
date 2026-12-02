@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/oneo-me/game-test-02/content"
 )
@@ -155,5 +156,58 @@ func TestEachClearUnlocksTheNextEchoTier(t *testing.T) {
 	legacy := Profile{Milestones: []string{content.AfterClear}}
 	if legacy.TopEcho(c) != 1 {
 		t.Fatalf("a profile that cleared before echo tiers came may pick up to %d, want echo 1", legacy.TopEcho(c))
+	}
+}
+
+// moveCounts plays the boss room of zone at echo tier n with the hero kept alive, its row edited, until the boss has wound up moves moves, and counts them by move.
+func moveCounts(t *testing.T, zone, n, moves int, edit func(*content.Boss), setup func(*Run)) map[string]int {
+	t.Helper()
+	c, err := content.Default().AtEcho(n)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Bosses = slices.Clone(c.Bosses)
+	row := c.Boss(c.Zones[zone].Boss)
+	edit(row)
+	r, err := newRun(c, 1, []Stop{{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[row.Layout()]}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	setup(r)
+	out := map[string]int{}
+	for made := 0; made < moves; {
+		if r.Steps() > 600*StepRate {
+			t.Fatalf("echo %d: the boss wound up %d moves of %d", n, made, moves)
+		}
+		was := r.boss.phase
+		r.vitals.health = r.vitals.maxHealth
+		r.Step(Input{})
+		if was == EnemyIdle && r.boss.phase == EnemyWindup {
+			out[r.boss.move]++
+			made++
+		}
+	}
+	return out
+}
+
+func TestFromEchoSixEachBossPlaysItsExtraMove(t *testing.T) {
+	c := content.Default()
+	fast := func(b *content.Boss) { b.Opening, b.Health = StepDuration*10, 1<<20 }
+	for zone, extra := range []string{content.MovePeal, content.MoveCross, content.MoveClap} {
+		for _, n := range []int{5, 6} {
+			got := moveCounts(t, zone, n, 12, fast, func(*Run) {})
+			if (got[extra] > 0) != (n >= 6) {
+				t.Errorf("%s at echo %d made %v, want %s only from echo 6", c.Zones[zone].Boss, n, got, extra)
+			}
+		}
+	}
+	dusk := func(r *Run) {
+		r.boss.core.health = int(r.boss.row.DuskAt*float64(r.boss.row.Health)) - 1
+		r.Step(Input{})
+	}
+	five := moveCounts(t, 4, 5, 12, func(b *content.Boss) { b.Opening, b.ShadeTick = StepDuration*10, time.Hour }, dusk)
+	six := moveCounts(t, 4, 6, 12, func(b *content.Boss) { b.Opening, b.ShadeTick = StepDuration*10, time.Hour }, dusk)
+	if five[content.MoveStop] != five[content.MoveGnomon] || six[content.MoveStop] != 2*six[content.MoveGnomon] {
+		t.Errorf("at dusk echo 5 made %v and echo 6 %v, want stopped time twice as often from echo 6", five, six)
 	}
 }

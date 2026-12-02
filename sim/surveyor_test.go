@@ -50,7 +50,7 @@ func hits(t *testing.T, r *Run, moves int, in func(*Run) Input) []string {
 }
 
 func TestEverySurveyorMoveSignalsItsWindupThenStrikes(t *testing.T) {
-	for _, move := range []string{content.MoveScan, content.MoveTriangulate, content.MoveStomp} {
+	for _, move := range []string{content.MoveScan, content.MoveCross, content.MoveTriangulate, content.MoveStomp} {
 		t.Run(move, func(t *testing.T) {
 			// Between the left wall and the first pillar, in the scan's way.
 			r := surveyorRun(t, 4*60, move)
@@ -59,10 +59,13 @@ func TestEverySurveyorMoveSignalsItsWindupThenStrikes(t *testing.T) {
 			signalled := 0
 			for range 10 * StepRate {
 				r.Step(Input{})
+				if slices.ContainsFunc(r.Signals(), func(s Signal) bool { return s.Source == src }) {
+					signalled++
+				}
 				for _, s := range r.Signals() {
 					if s.Source == src {
-						signalled++
-						if s.Windup != steps(row.Windup(move)) || s.Zone.Empty() || !overlaps(s.Zone, r.Hero().Box) {
+						// The cross's laser from the right wall sweeps the other end of the room.
+						if s.Windup != steps(row.Windup(move)) || s.Zone.Empty() || !overlaps(s.Zone, r.Hero().Box) && s.Zone.X == r.tile {
 							t.Fatalf("signal %+v, want %d steps over a zone holding the hero %+v", s, steps(row.Windup(move)), r.Hero().Box)
 						}
 					}
@@ -103,6 +106,64 @@ func TestADodgeCannotPassTheScan(t *testing.T) {
 	})
 	if !slices.Equal(got, []string{"surveyor/scan"}) {
 		t.Fatalf("dodging into the scan took %v, want one hit of it", got)
+	}
+}
+
+func TestTheCrossSweepsFromBothWallsLeavingOnlyTheGroundBetweenItsPillars(t *testing.T) {
+	r := surveyorRun(t, 0, content.MoveCross)
+	n := len(r.pillars)
+	stepUntil(t, r, Input{}, 5*StepRate, func() bool { return len(r.Signals()) > 0 })
+	sg := r.Signals()
+	rw, _ := r.Size()
+	if len(sg) != 2 || sg[0].Zone.X != r.tile || sg[0].Zone.Right() != r.pillars[0].box.X || sg[1].Zone.X != r.pillars[n-1].box.Right() || sg[1].Zone.Right() != rw-r.tile {
+		t.Fatalf("signals %+v, want one from the left wall to the first pillar and one from the last pillar to the right wall", sg)
+	}
+	for _, tc := range []struct {
+		name string
+		x    float32
+		hit  bool
+	}{
+		{"between the pillars", 12.5 * 60, false},
+		{"by the left wall", 4 * 60, true},
+		{"by the right wall", rw - 3.5*60, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := surveyorRun(t, tc.x, content.MoveCross)
+			got := hits(t, r, 1, func(*Run) Input { return Input{} })
+			if want := tc.hit; (len(got) > 0) != want || want && !slices.Equal(got, []string{"surveyor/cross"}) {
+				t.Fatalf("the cross did %v, want a hit %v", got, want)
+			}
+			if !tc.hit {
+				for _, i := range []int{0, n - 1} {
+					if h := r.pillars[i].health; h != r.content.Terrain.PillarHealth-1 {
+						t.Errorf("pillar %d has %d health, want one hit taken from the laser it stopped", i, h)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestTheSurveyorSkipsTheCrossWithoutTwoPillarsToStopIt(t *testing.T) {
+	r := surveyorRun(t, 0, content.MoveCross, content.MoveTriangulate)
+	// Out past the last pillar, under the triangulation alone.
+	r.body.Translate(pillarX(r, len(r.pillars)-1)+120-r.body.Bounds().X, 0)
+	for i := range r.pillars {
+		if i != 1 {
+			r.pillars[i].health = 1
+		}
+	}
+	for range 4 {
+		hits(t, r, 1, func(*Run) Input { return Input{} })
+		r.vitals.health = r.vitals.maxHealth
+		if r.boss.next == 1 && r.boss.move == content.MoveCross {
+			t.Fatal("the surveyor crossed with one pillar to stop both lasers")
+		}
+	}
+	for _, e := range r.Signals() {
+		if e.Source == "surveyor/cross" {
+			t.Fatal("the cross signalled with one pillar to stop both lasers")
+		}
 	}
 }
 

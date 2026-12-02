@@ -11,7 +11,7 @@ rows:
   - tier: 5
     attackInterval: -0.15
   - tier: 6
-    reserved: true
+    bossMoves: true
   - tier: 7
     relicChoices: 2
   - tier: 8

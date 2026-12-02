@@ -57,14 +57,18 @@ func drawSurveyorHead(d *core.Drawing, w, h float32, fill func(core.Color) core.
 	d.Fill()
 }
 
-// drawSighting draws the surveyor taking aim during a windup: a sight line from its lens to the ground it will strike, and for the triangulation the triangle it marks where the hero stood.
+// drawSighting draws the surveyor taking aim during a windup: a sight line from its lens to the ground it will strike, the wall each scanning laser starts from, and for the triangulation the triangle it marks where the hero stood.
 func drawSighting(d *core.Drawing, b sim.Boss, sg sim.Signal) {
 	l, z := b.Emitter, sg.Zone
 	lx, ly := l.X+l.W/2, l.Y+l.H/2
 	d.SetStrokeColor(colLaser).SetLineWidth(outline / 2)
-	if b.Move == content.MoveScan {
-		// The scan starts at the left wall.
-		d.BeginPath().MoveTo(lx, ly).LineTo(z.X, z.Bottom()).Stroke()
+	if b.Move == content.MoveScan || b.Move == content.MoveCross {
+		// The scan starts at the left wall, and the cross's second laser at the right wall, past the lens.
+		wall := z.X
+		if b.Move == content.MoveCross && z.X > lx {
+			wall = z.Right()
+		}
+		d.BeginPath().MoveTo(lx, ly).LineTo(wall, z.Bottom()).Stroke()
 		return
 	}
 	cx, ground := z.X+z.W/2, z.Bottom()

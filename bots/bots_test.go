@@ -2,6 +2,7 @@ package bots
 
 import (
 	"bytes"
+	"fmt"
 	"maps"
 	"os"
 	"slices"
@@ -439,6 +440,22 @@ func TestTheEchoParamPlaysEachTierInTurnAndReportsItsClearRate(t *testing.T) {
 		}
 		if want := echoOf(c, cfg, r.Seed); len(tiers) != 1 || tiers[0] != want {
 			t.Fatalf("seed %d records the clear rate of tiers %v, want echo %d alone", r.Seed, tiers, want)
+		}
+		killed := 0
+		for name, v := range r.Timers {
+			rest, ok := strings.CutPrefix(name, TallyBossKill)
+			if !ok {
+				continue
+			}
+			if !strings.HasPrefix(rest, fmt.Sprintf("%d_", tiers[0])) {
+				t.Errorf("seed %d at echo %d records %s", r.Seed, tiers[0], name)
+			}
+			if v == 100 {
+				killed++
+			}
+		}
+		if killed > 1 || killed == 1 && r.Outcome != playtest.OutcomeFailed {
+			t.Errorf("seed %d %s and records %d boss kills", r.Seed, r.Outcome, killed)
 		}
 		seen[tiers[0]] = true
 	}

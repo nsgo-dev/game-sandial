@@ -182,6 +182,43 @@ func TestTheSplitShowsTheWeakPointOnlyOnceBothClawsAreDown(t *testing.T) {
 	}
 }
 
+func TestAtTheEchoOfBossMovesTheSplitSendsAThirdClaw(t *testing.T) {
+	r := zoneBossRun(t, 3, func(b *content.Boss) {
+		b.Pattern, b.Opening, b.Claws = []string{content.MoveRoots}, StepDuration*10, b.ExtraClaws
+	})
+	standOn(r, 4, 16)
+	row := r.boss.row
+	r.boss.core.health = int(row.SecondPhase * float64(row.Health))
+	r.Step(Input{})
+	claws := clawsOf(r)
+	if len(claws) != 3 {
+		t.Fatalf("the split sent off %d claws, want extraClaws' 3", len(claws))
+	}
+	rw, _ := r.Size()
+	for i, c := range claws {
+		if b := c.box(); b.X < r.tile || b.Right() > rw-r.tile || b.Bottom() >= r.boss.floor {
+			t.Fatalf("claw %d stands at %+v, want it flying inside the room", i, b)
+		}
+		for _, o := range claws[:i] {
+			if overlaps(c.box(), o.box()) {
+				t.Errorf("claws at %+v and %+v overlap", c.box(), o.box())
+			}
+		}
+	}
+	for i, c := range claws {
+		r.vitals.health = 100
+		r.Step(Input{})
+		if !r.boss.core.aloft {
+			t.Fatalf("the crown came down with %d claws still flying", len(claws)-i)
+		}
+		c.dead = true
+	}
+	r.Step(Input{})
+	if r.boss.core.aloft || !r.boss.exposed {
+		t.Fatal("the crown stayed aloft with every claw down")
+	}
+}
+
 func TestTheCanopyReplaysExactly(t *testing.T) {
 	play := func() (Hero, Boss, []Hazard) {
 		r := zoneBossRun(t, 3, nil)

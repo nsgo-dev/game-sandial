@@ -38,7 +38,7 @@ func only(move string) func(*content.Boss) {
 	return func(b *content.Boss) { b.Pattern, b.Opening = []string{move}, StepDuration*10 }
 }
 
-var bossMoves = []string{content.MoveStrike, content.MoveEcho, content.MoveBackflow}
+var bossMoves = []string{content.MoveStrike, content.MoveEcho, content.MovePeal, content.MoveBackflow}
 
 func TestEveryBossMoveSignalsItsWindupThenStrikes(t *testing.T) {
 	for _, move := range bossMoves {
@@ -94,6 +94,70 @@ func TestTheEchoSendsItsWavesAtShrinkingGaps(t *testing.T) {
 	}
 	if gap := sent[1] - sent[0]; gap != steps(row.EchoGap) {
 		t.Errorf("the first gap is %d steps, want echoGap's %d", gap, steps(row.EchoGap))
+	}
+}
+
+func TestThePealSendsLowAndHighWavesInTurnAtItsGap(t *testing.T) {
+	r := bossRun(t, only(content.MovePeal))
+	row := r.boss.row
+	var sent, heights []int
+	for len(sent) < row.PealWaves {
+		r.Step(Input{Dodge: r.Steps()%61 == 0})
+		for _, h := range r.Hazards() {
+			if h.Age == 1 {
+				sent, heights = append(sent, r.Steps()), append(heights, int(h.Box.H))
+			}
+		}
+		if r.Steps() > 20*StepRate {
+			t.Fatalf("the peal sent %d waves, want %d", len(sent), row.PealWaves)
+		}
+	}
+	for i := range sent {
+		want := row.WaveHeight
+		if i%2 == 1 {
+			want = row.HighWaveHeight
+		}
+		if heights[i] != want {
+			t.Errorf("wave %d is %d tall, want %d: heights %v", i, heights[i], want, heights)
+		}
+		if i > 0 && sent[i]-sent[i-1] != steps(row.PealGap) {
+			t.Errorf("waves at steps %v, want them pealGap's %d steps apart", sent, steps(row.PealGap))
+		}
+	}
+}
+
+func TestJumpingTheLowWavesAndDodgingTheHighOnesAvoidsThePeal(t *testing.T) {
+	r := bossRun(t, only(content.MovePeal))
+	got := fight(t, r, content.MovePeal, func(r *Run) Input {
+		k, high := waveEta(r), false
+		hero := r.Hero().Box
+		for _, h := range r.Hazards() {
+			gap := h.Box.X - hero.Right()
+			if h.VX > 0 {
+				gap = hero.X - h.Box.Right()
+			}
+			if gap >= 0 && int(gap/(abs(h.VX)/StepRate)) == k {
+				high = h.Box.H > float32(r.boss.row.WaveHeight)
+			}
+		}
+		if high {
+			return Input{Dodge: k >= 0 && k <= 2}
+		}
+		return Input{Jump: (k >= 0 && k <= 6) || !r.Hero().Grounded}
+	})
+	if slices.Contains(got, EventHurt) || !slices.Contains(got, EventDodged) && !slices.Contains(got, EventPerfectDodge) {
+		t.Fatalf("jumping and dodging the peal did %v, want it cleared with dodges", got)
+	}
+}
+
+func TestJumpingAloneDoesNotClearAHighWave(t *testing.T) {
+	r := bossRun(t, only(content.MovePeal))
+	got := fight(t, r, content.MovePeal, func(r *Run) Input {
+		k := waveEta(r)
+		return Input{Jump: (k >= 0 && k <= 6) || !r.Hero().Grounded}
+	})
+	if !slices.Contains(got, EventHurt) {
+		t.Fatalf("jumping every wave of the peal did %v, want a high one to strike", got)
 	}
 }
 
