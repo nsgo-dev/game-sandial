@@ -363,13 +363,13 @@ func TestEveryScreenFitsAPhoneWithTargetsLargeEnough(t *testing.T) {
 				}
 			}
 		}
-		tiles, depart, echo, info := campLayout(len(c.Unlocks), ui)
-		for _, r := range append(tiles, depart, echo, info) {
+		tiles, depart, echo, codex, info := campLayout(len(c.Unlocks), ui, true)
+		for _, r := range append(tiles, depart, echo, codex, info) {
 			if r.x < 0 || r.x+r.w > float32(ui.Width) || r.y+r.h > float32(ui.Height)-40 {
 				t.Errorf("%s: the camp puts a box off a phone at %+v", l, r)
 			}
 		}
-		for _, r := range append(tiles, depart, echo) {
+		for _, r := range append(tiles, depart, echo, codex) {
 			if r.h*pt < input.MinTouchTarget {
 				t.Errorf("%s: a camp tile is %v points tall on a phone", l, r.h*pt)
 			}
@@ -465,6 +465,9 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 			{name: "confirm", open: []menuScreen{&pauseScreen{}, &confirmScreen{title: "放弃这一局？", line: "这一局到此结束，带回已经得到的回忆", yes: "放弃这一局", act: func() {}}}},
 			{name: "results", open: []menuScreen{&resultsScreen{run: run, outcome: outcomeDied, memories: 4, granted: []*content.Unlock{c.Unlock("merge_relics")}}}},
 			{name: "camp", camp: true, touch: true},
+			{name: "codex", open: []menuScreen{newCodex()}},
+			{name: "codex-bosses-en", lang: langEn, open: []menuScreen{&codexScreen{tab: codexBossMoves, menuState: menuState{cursor: codexFirst + 3}}}},
+			{name: "codex-relics", open: []menuScreen{&codexScreen{tab: codexRelics, sheet: 1, menuState: menuState{cursor: codexFirst + 1}}}},
 		} {
 			l := shot.lang
 			if l == "" {
@@ -472,7 +475,11 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 			}
 			setLanguage(l)
 			a := &app{content: c, run: run, saved: run, settings: settings{Shake: 1, Detail: size.detail, Language: l}, saves: save.NewFileStore(t.TempDir()), viewport: viewport, palettes: newPalettes(c)}
-			a.profile = sim.Profile{Memories: 9, Runs: 3, Unlocked: []string{"pole", "sand_relics"}, Milestones: []string{"coast"}}
+			a.profile = sim.Profile{Memories: 9, Runs: 3, Unlocked: []string{"pole", "sand_relics"}, Milestones: []string{"coast"}, Codex: sim.Codex{
+				Enemies:   []string{"sand_flea", "scavenger_bird", "rust_crab_guard"},
+				BossMoves: []string{"tide_bell/strike", "tide_bell/echo", "tide_bell/peal"},
+				Relics:    []string{c.Relics[12].ID, c.Relics[13].ID, c.Relics[15].ID},
+			}}
 			a.stack = shot.open
 			if shot.camp {
 				a.camp = &camp{brought: 7, cursor: 4, age: 100}

@@ -226,6 +226,22 @@ metrics:
       kind: counter
       key: unlocks
       aggregate: max
+  - name: codex
+    label: Codex entries held after every run
+    measure:
+      kind: counter
+      key: codex
+      aggregate: max
+  - name: untipped_deaths
+    label: Deaths to a move without a tip
+    measure:
+      kind: counter
+      key: untipped_death
+      aggregate: count
+    goal:
+      summary: the death review has a tip for every move
+      source: design.md
+      max: 0
   - name: unlock_runs
     label: Runs to unlock everything
     measure:

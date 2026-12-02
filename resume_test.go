@@ -93,6 +93,10 @@ func TestASaveOfANewerVersionIsRefusedForANewRun(t *testing.T) {
 	saved := quitInRoomOne(t)
 	head := fmt.Sprintf(`{"version":%d,`, sim.SaveVersion)
 	for k, v := range saved {
+		if strings.HasSuffix(k, profileSlot) {
+			// The profile keeps what the run saw for the codex.
+			continue
+		}
 		if !strings.HasPrefix(v, head) {
 			t.Fatalf("%s holds %.40s, want a save of version %d", k, v, sim.SaveVersion)
 		}

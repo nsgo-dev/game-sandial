@@ -59,30 +59,6 @@ type Enemy struct {
 	Move            string
 }
 
-// The move each behavior attacks with, which hits on the hero report after the enemy's id.
-var moves = map[string]string{
-	content.BehaviorLeap:    "leap",
-	content.BehaviorGuard:   "snap",
-	content.BehaviorDive:    "dive",
-	content.BehaviorBurrow:  "burst",
-	content.BehaviorCharge:  "charge",
-	content.BehaviorShoot:   "shot",
-	content.BehaviorPulse:   "pulse",
-	content.BehaviorMirror:  "rise",
-	content.BehaviorShell:   "slam",
-	content.BehaviorHeavy:   "smash",
-	content.BehaviorSwoop:   "swoop",
-	content.BehaviorWall:    "burst",
-	content.BehaviorRam:     "ram",
-	content.BehaviorCaptain: "strike",
-	content.BehaviorSwarm:   "dart",
-	content.BehaviorAmbush:  "lunge",
-	content.BehaviorSpore:   "puff",
-	content.BehaviorGrab:    "grab",
-	content.BehaviorBrood:   "slam",
-	content.BehaviorStalled: "counter",
-}
-
 // enemy is one enemy of a room, moved and attacking by its behavior.
 type enemy struct {
 	row  *content.Enemy
@@ -219,7 +195,7 @@ func (e *enemy) source() string {
 	if e.row.Behavior == content.BehaviorCopy {
 		return e.row.ID + "/" + e.copy
 	}
-	return e.row.ID + "/" + moves[e.row.Behavior]
+	return e.row.ID + "/" + content.MainMove(e.row.Behavior)
 }
 
 func (e *enemy) setPhase(p EnemyPhase) { e.phase, e.age = p, 0 }

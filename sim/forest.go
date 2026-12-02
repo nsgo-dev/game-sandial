@@ -36,7 +36,7 @@ func (r *Run) leaveFog(e *enemy) {
 	r.fogs = append(r.fogs, fog{
 		box:  physics.Box{X: cx - w/2, Y: box.Bottom() - h, W: w, H: h},
 		left: steps(row.FogDuration), interval: steps(row.FogInterval), damage: row.FogDamage,
-		source: row.ID + "/fog",
+		source: row.ID + "/" + content.MoveFog,
 	})
 }
 
@@ -97,7 +97,7 @@ func (r *Run) stepGrip(struggle bool) {
 	case g.age >= steps(row.GrabHold):
 		r.release(false)
 	case g.age%steps(row.SqueezeInterval) == 0:
-		r.hurt(Attack{Damage: row.SqueezeDamage, Source: row.ID + "/squeeze", from: g.by, tick: true})
+		r.hurt(Attack{Damage: row.SqueezeDamage, Source: row.ID + "/" + content.MoveSqueeze, from: g.by, tick: true})
 	}
 }
 

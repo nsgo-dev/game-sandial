@@ -59,6 +59,9 @@ type page struct {
 	top bool
 	// solid hides what is under the screen.
 	solid bool
+	// layout places the items in an interface of size for a screen not laid out as a column, and draw then draws the whole screen, the item under the cursor at cursor.
+	layout func(size core.Size) []rect
+	draw   func(d *core.Drawing, size core.Size, rects []rect, cursor int)
 }
 
 // menuState is where a menu screen's cursor is and what was held on the step before, to tell a press from a hold.
@@ -221,6 +224,9 @@ func (a *app) menuColumn(p page, size core.Size) (col, side rect, hasSide bool) 
 
 // menuLayout returns the box of each item of p in an interface of size: the tabs in a row under the title and lines, then the items one to a row or two to a row when paired, the column centered on the screen or along its top.
 func (a *app) menuLayout(p page, size core.Size) []rect {
+	if p.layout != nil {
+		return p.layout(size)
+	}
 	col, _, _ := a.menuColumn(p, size)
 	y := a.menuTop(p, size)
 	y += a.headHeight(p, col.w)
@@ -318,6 +324,10 @@ func (a *app) drawMenu(d *core.Drawing, s menuScreen, size core.Size) {
 		drawBackdrop(d, uw, uh)
 	case !p.top:
 		d.SetFillColor(colDim).FillRect(0, 0, uw, uh)
+	}
+	if p.draw != nil {
+		p.draw(d, size, a.menuLayout(p, size), st.cursor)
+		return
 	}
 	col, side, hasSide := a.menuColumn(p, size)
 	y := a.menuTop(p, size)

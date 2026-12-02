@@ -64,6 +64,8 @@ type Save struct {
 	PartsExact float64  `json:"partsExact"`
 	Memories   int      `json:"memories"`
 	SeenEvents []string `json:"seenEvents,omitempty"`
+	// Seen is what the run has seen for the codex, so a resumed run reports only what it sees afresh.
+	Seen Codex `json:"seen,omitzero"`
 
 	// Hero holds the hero's timers and the counters relic effects read, which run on across rooms.
 	Hero SavedHero `json:"hero"`
@@ -138,6 +140,7 @@ func (r *Run) snapshot(newZone bool) Save {
 		s.SeenEvents = append(s.SeenEvents, id)
 	}
 	sort.Strings(s.SeenEvents)
+	s.Seen = Codex{Enemies: slices.Clone(r.seen.Enemies), BossMoves: slices.Clone(r.seen.BossMoves), Relics: slices.Clone(r.seen.Relics)}
 	for name, st := range r.streams() {
 		s.Streams[name] = st.State()
 	}
@@ -223,6 +226,7 @@ func Resume(c *content.Content, s Save) (*Run, error) {
 	for _, id := range s.SeenEvents {
 		r.seenEvents[id] = true
 	}
+	r.seen.Merge(s.Seen)
 	h := s.Hero
 	r.facing, r.vitals.dodgeAge, r.skillAge, r.skillClock, r.sinceSkill = h.Facing, h.DodgeAge, h.SkillAge, h.SkillClock, h.SinceSkill
 	r.shells, r.still, r.airLeft, r.spareDodges, r.airJump, r.passRestored = h.Shells, h.Still, h.AirLeft, h.SpareDodges, h.AirJump, h.PassRestored

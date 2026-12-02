@@ -176,11 +176,61 @@ func wrap(d *core.Drawing, text string, width float32, font core.Font) []string 
 	return lines
 }
 
+// wrapGuess breaks text as wrap does, judging each character's width from its script instead of measuring it, for layouts made without a drawing: a Chinese character a full em, anything else a little over half of one, a guess that errs wide.
+func wrapGuess(text string, width float32, font core.Font) []string {
+	guess := func(s string) float32 {
+		w := float32(0)
+		for _, r := range s {
+			if unicode.Is(unicode.Han, r) || r >= 0xff00 || unicode.IsPunct(r) && r > 0x2e00 {
+				w += float32(font.Size)
+			} else {
+				w += float32(font.Size) * 0.58
+			}
+		}
+		return w
+	}
+	var lines []string
+	cur := ""
+	spaced := !strings.ContainsFunc(text, func(r rune) bool { return unicode.Is(unicode.Han, r) })
+	for _, part := range splitWrap(text, spaced) {
+		next := cur + part
+		if cur != "" && guess(strings.TrimSpace(next)) > width {
+			lines = append(lines, strings.TrimSpace(cur))
+			next = strings.TrimLeft(part, " ")
+		}
+		cur = next
+	}
+	if cur = strings.TrimSpace(cur); cur != "" {
+		lines = append(lines, cur)
+	}
+	return lines
+}
+
+// splitWrap splits text where a line may break: before each word where spaced, and between any two characters otherwise.
+func splitWrap(text string, spaced bool) []string {
+	if !spaced {
+		var out []string
+		for _, r := range text {
+			out = append(out, string(r))
+		}
+		return out
+	}
+	var out []string
+	for i, w := range strings.Fields(text) {
+		if i > 0 {
+			w = " " + w
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
 func wrapRunes(d *core.Drawing, text string, width float32, font core.Font) []string {
 	var lines []string
 	var cur []rune
 	for _, c := range text {
-		if len(cur) > 0 && d.MeasureText(string(append(cur, c)), font) > width {
+		// Punctuation stays at the end of the line it closes rather than opening the next.
+		if len(cur) > 0 && !strings.ContainsRune("，。、；：！？）」』,.;:!?)", c) && d.MeasureText(string(append(cur, c)), font) > width {
 			lines = append(lines, string(cur))
 			cur = cur[:0]
 		}

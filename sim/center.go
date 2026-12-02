@@ -7,11 +7,11 @@ import (
 
 // The moves a gatekeeper copies from the hero, which hits on the hero report after its id: a strike ahead, an up strike, a down strike, a dodge and a skill.
 const (
-	CopySlash  = "slash"
-	CopyRise   = "rise"
-	CopyPlunge = "plunge"
-	CopyDash   = "dash"
-	CopyThrow  = "throw"
+	CopySlash  = content.CopySlash
+	CopyRise   = content.CopyRise
+	CopyPlunge = content.CopyPlunge
+	CopyDash   = content.CopyDash
+	CopyThrow  = content.CopyThrow
 )
 
 // stepStalled blinks a time-stalled figure that a hit has woken to blinkGap behind the hero, once its attack interval allows, and winds up its strike back at the hero from there.

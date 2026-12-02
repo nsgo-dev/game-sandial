@@ -31,7 +31,7 @@ func (h Hour) String() string {
 }
 
 // Shade names the sundial's shadow as a hazard's source, after its id, such as giant_sundial/shade.
-const Shade = "shade"
+const Shade = content.MoveShade
 
 // tell advances the sundial by a step: its hour, which its health sets, its shadow, which drains whoever stands in it, and the moves of the hour's pattern.
 func (r *Run) tell() {
