@@ -31,6 +31,7 @@ func (t *ledger) record(run *sim.Run, j *judge) {
 		}
 	}
 	j.metrics.SetCounter(CounterUnlocks, float64(held))
+	j.metrics.SetCounter(CounterCodex, float64(t.profile.Codex.Len()))
 	switch {
 	case t.done:
 	case t.profile.Complete(t.content):

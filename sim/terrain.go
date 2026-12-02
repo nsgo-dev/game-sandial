@@ -6,7 +6,7 @@ import (
 )
 
 // SourceCrust names the fall of salt crust, as its hit on the hero reports it.
-const SourceCrust = "salt_crust/collapse"
+const SourceCrust = content.CrustAttacker + "/" + content.MoveCollapse
 
 // Crust is what presentation and bots may see of a slab of salt crust.
 type Crust struct {

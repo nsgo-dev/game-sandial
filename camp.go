@@ -91,8 +91,8 @@ func (r rect) has(p core.Point) bool {
 	return float32(p.X) >= r.x && float32(p.X) < r.x+r.w && float32(p.Y) >= r.y && float32(p.Y) < r.y+r.h
 }
 
-// campLayout places the camp screen's n unlock tiles in rows across the middle of an interface of size, the tile that sets out in the top right under the HUD, out of the way of the touch controls along the bottom, the tile that picks the echo tier left of it, and the text of the tile under the cursor below the rows. An interface less than 1000 points tall, as a phone's, gets lower tiles closer together.
-func campLayout(n int, size core.Size) (tiles []rect, depart, echo, info rect) {
+// campLayout places the camp screen's n unlock tiles in rows across the middle of an interface of size, the tile that sets out in the top right under the HUD, out of the way of the touch controls along the bottom, the tile that picks the echo tier left of it, the one that opens the codex left of that or, without echo tiers, of the one that sets out, and the text of the tile under the cursor below the rows. An interface less than 1000 points tall, as a phone's, gets lower tiles closer together.
+func campLayout(n int, size core.Size, hasEcho bool) (tiles []rect, depart, echo, codex, info rect) {
 	vw, vh := float32(size.Width), float32(size.Height)
 	tw, th, gap, y0, top := float32(320), float32(124), float32(22), float32(244), float32(132)
 	if vh < 1000 {
@@ -107,8 +107,24 @@ func campLayout(n int, size core.Size) (tiles []rect, depart, echo, info rect) {
 	rows := float32((n + campCols - 1) / campCols)
 	depart = rect{x0 + gw - 320, top, 320, 104}
 	echo = rect{depart.x - gap - 320, top, 320, 104}
+	codex = rect{depart.x - gap - 240, top, 240, 104}
+	if hasEcho {
+		codex.x = echo.x - gap - 240
+	}
 	info = rect{x0, y0 + rows*(th+gap) + 4, gw, 96}
-	return tiles, depart, echo, info
+	return tiles, depart, echo, codex, info
+}
+
+// codexTile returns the camp cursor of the tile that opens the codex.
+func (a *app) codexTile() int { return len(a.content.Unlocks) + 2 }
+
+// campTop returns the camp cursors of the tiles along the top, from left to right: the codex, the echo tier when shown, and setting out.
+func (a *app) campTop() []int {
+	top := []int{a.codexTile()}
+	if e := a.echoTile(); e >= 0 {
+		top = append(top, e)
+	}
+	return append(top, len(a.content.Unlocks))
 }
 
 // echoTile returns the camp cursor of the tile that picks the echo tier, which shows once a clear has unlocked echo 1, or -1 while it does not.
@@ -124,27 +140,29 @@ func (a *app) stepCamp(in sim.Input) {
 	p := a.camp
 	p.age++
 	n := len(a.content.Unlocks)
-	echo := a.echoTile()
+	top := a.campTop()
 	const push = 0.5
-	switch {
-	case p.cursor == echo && in.MoveX >= push && p.held.MoveX < push:
-		p.cursor = n
-	case p.cursor == echo:
-	case p.cursor == n && echo >= 0 && in.MoveX <= -push && p.held.MoveX > -push:
-		p.cursor = echo
-	case in.MoveX >= push && p.held.MoveX < push:
+	right, left := in.MoveX >= push && p.held.MoveX < push, in.MoveX <= -push && p.held.MoveX > -push
+	down := in.MoveY <= -push && p.held.MoveY > -push
+	switch k := slices.Index(top, p.cursor); {
+	case k >= 0 && right:
+		p.cursor = top[min(k+1, len(top)-1)]
+	case k >= 0 && left:
+		p.cursor = top[max(k-1, 0)]
+	case k >= 0 && down:
+		// Down from the top row reaches the tile under it, the top row standing at the right.
+		p.cursor = max(min(campCols-len(top)+k, n-1), 0)
+	case k >= 0:
+	case right:
 		p.cursor = min(p.cursor+1, n)
-	case in.MoveX <= -push && p.held.MoveX > -push:
+	case left:
 		p.cursor = max(p.cursor-1, 0)
-	case in.MoveY <= -push && p.held.MoveY > -push:
+	case down:
 		p.cursor = min(p.cursor+campCols, n)
 	case in.MoveY >= push && p.held.MoveY < push:
-		switch {
-		case p.cursor == n:
-			p.cursor = n - 1
-		case p.cursor >= campCols:
+		if p.cursor >= campCols {
 			p.cursor -= campCols
-		default:
+		} else {
 			// The top row looks up to the tile that sets out.
 			p.cursor = n
 		}
@@ -167,9 +185,14 @@ func (a *app) tapCamp(pt core.Point) {
 	if p == nil || !p.ready(a) {
 		return
 	}
-	tiles, depart, echo, _ := campLayout(len(a.content.Unlocks), a.ui)
+	tiles, depart, echo, codex, _ := campLayout(len(a.content.Unlocks), a.ui, a.echoTile() >= 0)
 	if depart.has(pt) {
 		p.cursor = len(tiles)
+		a.campAct(p.cursor)
+		return
+	}
+	if codex.has(pt) {
+		p.cursor = a.codexTile()
 		a.campAct(p.cursor)
 		return
 	}
@@ -191,13 +214,16 @@ func (a *app) tapCamp(pt core.Point) {
 	}
 }
 
-// campAct acts on tile i: buys an unlock for sale, picks or drops a start option held, cycling a weapon start through the weapons unlocked, picks the next echo tier unlocked, after the top one standard again, or sets out on the next run.
+// campAct acts on tile i: buys an unlock for sale, picks or drops a start option held, cycling a weapon start through the weapons unlocked, picks the next echo tier unlocked, after the top one standard again, opens the codex, or sets out on the next run.
 func (a *app) campAct(i int) {
 	c, pr := a.content, &a.profile
 	switch i {
 	case len(c.Unlocks):
 		a.camp = nil
 		a.newRun(pr.Unlocks(c))
+		return
+	case a.codexTile():
+		a.openScreen(newCodex())
 		return
 	case a.echoTile():
 		pr.PickEcho(c, (pr.Unlocks(c).Echo+1)%(pr.TopEcho(c)+1))
@@ -321,9 +347,9 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	p, c, pr := a.camp, a.content, &a.profile
 	vw, vh := float32(size.Width), float32(size.Height)
 	d.SetFillColor(colDim).FillRect(0, 0, vw, vh)
-	tiles, depart, echo, info := campLayout(len(c.Unlocks), size)
-	x0 := tiles[0].x
 	tier, echoAt := pr.Unlocks(c).Echo, a.echoTile()
+	tiles, depart, echo, codex, info := campLayout(len(c.Unlocks), size, echoAt >= 0)
+	x0 := tiles[0].x
 
 	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
 	d.FillText(tr("camp.memories", "count", pr.Memories), x0, depart.y+28, titleFont)
@@ -340,7 +366,7 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 	if a.profileNote != "" {
 		lines = append(lines, a.profileNote)
 	}
-	for k, l := range wrap(d, strings.Join(lines, " · "), echo.x-x0-32, smallFont) {
+	for k, l := range wrap(d, strings.Join(lines, " · "), codex.x-x0-32, smallFont) {
 		d.FillText(l, x0, depart.y+76+float32(k)*34, smallFont)
 	}
 
@@ -379,12 +405,23 @@ func drawCamp(d *core.Drawing, a *app, size core.Size) {
 		d.SetFillColor(colScarf).FillText(top, echo.x+echo.w/2, echo.y+echo.h*0.74-lift, fitFont(d, top, echo.w-20, smallFont))
 	}
 
+	on := p.cursor == a.codexTile()
+	box(codex, on, false)
+	lift := lifted(on)
+	label := tr("codex.title")
+	d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk).FillText(label, codex.x+codex.w/2, codex.y+codex.h*0.36-lift, fitFont(d, label, codex.w-24, titleFont))
+	seen := len(pr.Codex.Enemies) + len(pr.Codex.BossMoves) + len(pr.Codex.Relics)
+	count := fmt.Sprintf("%d/%d", seen, codexTotal(c))
+	d.SetFillColor(colScarf).FillText(count, codex.x+codex.w/2, codex.y+codex.h*0.74-lift, smallFont)
+
 	text := tr("camp.depart.text")
 	switch {
 	case p.cursor < len(tiles):
 		text = unlockText(c, &c.Unlocks[p.cursor])
 	case p.cursor == echoAt:
 		text = echoText(c, tier)
+	case on:
+		text = tr("codex.text")
 	}
 	d.SetTextAlign(core.TextAlignStart).SetFillColor(colCloak)
 	for k, l := range wrap(d, text, info.w, smallFont) {

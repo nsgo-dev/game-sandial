@@ -163,6 +163,8 @@ type Run struct {
 	killedBy   string
 	parts      int
 	partsExact float64
+	// seen is what the run has seen for the codex.
+	seen Codex
 
 	// build is the relics held and what they switch on, choice the reward on offer, which holds the run until the player picks, and shop the shop open, which holds it until the player leaves.
 	build  build

@@ -74,6 +74,9 @@ const (
 	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run, and CounterUnlockRuns the runs it took to hold them all, set on the run that did.
 	CounterUnlocks    = "unlocks"
 	CounterUnlockRuns = "unlock_runs"
+	// CounterCodex is how many codex entries the profile the file's runs build up holds after the run, and CounterUntippedDeath 1 for a run lost to a move the death review has no tip for.
+	CounterCodex         = "codex"
+	CounterUntippedDeath = "untipped_death"
 	// SeriesRelics counts the relics runs took, by id, and EventMergeRelic marks a run taking a merge relic; the tag is its id.
 	SeriesRelics    = "relics"
 	EventMergeRelic = "merge_relic"
@@ -435,6 +438,9 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			metrics.StopTimer(TimerSurvival)
 			room := place(run.Location())
 			metrics.AddSeries(SeriesDeathsByMove, run.KilledBy(), 1)
+			if run.Content().Move(run.KilledBy()) == nil {
+				metrics.Count(CounterUntippedDeath, 1)
+			}
 			metrics.AddSeries(SeriesDeathsByRoom, room, 1)
 			if run.Location().Kind == sim.RoomBoss {
 				metrics.Event(EventBossDeath, float64(x), float64(y), run.KilledBy())

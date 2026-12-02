@@ -510,7 +510,7 @@ func (r *Run) touchHero() {
 }
 
 // MoveContact names an enemy's or boss's body touching the hero, as its hits report after the attacker's id.
-const MoveContact = "contact"
+const MoveContact = content.MoveContact
 
 // collectSignals gathers the attack signal of every dummy, enemy and boss winding up a strike.
 func (r *Run) collectSignals() {
@@ -527,4 +527,5 @@ func (r *Run) collectSignals() {
 	}
 	r.bossSignals()
 	r.terrainSignals()
+	r.noteSeen()
 }

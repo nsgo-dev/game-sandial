@@ -194,21 +194,37 @@ func (s *resultsScreen) page(a *app) page {
 		tr("results.reached", "zone", tx(run.Zone().Name), "room", loc.Room+1, "rooms", loc.Rooms),
 		tr("results.stats", "time", clock(run.Steps()), "relics", len(run.Relics()), "parts", run.Parts()))
 	if s.outcome == outcomeDied {
-		if name := killerName(a.content, run.KilledBy()); name != "" {
-			p.lines = append(p.lines, tr("results.killer", "name", name))
-		}
+		p.lines = append(p.lines, deathReview(a.content, run.KilledBy())...)
 	}
 	p.lines = append(p.lines, tr("results.memories", "count", s.memories))
 	if names := grantedNames(s.granted, s.echo); len(names) > 0 {
 		p.lines = append(p.lines, tr("results.granted", "names", strings.Join(names, tr("list.sep"))))
 	}
-	p.items = []item{{label: tr("results.next"), act: func(int) {
+	p.items = []item{{label: tr("results.next"), pair: true, act: func(int) {
 		if s.age >= int(a.content.Economy.ChoiceDelay/sim.StepDuration) {
 			a.closeScreen()
 		}
-	}}}
+	}}, {label: tr("codex.title"), pair: true, act: func(int) { a.openScreen(newCodex()) }}}
 	p.side = func(d *core.Drawing, r rect) { sideText(d, r, buildLines(run)) }
 	return p
+}
+
+// deathReview returns the lines of a lost run's results that say what ended it, as Run.KilledBy gives it: the enemy or boss and its move, then a tip on how to avoid that move, wrapped to the menu's width.
+func deathReview(c *content.Content, killedBy string) []string {
+	name, m := killerName(c, killedBy), c.Move(killedBy)
+	var out []string
+	switch {
+	case name != "" && m != nil:
+		out = append(out, tr("results.killer.move", "name", name, "move", tx(m.Name)))
+	case name != "":
+		out = append(out, tr("results.killer", "name", name))
+	case m != nil:
+		out = append(out, tr("results.killer", "name", tx(m.Name)))
+	}
+	if m != nil {
+		out = append(out, wrapGuess(tr("results.tip", "tip", tx(m.Tip)), menuWidth-32, smallFont)...)
+	}
+	return out
 }
 
 // killerName names the enemy or boss whose move, as Run.KilledBy gives it, ended a run.

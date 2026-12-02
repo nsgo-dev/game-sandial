@@ -48,7 +48,7 @@ func TestEveryAttackShowsTheSignalForItsWindupAndReportsItsMove(t *testing.T) {
 		id, _ := content.EnemyFor(g)
 		t.Run(id, func(t *testing.T) {
 			r, row := lone(t, g, noContact)
-			move := id + "/" + moves[row.Behavior]
+			move := id + "/" + content.MainMove(row.Behavior)
 			signalled, hurt := 0, ""
 			for range 20 * StepRate {
 				r.Step(Input{})

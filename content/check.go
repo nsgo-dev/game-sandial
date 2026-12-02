@@ -116,6 +116,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkDifficulty(l); err != nil {
 		return err
 	}
+	if err := c.checkMoves(l); err != nil {
+		return err
+	}
 	return c.checkRewards(l)
 }
 

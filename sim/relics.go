@@ -387,6 +387,7 @@ func (r *Run) take(rel *content.Relic) {
 	old := r.build.tiers
 	r.build = newBuild(r.content, append(slices.Clone(r.build.relics), rel))
 	r.events = append(r.events, Event{Kind: EventRelic, Target: rel.ID})
+	r.see(CodexRelic, rel.ID)
 	if len(r.build.tiers) != before {
 		for _, t := range r.build.tiers {
 			if !slices.Contains(old, t) {

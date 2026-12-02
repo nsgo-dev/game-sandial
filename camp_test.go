@@ -47,13 +47,15 @@ func tap(app *nsgotest.App, a *app, pt core.Point) {
 	app.Advance(2 * frame)
 }
 
-// tileCenter returns the middle of camp tile i, of the tile that sets out when i is just past the unlocks, or of the one that picks the echo tier after it.
+// tileCenter returns the middle of camp tile i, of the tile that sets out when i is just past the unlocks, of the one that picks the echo tier after it, or of the one that opens the codex after that.
 func tileCenter(a *app, i int) core.Point {
-	tiles, depart, echo, _ := campLayout(len(a.content.Unlocks), a.ui)
+	tiles, depart, echo, codex, _ := campLayout(len(a.content.Unlocks), a.ui, a.echoTile() >= 0)
 	r := depart
 	switch {
 	case i < len(tiles):
 		r = tiles[i]
+	case i == a.codexTile():
+		r = codex
 	case i > len(tiles):
 		r = echo
 	}
@@ -190,7 +192,7 @@ func TestAProfileOfANewerVersionIsNeverSavedOver(t *testing.T) {
 	}
 	var key string
 	for k, v := range stored {
-		if strings.HasPrefix(v, `{"version":1`) && strings.HasSuffix(k, "profile") {
+		if strings.HasPrefix(v, `{"version":1`) && strings.HasSuffix(k, "profile") && !strings.Contains(k, ".bak") {
 			key = k
 		}
 	}

@@ -56,6 +56,9 @@ type app struct {
 	virtual core.Size
 	ui      core.Size
 	uiK     float32
+	// codexRun and codexSeen are the run whose codex entries the profile last took and how many it had then.
+	codexRun  *sim.Run
+	codexSeen int
 	// hero plays Ilo's animations and zone the zones' art, dying counts the steps her death has shown before the camp opens, low says the art keeps to the lower tiers and lowDevice that the device is of the low quality preset.
 	hero      *heroAnim
 	zone      *zoneAnim
@@ -272,6 +275,7 @@ func (a *app) update(dt time.Duration) {
 	a.hero.step(a.run)
 	a.zone.step(a.run)
 	a.keep()
+	a.noteCodex()
 	for _, e := range a.run.Events() {
 		switch e.Kind {
 		case sim.EventEnter:

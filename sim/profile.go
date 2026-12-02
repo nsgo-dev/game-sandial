@@ -11,7 +11,7 @@ import (
 // ProfileVersion is the version of the Profile format, which a device keeps as it does a Save: a change to the format raises it and adds a migration.
 const ProfileVersion = 1
 
-// Profile is the progress a device keeps across runs: memories, the unlocks they and milestones bought, the firsts reached, the events met and the echo tiers cleared. It holds no stat a run starts with but the start options picked, which only unlocked content fills.
+// Profile is the progress a device keeps across runs: memories, the unlocks they and milestones bought, the firsts reached, the events met, the echo tiers cleared and the codex. It holds no stat a run starts with but the start options picked, which only unlocked content fills.
 type Profile struct {
 	// Memories are those earned and not spent, Earned every memory brought back, and Runs the runs ended.
 	Memories int `json:"memories"`
@@ -29,6 +29,8 @@ type Profile struct {
 	// Echo is the highest echo tier clears have unlocked, and Tier the one picked for the next run, 0 for standard.
 	Echo int `json:"echo,omitempty"`
 	Tier int `json:"tier,omitempty"`
+	// Codex is what any run has seen for the salvager's codex.
+	Codex Codex `json:"codex"`
 }
 
 // ErrCannotUnlock reports an unlock a profile cannot buy: already held, past a milestone not reached, short of memories or coming by itself.
@@ -72,7 +74,7 @@ func (p *Profile) grant(c *content.Content) []*content.Unlock {
 	return out
 }
 
-// Record adds what run r brought back to p when it ends, cleared, lost or given up: its memories, the zones it reached, a clear, which unlocks the echo tier above its own, and the events it met. It returns the unlocks the new milestones granted.
+// Record adds what run r brought back to p when it ends, cleared, lost or given up: its memories, the zones it reached, a clear, which unlocks the echo tier above its own, the events it met and what it saw for the codex. It returns the unlocks the new milestones granted.
 func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 	p.Runs++
 	p.Memories += r.Memories()
@@ -86,6 +88,7 @@ func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 			p.Milestones = append(p.Milestones, m)
 		}
 	}
+	p.Codex.Merge(r.Codex())
 	for _, id := range r.SeenEvents() {
 		if !slices.Contains(p.SeenEvents, id) {
 			p.SeenEvents = append(p.SeenEvents, id)
