@@ -30,9 +30,11 @@ const (
 	RoomEvent
 	// RoomChallenge is a side-branch combat room with a condition (time limit or no damage), rewarding a rare relic or memories.
 	RoomChallenge
+	// RoomTutorial is a room of the first run's tutorial, whose exit opens once the player has done what its lesson asks.
+	RoomTutorial
 )
 
-// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event" or "challenge".
+// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event", "challenge" or "tutorial".
 func (k RoomKind) String() string {
 	switch k {
 	case RoomElite:
@@ -51,9 +53,14 @@ func (k RoomKind) String() string {
 		return "event"
 	case RoomChallenge:
 		return "challenge"
+	case RoomTutorial:
+		return "tutorial"
 	}
 	return "start"
 }
+
+// practice reports whether k is a room for practising in, the warm-up or a tutorial room, where no hit ends the run and no enemy drops parts.
+func practice(k RoomKind) bool { return k == RoomStart || k == RoomTutorial }
 
 // Stop is one room of a route.
 type Stop struct {
@@ -63,19 +70,31 @@ type Stop struct {
 	// Encounter is the waves a combat, elite or challenge room sends, and nil in other rooms.
 	Encounter *content.Encounter
 	Layout    *content.Room
+	// Lesson is what a tutorial room teaches, and nil in other rooms.
+	Lesson *content.Lesson
 	// Branch is the side room offered at the fork leaving this room, active when BranchRank is within the zone's branches plus any extra branches from relics.
 	Branch     *Stop
 	BranchRank int
 }
 
-// Route returns the rooms a run of seed crosses: the room it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
-func Route(c *content.Content, seed uint64) ([]Stop, error) {
+// Route returns the rooms a run of seed crosses: the warm-up room it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
+func Route(c *content.Content, seed uint64) ([]Stop, error) { return RouteFor(c, seed, false) }
+
+// RouteFor returns the Route of seed, which sets out from the tutorial rooms of c.Lessons in place of the warm-up room when tutorial is set; the rest of the route is the same either way.
+func RouteFor(c *content.Content, seed uint64, tutorial bool) ([]Stop, error) {
 	if len(c.Zones) == 0 {
 		return nil, fmt.Errorf("sim: no zones")
 	}
 	root := random.New(seed)
 	rng, echo := root.Fork("route"), root.Fork("echo")
-	route := []Stop{{Kind: RoomStart, Layout: c.Room}}
+	route := []Stop{{Kind: RoomStart, Layout: c.Layouts[content.LayoutWarmup]}}
+	if tutorial {
+		route = route[:0]
+		for i := range c.Lessons {
+			l := &c.Lessons[i]
+			route = append(route, Stop{Kind: RoomTutorial, Layout: c.Layouts[l.Layout], Lesson: l})
+		}
+	}
 	for zone := range c.Zones {
 		path, err := zonePath(c, zone, rng, echo)
 		if err != nil {

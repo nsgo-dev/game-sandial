@@ -215,6 +215,8 @@ type Run struct {
 	lastMove string
 	// hold counts the steps the sundial's stop of time still holds the hero.
 	hold int
+	// goals counts how often the hero must still do each goal of the tutorial room's lesson before its exit opens.
+	goals map[string]int
 	// branchRNG draws challenge conditions and side-branch events; challenge is the active challenge room's condition, and seenEvents tracks events already shown in this run.
 	branchRNG  *random.Stream
 	challenge  *challenge
@@ -237,7 +239,7 @@ func StartWith(c *content.Content, seed uint64, u Unlocks) (*Run, error) {
 	if err != nil {
 		return nil, err
 	}
-	route, err := Route(c, seed)
+	route, err := RouteFor(c, seed, u.Tutorial)
 	if err != nil {
 		return nil, err
 	}
@@ -323,6 +325,10 @@ func (r *Run) begin() error {
 // enter puts the hero at the start of room i of the route, with the room's dummies, enemies and first wave in place. The hero keeps its health, weapon and cooldowns; what was under way in the room before is dropped.
 func (r *Run) enter(i int) error {
 	newZone := i > 0 && r.route[i-1].Zone != r.route[i].Zone
+	if i > 0 && practice(r.route[i-1].Kind) && !practice(r.route[i].Kind) {
+		// What the practice rooms took the run sets out without.
+		r.vitals.health = r.vitals.maxHealth
+	}
 	r.at, r.side = i, nil
 	return r.enterStop(r.route[i], newZone)
 }
@@ -392,6 +398,11 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	ex, ey, _ := room.Find(content.GlyphExit)
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
 	r.exitOpen = r.boss == nil
+	r.vitals.floor = 0
+	if r.saved != nil && practice(stop.Kind) {
+		r.vitals.floor = 1
+	}
+	r.startLesson(stop.Lesson)
 	r.wave, r.waves, r.waveGap, r.nextWave = 0, nil, 0, -1
 	if e := stop.Encounter; e != nil {
 		r.waves, r.waveGap, r.exitOpen = e.Waves(), steps(e.WaveGap), false
@@ -414,9 +425,10 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	}
 	r.trailX = r.body.Bounds().X
 	r.enteredRoom(newZone)
-	switch stop.Kind {
-	case RoomStart:
+	if r.at == 0 && r.side == nil {
 		r.offerStartRelics()
+	}
+	switch stop.Kind {
 	case RoomCamp:
 		r.events = append(r.events, Event{Kind: EventHeal, Heal: r.vitals.heal(c.Economy.CampHeal)})
 	case RoomShop:
@@ -517,6 +529,7 @@ func (r *Run) Step(in Input) {
 		}
 	}
 	r.stepChallenge()
+	r.stepLesson()
 	r.stepWaves()
 	r.collectSignals()
 	switch {
@@ -629,6 +642,9 @@ func (r *Run) control(in, press Input) {
 	}
 	if r.body.Grounded && !wasGrounded {
 		r.landed(fall)
+	}
+	if wasGrounded && !r.body.Grounded && r.body.VY < 0 && r.hop < 0 && r.dash < 0 {
+		r.practise(content.GoalJump)
 	}
 	if r.body.Grounded && in.MoveX == 0 && abs(r.body.VX) < 1 {
 		r.still++

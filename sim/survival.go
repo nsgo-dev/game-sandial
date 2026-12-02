@@ -92,6 +92,8 @@ const (
 	EventHeld
 	// EventBounce is the hero's down strike, Source its weapon, landing on something and bouncing the hero up.
 	EventBounce
+	// EventPractise is the hero doing Target, a goal of the tutorial room's lesson, toward the times the lesson asks.
+	EventPractise
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -169,6 +171,8 @@ func (k EventKind) String() string {
 		return "held"
 	case EventBounce:
 		return "bounce"
+	case EventPractise:
+		return "practise"
 	}
 	return "unknown"
 }
@@ -207,6 +211,8 @@ type vitals struct {
 	recover, recoverLeft int
 	// taken scales the damage of every hit, as the echo tier sets it.
 	taken float64
+	// floor is the health no hit takes the hero below: 1 in the practice rooms, which cannot end a run, and 0 elsewhere.
+	floor int
 }
 
 func (v *vitals) dodgeReady() bool { return v.dodgeAge < 0 || v.dodgeAge >= v.cooldown }
@@ -244,7 +250,7 @@ func (v *vitals) hit(a Attack, events []Event) []Event {
 	if v.taken > 0 {
 		dmg = int(math.Round(float64(dmg) * v.taken))
 	}
-	dmg = min(max(dmg, 0), v.health)
+	dmg = min(max(dmg, 0), max(v.health-v.floor, 0))
 	v.health -= dmg
 	if !a.tick {
 		v.recoverLeft = v.recover

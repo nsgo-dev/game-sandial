@@ -208,6 +208,12 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 		text += "  " + tr("room.event")
 	case sim.RoomChallenge:
 		text += "  " + tr("room.challenge")
+	case sim.RoomTutorial:
+		text += "  " + tr("room.tutorial")
+	case sim.RoomStart:
+		if run.Practising() {
+			text += "  " + tr("room.warmup")
+		}
 	}
 	if w, n := run.Wave(); n > 0 {
 		text += "  " + tr("hud.wave", "wave", w, "waves", n)
@@ -240,6 +246,13 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 				name = tx(b.Name)
 			}
 			lines = []string{tr("boss.absent", "boss", name), tr("boss.absent.exit")}
+		case run.Location().Kind == sim.RoomStart && run.Practising():
+			lines = []string{tr("warmup"), tr("warmup.skip")}
+		case run.Location().Kind == sim.RoomTutorial:
+			if l, ok := run.Lesson(); ok {
+				drawLesson(d, run, l, vw, vh)
+			}
+			return
 		case run.Location().Kind == sim.RoomCamp:
 			name := z.Boss
 			if b := run.Content().Boss(z.Boss); b != nil {
@@ -263,6 +276,51 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
 	for i, l := range lines {
 		d.FillText(l, vw/2, y+16+lineH*(float32(i)+0.5), hudFont)
+	}
+}
+
+// drawLesson draws the prompts of a tutorial room's lesson in a panel across the top: its title, what it teaches and its goals, those done in the scarf color.
+func drawLesson(d *core.Drawing, run *sim.Run, l sim.Lesson, vw, vh float32) {
+	lines, done := lessonLines(run, l)
+	if run.ExitOpen() {
+		lines, done = append(lines, tr("lesson.done")), append(done, true)
+	}
+	const lineH = 44
+	maxW := min(vw-2*margin, 980)
+	var rows []string
+	var ticks []bool
+	for i, line := range lines {
+		font := smallFont
+		if i == 0 {
+			font = hudFont
+		}
+		for _, w := range wrap(d, line, maxW-56, font) {
+			rows, ticks = append(rows, w), append(ticks, done[i])
+		}
+	}
+	w := float32(0)
+	for i, r := range rows {
+		font := smallFont
+		if i == 0 {
+			font = hudFont
+		}
+		w = max(w, d.MeasureText(r, font))
+	}
+	w += 56
+	h := float32(len(rows))*lineH + 28
+	x, y := (vw-w)/2, vh*0.16
+	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
+	d.BeginPath().Rect(x, y, w, h).Fill().Stroke()
+	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
+	for i, r := range rows {
+		font, c := smallFont, colInk
+		switch {
+		case i == 0:
+			font = hudFont
+		case ticks[i]:
+			c = colScarf
+		}
+		d.SetFillColor(c).FillText(r, x+28, y+14+lineH*(float32(i)+0.5), font)
 	}
 }
 

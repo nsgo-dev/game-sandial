@@ -30,8 +30,17 @@ const frame = sim.StepDuration
 // chinese starts the app on a phone set to Chinese, the language the tests read the screens in.
 var chinese = nsgotest.Environment(core.Environment{Locale: "zh-Hans-CN", Lifecycle: core.LifecycleActive})
 
-// startGame starts the app in a landscape phone-sized window, starts from the title as its first item does, and returns it with its app.
+// startGame starts the app in a landscape phone-sized window, starts from the title as its first item does, and returns it with its app playing a run that sets out from the warm-up room, whose exit holding right reaches.
 func startGame(t *testing.T, opts ...nsgotest.Option) (*nsgotest.App, *app) {
+	t.Helper()
+	app, a := startFirstRun(t, opts...)
+	a.newRun(sim.Unlocks{})
+	app.Advance(2 * frame)
+	return app, a
+}
+
+// startFirstRun starts the app as startGame does, playing the first run of a new profile, which opens with the tutorial.
+func startFirstRun(t *testing.T, opts ...nsgotest.Option) (*nsgotest.App, *app) {
 	t.Helper()
 	app, a := launch(t, opts...)
 	if _, ok := a.top().(*titleScreen); !ok {
@@ -641,5 +650,41 @@ func TestTheShopShowsEachShelfsPriceAndTheButtons(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("the shop shows %q, want %q in it", text, want)
 		}
+	}
+}
+
+func TestTheFirstRunTeachesWithTheKeysOfTheDeviceInUse(t *testing.T) {
+	app, a := startFirstRun(t)
+	l, ok := a.run.Lesson()
+	if !a.run.Tutorial() || !ok || l.ID != "move" {
+		t.Fatalf("the first run opens in lesson %+v, %v, want the tutorial's first", l, ok)
+	}
+	prompt := func() string {
+		lines, _ := lessonLines(a.run, l)
+		return strings.Join(lines, "\n")
+	}
+	app.KeyDown("right")
+	app.Advance(2 * frame)
+	app.KeyUp("right")
+	app.Advance(frame)
+	if p := prompt(); !strings.Contains(p, "空格") || !strings.Contains(p, "J") {
+		t.Errorf("with the keyboard the prompts read %q, want the jump and attack keys", p)
+	}
+	app.ConnectGamepad(1, "Xbox Wireless Controller")
+	app.Advance(2 * frame)
+	controller{app}.jump(true)
+	app.Advance(2 * frame)
+	controller{app}.jump(false)
+	app.Advance(frame)
+	if p := prompt(); !strings.Contains(p, "按 A 跳跃") {
+		t.Errorf("with a controller the prompts read %q, want its A button", p)
+	}
+	s := newTouchscreen(app, a)
+	s.jump(true)
+	app.Advance(frame)
+	s.jump(false)
+	app.Advance(frame)
+	if p := prompt(); !strings.Contains(p, "「跳跃」键") {
+		t.Errorf("with touch the prompts read %q, want the jump button", p)
 	}
 }

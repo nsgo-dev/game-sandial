@@ -24,6 +24,8 @@ type app struct {
 	palettes palettes
 	run      *sim.Run
 	actions  *input.Actions
+	// devices tracks the input device the player last used, which the prompts name.
+	devices  *input.DeviceTracker
 	touch    *input.TouchControls
 	viewport screen.Viewport
 	env      *core.Env
@@ -149,8 +151,15 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		a.openTitle()
 	}
 
+	a.devices = input.NewDeviceTracker(nil, firstDevice(cx.Env()))
 	Project.BindInput(a.actions)
 	a.actions.WatchKeys(cx)
+	// Keys held anywhere on the window tell of the keyboard, as WatchKeys hears them.
+	cx.Effect(func() {
+		if len(core.KeysDown(cx)) > 0 || len(core.KeyCodesDown(cx)) > 0 {
+			cx.Untrack(func() { a.devices.SetDevice(input.DeviceKeyboard) })
+		}
+	})
 	a.actions.WatchGamepads(cx)
 	touch, err := input.NewTouchControls(cx, loadTouchLayout())
 	if err != nil {
@@ -206,6 +215,8 @@ func (a *app) watch(rec *replay.Recording) {
 // update runs one fixed step: it samples the input and steps the open menu screen, or the run, saving it on entering each room, pausing it on a press of pause, and summing it up once the route is cleared or the hero dies.
 func (a *app) update(dt time.Duration) {
 	a.actions.Step()
+	watchPads(a.devices, a.actions.Gamepads())
+	inputDevice = a.devices.LastDeviceUntracked()
 	a.touch.Update(dt)
 	a.layTouch()
 	if a.playback != nil {
@@ -382,6 +393,7 @@ func (a *app) view() core.Node {
 	}
 	a.actions.Attach(&gameView)
 	a.touch.Attach(&gameView)
+	a.devices.Attach(&gameView)
 	return core.View{
 		Style:    core.Style{FlexGrow: 1, Background: core.RGB(0x10162b)},
 		Children: []core.Node{gameView},

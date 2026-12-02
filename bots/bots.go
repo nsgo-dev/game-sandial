@@ -67,6 +67,8 @@ const (
 	SeriesZoneTime     = "zone_time"
 	// TimerEliteFight runs from entering an elite room until its waves are beaten.
 	TimerEliteFight = "elite_fight"
+	// CounterTutorial is 1 for a run that opened with the tutorial rooms and got through them, and 0 otherwise.
+	CounterTutorial = "tutorial_passed"
 	// CounterMemories counts the memories a run earned.
 	CounterMemories = "memories"
 	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run, and CounterUnlockRuns the runs it took to hold them all, set on the run that did.
@@ -108,12 +110,15 @@ const (
 	echoAll   = "all"
 )
 
+// paramTutorial set to true opens every run of a file with the tutorial rooms, as a player's first run is.
+const paramTutorial = "tutorial"
+
 // paramWeapon names the weapon every run of a file sets out with, which the bot keeps all run: the weapon start option and the weapon's unlock join the unlocks the unlocks param sets. Without it runs set out with the knife.
 const paramWeapon = "weapon"
 
 // unlocksOf returns the unlocks cfg's bot params set for the content c.
 func unlocksOf(c *content.Content, cfg *playtest.Config) (sim.Unlocks, error) {
-	u := sim.Unlocks{All: cfg.Bot.Params[paramUnlocks] == unlocksAll}
+	u := sim.Unlocks{All: cfg.Bot.Params[paramUnlocks] == unlocksAll, Tutorial: cfg.Bot.Params[paramTutorial] == true}
 	id, _ := cfg.Bot.Params[paramWeapon].(string)
 	if id == "" || id == c.Player.StartWeapon {
 		return u, nil
@@ -185,7 +190,7 @@ func NewSim(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (
 	return newSim(content.Default(), seed, src, metrics, sim.Unlocks{}, 0, nil)
 }
 
-// newSim is NewSim for the content c and the unlocks u, reporting where a run stalls when it is still going after maxSteps, or never when maxSteps is 0, and adding what the run brings back to t unless it is nil.
+// newSim is NewSim for the content c and the unlocks u, reporting where a run stalls when it is still going after maxSteps, or never when maxSteps is 0, and adding what the run brings back to t unless it is nil. It measures the run from its first room past the warm-up or the tutorial, so the time a player chooses to practise leaves the report as it was.
 func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *playtest.Collector, u sim.Unlocks, maxSteps int, t *ledger) (playtest.Sim, error) {
 	run, err := sim.StartWith(c, seed, u)
 	if err != nil {
@@ -221,6 +226,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesSideRooms, "Side rooms entered by type", "rooms", playtest.AggMean, nil)
 	metrics.Count(CounterWeaponChances, 0)
 	metrics.Count(CounterMemories, 0)
+	metrics.Count(CounterTutorial, 0)
 	metrics.Count(CounterSideChest, 0)
 	metrics.Count(CounterSideEvent, 0)
 	metrics.Count(CounterSideChallenge, 0)
@@ -228,13 +234,23 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	judge.weapons = holdsWeapons(c, u)
 	// earned is the parts earned since the last shop, shop the shop the hero is in or "", and shops how many shops each zone has opened.
 	earned, shop, shops := 0, "", map[string]int{}
-	at := place(run.Location())
-	metrics.SetSeries(SeriesEndsByRoom, at, 1)
 	// offered is that the choice or shop on screen has counted as a weapon swap chance.
 	offered := false
-	// zoneAt is the zone the run is in and since the elapsed time it entered it.
-	zoneAt, since := run.Location().ZoneID, time.Duration(0)
-	metrics.AddSeries(SeriesZonesReached, zoneAt, 1)
+	// at is the room the run is in, zoneAt its zone and since the elapsed time it entered it, and origin the elapsed time the run left the practice rooms, which the report measures from.
+	var at, zoneAt string
+	var since, origin time.Duration
+	begin := func() {
+		started = true
+		origin, since = metrics.Elapsed(), metrics.Elapsed()
+		metrics.StartTimer(TimerSurvival)
+		metrics.StartTimer(TimerRunLength)
+		at, zoneAt = place(run.Location()), run.Location().ZoneID
+		metrics.SetSeries(SeriesEndsByRoom, at, 1)
+		metrics.AddSeries(SeriesZonesReached, zoneAt, 1)
+		if run.Tutorial() {
+			metrics.Count(CounterTutorial, 1)
+		}
+	}
 
 	// held counts the steps the run has held each weapon, which the time series takes as it ends.
 	held := map[string]int{}
@@ -252,17 +268,24 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 
 	step := func(time.Duration) {
 		src.Step()
+		wasGrounded := run.Hero().Grounded
+		run.Step(sim.ReadInput(src))
+		if !started && run.Practising() {
+			if maxSteps > 0 && metrics.Step() == maxSteps-1 {
+				h := run.Hero()
+				x, y := h.Box.Center()
+				metrics.Event(EventStall, float64(x), float64(y), stall(run))
+				metrics.AddSeries(SeriesStallsByRoom, place(run.Location()), 1)
+			}
+			return
+		}
+		if !started {
+			begin()
+		}
 		if w := run.Weapon().ID; held[w] == 0 {
 			order = append(order, w)
 		}
 		held[run.Weapon().ID]++
-		if !started {
-			started = true
-			metrics.StartTimer(TimerSurvival)
-			metrics.StartTimer(TimerRunLength)
-		}
-		wasGrounded := run.Hero().Grounded
-		run.Step(sim.ReadInput(src))
 		if h := run.Hero(); wasGrounded && !h.Grounded && h.VY < 0 {
 			x, y := h.Box.Center()
 			metrics.Event("jump", float64(x), float64(y), "")
@@ -355,7 +378,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				pieces := e.Target[strings.LastIndexByte(e.Target, '/')+1:]
 				name := tierTimer(pieces)
 				if _, done := metrics.Timer(name); !done {
-					metrics.RecordTimer(name, metrics.Elapsed())
+					metrics.RecordTimer(name, metrics.Elapsed()-origin)
 					metrics.AddSeries(SeriesTierZones, pieces+" in "+run.Location().ZoneID, 1)
 				}
 				judge.tier(pieces)

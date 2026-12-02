@@ -147,8 +147,11 @@ func (r *Run) snapshot(newZone bool) Save {
 // routeKeys names each room of route by its kind and encounter, with its side branch after a slash.
 func routeKeys(route []Stop) []string {
 	key := func(s *Stop) string {
-		if s.Encounter != nil {
+		switch {
+		case s.Encounter != nil:
 			return s.Kind.String() + ":" + s.Encounter.ID
+		case s.Lesson != nil:
+			return s.Kind.String() + ":" + s.Lesson.ID
 		}
 		return s.Kind.String()
 	}
@@ -168,7 +171,7 @@ func Resume(c *content.Content, s Save) (*Run, error) {
 	if err != nil {
 		return nil, fmt.Errorf("sim: the save's echo tier: %w", err)
 	}
-	route, err := Route(c, s.Seed)
+	route, err := RouteFor(c, s.Seed, s.Unlocks.Tutorial)
 	if err != nil {
 		return nil, err
 	}

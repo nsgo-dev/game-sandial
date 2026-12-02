@@ -38,6 +38,8 @@ type Observation struct {
 	// Parts is the parts the HUD shows held, and Tags the progress it shows of each tag held, while a choice or shop is open.
 	Parts int
 	Tags  []sim.TagProgress
+	// Lesson is what the prompts of a tutorial room ask, with what is done ticked off, or nil outside one.
+	Lesson *sim.Lesson
 }
 
 // observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
@@ -46,6 +48,7 @@ type observer struct {
 	obs    Observation
 	choice sim.Choice
 	shop   sim.Shop
+	lesson sim.Lesson
 }
 
 func (o *observer) observe() *Observation {
@@ -55,7 +58,11 @@ func (o *observer) observe() *Observation {
 	ob.View = view(r)
 	ob.Weapon = r.Weapon()
 	ob.Reach = float32(ob.Weapon.Reach)
-	ob.Choice = nil
+	ob.Choice, ob.Lesson = nil, nil
+	if l, ok := r.Lesson(); ok {
+		o.lesson = l
+		ob.Lesson = &o.lesson
+	}
 	if ch, ok := r.Choice(); ok {
 		o.choice = ch
 		ob.Choice = &o.choice

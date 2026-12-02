@@ -127,6 +127,12 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 			}
 			continue
 		}
+		if name == paramTutorial {
+			if _, ok := v.(bool); !ok {
+				return nil, fmt.Errorf("bots: %s param %s must be true or false", Profile, paramTutorial)
+			}
+			continue
+		}
 		if name == paramWeapon {
 			id, ok := v.(string)
 			if !ok || id == "" {
@@ -243,7 +249,9 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	var dash int
 	dodge, dash = b.wantDodge(obs, dt)
 	move, aim, jump, attack, skill = b.fight(obs)
-	if m, j, ok := b.rise(obs); ok {
+	if m, a, j, at, s, ok := b.practise(obs); ok {
+		move, aim, jump, attack, skill = m, a, j, at, s
+	} else if m, j, ok := b.rise(obs); ok {
 		move, aim, jump, attack, skill = m, 0, j, false, false
 	} else if m, ok := b.cover(obs.Hero.Box); ok {
 		move, aim, attack, skill = m, 0, false, false

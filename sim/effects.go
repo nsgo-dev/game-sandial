@@ -266,6 +266,10 @@ func (r *Run) defeat(e *enemy, source string) {
 	if e.rust > 0 {
 		drop += b.count("parts_on_rusted_kill")
 	}
+	if r.Practising() {
+		// What the practice rooms send is for learning on, so skipping them costs nothing.
+		drop = 0
+	}
 	parts := r.gain(float64(drop))
 	r.events = append(r.events, Event{Kind: EventDefeat, Parts: parts, Source: source, Target: e.row.ID})
 	if e.row.Behavior == content.BehaviorSpore {
