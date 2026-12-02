@@ -73,6 +73,12 @@ They are in [art/common](../art/common/README.md#effects).
 
 They are in [art/ui](../art/ui/README.md).
 
-## 10. Store
+## 10. Starting place, passages and logo
+
+- The starting place at dawn: parallax layers, tiles, the fire, the pack, the sundial, the memory keeper, and Ilo asleep and waking, in [art/hub](../art/hub/README.md).
+- A rest passage at each zone boundary, showing the next zone in the distance, in [art/passages](../art/passages/README.md).
+- The 沙晷 / Sandial logo, in [art/ui](../art/ui/README.md#logo).
+
+## 11. Store
 
 - App icon and store screenshots, made near release.
