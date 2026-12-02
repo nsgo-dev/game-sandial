@@ -85,6 +85,10 @@ type Boss struct {
 	Width  int `table:"width"`
 	Height int `table:"height"`
 	Aloft  int `table:"aloft"`
+	// ContactDamage is what touching the hurtbox deals while it is down within reach, FootContactDamage touching the surveyor's foot at rest and ArmContactDamage touching one of the floodgate's arms slammed down on the ground; each stays below every move's damage.
+	ContactDamage     int `table:"contactDamage"`
+	FootContactDamage int `table:"footContactDamage"`
+	ArmContactDamage  int `table:"armContactDamage"`
 	// TowerWidth and TowerHeight are the frame the hurtbox hangs in, the lighthouse or the tripod, standing on the ground.
 	TowerWidth  int `table:"towerWidth"`
 	TowerHeight int `table:"towerHeight"`
@@ -295,6 +299,9 @@ func (b *Boss) validate() error {
 	if b.Opening < 0 {
 		return cellf("opening", "set it to zero or a positive duration such as 2s", "opening %v is negative", b.Opening)
 	}
+	if err := b.checkContact(); err != nil {
+		return err
+	}
 	if b.TowerWidth < b.Width || b.TowerHeight < b.Aloft+b.Height {
 		return cellf("towerHeight", "make the tower wide and tall enough to hang the bell in", "a %d × %d tower cannot hold a %d × %d bell %d up", b.TowerWidth, b.TowerHeight, b.Width, b.Height, b.Aloft)
 	}
@@ -452,6 +459,36 @@ func (b *Boss) validateSundial() error {
 		}
 		if !slices.Contains(h.pattern, h.anchor) {
 			return cellf(h.field, "include "+h.anchor+", after which the heart is open to hits", "the hour never opens the heart to hits after %s", h.after)
+		}
+	}
+	return nil
+}
+
+// checkContact refuses contact damage that is negative or not below the damage of every move of the boss, the shadow's drain aside.
+func (b *Boss) checkContact() error {
+	var moves []int
+	switch b.Behavior {
+	case BossTideBell:
+		moves = []int{b.WaveDamage, b.PourDamage}
+	case BossSurveyor:
+		moves = []int{b.ScanDamage, b.TriangulateDamage, b.StompDamage}
+	case BossFloodgate:
+		moves = []int{b.SlamDamage, b.GateDamage}
+	case BossCanopy:
+		moves = []int{b.SweepDamage, b.RootDamage, b.ScatterDamage}
+	case BossSundial:
+		moves = []int{b.GnomonDamage, b.LightDamage, b.MarkDamage}
+	}
+	least := slices.Min(moves)
+	for _, c := range []struct {
+		field string
+		v     int
+	}{{"contactDamage", b.ContactDamage}, {"footContactDamage", b.FootContactDamage}, {"armContactDamage", b.ArmContactDamage}} {
+		if c.v < 0 {
+			return cellf(c.field, "set it to zero or more", "%s %d is negative", c.field, c.v)
+		}
+		if least > 0 && c.v >= least {
+			return cellf(c.field, "keep it below the damage of every move", "%s %d is not below the weakest move's %d", c.field, c.v, least)
 		}
 	}
 	return nil

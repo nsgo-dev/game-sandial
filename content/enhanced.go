@@ -53,6 +53,7 @@ func (e *Enhancement) enhance(base *Enemy) Enemy {
 	out.Enhanced = true
 	out.Health = int(math.Round(float64(base.Health) * e.Health))
 	out.Damage = int(math.Round(float64(base.Damage) * e.Damage))
+	out.ContactDamage = int(math.Round(float64(base.ContactDamage) * e.Damage))
 	out.Speed = int(math.Round(float64(base.Speed) * e.Speed))
 	out.AttackInterval = time.Duration(math.Round(float64(base.AttackInterval) * e.Interval))
 	out.Pack = base.Pack + e.Pack

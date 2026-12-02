@@ -251,7 +251,7 @@ func TestTheReflectingSlabSendsShotsBack(t *testing.T) {
 	drone := r.enemies[0]
 	reflected := 0
 	for range 1000 {
-		r.vitals.health = r.vitals.maxHealth
+		r.vitals.health, r.vitals.recoverLeft = r.vitals.maxHealth, 0
 		before := drone.health
 		r.hurt(Attack{Damage: 5, Source: drone.source(), from: drone})
 		if drone.health < before {
@@ -265,6 +265,7 @@ func TestTheReflectingSlabSendsShotsBack(t *testing.T) {
 		t.Fatalf("%d of 1000 shots reflected, want about 30%%", reflected)
 	}
 	flea := &enemy{row: &content.Enemy{Behavior: content.BehaviorLeap}}
+	r.vitals.recoverLeft = 0
 	r.hurt(Attack{Damage: 5, from: flea})
 	if r.vitals.health == r.vitals.maxHealth && r.shells == 0 {
 		t.Fatal("a leap was reflected")

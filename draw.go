@@ -673,9 +673,9 @@ func drawExit(d *core.Drawing, b physics.Box, open bool, g grade) {
 	d.Stroke()
 }
 
-// drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it, faded while a dodge makes it invulnerable.
+// drawHero draws the placeholder hero over its collision box: a cloaked body, a hooded head and a scarf trailing behind it, faded while a dodge makes it invulnerable and flickering while it recovers from a hit.
 func drawHero(d *core.Drawing, h sim.Hero, w *content.Weapon, g grade) {
-	if h.Invulnerable {
+	if h.Invulnerable || h.Recover > 0 && h.Recover/4%2 == 1 {
 		d.Save()
 		d.SetAlpha(0.45)
 		defer d.Restore()

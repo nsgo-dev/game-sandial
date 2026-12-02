@@ -102,7 +102,10 @@ type arrow struct {
 	pierce, air  bool
 	boost        float64
 	// dir is the side it knocks foes toward.
-	dir    int
+	dir int
+	// bounce marks a down shot, which bounces the hero off what it strikes within the bounce reach below from, the height it was loosed at.
+	bounce bool
+	from   float32
 	struck []bool
 	volley
 }
@@ -492,7 +495,7 @@ func (r *Run) loose() {
 	r.arrows = append(r.arrows, arrow{
 		live: true, x: cx, y: cy, dir: s.dir, vx: dx * speed, vy: dy * speed, left: float32(reach), size: float32(size),
 		damage: dmg, knockback: kb, stop: r.weapon.hitStop[s.hit], source: w.ID, air: s.air,
-		struck: make([]bool, r.foes()),
+		struck: make([]bool, r.foes()), bounce: s.aim == AimDown, from: cy,
 	})
 }
 

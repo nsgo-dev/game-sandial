@@ -383,7 +383,7 @@ func (r *Run) slow(e *enemy, by float64, n int) {
 	}
 }
 
-// hurt resolves a on the hero: a dodge avoids it, a salt shell stops it, and otherwise it takes health after the relics that cut damage taken.
+// hurt resolves a on the hero: a dodge avoids it, the recovery after the last hit ignores it, a salt shell stops it, and otherwise it takes health after the relics that cut damage taken.
 func (r *Run) hurt(a Attack) {
 	v, b := &r.vitals, &r.build
 	if v.health <= 0 {
@@ -403,7 +403,11 @@ func (r *Run) hurt(a Attack) {
 		}
 		return
 	}
-	if a.from != nil && a.from.row.Behavior == content.BehaviorShoot {
+	if v.recoverLeft > 0 && !a.tick {
+		// Recovering from the last hit, the hero ignores this one.
+		return
+	}
+	if a.from != nil && !a.contact && a.from.row.Behavior == content.BehaviorShoot {
 		for _, f := range b.all("reflect_projectiles") {
 			if r.procs.Chance(f.Chance) {
 				r.harm(a.from, a.Damage, SourceReflect)
@@ -418,6 +422,9 @@ func (r *Run) hurt(a Attack) {
 	}
 	if r.shells > 0 {
 		r.shells--
+		if !a.tick {
+			v.recoverLeft = v.recover
+		}
 		r.events = append(r.events, Event{Kind: EventShellBreak, Source: a.Source})
 		for _, f := range b.all("heal_on_shell_break") {
 			r.healFlat(int(f.Amount))

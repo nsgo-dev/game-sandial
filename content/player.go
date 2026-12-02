@@ -20,6 +20,11 @@ type Player struct {
 	// The dodge dashes DashDistance game points at DashSpeed, in game points per second, all within its invulnerable time.
 	DashDistance int     `table:"dashDistance"`
 	DashSpeed    float32 `table:"dashSpeed"`
+	// HurtInvulnerable is how long the hero ignores hits after one lands, so touching an enemy cannot hurt it every step.
+	HurtInvulnerable time.Duration `table:"hurtInvulnerable"`
+	// BounceSpeed is how fast, in game points per second, a down strike landing on something sends the hero up, and BounceShotReach how far below the hero's middle a down shot must land to bounce it.
+	BounceSpeed     float32 `table:"bounceSpeed"`
+	BounceShotReach int     `table:"bounceShotReach"`
 	// AimThreshold is how far up or down, from 0 to 1, the stick must be held for an attack to strike up or down.
 	AimThreshold float32 `table:"aimThreshold"`
 	// StartWeapon is the id of the weapon every run starts with.
@@ -76,7 +81,7 @@ func (p *Player) validate() error {
 	for _, d := range []struct {
 		field string
 		v     time.Duration
-	}{{"dodgeCooldown", p.DodgeCooldown}, {"dodgeInvulnerable", p.DodgeInvulnerable}, {"perfectDodgeWindow", p.PerfectDodgeWindow}} {
+	}{{"dodgeCooldown", p.DodgeCooldown}, {"dodgeInvulnerable", p.DodgeInvulnerable}, {"perfectDodgeWindow", p.PerfectDodgeWindow}, {"hurtInvulnerable", p.HurtInvulnerable}} {
 		if d.v <= 0 {
 			return cellf(d.field, "set it to a positive duration such as 300ms", "%s %v is not positive", d.field, d.v)
 		}
@@ -89,6 +94,9 @@ func (p *Player) validate() error {
 	}
 	if n, _ := p.Dash(); time.Duration(n)*StepDuration > p.DodgeInvulnerable {
 		return cellf("dashSpeed", "raise it or shorten dashDistance", "the dash lasts %v, past dodgeInvulnerable %v, so it would end vulnerable", time.Duration(n)*StepDuration, p.DodgeInvulnerable)
+	}
+	if p.BounceSpeed <= 0 || p.BounceShotReach <= 0 {
+		return cellf("bounceSpeed", "set bounceSpeed and bounceShotReach to positive numbers", "bounce of %v within %d points is not positive", p.BounceSpeed, p.BounceShotReach)
 	}
 	if p.AimThreshold <= 0 || p.AimThreshold > 1 {
 		return cellf("aimThreshold", "set it above 0 and at most 1, such as 0.5", "aimThreshold %v is out of range", p.AimThreshold)

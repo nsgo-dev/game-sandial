@@ -30,6 +30,8 @@ const (
 	// EventUpStrike and EventDownStrike are the hero starting an up or down strike; the tag is the weapon.
 	EventUpStrike   = "up_strike"
 	EventDownStrike = "down_strike"
+	// EventContactHit is the hero hurt by touching an enemy's or boss's body; the tag is the attacker.
+	EventContactHit = "contact_hit"
 	// SeriesAttacksByMove counts the attacks wound up at the hero by attacker and move; SeriesHitsByMove, SeriesDeathsByMove and SeriesDeathsByRoom count hits taken by enemy and move, and deaths by killer and by zone and room.
 	SeriesAttacksByMove = "attacks_by_move"
 	SeriesHitsByMove    = "hits_by_move"
@@ -205,6 +207,9 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.StopTimer(bossTimer(run.Zone().Boss))
 			case e.Kind == sim.EventHurt && e.Source != "":
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
+				if id, ok := strings.CutSuffix(e.Source, "/"+sim.MoveContact); ok {
+					metrics.Event(EventContactHit, float64(x), float64(y), id)
+				}
 			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:
 				earned += e.Parts
 				metrics.Count(CounterPartsEarned, float64(e.Parts))

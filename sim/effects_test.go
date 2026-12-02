@@ -186,6 +186,7 @@ func TestSaltShellsStopHits(t *testing.T) {
 		t.Fatalf("a hit on the shell left %d shells and %d health, want none and the cluster's 5 healed", r.shells, r.vitals.health)
 	}
 	// The pauldron cuts 8%; standing still a second with the pillar cuts 20% more.
+	r.vitals.recoverLeft = 0
 	r.hurt(Attack{Damage: 50, Source: "x"})
 	if r.vitals.health != 9 {
 		t.Fatalf("health %d after a 50 hit, want 46 taken", r.vitals.health)
@@ -193,6 +194,7 @@ func TestSaltShellsStopHits(t *testing.T) {
 	give(t, r, "salt_pillar")
 	r.vitals.health = 100
 	r.still = steps(r.build.first("still_damage_taken").Window)
+	r.vitals.recoverLeft = 0
 	r.hurt(Attack{Damage: 50, Source: "x"})
 	if r.vitals.health != 64 {
 		t.Fatalf("health %d after a 50 hit standing still, want 36 taken", r.vitals.health)

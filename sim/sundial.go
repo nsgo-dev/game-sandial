@@ -368,7 +368,7 @@ func (r *Run) drainShade() {
 	hero := r.body.Bounds()
 	for _, s := range r.shade() {
 		if overlaps(hero, s) {
-			r.hurt(Attack{Damage: b.row.ShadeDamage, Source: b.source(Shade)})
+			r.hurt(Attack{Damage: b.row.ShadeDamage, Source: b.source(Shade), tick: true})
 			return
 		}
 	}

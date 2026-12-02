@@ -53,7 +53,7 @@ func (r *Run) stepFogs() {
 		} else if f.inside++; f.inside >= f.interval {
 			f.inside = 0
 			if !r.vitals.invulnerableNow() {
-				r.hurt(Attack{Damage: f.damage, Source: f.source})
+				r.hurt(Attack{Damage: f.damage, Source: f.source, tick: true})
 			}
 		}
 		kept = append(kept, f)
@@ -97,7 +97,7 @@ func (r *Run) stepGrip(struggle bool) {
 	case g.age >= steps(row.GrabHold):
 		r.release(false)
 	case g.age%steps(row.SqueezeInterval) == 0:
-		r.hurt(Attack{Damage: row.SqueezeDamage, Source: row.ID + "/squeeze", from: g.by})
+		r.hurt(Attack{Damage: row.SqueezeDamage, Source: row.ID + "/squeeze", from: g.by, tick: true})
 	}
 }
 

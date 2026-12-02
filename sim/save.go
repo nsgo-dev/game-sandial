@@ -57,6 +57,8 @@ type SavedHero struct {
 	AirLeft      int     `json:"airLeft"`
 	SpareDodges  int     `json:"spareDodges"`
 	AirJump      bool    `json:"airJump,omitempty"`
+	AirDodge     bool    `json:"airDodge,omitempty"`
+	Recover      int     `json:"recover,omitempty"`
 	PassRestored bool    `json:"passRestored,omitempty"`
 	// How long ago the combo's last hit ended, and where it struck.
 	SwingIdle    int  `json:"swingIdle"`
@@ -92,6 +94,7 @@ func (r *Run) snapshot(newZone bool) Save {
 		Hero: SavedHero{
 			Facing: r.facing, DodgeAge: r.vitals.dodgeAge, SkillAge: r.skillAge, SkillClock: r.skillClock, SinceSkill: r.sinceSkill,
 			Shells: r.shells, Still: r.still, AirLeft: r.airLeft, SpareDodges: r.spareDodges, AirJump: r.airJump, PassRestored: r.passRestored,
+			AirDodge: r.airDodge, Recover: r.vitals.recoverLeft,
 			SwingIdle: r.swing.idle, SwingDir: r.swing.dir, SwingAim: r.swing.aim, SwingAir: r.swing.air, SwingWhirled: r.swing.whirled,
 		},
 		Held: r.held, Buffered: r.buffered,
@@ -182,6 +185,7 @@ func Resume(c *content.Content, s Save) (*Run, error) {
 	h := s.Hero
 	r.facing, r.vitals.dodgeAge, r.skillAge, r.skillClock, r.sinceSkill = h.Facing, h.DodgeAge, h.SkillAge, h.SkillClock, h.SinceSkill
 	r.shells, r.still, r.airLeft, r.spareDodges, r.airJump, r.passRestored = h.Shells, h.Still, h.AirLeft, h.SpareDodges, h.AirJump, h.PassRestored
+	r.airDodge, r.vitals.recoverLeft = h.AirDodge, h.Recover
 	r.swing.idle, r.swing.dir, r.swing.aim, r.swing.air, r.swing.whirled = h.SwingIdle, h.SwingDir, h.SwingAim, h.SwingAir, h.SwingWhirled
 	r.held, r.buffered = s.Held, s.Buffered
 	r.at = s.Room

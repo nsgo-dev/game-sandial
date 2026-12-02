@@ -4,6 +4,7 @@ rows:
     name: 沙蚤
     health: 20
     damage: 6
+    contactDamage: 1
     attackInterval: 1.2s
     windup: 450ms
     speed: 260
@@ -26,6 +27,7 @@ rows:
     shielded: true
     health: 60
     damage: 10
+    contactDamage: 2
     attackInterval: 2s
     windup: 700ms
     speed: 90
@@ -45,6 +47,7 @@ rows:
     name: 拾荒鸟
     health: 30
     damage: 8
+    contactDamage: 1
     attackInterval: 2.5s
     windup: 600ms
     speed: 300
@@ -65,6 +68,7 @@ rows:
     name: 沙鳐
     health: 45
     damage: 12
+    contactDamage: 2
     attackInterval: 3s
     windup: 900ms
     speed: 200
@@ -84,6 +88,7 @@ rows:
     name: 盐晶蜥
     health: 50
     damage: 12
+    contactDamage: 2
     attackInterval: 2.5s
     windup: 800ms
     speed: 200
@@ -104,6 +109,7 @@ rows:
     machine: true
     health: 35
     damage: 8
+    contactDamage: 1
     attackInterval: 1.8s
     windup: 700ms
     speed: 160
@@ -123,6 +129,7 @@ rows:
     name: 盐柱哨兵
     health: 80
     damage: 10
+    contactDamage: 2
     attackInterval: 3s
     windup: 900ms
     speed: 0
@@ -141,6 +148,7 @@ rows:
     name: 镜影
     health: 40
     damage: 10
+    contactDamage: 2
     attackInterval: 2s
     windup: 700ms
     speed: 180
@@ -161,6 +169,7 @@ rows:
     shielded: true
     health: 300
     damage: 18
+    contactDamage: 3
     attackInterval: 2.5s
     windup: 800ms
     speed: 120
@@ -183,6 +192,7 @@ rows:
     machine: true
     health: 120
     damage: 22
+    contactDamage: 3
     attackInterval: 3s
     windup: 1100ms
     speed: 80
@@ -202,6 +212,7 @@ rows:
     name: 峡谷秃鹫
     health: 45
     damage: 10
+    contactDamage: 2
     attackInterval: 2.2s
     windup: 700ms
     speed: 320
@@ -222,6 +233,7 @@ rows:
     name: 崖壁蠕虫
     health: 55
     damage: 12
+    contactDamage: 2
     attackInterval: 2.5s
     windup: 800ms
     speed: 160
@@ -241,6 +253,7 @@ rows:
     name: 失控吊篮
     health: 70
     damage: 16
+    contactDamage: 2
     attackInterval: 3s
     windup: 900ms
     speed: 160
@@ -264,6 +277,7 @@ rows:
     shielded: true
     health: 360
     damage: 20
+    contactDamage: 3
     attackInterval: 2.5s
     windup: 800ms
     speed: 140
@@ -287,6 +301,7 @@ rows:
     machine: true
     health: 15
     damage: 5
+    contactDamage: 1
     attackInterval: 1.6s
     windup: 400ms
     speed: 300
@@ -306,6 +321,7 @@ rows:
     name: 伏击者
     health: 70
     damage: 18
+    contactDamage: 3
     attackInterval: 3s
     windup: 700ms
     speed: 240
@@ -325,6 +341,7 @@ rows:
     name: 孢子菇
     health: 40
     damage: 8
+    contactDamage: 1
     attackInterval: 2.5s
     windup: 800ms
     speed: 60
@@ -349,6 +366,7 @@ rows:
     machine: true
     health: 110
     damage: 10
+    contactDamage: 2
     attackInterval: 3.5s
     windup: 1000ms
     speed: 100
@@ -372,6 +390,7 @@ rows:
     elite: true
     health: 420
     damage: 10
+    contactDamage: 2
     attackInterval: 4s
     windup: 1200ms
     speed: 0
@@ -394,6 +413,7 @@ rows:
     name: 时滞者
     health: 90
     damage: 20
+    contactDamage: 3
     attackInterval: 2.5s
     windup: 800ms
     speed: 0
@@ -414,6 +434,7 @@ rows:
     elite: true
     health: 480
     damage: 24
+    contactDamage: 4
     attackInterval: 2s
     windup: 600ms
     speed: 220
@@ -438,6 +459,7 @@ rows:
     machine: true
     health: 140
     damage: 12
+    contactDamage: 2
     attackInterval: 2.4s
     windup: 700ms
     speed: 260

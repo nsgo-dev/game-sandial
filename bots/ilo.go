@@ -208,6 +208,10 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		move, aim, attack, skill = m, 0, false, false
 	} else if m, ok := b.shadeOut(obs); ok {
 		move, aim, attack, skill = m, 0, false, false
+	} else if m, j, ok := clearParts(obs, move); ok {
+		move, jump, attack, skill = m, j, false, false
+	} else if m, j, ok := b.clearBodies(obs); ok {
+		move, jump, attack, skill = m, j, false, false
 	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move)) || fogAhead(obs, sign(move)) || b.shadeAhead(obs, sign(move))) {
 		move = 0
 	}
@@ -550,9 +554,17 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			move = float32(dir)
 		case strikesUp(obs.Weapon, h.Box, target.box, dx):
 			attack, aim = true, 1
-		case !h.Grounded && strikesDown(obs.Weapon, h.Box, target.box, dx):
-			// From above it also strikes past a shield.
+		case !h.Grounded && strikesDown(obs.Weapon, h.Box, target.box, dx, h.VY):
+			// From above it also strikes past a shield, and drifts over the target to land the next down strike after the bounce.
 			attack, aim = true, -1
+			if dx > abs(h.Box.W-target.box.W)/2+4 {
+				move = float32(dir)
+			}
+		case !h.Grounded && obs.Weapon != nil && target.box.Y >= h.Box.Bottom()-h.Box.H/4 && dx <= (float32(obs.Weapon.DownWidth)+target.box.W)/2:
+			// Falling toward it from above, out of the down strike's reach yet: hold the attack for the down strike, which a strike ahead would hold up.
+			if dx > abs(h.Box.W-target.box.W)/2+4 {
+				move = float32(dir)
+			}
 		case target.box.Bottom() < h.Box.Y && !level(obs.Weapon, hy, target.box) && (ranged || target.view.Behavior == content.BehaviorShoot || target.view.Behavior == content.BehaviorSwoop):
 			// The bow shoots straight up, and an up strike reaches a drone hovering low: get under what flies above.
 			move = float32(dir)
@@ -570,10 +582,13 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 		case shield && gap < reach && obs.Grid != nil && h.Grounded && overhead(obs.Grid, h.Box, target.box):
 			// A ledge over the shield would catch the jump: back off and let it follow into the open.
 			move = float32(-dir)
+		case shield && gap < reach && h.Grounded && gap < jumpGap:
+			// Too close to clear its body on the way up: back off for room to jump.
+			move = float32(-dir)
 		case shield && gap < reach:
+			// Jump onto it and strike down once over it, which gets past the shield and bounces off it.
 			move = float32(dir)
 			jump = h.Grounded
-			attack = !h.Grounded && hy < target.box.Y
 		case shield && ranged, ranged && obs.Grid != nil && !clearShot(obs.Grid, hx, hy, ex, ey):
 			// Ground in the way stops arrows: close in, which jumps what stands in the way.
 			move = float32(dir)
@@ -625,6 +640,78 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	return move, aim, jump, attack, skill
 }
 
+// bodyGap is how near, side to side, the bot lets an enemy's body come before stepping back from it, and jumpGap how far from a shield it must start a jump to clear the body behind it.
+const (
+	bodyGap = 6
+	jumpGap = 40
+)
+
+// touches reports whether t's body, which hurts to touch while it shows, stands level with hero.
+func touches(t *track, hero physics.Box) bool {
+	v := t.view
+	if v.Hidden || v.Still || v.Reflected || v.Aloft || v.Cut || v.Holding {
+		return false
+	}
+	return t.box.Y < hero.Bottom() && hero.Y < t.box.Bottom()
+}
+
+// clearParts returns how to keep the grounded hero, about to move at move, off a boss's foot or arm: step out of one it stands in, and jump one low enough ahead or stop short of a taller one; ok is false while none is near.
+func clearParts(obs *Observation, move float32) (m float32, jump, ok bool) {
+	h := obs.Hero
+	if !h.Grounded || h.Invulnerable {
+		return 0, false, false
+	}
+	hx, _ := h.Box.Center()
+	for _, p := range obs.BossParts {
+		if p.Y >= h.Box.Bottom() || h.Box.Y >= p.Bottom() {
+			continue
+		}
+		px, _ := p.Center()
+		gap := abs(px-hx) - (p.W+h.Box.W)/2
+		away := float32(sign(hx - px))
+		switch {
+		case gap < 0:
+			// Walled in under it, as in a pit its stomp opened, it jumps out.
+			return away, obs.Grid != nil && blocked(obs.Grid, h.Box.Translated(away*4, 0)), true
+		case gap < partGap && move*away < 0 && p.H <= partHurdle:
+			return move, true, true
+		case gap < partGap && move*away < 0:
+			return 0, false, true
+		}
+	}
+	return 0, false, false
+}
+
+// clearBodies returns the way to step the grounded hero out of an enemy's body it touches, whichever enemy it fights, or to jump over it from a wall; ok is false while it touches none.
+func (b *Ilo) clearBodies(obs *Observation) (move float32, jump, ok bool) {
+	h := obs.Hero
+	if !h.Grounded || h.Invulnerable {
+		return 0, false, false
+	}
+	hx, _ := h.Box.Center()
+	near := grow(h.Box, bodyGap)
+	for i := range b.tracks {
+		t := &b.tracks[i]
+		if !t.enemy || !touches(t, h.Box) || !overlaps(near, t.box) {
+			continue
+		}
+		tx, _ := t.box.Center()
+		away := float32(sign(hx - tx))
+		if obs.Grid != nil && blocked(obs.Grid, h.Box.Translated(away*4, 0)) {
+			// Pinned against a wall, it jumps over the body instead.
+			return -away, true, true
+		}
+		return away, false, true
+	}
+	return 0, false, false
+}
+
+// partGap is how near a boss's foot or arm the bot comes before jumping it or stopping, and partHurdle the tallest it jumps.
+const (
+	partGap    = 48
+	partHurdle = 120
+)
+
 // hurdle reports whether a wall or a gap stands ahead of the grounded hero running toward dir, to jump.
 func (b *Ilo) hurdle(obs *Observation, dir int) bool {
 	h := obs.Hero
@@ -669,9 +756,14 @@ func strikesUp(w *content.Weapon, hero, target physics.Box, dx float32) bool {
 	return w != nil && target.Bottom() <= hero.Y+hero.H/4 && target.Bottom() >= hero.Y-float32(w.UpReach) && dx <= (float32(w.UpWidth)+target.W)/2
 }
 
-// strikesDown reports whether w's down strike from hero would meet target, dx across from it.
-func strikesDown(w *content.Weapon, hero, target physics.Box, dx float32) bool {
-	return w != nil && target.Y >= hero.Bottom()-hero.H/4 && target.Y <= hero.Bottom()+float32(w.DownReach) && dx <= (float32(w.DownWidth)+target.W)/2
+// strikesDown reports whether w's down strike from hero, falling at vy, would meet target, dx across from it, once its windup has run.
+func strikesDown(w *content.Weapon, hero, target physics.Box, dx, vy float32) bool {
+	if w == nil {
+		return false
+	}
+	// It starts early enough for the strike to come out before the hero falls onto what it strikes, allowing a few steps for the press.
+	fall := max(vy, 0) * float32((w.Windup + 3*sim.StepDuration).Seconds())
+	return target.Y >= hero.Bottom()-hero.H/4 && target.Y <= hero.Bottom()+float32(w.DownReach)+fall && dx <= (float32(w.DownWidth)+target.W)/2
 }
 
 // clearShot reports whether an arrow from x0, y0 to x1, y1 meets no solid ground on the way.

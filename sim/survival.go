@@ -87,6 +87,8 @@ const (
 	EventPhase
 	// EventHeld is Source, the sundial's stop of time, holding the hero.
 	EventHeld
+	// EventBounce is the hero's down strike, Source its weapon, landing on something and bouncing the hero up.
+	EventBounce
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -162,6 +164,8 @@ func (k EventKind) String() string {
 		return "boss_phase"
 	case EventHeld:
 		return "held"
+	case EventBounce:
+		return "bounce"
 	}
 	return "unknown"
 }
@@ -184,8 +188,9 @@ type Event struct {
 type Attack struct {
 	Damage int
 	Source string
-	// from is the enemy that struck, for the relics that answer it, or nil.
-	from *enemy
+	// from is the enemy that struck, for the relics that answer it, or nil; contact reports its body touching the hero rather than a move, and tick a fog, hold or shadow draining health over time, which neither waits for nor starts the recovery after a hit.
+	from          *enemy
+	contact, tick bool
 }
 
 // vitals are the hero's health and dodge, timed in steps from the player table.
@@ -195,6 +200,8 @@ type vitals struct {
 	cooldown, invulnerable, perfect int
 	// dodgeAge is how many steps ago the last dodge started, or -1 before the first.
 	dodgeAge int
+	// recover is how many steps the hero ignores hits after one lands, and recoverLeft how many of them remain.
+	recover, recoverLeft int
 }
 
 func (v *vitals) dodgeReady() bool { return v.dodgeAge < 0 || v.dodgeAge >= v.cooldown }
@@ -203,6 +210,9 @@ func (v *vitals) invulnerableNow() bool { return v.dodgeAge >= 0 && v.dodgeAge <
 
 // step ages the dodge by one step and starts a new one when dodge was pressed and is off cooldown, reporting whether it did.
 func (v *vitals) step(pressed bool, events []Event) ([]Event, bool) {
+	if v.recoverLeft > 0 {
+		v.recoverLeft--
+	}
 	if v.dodgeAge >= 0 {
 		v.dodgeAge++
 	}
@@ -213,7 +223,7 @@ func (v *vitals) step(pressed bool, events []Event) ([]Event, bool) {
 	return events, false
 }
 
-// hit resolves a on the hero: a dodge in its invulnerable time avoids it, perfectly when it started within the perfect window, and otherwise it takes health.
+// hit resolves a on the hero: a dodge in its invulnerable time avoids it, perfectly when it started within the perfect window, and otherwise it takes health and starts the hero's recovery.
 func (v *vitals) hit(a Attack, events []Event) []Event {
 	if v.health <= 0 {
 		return events
@@ -227,6 +237,9 @@ func (v *vitals) hit(a Attack, events []Event) []Event {
 	}
 	dmg := min(max(a.Damage, 0), v.health)
 	v.health -= dmg
+	if !a.tick {
+		v.recoverLeft = v.recover
+	}
 	events = append(events, Event{Kind: EventHurt, Damage: dmg, Source: a.Source})
 	if v.health == 0 {
 		events = append(events, Event{Kind: EventDeath, Source: a.Source})

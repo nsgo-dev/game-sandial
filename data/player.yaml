@@ -4,6 +4,9 @@ rows:
     dodgeCooldown: 1s
     dodgeInvulnerable: 300ms
     perfectDodgeWindow: 150ms
+    hurtInvulnerable: 1s
+    bounceSpeed: 860
+    bounceShotReach: 200
     dashDistance: 88
     dashSpeed: 1100
     aimThreshold: 0.5
