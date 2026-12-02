@@ -23,12 +23,14 @@ What the art team delivers for the first release, in the order development needs
 ## 2. Protagonist
 
 - Ilo, in the look of [art/characters/ilo](../art/characters/ilo/README.md), drawn at game size: idle, run, jump (take-off, air, landing), dash, hurt, death.
-- Attack, up strike, air down strike and skill animations for each of the six weapons: salvage knife, survey pole, longbow, wreck hammer, hook chain, gnomon blade. The first three weapons are in [art/characters/ilo/frames](../art/characters/ilo/README.md#animation-frames).
+- Attack, up strike, air down strike and skill animations for each of the six weapons: salvage knife, survey pole, longbow, wreck hammer, hook chain, gnomon blade. They are in [art/characters/ilo/frames](../art/characters/ilo/README.md#animation-frames).
 
 ## 3. Weapons and projectiles
 
 - Six weapon icons.
 - Boomerang knife, arrow, piercing arrow, shockwave, flying hook and chain, gnomon afterimage.
+
+The icons are in [art/ui](../art/ui/README.md#icons), the projectiles and afterimage in [art/common](../art/common/README.md).
 
 ## 4. Enemies
 
@@ -55,15 +57,21 @@ The wind-sand coast's are in [art/zones/coast](../art/zones/coast/README.md#scen
 - Shop, camp, chest, challenge gate, branch markers on the route.
 - Event characters and the faint figures of the old civilization.
 
+All but the faint figures are in [art/common](../art/common/README.md#rooms), the route markers in [art/ui](../art/ui/README.md#icons).
+
 ## 8. Status effects
 
 - Hit spark, slow, rust stacks, salt shell, quicksand, sandstorm, poison fog.
+
+They are in [art/common](../art/common/README.md#effects).
 
 ## 9. Interface
 
 - Health bar, skill cooldown, six tag icons with progress, 60 relic icons, parts and memories icons.
 - Touch stick and four buttons (attack, jump, dodge, skill).
 - Relic choice cards, shop, route map, results and death review, codex, main menu, pause and settings.
+
+They are in [art/ui](../art/ui/README.md).
 
 ## 10. Store
 

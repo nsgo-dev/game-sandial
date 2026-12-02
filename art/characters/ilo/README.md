@@ -30,6 +30,8 @@ In game she stands about 176 px tall at 4K: an 84-point body plus hair and goggl
 
 She faces right in every frame; the game mirrors her to face left. The movement frames show her empty-handed with the knife sheathed, and each weapon appears only in its own attack and skill frames. Thrown blades, arrows, sparks and dust are separate assets, and wind-ups are signalled by code, so the frames carry none of them.
 
+The wreck hammer, hook chain and gnomon blade follow the same rules. Their weapons look as in [the weapon icons](../../ui/README.md#icons). Each has a `-bounce` animation, the rebound after a down strike lands, holding its last frame while she rises. The hook chain's frames hold only the chain near her hand; the flying hook and the chain out to it are [projectiles](../../common/README.md#projectiles). The gnomon blade's four-hit combo plays `attack1`, `attack2`, `attack1`, then `attack3` as the finisher. Its skill, `gnomon-echo`, is the pose she leaves the afterimage in; the afterimage itself is a [separate asset](../../common/README.md#effects).
+
 All frames of an animation share one canvas and one pivot, given in pixels from the top left: at the line her feet stand on for grounded animations, and at her hips for the air strikes. Timings follow the windup, active and interval times in `data/weapons.yaml` and `data/player.yaml`; "hold" keeps the frame until the state ends, such as the fall of a jump. The game reads this table from `data/animations.yaml`, so a change here goes there too.
 
 | Animation | Canvas | Pivot | Frame times (ms) |
@@ -57,3 +59,20 @@ All frames of an animation share one canvas and one pivot, given in pixels from 
 | `bow-down` | 104 × 156 | 36, 80 | 60, 60, 180 |
 | `bow-charge` | 120 × 184 | 47, 179 | 150, 200, hold until release |
 | `bow-release` | 120 × 184 | 47, 179 | 50, 200 |
+| `hammer-attack` | 176 × 191 | 71, 183 | 200, 150, 100, 250 |
+| `hammer-up` | 183 × 198 | 82, 190 | 250, 100, 250 |
+| `hammer-down` | 196 × 237 | 78, 124 | 250, 100, 250 |
+| `hammer-bounce` | 153 × 165 | 71, 89 | 80, hold |
+| `hammer-slam` | 232 × 216 | 113, 184 | 150, 200, 100, 300 |
+| `chain-attack` | 205 × 157 | 67, 150 | 160, 90, 200 |
+| `chain-up` | 176 × 200 | 55, 194 | 160, 90, 200 |
+| `chain-down` | 177 × 196 | 67, 100 | 160, 90, 200 |
+| `chain-bounce` | 139 × 178 | 66, 89 | 80, hold |
+| `chain-hook` | 253 × 195 | 68, 187 | 100, hold, 150 |
+| `gnomon-attack1` | 135 × 157 | 55, 152 | 40, 100 |
+| `gnomon-attack2` | 145 × 156 | 64, 148 | 40, 100 |
+| `gnomon-attack3` | 176 × 140 | 81, 132 | 60, 60, 150 |
+| `gnomon-up` | 114 × 194 | 61, 186 | 40, 50, 100 |
+| `gnomon-down` | 135 × 177 | 62, 100 | 40, 50, 100 |
+| `gnomon-bounce` | 127 × 173 | 62, 85 | 80, hold |
+| `gnomon-echo` | 110 × 172 | 55, 164 | 100, 200, 150 |
