@@ -54,9 +54,14 @@ func fightSundial(t *testing.T, run *sim.Run, limit int, log func(step int, b si
 	return fight
 }
 
-// TestIloBeatsTheSundialThroughItsHours lets the skilled bot fight a sundial of a quarter of its health with the starting knife: it should pass every hour and clear the run.
+// TestIloBeatsTheSundialThroughItsHours lets the skilled bot fight a sundial of a quarter of its health, whose moves hit a quarter softer, with the starting knife and no relics: it should pass every hour and clear the run. The test checks the bot reads each hour, so it softens the sundial for the relics a run would hold rather than follow its tuning.
 func TestIloBeatsTheSundialThroughItsHours(t *testing.T) {
-	run := sundialArena(t, 1, func(b *content.Boss) { b.Health /= 4 })
+	run := sundialArena(t, 1, func(b *content.Boss) {
+		b.Health /= 4
+		for _, d := range []*int{&b.GnomonDamage, &b.LightDamage, &b.MarkDamage} {
+			*d = *d * 3 / 4
+		}
+	})
 	hours := map[sim.Hour]bool{}
 	fightSundial(t, run, 10*60*sim.StepRate, func(_ int, b sim.Boss) { hours[b.Hour] = true })
 	if run.State() != sim.Cleared || len(hours) != 3 {

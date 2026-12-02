@@ -67,7 +67,7 @@ rows:
     name: 长弓
     text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭
     attack: arrow
-    damage: [12]
+    damage: [13]
     knockback: [60]
     hitStop: [20ms]
     attackInterval: 300ms
@@ -77,11 +77,11 @@ rows:
     comboEndLag: 0s
     reach: 900
     hitHeight: 20
-    upDamage: 12
+    upDamage: 13
     upKnockback: 60
     upReach: 900
     upWidth: 20
-    downDamage: 12
+    downDamage: 13
     downKnockback: 60
     downReach: 700
     downWidth: 20

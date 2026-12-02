@@ -5,7 +5,7 @@ scope:
   scene: coast
   template: platformer2d
 runs:
-  count: 100
+  count: 1000
   seedStart: 1
   rate: 60
   maxDuration: 45m0s
@@ -263,9 +263,9 @@ metrics:
   - name: unlock_runs
     label: Runs to unlock everything
     measure:
-      kind: counter
+      kind: timer
       key: unlock_runs
-      aggregate: max
+      aggregate: mean
   - name: hurt
     label: Hits taken
     measure:

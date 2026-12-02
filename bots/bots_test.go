@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -18,9 +19,10 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the novice, the skilled bot taking relics at random and the skilled bot with everything unlocked.
+// The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the skilled bot's quick check, the novice, the skilled bot taking relics at random and the skilled bot with everything unlocked.
 const (
 	skilledPath = "../" + playtest.FileName
+	quickPath   = "../playtest.quick.yaml"
 	novicePath  = "../playtest.novice.yaml"
 	randomPath  = "../playtest.random.yaml"
 	allPath     = "../playtest.all-unlocked.yaml"
@@ -69,10 +71,30 @@ func load(t *testing.T, path string, count int) (*playtest.Config, []byte) {
 	return cfg, encoded
 }
 
+// TestTheQuickFileIsTheSkilledFileWithFewerRuns checks that the quick check plays the skilled file's bot and measures its metrics, fewer runs judged only on the goals of the skilled file it holds, so the two never drift apart.
+func TestTheQuickFileIsTheSkilledFileWithFewerRuns(t *testing.T) {
+	t.Parallel()
+	full, _ := load(t, skilledPath, 1)
+	quick, _ := load(t, quickPath, 1)
+	if !reflect.DeepEqual(quick.Scope, full.Scope) || !reflect.DeepEqual(quick.Bot, full.Bot) || len(quick.Metrics) != len(full.Metrics) {
+		t.Fatalf("%s plays another bot or measures other metrics than %s", quickPath, skilledPath)
+	}
+	for i, m := range quick.Metrics {
+		f := full.Metrics[i]
+		if m.Goal != nil && !reflect.DeepEqual(m.Goal, f.Goal) {
+			t.Errorf("%s judges %s on a goal %s does not hold", quickPath, m.Name, skilledPath)
+		}
+		m.Goal, f.Goal = nil, nil
+		if !reflect.DeepEqual(m, f) {
+			t.Errorf("%s measures %s unlike %s", quickPath, m.Name, skilledPath)
+		}
+	}
+}
+
 // TestBotReportsAreCanonicalAndDeterministic checks that the playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
 func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
 	t.Parallel()
-	paths := []string{skilledPath, novicePath, randomPath, allPath, echoPath}
+	paths := []string{skilledPath, quickPath, novicePath, randomPath, allPath, echoPath}
 	for _, id := range slices.Sorted(maps.Keys(weaponPaths)) {
 		paths = append(paths, weaponPaths[id])
 	}
@@ -478,7 +500,7 @@ func TestTheUnlocksParamUnlocksEverything(t *testing.T) {
 		path     string
 		unlocked bool
 	}{{skilledPath, false}, {allPath, true}} {
-		cfg, _ := load(t, tc.path, 6)
+		cfg, _ := load(t, tc.path, 12)
 		res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
 		if err != nil {
 			t.Fatal(err)
@@ -500,30 +522,33 @@ func TestTheUnlocksParamUnlocksEverything(t *testing.T) {
 	}
 }
 
-// TestTheReportCountsTheRunsToUnlockEverything plays a profile up from fresh over a file's runs: every run reports the unlocks held, which never fall, and the run that holds them all reports how many runs it took.
+// TestTheReportCountsTheRunsToUnlockEverything plays profiles up from fresh over a file's runs: every run reports the unlocks held, which never fall within a profile, and the run that holds them all reports how many runs it took, after which the next run starts a fresh profile.
 func TestTheReportCountsTheRunsToUnlockEverything(t *testing.T) {
 	t.Parallel()
-	cfg, _ := load(t, allPath, 12)
+	cfg, _ := load(t, allPath, 20)
 	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	held, done := 0.0, 0.0
+	total := float64(len(content.Default().Unlocks))
+	held, start, profiles := 0.0, 0, 0
 	for i, r := range res.Report.Runs {
 		n := r.Counters[CounterUnlocks]
 		if n < held || n == 0 {
 			t.Fatalf("run %d holds %v unlocks after %v", i+1, n, held)
 		}
 		held = n
-		if v := r.Counters[CounterUnlockRuns]; v > 0 {
-			if done > 0 || v != float64(i+1) {
-				t.Fatalf("run %d reports %v runs to unlock everything, after %v", i+1, v, done)
-			}
-			done = v
+		v, done := r.Timers[TallyUnlockRuns]
+		if done != (n == total) || done && v != float64(i+1-start) {
+			t.Fatalf("run %d holds %v of %v unlocks and reports %v runs to hold them all, %d runs into its profile", i+1, n, total, v, i+1-start)
+		}
+		if done {
+			held, start = 0, i+1
+			profiles++
 		}
 	}
-	if total := float64(len(content.Default().Unlocks)); (done > 0) != (held == total) {
-		t.Fatalf("the runs ended holding %v of %v unlocks and reported %v runs to hold them all", held, total, done)
+	if profiles < 2 {
+		t.Fatalf("%d runs completed %d profiles, want a fresh profile after each", len(res.Report.Runs), profiles)
 	}
 }
 

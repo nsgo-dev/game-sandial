@@ -245,9 +245,9 @@ metrics:
   - name: unlock_runs
     label: Runs to unlock everything
     measure:
-      kind: counter
+      kind: timer
       key: unlock_runs
-      aggregate: max
+      aggregate: mean
   - name: hurt
     label: Hits taken
     measure:

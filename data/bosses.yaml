@@ -4,7 +4,7 @@ rows:
     name: 潮钟
     behavior: tide_bell
     machine: true
-    health: 850
+    health: 930
     width: 150
     height: 130
     contactDamage: 2
@@ -166,7 +166,7 @@ rows:
     rest: 1200ms
     heartOpen: 3s
     gnomonWindup: 1200ms
-    gnomonDamage: 16
+    gnomonDamage: 21
     gnomonSpeed: 420
     gnomonWidth: 60
     gnomonHeight: 60
@@ -182,13 +182,13 @@ rows:
     litSpots: 3
     litWidth: 240
     lightWindup: 1000ms
-    lightDamage: 18
+    lightDamage: 23
     lightRows: 3
     lightWidth: 140
     lightSpacing: 420
     lightTime: 300ms
     marksWindup: 1100ms
-    markDamage: 10
+    markDamage: 13
     marks: 7
     markSize: 36
     markSpeed: 900
