@@ -44,7 +44,7 @@ const (
 
 // Content is everything a run is built from.
 type Content struct {
-	// Room is the room a run sets out from, where the hero learns the moves on dummies and the zone's enemies.
+	// Room is the room a run of one room plays, where tests try the moves on dummies and the zone's enemies.
 	Room     *Room
 	Player   Player
 	Movement platformer.Config
@@ -74,6 +74,8 @@ type Content struct {
 	// Tiers are the echo tiers, from echo 1 up, and Echo what those up to the run's tier change that the tables do not hold, as AtEcho sets it.
 	Tiers []Tier
 	Echo  Echo
+	// Lessons are the tutorial rooms a player's first run opens with, in order.
+	Lessons []Lesson
 	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
 	Layouts map[string]*Room
 	// baseEnemies is how many of Enemies come from enemies.yaml.
@@ -156,6 +158,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Tiers, err = loadRows[Tier](l, DifficultyFile); err != nil {
+		return nil, err
+	}
+	if c.Lessons, err = loadRows[Lesson](l, LessonsFile); err != nil {
 		return nil, err
 	}
 	c.Echo = Echo{DamageTaken: 1}

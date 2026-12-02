@@ -158,7 +158,7 @@ func (p *Profile) unlocks(c *content.Content) Unlocks {
 	return u
 }
 
-// Unlocks returns what p adds to its next run: the unlocks it holds that the content still has, the start options picked of those and the echo tier picked.
+// Unlocks returns what p adds to its next run: the unlocks it holds that the content still has, the start options picked of those, the echo tier picked and, before any run has ended, the tutorial.
 func (p *Profile) Unlocks(c *content.Content) Unlocks {
 	u := p.unlocks(c)
 	weapon := false
@@ -172,5 +172,6 @@ func (p *Profile) Unlocks(c *content.Content) Unlocks {
 		u.Weapon = p.Weapon
 	}
 	u.Echo = min(max(p.Tier, 0), p.TopEcho(c))
+	u.Tutorial = p.Runs == 0
 	return u
 }
