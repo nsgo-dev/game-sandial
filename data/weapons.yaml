@@ -3,7 +3,7 @@ rows:
   - id: dagger
     name: 拾遗刀
     text: 短刀快速三连。技能回旋投刃：向后跳开，同时掷出回旋刀，飞出后再飞回
-    damage: [10, 10, 16]
+    damage: [8, 8, 12]
     knockback: [120, 120, 480]
     hitStop: [40ms, 40ms, 90ms]
     attackInterval: 250ms
@@ -13,16 +13,16 @@ rows:
     comboEndLag: 200ms
     reach: 90
     hitHeight: 80
-    upDamage: 10
+    upDamage: 8
     upKnockback: 120
     upReach: 90
     upWidth: 80
-    downDamage: 12
+    downDamage: 10
     downKnockback: 200
     downReach: 90
     downWidth: 70
     skill: boomerang
-    skillDamage: 25
+    skillDamage: 27
     skillCooldown: 6s
     skillKnockback: 300
     skillHitStop: 60ms
@@ -35,7 +35,7 @@ rows:
   - id: pole
     name: 测杆
     text: 长距离突刺，刺中前方细长的一条。技能撑杆跳：向前高高跃起，落地时刺击地面
-    damage: [12]
+    damage: [21]
     knockback: [200]
     hitStop: [60ms]
     attackInterval: 450ms
@@ -45,11 +45,11 @@ rows:
     comboEndLag: 0s
     reach: 220
     hitHeight: 30
-    upDamage: 12
+    upDamage: 21
     upKnockback: 200
     upReach: 200
     upWidth: 30
-    downDamage: 12
+    downDamage: 21
     downKnockback: 200
     downReach: 160
     downWidth: 30
@@ -67,7 +67,7 @@ rows:
     name: 长弓
     text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭
     attack: arrow
-    damage: [8]
+    damage: [12]
     knockback: [60]
     hitStop: [20ms]
     attackInterval: 300ms
@@ -77,11 +77,11 @@ rows:
     comboEndLag: 0s
     reach: 900
     hitHeight: 20
-    upDamage: 8
+    upDamage: 12
     upKnockback: 60
     upReach: 900
     upWidth: 20
-    downDamage: 8
+    downDamage: 12
     downKnockback: 60
     downReach: 700
     downWidth: 20
@@ -99,7 +99,7 @@ rows:
   - id: hammer
     name: 残骸锤
     text: 慢速重击，能击退敌人、打破盾牌。技能震地：砸地放出左右两道冲击波
-    damage: [28]
+    damage: [32]
     knockback: [700]
     hitStop: [140ms]
     attackInterval: 800ms
@@ -109,11 +109,11 @@ rows:
     comboEndLag: 0s
     reach: 120
     hitHeight: 120
-    upDamage: 28
+    upDamage: 32
     upKnockback: 700
     upReach: 110
     upWidth: 140
-    downDamage: 32
+    downDamage: 36
     downKnockback: 700
     downReach: 120
     downWidth: 140
@@ -130,7 +130,7 @@ rows:
   - id: chain
     name: 钩链
     text: 中距离甩打，能把小型敌人拉到身前。技能飞钩：钩住墙壁或敌人，把自己拉过去
-    damage: [14]
+    damage: [24]
     knockback: [150]
     hitStop: [60ms]
     attackInterval: 500ms
@@ -140,11 +140,11 @@ rows:
     comboEndLag: 0s
     reach: 260
     hitHeight: 40
-    upDamage: 14
+    upDamage: 24
     upKnockback: 150
     upReach: 240
     upWidth: 40
-    downDamage: 14
+    downDamage: 24
     downKnockback: 150
     downReach: 200
     downWidth: 40
@@ -162,7 +162,7 @@ rows:
   - id: gnomon_blade
     name: 晷刃
     text: 拳套近身连打，攻速最快。技能残响：原地留下残影，几秒后残影重复刚才的攻击
-    damage: [6, 6, 6, 10]
+    damage: [8, 8, 8, 14]
     knockback: [60, 60, 60, 260]
     hitStop: [25ms, 25ms, 25ms, 60ms]
     attackInterval: 160ms
@@ -172,11 +172,11 @@ rows:
     comboEndLag: 150ms
     reach: 70
     hitHeight: 70
-    upDamage: 6
+    upDamage: 8
     upKnockback: 80
     upReach: 70
     upWidth: 70
-    downDamage: 7
+    downDamage: 9
     downKnockback: 120
     downReach: 70
     downWidth: 60

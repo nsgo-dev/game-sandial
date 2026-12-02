@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://game.nsgo.dev/schemas/playtest.v1.json
+version: 1
+scope:
+  project: game-test-02
+  scene: coast
+  template: platformer2d
+runs:
+  count: 100
+  seedStart: 1
+  rate: 60
+  maxDuration: 45m0s
+bot:
+  profile: ilo
+  strategy: Skilled player, fights what is in sight, dashes from 90% of read windups on time, follows its main tag, sets out with the gnomon blade and keeps it
+  reactionMin: 180ms
+  reactionMax: 260ms
+  params:
+    build: focus
+    dodgeAccuracy: 0.9
+    dodgeLeadMs: 60
+    mistimeMs: 250
+    readMs: 10000
+    unlocks: fresh
+    weapon: gnomon_blade
+metrics:
+  - name: clear_rate
+    label: Clear rate
+    unit: '%'
+    measure:
+      kind: outcome
+      key: finished
+      aggregate: rate
+    goal:
+      summary: within 10 points of the knife's 47% skilled clear rate
+      source: design.md
+      min: 37
+      max: 57
+  - name: deaths
+    label: Deaths
+    measure:
+      kind: outcome
+      key: failed
+      aggregate: count
+  - name: timeouts
+    label: Timeouts
+    measure:
+      kind: outcome
+      key: timeout
+      aggregate: count
+  - name: survival_time
+    label: Survival time of deaths
+    unit: s
+    measure:
+      kind: timer
+      key: survival
+      aggregate: median
+  - name: run_length
+    label: Run length of clears
+    unit: s
+    measure:
+      kind: timer
+      key: run_length
+      aggregate: median
+  - name: boss_reached
+    label: Runs reaching a boss
+    unit: '%'
+    measure:
+      kind: event
+      key: boss_reached
+      aggregate: rate
+  - name: next_zone
+    label: Runs reaching the next zone
+    unit: '%'
+    measure:
+      kind: event
+      key: zone
+      aggregate: rate
+  - name: hurt
+    label: Hits taken
+    measure:
+      kind: event
+      key: hurt
+      aggregate: mean
+  - name: dodged
+    label: Hits dodged
+    measure:
+      kind: event
+      key: dodged
+      aggregate: mean
+  - name: contact_hits
+    label: Contact hits taken
+    measure:
+      kind: event
+      key: contact_hit
+      aggregate: mean
+  - name: defeated
+    label: Enemies beaten
+    measure:
+      kind: event
+      key: defeat
+      aggregate: mean
+  - name: frame_time
+    label: Frame time
+    unit: ms
+    measure:
+      kind: perf
+      key: frame_ms
+      aggregate: median
+    goal:
+      summary: 16.7 ms at 60 Hz
+      source: game.yaml
+      max: 16.7

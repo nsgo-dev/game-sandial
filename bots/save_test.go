@@ -14,9 +14,12 @@ import (
 // TestResumingAtEveryRoomPlaysOnIdentically plays a bot run, saving it on entering every room, then resumes each save from JSON and plays the recorded input on from there: every step must show what the unbroken run showed, up to the next room's save, which must match the one the unbroken run made, and the last save must end the run the same way.
 func TestResumingAtEveryRoomPlaysOnIdentically(t *testing.T) {
 	t.Parallel()
-	for _, path := range []string{skilledPath, allPath} {
+	for _, path := range []string{skilledPath, allPath, weaponPaths["hammer"]} {
 		cfg, _ := load(t, path, 1)
-		u := unlocksOf(cfg)
+		u, err := unlocksOf(content.Default(), cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 			resumeEveryRoom(t, cfg, cfg.Runs.SeedStart, u)

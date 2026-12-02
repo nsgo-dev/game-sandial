@@ -38,6 +38,10 @@ type Ilo struct {
 	build  string
 	pick   int
 	pushed bool
+	// keep is that it keeps the weapon its file sets out with, passing up every weapon offered.
+	keep bool
+	// mashes is that it presses attack whenever it would strike, even during a hit, as a novice does.
+	mashes bool
 	// read is how long it looks over a reward, event or shop before acting on it, as a player reads the options; readAt is the step the screen on show opened, or -1 off one.
 	read   time.Duration
 	readAt int
@@ -92,7 +96,7 @@ type track struct {
 	ignoreUntil int
 }
 
-// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; unlocks and echo, which SimFor reads for the runs; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; mashPerSecond, how fast it presses dodge to break a hold, 8 by default; and readMs, how long it reads a reward, event or shop before acting, none by default.
+// NewIlo builds the bot from a playtest file's bot section. Params: build, how it picks relics, buildFocus by default; unlocks and echo, which SimFor reads for the runs; weapon, the weapon SimFor sets runs out with, which the bot keeps; attack, attackTimed or attackMashed; dodgeAccuracy, from 0 to 1; dodgeLeadMs, how long before a hit a well-timed dodge starts; mistimeMs, the most a badly timed one is off; invulnerableMs, the dodge's invulnerable time the bot has learned; mashPerSecond, how fast it presses dodge to break a hold, 8 by default; and readMs, how long it reads a reward, event or shop before acting, none by default.
 func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 	b := &Ilo{
 		reactionMin:  cfg.ReactionMin,
@@ -121,6 +125,21 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 			if n, ok := number(v); v != echoAll && (!ok || n < 0 || n > float64(top) || n != math.Trunc(n)) {
 				return nil, fmt.Errorf("bots: %s param %s must be %s or a tier from 0 to %d", Profile, paramEcho, echoAll, top)
 			}
+			continue
+		}
+		if name == paramWeapon {
+			id, ok := v.(string)
+			if !ok || id == "" {
+				return nil, fmt.Errorf("bots: %s param %s must name a weapon", Profile, paramWeapon)
+			}
+			b.keep = true
+			continue
+		}
+		if name == paramAttack {
+			if v != attackTimed && v != attackMashed {
+				return nil, fmt.Errorf("bots: %s param %s must be %s or %s", Profile, paramAttack, attackTimed, attackMashed)
+			}
+			b.mashes = v == attackMashed
 			continue
 		}
 		if name == "build" {
@@ -160,6 +179,13 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 	}
 	return b, nil
 }
+
+// The param attack sets how the bot presses attack: attackTimed, by default, only between hits, so each strikes where it aims then, and attackMashed whenever it would strike, which queues hits as a novice does; a masher also jumps at what flies above only with a thin strike.
+const (
+	paramAttack  = "attack"
+	attackTimed  = "timed"
+	attackMashed = "mashed"
+)
 
 func number(v any) (float64, bool) {
 	switch n := v.(type) {
@@ -234,6 +260,10 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 		move, jump, attack, skill = m, j, false, false
 	} else if move != 0 && (b.shadowAhead(obs.Hero.Box, sign(move)) || b.scanAhead(obs.Hero.Box, sign(move)) || fogAhead(obs, sign(move)) || b.shadeAhead(obs, sign(move))) {
 		move = 0
+	}
+	if obs.Hero.Phase != sim.PhaseNone && !b.mashes {
+		// A press during a hit queues the next one, which then strikes where the stick points when this one ends rather than where the bot aims now.
+		attack = false
 	}
 	if skill && b.waveComing(obs.Hero, dt) {
 		skill = false
@@ -614,22 +644,28 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			move = float32(dir)
 		case gap > obs.Reach*0.75:
 			move = float32(dir)
-		case ranged && gap < kiteGap && h.OnWall != -dir:
+		case ranged && gap < kiteGap && h.OnWall != -dir && target.view.Behavior != content.BehaviorMirror:
 			// The bow shoots on the move: back off from what comes close.
 			move, attack = float32(-dir), true
-		case thin && !ranged && h.Grounded && target.box.Bottom() < hy && !level(obs.Weapon, hy, target.box):
-			// A thin strike passes under what flies above it: jump to strike it level.
+		case !ranged && (!b.mashes || thin) && h.Grounded && target.box.Bottom() < hy && !level(obs.Weapon, hy, target.box):
+			// A strike ahead passes under what flies above it: jump to strike it level. A masher only learns to with a strike too thin to hit anything otherwise.
 			jump = true
 		default:
 			attack = true
 		}
-		skill = h.SkillReady && !shield && skillFits(obs.Weapon, dx, gap, abs(ey-hy))
+		skill = h.SkillReady && !shield && skillFits(obs.Weapon, dx, gap, abs(ey-hy), target.box.W)
 		if skill && obs.Weapon.Skill == content.SkillPoleVault && blocked(obs.Grid, h.Box.Translated(float32(dir)*dx, 0)) {
 			// The vault comes down by the target: not into a wall it bursts from, nor over a drop.
 			skill = false
 		}
-		if skill && obs.Weapon.Skill == content.SkillFlyingHook && obs.Grid != nil && !clearShot(obs.Grid, hx, hy, ex, ey) {
-			skill = false
+		if obs.Weapon != nil && obs.Weapon.Skill == content.SkillFlyingHook && h.SkillReady && !shield {
+			// The hook flies up or up and ahead at what flies above, carrying the hero up to strike it in the air.
+			if side, ok := hookUp(obs.Weapon, abs(ex-hx), hy-ey, target.box); ok && (obs.Grid == nil || clearShot(obs.Grid, hx, hy, ex, ey)) {
+				skill, attack, aim, move = true, false, 1, 0
+				if side {
+					move = float32(dir)
+				}
+			}
 		}
 		if (attack && aim == 0 || skill && (obs.Weapon == nil || obs.Weapon.Skill != content.SkillGroundSlam && obs.Weapon.Skill != content.SkillEcho)) && h.Facing != dir && h.Phase == sim.PhaseNone && !h.Hopping && !h.Charging && !h.Slamming && !h.Hooking {
 			// Attacks and skills go where the hero faces: turn to the target first with a nudge of the stick.
@@ -712,7 +748,8 @@ func (b *Ilo) clearBodies(obs *Observation) (move float32, jump, ok bool) {
 	near := grow(h.Box, bodyGap)
 	for i := range b.tracks {
 		t := &b.tracks[i]
-		if !t.enemy || !touches(t, h.Box) || !overlaps(near, t.box) {
+		if !t.enemy || !touches(t, h.Box) || !overlaps(near, t.box) || t.view.Behavior == content.BehaviorMirror {
+			// A mirror shade keeps to the hero across its water, and stepping out of the water only hides it: stand and fight it.
 			continue
 		}
 		tx, _ := t.box.Center()
@@ -825,25 +862,54 @@ func level(w *content.Weapon, hy float32, box physics.Box) bool {
 // kiteGap is how close the bot lets an enemy come before it backs off shooting with a bow.
 const kiteGap = 220
 
-// skillFits reports whether w's skill would land on an enemy dx across and dy apart from the hero, gap between them: the boomerang, piercing arrow, ground slam and flying hook along the hero's row, the vault where it comes down, and the echo's afterimage on an enemy within the reach of the hits it will repeat.
-func skillFits(w *content.Weapon, dx, gap, dy float32) bool {
+// skillFits reports whether w's skill would land on an enemy tw wide, dx across and dy apart from the hero, gap between them: the boomerang, piercing arrow, ground slam and flying hook along the hero's row, the vault where it comes down, and the echo's afterimage on an enemy within the reach of the hits it will repeat.
+func skillFits(w *content.Weapon, dx, gap, dy, tw float32) bool {
 	if w == nil || dy >= 60 {
 		return false
 	}
 	switch w.Skill {
 	case content.SkillPoleVault:
-		return dx > 120 && dx < 420
+		// It comes down short of the target, whose body it would land on, with the target inside the stab.
+		short := dx - vaultSpan(w) - (tw+heroW)/2
+		return short > vaultClear && short < float32(w.SkillRange)/2-heroW/2
 	case content.SkillPiercingArrow:
 		return gap > 80 && dx < float32(w.SkillRange)/2
 	case content.SkillGroundSlam:
 		return dx < float32(w.SkillRange)*0.85
 	case content.SkillFlyingHook:
-		return gap > 80 && dx < float32(w.SkillRange)*0.85
+		// Along the ground it would pull the hero into the body of what it fights, within the chain's reach anyway: hookUp aims it.
+		return false
 	case content.SkillEcho:
 		return gap < float32(w.Reach)
 	}
 	return dx < 480
 }
+
+// hookUp reports whether w's hook, cast up or, when side, up and ahead, would catch target, dx across and up above the hero.
+func hookUp(w *content.Weapon, dx, up float32, target physics.Box) (side, ok bool) {
+	if up < 60 {
+		return false, false
+	}
+	reach := float32(w.SkillRange) * 0.85
+	half := (float32(w.SkillSize) + min(target.W, target.H)) / 2
+	if dx <= half && up <= reach {
+		return false, true
+	}
+	return true, abs(dx-up)/math.Sqrt2 <= half && (dx+up)/math.Sqrt2 <= reach
+}
+
+// vaultSpan is how far w's vault carries the hero across, landing as high as it set out from, and vaultClear how far short of a target's body the bot lands it.
+func vaultSpan(w *content.Weapon) float32 {
+	return w.SkillHopX * 2 * w.SkillHopY / gravity
+}
+
+const vaultClear = 16
+
+// gravity and heroW are the hero's fall and width, which a player learns by playing.
+var gravity, heroW = func() (float32, float32) {
+	p := content.Default().Player
+	return p.Gravity, float32(p.Width)
+}()
 
 // overhead reports whether a ledge or ground hangs within a jump above the floor from hero across to target, where it would catch a jump over target.
 func overhead(grid physics.TileGrid, hero, target physics.Box) bool {

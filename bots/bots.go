@@ -47,6 +47,13 @@ const (
 	// SeriesWeapons counts the weapons runs swapped to, and SeriesDefeatsByWeapon the enemies beaten by the weapon held, so each weapon's share of the fighting stands out.
 	SeriesWeapons         = "weapons"
 	SeriesDefeatsByWeapon = "defeats_by_weapon"
+	// The series by weapon held tell each weapon's play apart in runs that swap: the runs ending and clearing with it, the time it was held, the hits taken by enemy bodies and by their moves while holding it, and the damage it dealt. Rates per minute divide by the time held.
+	SeriesEndsByWeapon        = "ends_by_weapon"
+	SeriesClearsByWeapon      = "clears_by_weapon"
+	SeriesTimeByWeapon        = "time_by_weapon"
+	SeriesContactHitsByWeapon = "contact_hits_by_weapon"
+	SeriesMoveHitsByWeapon    = "move_hits_by_weapon"
+	SeriesDamageByWeapon      = "damage_by_weapon"
 	// CounterPartsEarned and CounterPartsSpent count the parts a run earned and spent.
 	CounterPartsEarned = "parts_earned"
 	CounterPartsSpent  = "parts_spent"
@@ -99,9 +106,34 @@ const (
 	echoAll   = "all"
 )
 
-// unlocksOf returns the unlocks cfg's bot param sets.
-func unlocksOf(cfg *playtest.Config) sim.Unlocks {
-	return sim.Unlocks{All: cfg.Bot.Params[paramUnlocks] == unlocksAll}
+// paramWeapon names the weapon every run of a file sets out with, which the bot keeps all run: the weapon start option and the weapon's unlock join the unlocks the unlocks param sets. Without it runs set out with the knife.
+const paramWeapon = "weapon"
+
+// unlocksOf returns the unlocks cfg's bot params set for the content c.
+func unlocksOf(c *content.Content, cfg *playtest.Config) (sim.Unlocks, error) {
+	u := sim.Unlocks{All: cfg.Bot.Params[paramUnlocks] == unlocksAll}
+	id, _ := cfg.Bot.Params[paramWeapon].(string)
+	if id == "" || id == c.Player.StartWeapon {
+		return u, nil
+	}
+	for i := range c.Unlocks {
+		row := &c.Unlocks[i]
+		switch {
+		case row.Kind == content.UnlockStart && row.Start == content.StartWeapon:
+			u.Start = append(u.Start, row.ID)
+		case row.Kind == content.UnlockWeapon && row.Weapon == id:
+			u.Weapon = id
+		default:
+			continue
+		}
+		if !u.All && !row.Held() {
+			u.IDs = append(u.IDs, row.ID)
+		}
+	}
+	if u.Weapon == "" || len(u.Start) == 0 {
+		return u, fmt.Errorf("bots: %s param %s: no weapon unlock %q or no weapon start option", Profile, paramWeapon, id)
+	}
+	return u, nil
 }
 
 // echoOf returns the echo tier cfg's bot param sets for the run of seed.
@@ -117,12 +149,16 @@ func echoOf(c *content.Content, cfg *playtest.Config, seed uint64) int {
 // echoTally names the tally of echo tier n's clear rate, such as clear_rate_echo_3; standard is tier 0.
 func echoTally(n int) string { return fmt.Sprintf("%s%d", TallyEchoClear, n) }
 
-// SimFor returns the playtest.SimFactory of cfg: NewSim, with the unlocks and echo tier its bot's params set, and a profile its runs build up in seed order.
+// SimFor returns the playtest.SimFactory of cfg: NewSim, with the unlocks, start weapon and echo tier its bot's params set, and a profile its runs build up in seed order.
 func SimFor(cfg *playtest.Config) playtest.SimFactory {
 	c := content.Default()
+	u, err := unlocksOf(c, cfg)
 	t := &ledger{content: c, runs: len(cfg.Runs.ResolveSeeds())}
 	return func(seed uint64, src replay.ActionSource, metrics *playtest.Collector) (playtest.Sim, error) {
-		u := unlocksOf(cfg)
+		if err != nil {
+			return playtest.Sim{}, err
+		}
+		u := u
 		u.Echo = echoOf(c, cfg, seed)
 		return newSim(c, seed, src, metrics, u, cfg.Runs.MaxSteps(), t)
 	}
@@ -166,6 +202,12 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesTierZones, "Runs filling a set tier first in each zone", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesWeapons, "Weapons swapped to", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesDefeatsByWeapon, "Enemies beaten by weapon held", "enemies", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesEndsByWeapon, "Runs ending by weapon held", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesClearsByWeapon, "Clears by weapon held", "runs", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesTimeByWeapon, "Time holding each weapon", "min", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesContactHitsByWeapon, "Contact hits taken by weapon held", "hits", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesMoveHitsByWeapon, "Move hits taken by weapon held", "hits", playtest.AggSum, nil)
+	metrics.ConfigureSeries(SeriesDamageByWeapon, "Damage dealt by weapon held", "damage", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesZonesReached, "Runs reaching each zone", "runs", playtest.AggSum, nil)
 	metrics.ConfigureSeries(SeriesZoneTime, "Time spent in each zone reached", "s", playtest.AggMean, nil)
 	metrics.ConfigureSeries(SeriesBossesReached, "Runs reaching each boss", "runs", playtest.AggSum, nil)
@@ -189,8 +231,26 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	zoneAt, since := run.Location().ZoneID, time.Duration(0)
 	metrics.AddSeries(SeriesZonesReached, zoneAt, 1)
 
+	// held counts the steps the run has held each weapon, which the time series takes as it ends.
+	held := map[string]int{}
+	order := []string{}
+	end := func(cleared bool) {
+		w := run.Weapon().ID
+		metrics.SetSeries(SeriesEndsByWeapon, w, 1)
+		if cleared {
+			metrics.SetSeries(SeriesClearsByWeapon, w, 1)
+		}
+		for _, id := range order {
+			metrics.SetSeries(SeriesTimeByWeapon, id, float64(held[id])/sim.StepRate/60)
+		}
+	}
+
 	step := func(time.Duration) {
 		src.Step()
+		if w := run.Weapon().ID; held[w] == 0 {
+			order = append(order, w)
+		}
+		held[run.Weapon().ID]++
 		if !started {
 			started = true
 			metrics.StartTimer(TimerSurvival)
@@ -253,7 +313,12 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.AddSeries(SeriesHitsByMove, e.Source, 1)
 				if id, ok := strings.CutSuffix(e.Source, "/"+sim.MoveContact); ok {
 					metrics.Event(EventContactHit, float64(x), float64(y), id)
+					metrics.AddSeries(SeriesContactHitsByWeapon, run.Weapon().ID, 1)
+				} else {
+					metrics.AddSeries(SeriesMoveHitsByWeapon, run.Weapon().ID, 1)
 				}
+			case e.Kind == sim.EventHit:
+				metrics.AddSeries(SeriesDamageByWeapon, run.Weapon().ID, float64(e.Damage))
 			case e.Kind == sim.EventDefeat || e.Kind == sim.EventParts:
 				earned += e.Parts
 				metrics.Count(CounterPartsEarned, float64(e.Parts))
@@ -313,6 +378,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		stats.Record(2400*time.Microsecond, 1800*time.Microsecond, 600*time.Microsecond)
 		switch run.State() {
 		case sim.Cleared:
+			end(true)
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			t.record(run, judge)
 			judge.end()
@@ -330,6 +396,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			metrics.StopTimer(TimerRunLength)
 			metrics.Finish()
 		case sim.Dead:
+			end(false)
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
 			t.record(run, judge)
 			recordTally(metrics, echoTally(run.Echo()), 0)
@@ -349,6 +416,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		if !metrics.Done() && maxSteps > 0 && metrics.Step() == maxSteps-1 {
 			metrics.Event(EventStall, float64(x), float64(y), stall(run))
 			metrics.AddSeries(SeriesStallsByRoom, place(run.Location()), 1)
+			end(false)
 			t.record(run, judge)
 			recordTally(metrics, echoTally(run.Echo()), 0)
 		}

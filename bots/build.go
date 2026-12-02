@@ -83,6 +83,8 @@ func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 					return 3
 				case o.Parts > 0:
 					return 2
+				case o.WeaponOffer && b.keep:
+					return 0
 				case o.WeaponOffer:
 					return 2
 				}
@@ -102,6 +104,9 @@ func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 			case sim.OptionSkip:
 				return 0
 			case sim.OptionWeapon:
+				if b.keep {
+					return -1
+				}
 				return 1
 			case sim.OptionRelic:
 				if !b.fits(o.Relic, main) {
@@ -128,7 +133,7 @@ func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 	return b.pointAt(ch.Cursor, b.pick, ch.Ready)
 }
 
-// shop picks what to press, once each step the shop is ready: the heal while hurt, then a relic its build wants, then a reroll while no relic left on the shelves fits and the parts pay for the reroll and a relic after it, then a weapon, then any relic, and leaves once nothing it wants is affordable.
+// shop picks what to press, once each step the shop is ready: the heal while hurt, then a relic its build wants, then a reroll while no relic left on the shelves fits and the parts pay for the reroll and a relic after it, then a weapon unless it keeps its own, then any relic, and leaves once nothing it wants is affordable.
 func (b *Ilo) shop(obs *Observation) playtest.InputState {
 	s := obs.Shop
 	main := mainTag(obs.Tags)
@@ -155,7 +160,7 @@ func (b *Ilo) shop(obs *Observation) playtest.InputState {
 	case pick(func(sh sim.Shelf) bool { return b.fits(sh.Relic, main) }):
 	case cheapest > 0 && obs.Parts >= s.RerollPrice+cheapest:
 		want = s.Reroll()
-	case pick(func(sh sim.Shelf) bool { return sh.Weapon != nil }):
+	case !b.keep && pick(func(sh sim.Shelf) bool { return sh.Weapon != nil }):
 	case pick(func(sh sim.Shelf) bool { return sh.Relic != nil }):
 	}
 	return b.pointAt(s.Cursor, want, s.Ready)
