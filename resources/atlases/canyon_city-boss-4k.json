@@ -1,0 +1,355 @@
+{
+  "frames": {
+    "fist-left.png": {
+      "frame": {
+        "x": 581,
+        "y": 1688,
+        "w": 333,
+        "h": 485
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 333,
+        "h": 485
+      },
+      "sourceSize": {
+        "w": 337,
+        "h": 489
+      }
+    },
+    "fist-raised-left.png": {
+      "frame": {
+        "x": 603,
+        "y": 2177,
+        "w": 332,
+        "h": 467
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 332,
+        "h": 467
+      },
+      "sourceSize": {
+        "w": 336,
+        "h": 471
+      }
+    },
+    "fist-raised-right.png": {
+      "frame": {
+        "x": 918,
+        "y": 1688,
+        "w": 332,
+        "h": 467
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 332,
+        "h": 467
+      },
+      "sourceSize": {
+        "w": 336,
+        "h": 471
+      }
+    },
+    "fist-right.png": {
+      "frame": {
+        "x": 513,
+        "y": 2719,
+        "w": 333,
+        "h": 485
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 333,
+        "h": 485
+      },
+      "sourceSize": {
+        "w": 337,
+        "h": 489
+      }
+    },
+    "fist-slam-left.png": {
+      "frame": {
+        "x": 1,
+        "y": 3567,
+        "w": 530,
+        "h": 420
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 530,
+        "h": 420
+      },
+      "sourceSize": {
+        "w": 533,
+        "h": 424
+      }
+    },
+    "fist-slam-right.png": {
+      "frame": {
+        "x": 69,
+        "y": 2295,
+        "w": 530,
+        "h": 420
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 530,
+        "h": 420
+      },
+      "sourceSize": {
+        "w": 533,
+        "h": 424
+      }
+    },
+    "frame.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1711,
+        "h": 1683
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 1711,
+        "h": 1683
+      },
+      "sourceSize": {
+        "w": 1714,
+        "h": 1687
+      }
+    },
+    "gate-edge-left.png": {
+      "frame": {
+        "x": 1,
+        "y": 1688,
+        "w": 64,
+        "h": 632
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 64,
+        "h": 632
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 635
+      }
+    },
+    "gate-edge-right.png": {
+      "frame": {
+        "x": 1,
+        "y": 2324,
+        "w": 64,
+        "h": 632
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 64,
+        "h": 632
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 635
+      }
+    },
+    "gate-panel-left.png": {
+      "frame": {
+        "x": 1,
+        "y": 2960,
+        "w": 508,
+        "h": 603
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 508,
+        "h": 603
+      },
+      "sourceSize": {
+        "w": 511,
+        "h": 607
+      }
+    },
+    "gate-panel-right.png": {
+      "frame": {
+        "x": 69,
+        "y": 1688,
+        "w": 508,
+        "h": 603
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 508,
+        "h": 603
+      },
+      "sourceSize": {
+        "w": 511,
+        "h": 607
+      }
+    },
+    "head-gates.png": {
+      "frame": {
+        "x": 535,
+        "y": 3208,
+        "w": 463,
+        "h": 431
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 463,
+        "h": 431
+      },
+      "sourceSize": {
+        "w": 467,
+        "h": 435
+      }
+    },
+    "head-stuck.png": {
+      "frame": {
+        "x": 535,
+        "y": 3643,
+        "w": 416,
+        "h": 412
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 416,
+        "h": 412
+      },
+      "sourceSize": {
+        "w": 420,
+        "h": 416
+      }
+    },
+    "head-summon.png": {
+      "frame": {
+        "x": 850,
+        "y": 2648,
+        "w": 404,
+        "h": 405
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 404,
+        "h": 405
+      },
+      "sourceSize": {
+        "w": 408,
+        "h": 409
+      }
+    },
+    "head.png": {
+      "frame": {
+        "x": 955,
+        "y": 3643,
+        "w": 403,
+        "h": 408
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 403,
+        "h": 408
+      },
+      "sourceSize": {
+        "w": 407,
+        "h": 412
+      }
+    },
+    "neck.png": {
+      "frame": {
+        "x": 69,
+        "y": 2719,
+        "w": 153,
+        "h": 177
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 0,
+        "w": 153,
+        "h": 177
+      },
+      "sourceSize": {
+        "w": 157,
+        "h": 177
+      }
+    },
+    "piston.png": {
+      "frame": {
+        "x": 69,
+        "y": 2900,
+        "w": 97,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 0,
+        "w": 97,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 48
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-boss-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1713,
+      "h": 4056
+    },
+    "scale": "1"
+  }
+}

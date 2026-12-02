@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1929,
+        "y": 1,
+        "w": 960,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 444,
+        "w": 960,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 960,
+        "h": 247
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 293,
+        "w": 960,
+        "h": 247
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 965,
+        "y": 1,
+        "w": 960,
+        "h": 189
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 351,
+        "w": 960,
+        "h": 189
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-scene-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2890,
+      "h": 249
+    },
+    "scale": "1"
+  }
+}

@@ -397,6 +397,141 @@ func TestPillarsStandWhereTheRoomPutsThem(t *testing.T) {
 	}
 }
 
+func TestTheCliffWormCracksItsWallAndBurstsFromItsFace(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := newZoneAnim(art)
+	worm := sim.Enemy{ID: "cliff_worm", Box: physics.Box{X: 460, Y: 600, W: 140, H: 50}, Facing: 1, Wall: 1, Hidden: true, SinceHit: -1}
+	a := z.newEnemyAnim(worm)
+	if a.face != 600 {
+		t.Fatalf("hidden in a wall it bursts rightward from, its face is at %v, want 600", a.face)
+	}
+	worm.Phase = sim.EnemyWindup
+	a.step(worm)
+	if c, _ := a.pose(); c.Name != clipWindup {
+		t.Fatalf("winding up it plays %s", c.Name)
+	}
+	worm.Phase, worm.Hidden = sim.EnemyAttack, false
+	for range 8 {
+		worm.Box.X += 20
+		a.step(worm)
+	}
+	if c, _ := a.pose(); c.Name != clipAttack || a.face != 600 {
+		t.Errorf("out of its wall it plays %s from %v, want its attack from the face at 600", c.Name, a.face)
+	}
+	if !art.enemies["cliff_worm"].Fall || a.corpse().falling != true {
+		t.Error("a worm beaten out of its wall does not drop to the ground")
+	}
+}
+
+func TestACutBasketFallsAndBreaksWhereItLands(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := newZoneAnim(art)
+	basket := sim.Enemy{ID: "runaway_gondola", Box: physics.Box{X: 400, Y: 300, W: 100, H: 70}, Facing: 1, SinceHit: -1, Rope: physics.Box{X: 448, Y: 60, W: 4, H: 240}}
+	a := z.newEnemyAnim(basket)
+	basket.Rope, basket.Cut, basket.SinceHit = physics.Box{}, true, 0
+	for range 30 {
+		basket.Box.Y += 10
+		a.step(basket)
+	}
+	if c, i := a.pose(); c.Name != clipDeath || i != 1 {
+		t.Fatalf("falling it shows %s %d, want death 2, held while it falls", c.Name, i+1)
+	}
+	body := a.corpse()
+	if body.age != a.age || !body.falling {
+		t.Fatalf("broken on landing its body starts its death anew at %d or stops falling: %v", body.age, body.falling)
+	}
+	body.cue(cueLand)
+	body.age += 7
+	if i, _ := body.clip.frameCued(body.age, body.cues); i != 3 {
+		t.Errorf("landed it shows death %d, want the broken basket", i+1)
+	}
+}
+
+func TestTheCaptainBlowsItsHornAsItCalls(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := newZoneAnim(art)
+	captain := sim.Enemy{ID: "city_guard_captain", Box: physics.Box{X: 400, Y: 300, W: 100, H: 130}, Facing: 1, SinceHit: -1}
+	a := z.newEnemyAnim(captain)
+	a.summon = 0
+	var seen []int
+	for range 2 * sim.StepRate {
+		a.step(captain)
+		if c, i := a.pose(); c.Name == clipSummon && !slices.Contains(seen, i) {
+			seen = append(seen, i)
+		}
+	}
+	if !slices.Equal(seen, []int{0, 1, 2}) {
+		t.Errorf("calling it shows frames %v of its summon, want all 3 in turn", seen)
+	}
+	a.step(captain)
+	if c, _ := a.pose(); c.Name != clipMove {
+		t.Errorf("its call over, it plays %s, want move", c.Name)
+	}
+}
+
+func TestTheFloodgateTakesThePoseOfItsMove(t *testing.T) {
+	frame := physics.Box{X: 660, Y: 120, W: 600, H: 840}
+	rest := [2]physics.Box{{X: 552, Y: 498, W: 180, H: 108}, {X: 1188, Y: 498, W: 180, H: 108}}
+	raised, down := physics.Box{X: 300, Y: 30, W: 180, H: 108}, physics.Box{X: 300, Y: 852, W: 180, H: 108}
+	for _, tc := range []struct {
+		name  string
+		move  string
+		phase sim.EnemyPhase
+		open  bool
+		arms  [2]physics.Box
+		arm   int
+		want  gatePose
+	}{
+		{"idle", "", sim.EnemyIdle, false, rest, 0, gatePose{"head", [2]string{"fist", "fist"}}},
+		{"slam windup", content.MoveSlam, sim.EnemyWindup, false, [2]physics.Box{raised, rest[1]}, 0, gatePose{"head", [2]string{"fist-raised", "fist"}}},
+		{"slam", content.MoveSlam, sim.EnemyWindup, false, [2]physics.Box{down, raised}, 1, gatePose{"head", [2]string{"fist-slam", "fist-raised"}}},
+		{"stuck", content.MoveSlam, sim.EnemyRecover, true, [2]physics.Box{down, down}, 0, gatePose{"head-stuck", [2]string{"fist-slam", "fist-slam"}}},
+		{"gates windup", content.MoveGates, sim.EnemyWindup, false, rest, 0, gatePose{"head-gates", [2]string{"fist", "fist"}}},
+		{"gates", content.MoveGates, sim.EnemyAttack, false, rest, 0, gatePose{"head", [2]string{"fist", "fist"}}},
+		{"summon windup", content.MoveSummon, sim.EnemyWindup, false, rest, 0, gatePose{"head-summon", [2]string{"fist-raised", "fist-raised"}}},
+		{"clap windup", content.MoveClap, sim.EnemyWindup, false, [2]physics.Box{raised, raised}, 0, gatePose{"head", [2]string{"fist-raised", "fist-raised"}}},
+		{"clap", content.MoveClap, sim.EnemyWindup, false, [2]physics.Box{down, down}, 0, gatePose{"head", [2]string{"fist-slam", "fist-slam"}}},
+	} {
+		b := sim.Boss{Behavior: content.BossFloodgate, Frame: frame, Move: tc.move, Phase: tc.phase, Open: tc.open, Arms: tc.arms, Arm: tc.arm}
+		if got := floodgatePose(b); got != tc.want {
+			t.Errorf("%s poses %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestCliffDwellingsStandInTheWalls(t *testing.T) {
+	room := content.Default().Layouts["canyon_dwellings"]
+	z := &zoneAnim{}
+	ws := z.roomDwellings(room)
+	if len(ws) == 0 {
+		t.Fatal("the dwellings room has no dwelling")
+	}
+	rows := room.Rows()
+	ts := float32(room.TileSize)
+	for _, w := range ws {
+		c, r := int(w.x/ts)-dwellingSize/2, int(w.y/ts)-dwellingSize
+		for y := r; y < r+dwellingSize; y++ {
+			for x := c; x < c+dwellingSize; x++ {
+				if rows[y][x] != content.GlyphGround {
+					t.Errorf("a %s at %v, %v covers %q at %d, %d, not the wall", w.look, w.x, w.y, rows[y][x], x, y)
+				}
+			}
+		}
+	}
+	if again := z.roomDwellings(room); !slices.Equal(again, ws) {
+		t.Error("the dwellings move between frames")
+	}
+}
+
 // coastShots are the moments TestScreenshotsOfTheCoast looks for in a bot's run, each the first step it is seen.
 var coastShots = []struct {
 	name string
@@ -512,6 +647,70 @@ func surveyorIn(move string, phase sim.EnemyPhase, open bool, age int) func(*sim
 
 // TestScreenshotsOfTheSaltFlats plays the skilled bot's run through the salt flats and saves the screen at a key moment of each enemy, the terrain and the Surveyor, for review; nsgo test -target keeps the pictures.
 func TestScreenshotsOfTheSaltFlats(t *testing.T) { screenshotZone(t, surveyorZone, saltShots) }
+
+// canyonShots are the moments TestScreenshotsOfTheCanyon looks for in a bot's run, each the first step it is seen.
+var canyonShots = []struct {
+	name string
+	at   func(run *sim.Run, z *zoneAnim) bool
+}{
+	{"room", func(run *sim.Run, z *zoneAnim) bool { return run.Location().ZoneSteps == 30 }},
+	{"basket", func(run *sim.Run, z *zoneAnim) bool {
+		h := run.Hero().Box
+		return slices.ContainsFunc(run.Baskets(), func(b sim.Basket) bool {
+			return h.X < b.Box.Right() && h.Right() > b.Box.X && abs(h.Bottom()-b.Box.Y) < 2
+		})
+	}},
+	{"bridge", func(run *sim.Run, z *zoneAnim) bool {
+		return run.Room().Name == "Canyon city, gate square" && run.Location().ZoneSteps%600 == 0
+	}},
+	{"city-defense-mech-windup", enemyIn("city_defense_mech", sim.EnemyWindup, 30)},
+	{"city-defense-mech-attack", enemyIn("city_defense_mech", sim.EnemyAttack, 8)},
+	{"canyon-vulture-windup", enemyIn("canyon_vulture", sim.EnemyWindup, 20)},
+	{"canyon-vulture-attack", enemyIn("canyon_vulture", sim.EnemyAttack, 6)},
+	{"cliff-worm-move", enemyIn("cliff_worm", sim.EnemyIdle, 30)},
+	{"cliff-worm-windup", enemyIn("cliff_worm", sim.EnemyWindup, 30)},
+	{"cliff-worm-attack", enemyIn("cliff_worm", sim.EnemyAttack, 6)},
+	{"cliff-worm-recover", enemyIn("cliff_worm", sim.EnemyRecover, 30)},
+	{"runaway-gondola-windup", enemyIn("runaway_gondola", sim.EnemyWindup, 30)},
+	{"runaway-gondola-attack", enemyIn("runaway_gondola", sim.EnemyAttack, 10)},
+	{"runaway-gondola-cut", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool { return e.ID == "runaway_gondola" && e.Cut })
+	}},
+	{"city-guard-captain-windup", enemyIn("city_guard_captain", sim.EnemyWindup, 20)},
+	{"city-guard-captain-summon", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.enemies, func(a enemyAnim) bool { return a.id == "city_guard_captain" && a.summon == 30 })
+	}},
+	{"hurt", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.enemies, func(a enemyAnim) bool { return a.frames != nil && a.hurt == 3 && a.phase == sim.EnemyIdle })
+	}},
+	{"death", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.corpses, func(a enemyAnim) bool { return a.age == 12 })
+	}},
+	{"floodgate-idle", floodgateIn("", sim.EnemyIdle, false, 40)},
+	{"floodgate-slam-windup", floodgateIn(content.MoveSlam, sim.EnemyWindup, false, 40)},
+	{"floodgate-slam", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.Contains(z.ledgeSince, 6) && slices.Contains(z.ledgeGone, true)
+	}},
+	{"floodgate-stuck", floodgateIn(content.MoveSlam, sim.EnemyRecover, true, 40)},
+	{"floodgate-gates-windup", floodgateIn(content.MoveGates, sim.EnemyWindup, false, 60)},
+	{"floodgate-gates", floodgateIn(content.MoveGates, sim.EnemyAttack, false, 30)},
+	{"floodgate-summon-windup", floodgateIn(content.MoveSummon, sim.EnemyWindup, false, 50)},
+	{"floodgate-second-phase", func(run *sim.Run, z *zoneAnim) bool { return z.gate.phased == 4 }},
+	{"ledge-growing", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.ledgeSince, func(k int) bool { return k == 4 }) && run.Location().Kind == sim.RoomBoss &&
+			slices.ContainsFunc(z.ledgeGone, func(g bool) bool { return !g })
+	}},
+}
+
+func floodgateIn(move string, phase sim.EnemyPhase, open bool, age int) func(*sim.Run, *zoneAnim) bool {
+	return func(run *sim.Run, z *zoneAnim) bool {
+		b, ok := run.Boss()
+		return ok && b.Behavior == content.BossFloodgate && b.Open == open && b.Move == move && b.Phase == phase && b.Age == age
+	}
+}
+
+// TestScreenshotsOfTheCanyon plays the skilled bot's run through the canyon city and saves the screen at a key moment of each enemy, the terrain and the Floodgate, for review; nsgo test -target keeps the pictures.
+func TestScreenshotsOfTheCanyon(t *testing.T) { screenshotZone(t, canyonZone, canyonShots) }
 
 // screenshotZone plays the skilled bot's run and saves the screen at each of shots in zone, under the zone's grade at that moment.
 func screenshotZone(t *testing.T, zone string, shots []struct {

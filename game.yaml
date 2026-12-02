@@ -344,3 +344,108 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: canyon_city-enemies-4k
+      in: art/zones/canyon_city/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-enemies-1080
+      in: art/tiers/1080/canyon_city/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-enemies-540
+      in: art/tiers/540/canyon_city/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-boss-4k
+      in: art/zones/canyon_city/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-boss-1080
+      in: art/tiers/1080/canyon_city/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-boss-540
+      in: art/tiers/540/canyon_city/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-tiles-4k
+      in: art/zones/canyon_city/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-tiles-1080
+      in: art/tiers/1080/canyon_city/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-tiles-540
+      in: art/tiers/540/canyon_city/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-props-4k
+      in: art/zones/canyon_city/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-props-1080
+      in: art/tiers/1080/canyon_city/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-props-540
+      in: art/tiers/540/canyon_city/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-scene-4k
+      in: art/zones/canyon_city/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-scene-1080
+      in: art/tiers/1080/canyon_city/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-scene-540
+      in: art/tiers/540/canyon_city/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096

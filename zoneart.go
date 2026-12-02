@@ -38,8 +38,10 @@ type enemyFrames struct {
 	ID   string `yaml:"id"`
 	Zone string `yaml:"zone"`
 	Dir  string `yaml:"dir"`
-	// Anchor back pins the pivot to the back of the hurtbox, as the rust crab guard reaches forward from it.
+	// Anchor back pins the pivot to the back of the hurtbox, as the rust crab guard reaches forward from it, and wall to the face of the wall a cliff worm hides in and bursts out of.
 	Anchor string `yaml:"anchor"`
+	// Fall drops the body to the ground while its death plays, as a cliff worm's falls out of its wall.
+	Fall bool `yaml:"fall"`
 	// Still plays the move loop standing, as the salt pillar sentinel's eye looks about without its ever moving.
 	Still bool    `yaml:"still"`
 	Clips []*clip `yaml:"clips"`
@@ -67,6 +69,14 @@ const (
 	clipAttack = "attack"
 	clipHurt   = "hurt"
 	clipDeath  = "death"
+	// clipSummon is a captain calling its summons, which not every enemy has.
+	clipSummon = "summon"
+)
+
+// Anchors that pin an enemy's pivot elsewhere than the middle of its hurtbox.
+const (
+	anchorBack = "back"
+	anchorWall = "wall"
 )
 
 var enemyClips = []string{clipMove, clipWindup, clipAttack, clipHurt, clipDeath}
@@ -189,12 +199,24 @@ func loadZoneArt() (*zoneArt, error) {
 	for _, b := range []struct {
 		zone  string
 		parts []string
-	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}} {
+	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}, {floodgateZone, floodgateParts}} {
 		if art.scenes[b.zone] == nil {
 			continue
 		}
 		for _, p := range b.parts {
 			if err := art.packed(b.zone, partBoss, p+".png"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if art.scenes[canyonZone] != nil {
+		for _, name := range canyonTiles {
+			if err := art.packed(canyonZone, partTiles, name+".png"); err != nil {
+				return nil, err
+			}
+		}
+		for _, name := range canyonProps {
+			if err := art.packed(canyonZone, partProps, name+".png"); err != nil {
 				return nil, err
 			}
 		}
@@ -235,8 +257,15 @@ type zoneAnim struct {
 	corpses []enemyAnim
 	bell    bellAnim
 	tripod  tripodAnim
+	gate    gateAnim
 	// fell counts the steps since each of the room's slabs of crust gave way, by its place in run.Crusts().
 	fell []int
+	// ledgeGone is whether each tile of the room, row by row, was a ledge broken the step before, and ledgeSince the steps since it broke or grew back.
+	ledgeGone  []bool
+	ledgeSince []int
+	// dwellings are the tiles the cliff dwellings of dwellingsOf stand on, the middle of their foot.
+	dwellings   []dwelling
+	dwellingsOf *content.Room
 	// sprites and rects are reused to batch the tiles into one draw.
 	sprites []core.RSXform
 	rects   []core.Bounds
@@ -253,6 +282,8 @@ func (z *zoneAnim) reset() {
 	z.enemies, z.corpses = z.enemies[:0], z.corpses[:0]
 	z.bell = bellAnim{arm: tideBellArmIdle, moved: 1 << 20}
 	z.tripod = tripodAnim{moved: 1 << 20}
+	z.gate = gateAnim{phased: 1 << 20}
+	z.ledgeGone, z.ledgeSince = z.ledgeGone[:0], z.ledgeSince[:0]
 	z.fell = z.fell[:0]
 }
 
@@ -294,6 +325,9 @@ type enemyAnim struct {
 	walk       int
 	hurt       int
 	descending bool
+	// face is the face of the wall a cliff worm hides in, which its cracks and its burst stand on; summon counts the steps into a captain's call, or -1.
+	face   float32
+	summon int
 	// dead counts the steps a corpse has lain, falling at vy until it lands.
 	dead    int
 	vy      float32
@@ -341,7 +375,29 @@ func (a *enemyAnim) step(e sim.Enemy) {
 	case a.hurt >= 0:
 		a.hurt++
 	}
+	if a.summon >= 0 {
+		a.summon++
+	}
+	if e.Wall != 0 && (e.Hidden || a.face == 0) {
+		// Hidden, the worm lies against its face; first seen out of its wall, its back is near enough.
+		a.face = e.Box.Right()
+		if e.Wall < 0 {
+			a.face = e.Box.X
+		}
+		if !e.Hidden {
+			a.face = e.Box.X + e.Box.Right() - a.face
+		}
+	}
 	if a.frames == nil {
+		return
+	}
+	if e.Cut {
+		// A basket whose rope is cut plays its death as it falls, held until it lands.
+		if a.playing() != clipDeath {
+			a.play(clipDeath)
+		} else {
+			a.age++
+		}
 		return
 	}
 	if shell := e.Shell > 0; shell != a.shell {
@@ -386,12 +442,21 @@ func (a *enemyAnim) step(e sim.Enemy) {
 	a.descending = descending
 }
 
-// pose returns the animation and frame to draw: a hurt over moving or recovering, which leaves the windup and the attack to read.
+// pose returns the animation and frame to draw: a hurt over moving or recovering, which leaves the windup and the attack to read, and a captain's call over moving.
 func (a *enemyAnim) pose() (*clip, int) {
-	if a.hurt >= 0 && a.dead == 0 && (a.phase == sim.EnemyIdle || a.phase == sim.EnemyRecover) {
+	if a.dead > 0 || a.playing() == clipDeath {
+		i, _ := a.clip.frameCued(a.age, a.cues)
+		return a.clip, i
+	}
+	if a.hurt >= 0 && (a.phase == sim.EnemyIdle || a.phase == sim.EnemyRecover) {
 		h := a.frames.look(clipHurt, a.shell)
 		if i, done := h.frameCued(a.hurt, nil); !done {
 			return h, i
+		}
+	}
+	if s := a.frames.clips[clipSummon]; s != nil && a.summon >= 0 && a.phase == sim.EnemyIdle {
+		if i, done := s.frameCued(a.summon, nil); !done {
+			return s, i
 		}
 	}
 	i, _ := a.clip.frameCued(a.age, a.cues)
@@ -400,7 +465,7 @@ func (a *enemyAnim) pose() (*clip, int) {
 
 // newEnemyAnim starts following e.
 func (z *zoneAnim) newEnemyAnim(e sim.Enemy) enemyAnim {
-	a := enemyAnim{id: e.ID, frames: z.art.enemies[e.ID], box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, hurt: -1}
+	a := enemyAnim{id: e.ID, frames: z.art.enemies[e.ID], box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, hurt: -1, summon: -1}
 	if a.facing == 0 {
 		a.facing = 1
 	}
@@ -476,6 +541,16 @@ func (z *zoneAnim) step(run *sim.Run) {
 	}
 	// The slices swap so that neither grows anew each step.
 	z.enemies = next
+	for _, ev := range run.Events() {
+		if ev.Kind != sim.EventSummon {
+			continue
+		}
+		for i := range z.enemies {
+			if a := &z.enemies[i]; a.id == ev.Source && a.frames != nil && a.frames.clips[clipSummon] != nil {
+				a.summon = 0
+			}
+		}
+	}
 	kept := z.corpses[:0]
 	for _, c := range z.corpses {
 		if c.stepCorpse(run.Grid()) {
@@ -485,6 +560,8 @@ func (z *zoneAnim) step(run *sim.Run) {
 	z.corpses = kept
 	z.bell.step(run)
 	z.tripod.step(run)
+	z.gate.step(run)
+	z.stepLedges(run)
 	crusts := run.Crusts()
 	for len(z.fell) < len(crusts) {
 		z.fell = append(z.fell, 1<<20)
@@ -501,12 +578,14 @@ func (z *zoneAnim) step(run *sim.Run) {
 	}
 }
 
-// corpse turns a into the body of a beaten enemy, falling if its death waits to land.
+// corpse turns a into the body of a beaten enemy, falling if its death waits to land or its body drops; a basket already falling plays on.
 func (a enemyAnim) corpse() enemyAnim {
-	a.play(clipDeath)
-	a.cues = nil
-	a.dead, a.hurt = 1, -1
-	a.falling = slices.Contains(a.clip.Cues, cueLand)
+	if a.playing() != clipDeath {
+		a.play(clipDeath)
+		a.cues = nil
+	}
+	a.dead, a.hurt, a.summon = 1, -1, -1
+	a.falling = slices.Contains(a.clip.Cues, cueLand) || a.frames.Fall
 	return a
 }
 
@@ -549,7 +628,8 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 	if z == nil {
 		return false
 	}
-	if e.Behavior == content.BossTideBell && z.atlas(tideBellZone, partBoss) != nil || e.Behavior == content.BossSurveyor && z.atlas(surveyorZone, partBoss) != nil {
+	if e.Behavior == content.BossTideBell && z.atlas(tideBellZone, partBoss) != nil || e.Behavior == content.BossSurveyor && z.atlas(surveyorZone, partBoss) != nil ||
+		e.Behavior == content.BossFloodgate && z.atlas(floodgateZone, partBoss) != nil {
 		return true
 	}
 	f := z.art.enemies[e.ID]
@@ -570,6 +650,12 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 		defer d.Restore()
 		d.Translate(0, 2*e.Box.Bottom()).Scale(1, -1)
 		d.SetAlpha(shadeAlpha)
+	}
+	if !e.Rope.Empty() {
+		// The rope ties on at the hook atop the basket's frame.
+		d.SetStrokeColor(colRope).SetLineWidth(outline)
+		x := e.Box.X + e.Box.W/2
+		d.BeginPath().MoveTo(x, e.Rope.Y).LineTo(x, e.Box.Bottom()-c.Pivot[1]/2+2).Stroke()
 	}
 	z.drawEnemyFrame(d, a, e.Box, e.Hidden, c, frame, sg, flash)
 	return true
@@ -601,13 +687,35 @@ func (z *zoneAnim) drawEnemyFrame(d *core.Drawing, a *enemyAnim, box physics.Box
 	}
 	facing := a.facing
 	x, y := box.X+box.W/2, box.Bottom()
-	if hidden {
+	switch {
+	case a.frames.Anchor == anchorWall:
+	case hidden:
 		y = box.Y
 	}
-	if a.frames.Anchor == "back" {
+	switch a.frames.Anchor {
+	case anchorBack:
 		x = box.X
 		if facing < 0 {
 			x = box.Right()
+		}
+	case anchorWall:
+		switch c.Name {
+		case clipMove, clipWindup:
+			x = a.face
+		case clipAttack:
+			// The burst stands on the face and stretches as far as the body has reached out of it.
+			lead := box.Right()
+			if facing < 0 {
+				lead = box.X
+			}
+			if s := abs(lead-a.face) / ((c.Canvas[0] - c.Pivot[0]) / 2); s > 1 {
+				d.Save()
+				defer d.Restore()
+				d.Translate(a.face, y).Scale(s, 1)
+				z.drawSprite(d, t, fr, 0, 0, c.Pivot[0]/2, c.Pivot[1]/2, facing, sg, flash)
+				return
+			}
+			x = a.face
 		}
 	}
 	z.drawSprite(d, t, fr, x, y, c.Pivot[0]/2, c.Pivot[1]/2, facing, sg, flash)
@@ -768,6 +876,13 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		})
 		return true
 	}
+	cols := len(rows[0])
+	since := func(c, r int) int {
+		if i := r*cols + c; i < len(z.ledgeSince) {
+			return z.ledgeSince[i]
+		}
+		return 1 << 20
+	}
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
 			switch {
@@ -776,6 +891,10 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 			case solid(c, r):
 				add(tileAt(solid, c, r), c, r)
 			case ledge(c, r):
+				// A ledge growing back shows its beam, then a plank, before it is whole.
+				if k := since(c, r); k < ledgeGrow && add(ledgeGrowTiles[k*len(ledgeGrowTiles)/ledgeGrow], c, r) {
+					break
+				}
 				name := "platform"
 				switch l, rt := ledge(c-1, r), ledge(c+1, r); {
 				case !l && rt:
@@ -784,6 +903,28 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 					name = "platform-right"
 				}
 				add(name, c, r)
+			case at(c, r) == content.GlyphLedge:
+				// A broken ledge falls apart over the open air.
+				if k := since(c, r); k < ledgeFall {
+					add(ledgeFallTiles[k*len(ledgeFallTiles)/ledgeFall], c, r)
+				}
+			case at(c, r) == content.GlyphBridge:
+				end := runEnd(c, r, content.GlyphBridge)
+				add("bridge"+end, c, r)
+				if at(c, r-1) == content.GlyphEmpty {
+					add("bridge-rail"+end, c, r-1)
+				}
+			case at(c, r) == content.GlyphShaft:
+				top := ""
+				if at(c, r-1) != content.GlyphShaft {
+					top = "-top"
+				}
+				switch {
+				case at(c-1, r) != content.GlyphShaft:
+					add("shaft"+top+"-left", c, r)
+				case at(c+1, r) != content.GlyphShaft:
+					add("shaft"+top+"-right", c, r)
+				}
 			}
 		}
 	}
@@ -792,6 +933,46 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	}
 	d.DrawAtlas(t.atlas.Image, z.rects, z.sprites, nil)
 	return true
+}
+
+// A broken ledge falls through its frames in ledgeFall steps and one growing back shows its own for ledgeGrow, where the zone's tile set has them.
+const (
+	ledgeFall = 3 * 80 * sim.StepRate / 1000
+	ledgeGrow = 2 * 120 * sim.StepRate / 1000
+)
+
+var (
+	ledgeFallTiles = []string{"platform-fall-01", "platform-fall-02", "platform-fall-03"}
+	ledgeGrowTiles = []string{"platform-grow-01", "platform-grow-02"}
+)
+
+// stepLedges counts the steps since each ledge tile of run's room broke or grew back, as its grid tells.
+func (z *zoneAnim) stepLedges(run *sim.Run) {
+	rows := run.Room().Rows()
+	cols := len(rows[0])
+	grid := run.Grid()
+	fresh := len(z.ledgeGone) != len(rows)*cols
+	if fresh {
+		z.ledgeGone = slices.Grow(z.ledgeGone[:0], len(rows)*cols)[:len(rows)*cols]
+		z.ledgeSince = slices.Grow(z.ledgeSince[:0], len(rows)*cols)[:len(rows)*cols]
+	}
+	for r, row := range rows {
+		for c := range len(row) {
+			i := r*cols + c
+			if row[c] != content.GlyphLedge {
+				continue
+			}
+			gone := grid.TileFlagsAt(c, r)&physics.TileOneWay == 0
+			switch {
+			case fresh:
+				z.ledgeGone[i], z.ledgeSince[i] = gone, 1<<20
+			case gone != z.ledgeGone[i]:
+				z.ledgeGone[i], z.ledgeSince[i] = gone, 0
+			default:
+				z.ledgeSince[i]++
+			}
+		}
+	}
 }
 
 // crustFall is how long a slab of crust takes to fall through its three frames, in steps.

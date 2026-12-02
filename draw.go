@@ -86,7 +86,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	if !zone.drawArtTerrain(d, run) {
 		drawTerrain(d, run)
 	}
-	drawCanyon(d, run)
+	if !zone.drawCanyonArt(d, run) {
+		drawCanyon(d, run)
+	}
 	drawForest(d, run)
 	drawRopes(d, run)
 	drawExit(d, run.Exit(), run.ExitOpen())
@@ -109,7 +111,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 				drawTripod(d, boss, signalOf(signals, boss.Emitter), signalOf(signals, boss.Foot))
 			}
 		case content.BossFloodgate:
-			drawGateFrame(d, boss, signals)
+			if !zone.drawFloodgate(d, boss, signals, bossFlash(run)) {
+				drawGateFrame(d, boss, signals)
+			}
 		case content.BossCanopy:
 			drawTrunk(d, boss, signalOf(signals, boss.Foot))
 		case content.BossSundial:
@@ -147,6 +151,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 	}
 	zone.drawReflections(d, run, func() { drawHero(d, run.Hero(), run.Weapon(), hero) })
 	drawHero(d, run.Hero(), run.Weapon(), hero)
+	zone.drawLifts(d, run)
 	drawHeld(d, run.Hero())
 	drawGrip(d, run)
 	for _, b := range run.Blades() {
@@ -162,6 +167,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *her
 		drawHook(d, hk)
 	}
 	for _, h := range run.Hazards() {
+		if gateLeaf(h.Source) && zone.drawGateArt(d, h) {
+			continue
+		}
 		drawHazard(d, h)
 	}
 	d.Restore()
