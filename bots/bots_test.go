@@ -2,7 +2,9 @@ package bots
 
 import (
 	"bytes"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +25,15 @@ const (
 	allPath     = "../playtest.all-unlocked.yaml"
 	echoPath    = "../playtest.echo.yaml"
 )
+
+// weaponPaths are the playtest files of the skilled bot setting out with each weapon but the knife on a fresh profile, keyed by the weapon.
+var weaponPaths = map[string]string{
+	"pole":         "../playtest.pole.yaml",
+	"longbow":      "../playtest.longbow.yaml",
+	"hammer":       "../playtest.hammer.yaml",
+	"chain":        "../playtest.chain.yaml",
+	"gnomon_blade": "../playtest.gnomon-blade.yaml",
+}
 
 // TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
 func TestPlaytest(t *testing.T) {
@@ -60,7 +71,11 @@ func load(t *testing.T, path string, count int) (*playtest.Config, []byte) {
 // TestBotReportsAreCanonicalAndDeterministic checks that the playtest files are canonical and that repeated runs on the same seeds write byte-identical reports.
 func TestBotReportsAreCanonicalAndDeterministic(t *testing.T) {
 	t.Parallel()
-	for _, path := range []string{skilledPath, novicePath, randomPath, allPath, echoPath} {
+	paths := []string{skilledPath, novicePath, randomPath, allPath, echoPath}
+	for _, id := range slices.Sorted(maps.Keys(weaponPaths)) {
+		paths = append(paths, weaponPaths[id])
+	}
+	for _, path := range paths {
 		raw, _ := os.ReadFile(path)
 		cfg, encoded := load(t, path, 4)
 		if !bytes.Equal(raw, encoded) {
@@ -709,5 +724,33 @@ func TestPlaytestReportsWhereARunStalls(t *testing.T) {
 	}
 	if len(tags) != 1 || !strings.Contains(tags[0], "/") || !strings.Contains(tags[0], ":") {
 		t.Fatalf("a timed out run reported stalls %q, want one naming its room and what stands in it", tags)
+	}
+}
+
+// TestTheWeaponParamSetsOutWithTheWeapon checks that the runs of each weapon's file hold that weapon from the first step to the end, passing up every weapon offered, and that the report counts its time, hits and damage under it.
+func TestTheWeaponParamSetsOutWithTheWeapon(t *testing.T) {
+	t.Parallel()
+	for id, path := range weaponPaths {
+		cfg, _ := load(t, path, 2)
+		res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := tally(res.Report, sim.EventWeapon.String()); n > 0 {
+			t.Errorf("%s: runs swapped weapons %d times", path, n)
+		}
+		for _, name := range []string{SeriesEndsByWeapon, SeriesTimeByWeapon, SeriesDamageByWeapon} {
+			var labels []string
+			for _, ch := range res.Report.Series {
+				if ch.Name == name {
+					for _, e := range ch.Entries {
+						labels = append(labels, e.Label)
+					}
+				}
+			}
+			if !slices.Equal(labels, []string{id}) {
+				t.Errorf("%s: %s counts %v, want only %s", path, name, labels, id)
+			}
+		}
 	}
 }

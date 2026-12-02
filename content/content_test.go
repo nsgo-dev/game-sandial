@@ -206,7 +206,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a boss contact hit as strong as its weakest move", BossesFile, "    contactDamage: 2\n", "    contactDamage: 9\n", "rows[0].contactDamage", "not below the weakest move's 9", ""},
 		{"a surveyor foot as strong as its weakest move", BossesFile, "footContactDamage: 2", "footContactDamage: 12", "rows[1].footContactDamage", "not below the weakest move's 12", ""},
 		{"an aim the stick cannot reach", PlayerFile, "aimThreshold: 0.5", "aimThreshold: 1.5", "rows[0].aimThreshold", "out of range", ""},
-		{"a weapon without an up strike", WeaponsFile, "    upDamage: 10\n", "", "rows[0].upDamage", "not positive", ""},
+		{"a weapon without an up strike", WeaponsFile, "    upDamage: 8\n", "", "rows[0].upDamage", "not positive", ""},
 		{"a weapon without a down strike", WeaponsFile, "    downWidth: 70\n", "", "rows[0].downWidth", "not positive", ""},
 		{"a combat room of one wave", EncountersFile, "    wave2: [sand_flea, scavenger_bird]\n", "", "rows[0].wave2", "wave2 is empty", ""},
 		{"an encounter of an unknown zone", EncountersFile, "zone: coast", "zone: moon", "rows[0].zone", `no zone "moon"`, ""},
