@@ -57,7 +57,10 @@ func moveTo(t *testing.T, r *Run, i int) {
 func TestClearingACombatRoomGivesPartsTimesTheZonesIncome(t *testing.T) {
 	c := *content.Default()
 	c.Zones = slices.Clone(c.Zones)
-	c.Zones[0].IncomeScale = 1.5
+	c.Zones = slices.Clone(c.Zones)
+	for i := range c.Zones {
+		c.Zones[i].IncomeScale = 1.5
+	}
 	c.Economy.CombatParts = 12
 	r, err := Start(&c, 3)
 	if err != nil {
@@ -291,7 +294,13 @@ func TestTheShopHoldsTheRunUntilThePlayerLeaves(t *testing.T) {
 	if _, ok := r.Shop(); ok {
 		t.Fatal("pressing leave kept the shop open")
 	}
-	stepUntil(t, r, Input{MoveX: 1}, 10*StepRate, func() bool { return r.Location().Room != room })
+	stepUntil(t, r, Input{MoveX: 1}, 10*StepRate, func() bool {
+		if r.choice != nil {
+			// A fork past the shop: the main path.
+			r.pick(0)
+		}
+		return r.Location().Room != room
+	})
 }
 
 func TestTheEndOfARunTakesThePartsAway(t *testing.T) {

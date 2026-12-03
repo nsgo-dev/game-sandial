@@ -230,12 +230,15 @@ type Run struct {
 	lastMove string
 	// hold counts the steps the sundial's stop of time still holds the hero.
 	hold int
-	// goals counts how often the hero must still do each goal of the tutorial room's lesson before its exit opens.
+	// goals counts how often the hero must still do each goal of the tutorial segment's lesson before its gate opens.
 	goals map[string]int
 	// branchRNG draws challenge conditions and side-branch events; challenge is the active challenge room's condition, and seenEvents tracks events already shown in this run.
 	branchRNG  *random.Stream
 	challenge  *challenge
 	seenEvents map[string]bool
+	// lvl is the level the hero is in, or nil in a room, and lesson the lesson of the tutorial segment it does, or nil.
+	lvl    *levelState
+	lesson *content.Lesson
 }
 
 // New starts a run of the one room c.Room, which ends once the hero reaches its exit; tests and the playtest bot play it.
@@ -340,8 +343,8 @@ func (r *Run) begin() error {
 // enter puts the hero at the start of room i of the route, with the room's dummies, enemies and first wave in place. The hero keeps its health, weapon and cooldowns; what was under way in the room before is dropped.
 func (r *Run) enter(i int) error {
 	newZone := i > 0 && r.route[i-1].Zone != r.route[i].Zone
-	if i > 0 && practice(r.route[i-1].Kind) && !practice(r.route[i].Kind) {
-		// What the practice rooms took the run sets out without.
+	if i > 0 && r.route[i-1].Kind == RoomStart {
+		// What the warm-up took the run sets out without.
 		r.vitals.health = r.vitals.maxHealth
 	}
 	r.at, r.side = i, nil
@@ -364,6 +367,7 @@ func (r *Run) currentStop() Stop {
 
 func (r *Run) enterStop(stop Stop, newZone bool) error {
 	c := r.content
+	r.lvl, r.lesson = nil, nil
 	if r.saved != nil {
 		*r.saved = r.snapshot(newZone)
 	}
@@ -415,10 +419,10 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	r.exit = physics.Box{X: float32(ex) * r.tile, Y: float32(ey-1) * r.tile, W: r.tile, H: 2 * r.tile}
 	r.exitOpen = r.boss == nil
 	r.vitals.floor = 0
-	if r.saved != nil && practice(stop.Kind) {
+	if r.saved != nil && stop.Kind == RoomStart {
 		r.vitals.floor = 1
 	}
-	r.startLesson(stop.Lesson)
+	r.goals, r.lesson = nil, nil
 	r.wave, r.waves, r.waveGap, r.nextWave = 0, nil, 0, -1
 	if e := stop.Encounter; e != nil {
 		r.waves, r.waveGap, r.exitOpen = e.Waves(), steps(e.WaveGap), false
@@ -434,6 +438,7 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	}
 	r.ctrl = ctrl
 	r.airJumps, r.climb, r.dropFrom, r.jumped = c.Player.AirJumps, -1, -1, false
+	r.enterLevel(stop.Level)
 	r.reflect()
 	r.events = append(r.events, Event{Kind: EventEnter, Target: stop.Kind.String()})
 	if newZone {
@@ -441,7 +446,7 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 		r.events = append(r.events, Event{Kind: EventZone, Target: c.Zones[stop.Zone].ID})
 	}
 	r.trailX = r.body.Bounds().X
-	r.enteredRoom(newZone)
+	r.enteredRoom(newZone, r.lvl == nil)
 	if r.side == nil && r.at == r.setOut() {
 		r.offerStartRelics()
 	}
@@ -548,6 +553,7 @@ func (r *Run) Step(in Input) {
 	r.stepChallenge()
 	r.stepLesson()
 	r.stepWaves()
+	r.stepLevel()
 	r.collectSignals()
 	switch {
 	case r.vitals.health <= 0:
@@ -958,7 +964,12 @@ func (r *Run) Route() []Stop { return r.route }
 func (r *Run) Location() Location {
 	s := r.currentStop()
 	z := &r.content.Zones[s.Zone]
-	return Location{Zone: s.Zone, ZoneID: z.ID, Room: r.at, Rooms: len(r.route), Kind: s.Kind, ZoneSteps: r.zoneSteps}
+	loc := Location{Zone: s.Zone, ZoneID: z.ID, Room: r.at, Rooms: len(r.route), Kind: s.Kind, ZoneSteps: r.zoneSteps, Segment: -1}
+	if r.lvl != nil {
+		cx, cy := r.body.Bounds().Center()
+		loc.Segment = r.lvl.lv.segmentAt(int(cx/r.tile), int(cy/r.tile))
+	}
+	return loc
 }
 
 // Zone returns the zone the hero is in.

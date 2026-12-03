@@ -86,6 +86,9 @@ func Floor(g byte) bool {
 //	t  a time-stalled figure, still until struck
 //	K  the memory keeper              F  the campfire and its codex
 //	G  the sundial of echo tiers      H  the pack of start options
+//	g  a group of enemies asleep      o  a place of a level
+//	h  a hidden passage, drawn as ground but open
+//	%  a gate the run opens
 //
 // Every row has the same width, a room has exactly one P and one E, and they, the dummies, the stations, the enemies and the spawn points stand on ground, a ledge, crust, water, a bridge or a wreck tree. Each shaft is a rectangle.
 type Room struct {
@@ -178,6 +181,14 @@ func (r *Room) LedgeRows() []int {
 
 // Validate reports the first way r breaks the room schema.
 func (r *Room) Validate() error {
+	if err := r.validateHead(); err != nil {
+		return err
+	}
+	return r.validateTiles(true)
+}
+
+// validateHead checks the room's version, name, tile size and the newline its tiles end in.
+func (r *Room) validateHead() error {
 	if r.Version != roomVersion {
 		return fmt.Errorf("room: unsupported version %d (want %d)", r.Version, roomVersion)
 	}
@@ -190,6 +201,11 @@ func (r *Room) Validate() error {
 	if !strings.HasSuffix(r.Tiles, "\n") {
 		return errors.New("room: tiles must end with a newline")
 	}
+	return nil
+}
+
+// validateTiles checks the tiles, and that they hold one start and one exit when counted is set.
+func (r *Room) validateTiles(counted bool) error {
 	rows := r.Rows()
 	if len(rows) < 2 {
 		return fmt.Errorf("room: tiles have %d rows, want at least 2", len(rows))
@@ -205,14 +221,14 @@ func (r *Room) Validate() error {
 		}
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater, GlyphBridge, GlyphShaft, GlyphWreck, GlyphVine:
+			case GlyphEmpty, GlyphGround, GlyphLedge, GlyphCrust, GlyphWater, GlyphBridge, GlyphShaft, GlyphWreck, GlyphVine, GlyphHidden, GlyphGate:
 			case GlyphPillar:
 				// Crust gives way and water hides a mirror shade, so a pillar stands on ground.
 				if y+1 >= len(rows) || rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphPillar {
 					return fmt.Errorf("room: row %d column %d: %q stands on neither ground (#) nor another pillar tile", y, x, row[x])
 				}
 			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphKeeper, GlyphFire, GlyphSundial, GlyphPack, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
-				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher, GlyphStalled:
+				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher, GlyphStalled, GlyphGroup, GlyphPlace:
 				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {
 					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_), water (~), bridge (-) or wreck tree (T) under it", y, x, row[x])
 				}
@@ -232,6 +248,9 @@ func (r *Room) Validate() error {
 	}
 	if _, err := r.shafts(); err != nil {
 		return err
+	}
+	if !counted {
+		return nil
 	}
 	if starts != 1 {
 		return fmt.Errorf("room: tiles have %d starts (P), want 1", starts)

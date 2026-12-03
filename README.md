@@ -28,7 +28,7 @@
 - 60 relics across six tags, with set bonuses at 2, 4 and 6.
 - Five zones from dawn to dusk, each ending in a boss; a run takes 35 to 40 minutes.
 - Unlocks carry over between runs, but stats never do; ten echo tiers after the first clear.
-- Keyboard, controller and touch, with quit-and-resume between any two rooms, pause at any time and touch controls you can move and resize.
+- Keyboard, controller and touch, with quit-and-resume from the last checkpoint, pause at any time and touch controls you can move and resize.
 - Chinese and English.
 
 ## Run

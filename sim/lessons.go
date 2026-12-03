@@ -6,7 +6,7 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-// Lesson is what can be seen of a tutorial room's lesson: its goals in the order the prompts list them, each with how often it is asked and still to do.
+// Lesson is what can be seen of a tutorial segment's lesson: its goals in the order the prompts list them, each with how often it is asked and still to do.
 type Lesson struct {
 	ID    string
 	Goals []LessonGoal
@@ -18,20 +18,26 @@ type LessonGoal struct {
 	Left, Asks int
 }
 
+// Done reports whether every goal of the lesson is done.
+func (l Lesson) Done() bool {
+	for _, g := range l.Goals {
+		if !g.Done() {
+			return false
+		}
+	}
+	return true
+}
+
 // Done reports whether the goal is done as often as the lesson asks.
 func (g LessonGoal) Done() bool { return g.Left == 0 }
 
-// startLesson sets the goals of lesson, which keep the room's exit shut until they are done, or clears them outside a tutorial room.
+// startLesson sets the goals of lesson, which keep its segment's gate shut until they are done.
 func (r *Run) startLesson(lesson *content.Lesson) {
-	r.goals = nil
-	if lesson == nil {
-		return
-	}
+	r.lesson = lesson
 	r.goals = map[string]int{}
 	for _, g := range lesson.Goals {
 		r.goals[g]++
 	}
-	r.exitOpen = false
 }
 
 // stepLesson counts the goals the step's events and the strike starting now did.
@@ -54,7 +60,7 @@ func (r *Run) stepLesson() {
 	}
 }
 
-// practise counts goal done once toward the lesson, and opens the exit once every goal is done.
+// practise counts goal done once toward the lesson, and opens its gate once every goal is done.
 func (r *Run) practise(goal string) {
 	if r.goals[goal] == 0 {
 		return
@@ -66,13 +72,13 @@ func (r *Run) practise(goal string) {
 			return
 		}
 	}
-	r.exitOpen = true
-	r.events = append(r.events, Event{Kind: EventClear, Target: r.currentStop().Lesson.ID})
+	r.events = append(r.events, Event{Kind: EventClear, Target: r.lesson.ID})
+	r.passLesson(r.lesson)
 }
 
-// Lesson returns the lesson of the tutorial room the hero is in, and false in other rooms.
+// Lesson returns the lesson of the tutorial segment the hero is doing, and false elsewhere.
 func (r *Run) Lesson() (Lesson, bool) {
-	l := r.currentStop().Lesson
+	l := r.lesson
 	if l == nil || r.goals == nil {
 		return Lesson{}, false
 	}
@@ -91,8 +97,10 @@ func (r *Run) Lesson() (Lesson, bool) {
 	return out, true
 }
 
-// Tutorial reports whether the run opens with the tutorial rooms, the player's first.
+// Tutorial reports whether the run opens with the tutorial segments, the player's first.
 func (r *Run) Tutorial() bool { return r.unlocks.Tutorial }
 
-// Practising reports whether the hero is in a practice room of a route, the starting place or a tutorial room, which the run's measures leave out. A run of one room, which tests play, practises nothing.
-func (r *Run) Practising() bool { return r.saved != nil && practice(r.currentStop().Kind) }
+// Practising reports whether the hero is in the starting place or the tutorial segments, which the run's measures leave out. A run of one room, which tests play, practises nothing.
+func (r *Run) Practising() bool {
+	return r.saved != nil && (practice(r.currentStop().Kind) || r.lvl != nil && r.lvl.tutorialEnd > 0)
+}

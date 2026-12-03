@@ -25,7 +25,18 @@ type Zone struct {
 	// Boss is the id of the zone's boss in bosses.yaml, and BossHint is how its camp tells the player to beat it.
 	Boss     string `table:"boss"`
 	BossHint string `table:"bossHint"`
+	// Segments is how many chunks of path and fork a zone built as a level joins between its entrance and its camp, its shops among them; a zone without builds its route of rooms. Of those chunks' spots, Groups hold groups of enemies and Altars hold relic altars.
+	Segments int `table:"segments"`
+	Groups   int `table:"groups"`
+	Altars   int `table:"altars"`
+	// TimedDoor is how long after the hero enters the zone a timed door stays open.
+	TimedDoor time.Duration `table:"timedDoor"`
+	// Sight is how near the hero, side to side, a group of enemies wakes; up and down it sees half as far.
+	Sight int `table:"sight"`
 }
+
+// Level reports whether the zone is built as a level of chunks rather than a route of rooms.
+func (z *Zone) Level() bool { return z.Segments > 0 }
 
 func (z *Zone) id() string { return z.ID }
 
@@ -72,6 +83,25 @@ func (z *Zone) validate() error {
 	}
 	if z.BossHint == "" {
 		return cellf("bossHint", "write the hint the camp shows about the boss", "bossHint is empty")
+	}
+	if z.Segments < 0 {
+		return cellf("segments", "set it to zero, for rooms, or more", "segments %d is negative", z.Segments)
+	}
+	if z.Segments > 0 {
+		for _, f := range []struct {
+			field string
+			v     int
+		}{{"groups", z.Groups}, {"altars", z.Altars}} {
+			if f.v < 0 {
+				return cellf(f.field, "set it to zero or more", "%s %d is negative", f.field, f.v)
+			}
+		}
+		if z.Sight <= 0 {
+			return cellf("sight", "set how near a group sees the hero, in game points", "sight %d is not positive", z.Sight)
+		}
+		if z.ChallengeWeight > 0 && z.TimedDoor <= 0 {
+			return cellf("timedDoor", "set how long a timed door stays open, such as 2m", "timedDoor %v is not positive", z.TimedDoor)
+		}
 	}
 	if (z.EliteRooms > 0) != (len(z.Elites) > 0) {
 		return cellf("elites", "list elites exactly when eliteRooms is above zero", "%d elite rooms but %d elites", z.EliteRooms, len(z.Elites))

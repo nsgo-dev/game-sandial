@@ -51,7 +51,7 @@ func (c *Camera) Follow(run *sim.Run) {
 	h := run.Hero()
 	cx, cy := h.Box.Center()
 	steps, room := run.Steps(), run.Location()
-	room.ZoneSteps = 0
+	room.ZoneSteps, room.Segment = 0, 0
 	n := steps - c.steps
 	if !c.ready || n < 0 || room != c.room || abs(cx-c.hx) > cutDistance || abs(cy-c.hy) > cutDistance {
 		c.fx, c.fy, c.lead = cx, cy, float32(h.Facing)*c.cfg.Lead
@@ -71,9 +71,12 @@ func (c *Camera) Follow(run *sim.Run) {
 	c.fy = min(max(c.fy, cy-c.cfg.DeadBelow), cy+c.cfg.DeadAbove)
 }
 
-// View returns the part of run's room the camera shows: kept inside the room, and centered on a room smaller than the view, the room counting the floor Lift lets the view pass below it.
+// View returns the part of run's room the camera shows: kept inside the room, and centered on a room smaller than the view, the room counting the floor Lift lets the view pass below it. On a level's main path it keeps above the floor, and shows the side paths under it only once the hero is down there.
 func (c *Camera) View(run *sim.Run) physics.Box {
 	rw, rh := run.Size()
+	if h := run.Horizon(); run.Hero().Box.Bottom() <= h+1 {
+		rh = h
+	}
 	axis := func(center, view, room float32) float32 {
 		if room <= view {
 			return (room - view) / 2

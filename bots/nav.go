@@ -39,6 +39,10 @@ type navMap struct {
 	edges      map[node][]edge
 	// air is that the hero jumps again in the air, which carries its plans higher.
 	air bool
+	// last is the path last planned and the nodes along it, from its start, which a plan to the same goal from a node along it takes up again; nearest keeps what near found for each tile.
+	last      []edge
+	lastNodes []node
+	nearest   map[node]node
 }
 
 // lingerSteps is how long the bot waits where it last saw what it went after.
@@ -166,7 +170,7 @@ func (m *navMap) link(n node) []edge {
 				continue
 			}
 			to := node{n.x + dx, n.y - rise}
-			if !m.stand(to) || !m.clear(n.x, to.x, to.y-1, n.y) {
+			if !m.stand(to) || !m.clear(n.x, to.x, to.y-1, n.y) && !m.arc(n, to, top) {
 				continue
 			}
 			if _, _, shaft := m.shaftAt(to.x, to.y); shaft {
@@ -183,6 +187,15 @@ func (m *navMap) link(n node) []edge {
 		out = append(out, edge{other, edgeRide, 4 + bottom - top})
 	}
 	return out
+}
+
+// arc reports whether a jump from a to b clears what stands between them by rising a tile above the higher of the two, or to it when that is as high as the jump goes: the hero's two tiles pass up a's column, across at the top and down b's.
+func (m *navMap) arc(a, b node, top int) bool {
+	apex := min(a.y, b.y) - 1
+	if a.y-apex > top {
+		apex++
+	}
+	return m.clear(a.x, a.x, apex, a.y) && m.clear(a.x, b.x, apex, apex) && m.clear(b.x, b.x, apex, b.y)
 }
 
 func abs32(v int) int {
@@ -208,6 +221,9 @@ func (m *navMap) at(box physics.Box) (n node, ok bool) {
 // near returns the node nearest the point x, y that the hero may stand at, weighing height more, or false when the room has none.
 func (m *navMap) near(x, y float32) (node, bool) {
 	tx, ty := int(x/m.tile), int(y/m.tile)
+	if n, ok := m.nearest[node{tx, ty}]; ok {
+		return n, true
+	}
 	best, found := node{}, false
 	score := 0
 	for n := range m.edges {
@@ -216,11 +232,35 @@ func (m *navMap) near(x, y float32) (node, bool) {
 			best, score, found = n, s, true
 		}
 	}
+	if found {
+		if m.nearest == nil {
+			m.nearest = map[node]node{}
+		}
+		m.nearest[node{tx, ty}] = best
+	}
 	return best, found
 }
 
-// path returns the cheapest path from a to b, a first, or nil when there is none. Ties go to the node first in reading order, so a plan replays exactly.
+// path returns the cheapest path from a to b, a first, or nil when there is none. Ties go to the node first in reading order, so a plan replays exactly. A path to the goal last planned for, from a node along it, is the rest of that path, which saves planning across a level every step.
 func (m *navMap) path(a, b node) []edge {
+	if n := len(m.lastNodes); n > 0 && m.lastNodes[n-1] == b {
+		if i := slices.Index(m.lastNodes, a); i >= 0 {
+			return m.last[i:]
+		}
+	}
+	p := m.plan(a, b)
+	m.last, m.lastNodes = p, nil
+	if p != nil {
+		m.lastNodes = append(m.lastNodes, a)
+		for _, e := range p {
+			m.lastNodes = append(m.lastNodes, e.to)
+		}
+	}
+	return p
+}
+
+// plan is path without taking up the path last planned.
+func (m *navMap) plan(a, b node) []edge {
 	type entry struct {
 		cost int
 		from node
@@ -307,9 +347,12 @@ func flies(e sim.Enemy) bool {
 // climb picks the way toward what the bot is after in a tall room: an enemy on another level, else the open exit, else the far corners of the room in turn while its waves have not shown. It reports false when the bot should fight where it stands instead.
 func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, ok bool) {
 	h := obs.Hero
-	if b.nav == nil || b.nav.grid != obs.Grid {
+	if b.nav == nil || b.nav.grid != obs.Grid || b.gates != obs.Gates {
+		if b.nav == nil || b.nav.grid != obs.Grid {
+			b.skipped = map[int]bool{}
+		}
 		b.nav, b.explored, b.plan = newNavMap(obs.Grid, obs.Baskets, obs.AirJumps > 0), nil, nil
-		b.goal, b.chase = nil, nil
+		b.goal, b.chase, b.gates = nil, nil, obs.Gates
 	}
 	m := b.nav
 	if !h.Grounded {
@@ -351,9 +394,11 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 			return 0, false, false, true
 		}
 		if obs.ExitOpen {
-			seeking = false
-			ex, _ := obs.Exit.Center()
-			if n, found := m.near(ex, obs.Exit.Bottom()-m.tile/2); found {
+			// In a level the bot heads for its places in turn before the boss door, giving up on one it cannot get to.
+			to, at := b.waypoint(obs)
+			seeking, b.heads = at >= 0, at
+			ex, _ := to.Center()
+			if n, found := m.near(ex, to.Bottom()-m.tile/2); found {
 				goal = &n
 			}
 			break
@@ -368,6 +413,9 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 		// A corner it cannot get to, the spot it last saw something, or an enemy it cannot get at or that does not come, it gives up on as a player would and looks elsewhere.
 		if goal == b.goal {
 			b.explored = append(b.explored, *b.goal)
+		}
+		if b.heads >= 0 && chased == nil {
+			b.skipped[b.heads] = true
 		}
 		if chased != nil {
 			chased.ignoreUntil = b.step + giveUpSteps/2
@@ -626,4 +674,14 @@ func (b *Ilo) explore(m *navMap, from node) *node {
 	}
 	b.goal = &best
 	return b.goal
+}
+
+// waypoint returns where the bot heads with nothing in sight to fight and the exit open: in a level, the first of its places along the way that it has not used, found shut or given up on, and the index of that place; else the exit, and -1.
+func (b *Ilo) waypoint(obs *Observation) (physics.Box, int) {
+	for i, p := range obs.Places {
+		if !p.Used && !p.Sealed && !p.Shut && !b.skipped[i] {
+			return p.Box, i
+		}
+	}
+	return obs.Exit, -1
 }

@@ -330,7 +330,9 @@ func TestTheBellOpensToHitsOnlyWhileSunkAfterAStrike(t *testing.T) {
 
 func TestBeatingTheBossOpensTheExitThatEndsTheZone(t *testing.T) {
 	r := bossRun(t, func(b *content.Boss) { only(content.MoveStrike)(b); b.Health = 1 })
-	leave(r)
+	b0, x := r.body.Bounds(), r.exit
+	r.body.Translate(x.X-b0.X, x.Bottom()-b0.Bottom())
+	r.Step(Input{})
 	if r.State() != Playing || r.ExitOpen() {
 		t.Fatalf("before the boss is beaten the run is %v with the exit open %v, want it playing behind a closed exit", r.State(), r.ExitOpen())
 	}

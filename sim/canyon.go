@@ -286,7 +286,7 @@ func (r *Run) call(e *enemy, n int) {
 			x = cx
 		}
 		c := newEnemy(summon, x, floor, steps(summon.AttackInterval)/2)
-		c.grid, c.spread = r.grid, spread(i, n)
+		c.grid, c.spread, c.group = r.grid, spread(i, n), e.group
 		if summon.Behavior == content.BehaviorSwarm {
 			c.hop = r.climbHop()
 		}

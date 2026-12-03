@@ -36,10 +36,13 @@ type Observation struct {
 	// Parts is the parts the HUD shows held, and Tags the progress it shows of each tag held, while a choice or shop is open.
 	Parts int
 	Tags  []sim.TagProgress
-	// Lesson is what the prompts of a tutorial room ask, with what is done ticked off, or nil outside one.
+	// Lesson is what the prompts of a tutorial segment ask, with what is done ticked off, or nil outside one.
 	Lesson *sim.Lesson
 	// Stations are the room's stations, which stand in plain sight.
 	Stations []sim.Station
+	// Places are the places of a level, which its map shows wherever they stand, and Gates how many of its gates stand open; both are empty in a room.
+	Places []sim.Place
+	Gates  int
 }
 
 // observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
@@ -68,6 +71,14 @@ func (o *observer) observe() *Observation {
 	ob.Reach = float32(ob.Weapon.Reach)
 	ob.AirJumps = r.Content().Player.AirJumps
 	ob.Choice, ob.Lesson = nil, nil
+	ob.Places, ob.Gates = r.Places(), 0
+	if lv := r.Level(); lv != nil {
+		for _, g := range lv.Gates {
+			if r.GateOpen(g.Cols[0], g.Rows[0]) {
+				ob.Gates++
+			}
+		}
+	}
 	if l, ok := r.Lesson(); ok {
 		o.lesson = l
 		ob.Lesson = &o.lesson

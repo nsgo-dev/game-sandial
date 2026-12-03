@@ -62,7 +62,7 @@ const (
 	// SeriesZonesReached counts the runs reaching each zone, and SeriesZoneTime the seconds runs spent in each zone they reached, until they left it or ended in it, so each zone's length stands against its targetTime.
 	SeriesZonesReached = "zones_reached"
 	SeriesZoneTime     = "zone_time"
-	// TimerEliteFight runs from entering an elite room until its waves are beaten.
+	// TimerEliteFight runs from entering an elite room, or an elite group of a level waking, until its enemies are beaten.
 	TimerEliteFight = "elite_fight"
 	// CounterTutorial is 1 for a run that opened with the tutorial rooms and got through them, and 0 otherwise.
 	CounterTutorial = "tutorial_passed"
@@ -93,7 +93,7 @@ const (
 	TallyEchoClear = "clear_rate_echo_"
 	// TallyBossKill is the tally of each boss's kill share at each echo tier: 0 for a run of the tier reaching the boss and 100 for one it killed, as killTally names it, so a tier's new boss moves show against the tier before.
 	TallyBossKill = "boss_kill_share_echo_"
-	// SeriesSideRooms counts side-branch rooms entered per run by type (chest, event, challenge), and CounterSide* count each type for top-level playtest metrics.
+	// SeriesSideRooms counts side-branch rooms entered, or the places at the end of a level's side paths used, per run by type (chest, event, challenge, timed_door), and CounterSide* count each type for top-level playtest metrics, a timed door as a challenge.
 	SeriesSideRooms      = "side_rooms"
 	CounterSideChest     = "side_chest"
 	CounterSideEvent     = "side_event"
@@ -315,6 +315,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			at = now
 			judge.entered(run.Location().Zone)
 		}
+		level := run.Location().Kind == sim.RoomLevel
 		for _, e := range run.Events() {
 			tag := e.Source
 			if e.Target != "" {
@@ -335,6 +336,17 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			case e.Kind == sim.EventEnter && (e.Target == sim.RoomChest.String() || e.Target == sim.RoomEvent.String() || e.Target == sim.RoomChallenge.String()):
 				metrics.AddSeries(SeriesSideRooms, e.Target, 1)
 				metrics.Count("side_"+e.Target, 1)
+			case e.Kind == sim.EventPlace && (e.Target == sim.PlaceChest.String() || e.Target == sim.PlaceEvent.String() || e.Target == sim.PlaceTimedDoor.String()):
+				metrics.AddSeries(SeriesSideRooms, e.Target, 1)
+				side := e.Target
+				if side == sim.PlaceTimedDoor.String() {
+					side = sim.RoomChallenge.String()
+				}
+				metrics.Count("side_"+side, 1)
+			case level && e.Kind == sim.EventWake && e.Source == sim.SourceElite:
+				metrics.StartTimer(TimerEliteFight)
+			case level && e.Kind == sim.EventClear && e.Source == sim.SourceElite:
+				metrics.StopTimer(TimerEliteFight)
 			case e.Kind == sim.EventEnter && elite:
 				metrics.StartTimer(TimerEliteFight)
 			case e.Kind == sim.EventClear && elite:
@@ -473,6 +485,8 @@ func stall(run *sim.Run) string {
 		b.WriteString(" " + run.Route()[l.Room].Branch.Encounter.Layout)
 	} else if s := run.Route()[l.Room]; s.Encounter != nil {
 		b.WriteString(" " + s.Encounter.Layout)
+	} else if lv := run.Level(); lv != nil && l.Segment >= 0 {
+		b.WriteString(" " + lv.Segments[l.Segment].Chunk)
 	}
 	if run.ExitOpen() {
 		b.WriteString(", exit open")
@@ -499,7 +513,10 @@ func stall(run *sim.Run) string {
 	return b.String()
 }
 
-// place names a zone and room of the route, such as "coast/3 combat" for the third room after the start.
+// place names a zone and room of the route, such as "coast/3 combat" for the third room after the start, and the segment of a level, such as "coast/1 level 4".
 func place(l sim.Location) string {
+	if l.Kind == sim.RoomLevel {
+		return fmt.Sprintf("%s/%d %s %d", l.ZoneID, l.Room, l.Kind, l.Segment)
+	}
 	return fmt.Sprintf("%s/%d %s", l.ZoneID, l.Room, l.Kind)
 }

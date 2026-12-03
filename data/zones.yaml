@@ -15,6 +15,11 @@ rows:
     elites: []
     boss: tide_bell
     bossHint: 冲击波贴地而来时跳过去；敲钟之后钟体会下沉，趁这时攻击。
+    segments: 7
+    groups: 7
+    altars: 4
+    timedDoor: 2m30s
+    sight: 600
   - id: salt_flats
     name: 白色盐原
     combatRooms: 3

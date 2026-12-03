@@ -17,7 +17,7 @@ func roomKinds(route []Stop) []RoomKind {
 	return out
 }
 
-func TestTheRouteCrossesEachBuiltZoneMainPathThenCampAndBoss(t *testing.T) {
+func TestTheRouteCrossesEachBuiltZoneLevelOrMainPathThenCampAndBoss(t *testing.T) {
 	c := content.Default()
 	for seed := range uint64(20) {
 		route, err := Route(c, seed)
@@ -40,6 +40,14 @@ func TestTheRouteCrossesEachBuiltZoneMainPathThenCampAndBoss(t *testing.T) {
 			}
 			k := roomKinds(route[i:j])
 			n := len(k)
+			if z.Level() {
+				if !slices.Equal(k, []RoomKind{RoomLevel, RoomBoss}) || route[i].Level == nil {
+					t.Fatalf("seed %d: zone %s rooms %v, want its level then its boss", seed, z.ID, k)
+				}
+				zones++
+				i = j
+				continue
+			}
 			if n < 2 || k[n-2] != RoomCamp || k[n-1] != RoomBoss {
 				t.Fatalf("seed %d: zone %s rooms %v, want camp and boss last", seed, z.ID, k)
 			}
@@ -133,12 +141,18 @@ func beatWaves(t *testing.T, r *Run) {
 	})
 }
 
-// leave takes the first option of a choice on offer, walks out of a shop, puts the hero on the exit and steps once, taking the main path at any fork.
+// leave takes the first option of a choice on offer, walks out of a shop, opens a shut exit as if the room's enemies or boss were beaten, puts the hero on the exit and steps once, taking the main path at any fork; a level's exit is its boss door.
 func leave(r *Run) {
 	if r.choice != nil {
 		r.pick(0)
 	}
 	r.shop = nil
+	if !r.exitOpen {
+		for _, e := range r.enemies {
+			e.dead = true
+		}
+		r.wave, r.nextWave, r.exitOpen = len(r.waves), -1, true
+	}
 	b, x := r.body.Bounds(), r.exit
 	r.body.Translate(x.X-b.X, x.Bottom()-b.Bottom())
 	r.Step(Input{})
@@ -161,7 +175,9 @@ func TestACombatRoomSendsItsWavesInTurnAndOpensItsExitAfterTheLast(t *testing.T)
 		t.Fatalf("entering %s: wave %d of %d, exit open %v, %d enemies; want wave 1 of %d fighting behind a closed exit", enc.ID, w, n, r.ExitOpen(), len(r.Enemies()), len(enc.Waves()))
 	}
 	room := r.Location().Room
-	leave(r)
+	b, x := r.body.Bounds(), r.exit
+	r.body.Translate(x.X-b.X, x.Bottom()-b.Bottom())
+	r.Step(Input{})
 	if r.Location().Room != room {
 		t.Fatal("the hero left a combat room through its closed exit")
 	}

@@ -445,7 +445,7 @@ func (r *Run) stepEnemies() {
 	for i := 0; i < len(r.enemies); i++ {
 		e := r.enemies[i]
 		switch {
-		case e.dead:
+		case e.dead, e.asleep:
 			continue
 		case e.cut:
 			r.stepFalling(e)
