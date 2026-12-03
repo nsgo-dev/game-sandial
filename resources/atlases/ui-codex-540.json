@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "corner.png": {
+      "frame": {
+        "x": 693,
+        "y": 1,
+        "w": 20,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 20
+      }
+    },
+    "notebook.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 598,
+        "h": 371
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 598,
+        "h": 371
+      },
+      "sourceSize": {
+        "w": 600,
+        "h": 375
+      }
+    },
+    "unknown.png": {
+      "frame": {
+        "x": 603,
+        "y": 1,
+        "w": 86,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 86,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 90
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-codex-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 714,
+      "h": 373
+    },
+    "scale": "1"
+  }
+}

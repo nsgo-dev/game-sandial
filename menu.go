@@ -61,6 +61,11 @@ type page struct {
 	top bool
 	// solid hides what is under the screen.
 	solid bool
+	// ledger lays the column on the results' ledger, stamped with the stamp of results/ it names, and marked with the death review's broken lens when lost.
+	ledger string
+	lost   bool
+	// emblem stands the title screen's emblem over the column.
+	emblem bool
 	// layout places the items in an interface of size for a screen not laid out as a column, and draw then draws the whole screen, the item under the cursor at cursor.
 	layout func(size core.Size) []rect
 	draw   func(d *core.Drawing, size core.Size, rects []rect, cursor int)
@@ -272,6 +277,9 @@ func (a *app) menuLayout(p page, size core.Size) []rect {
 // headHeight returns how tall a page's title and lines stand above its items in a column w wide.
 func (a *app) headHeight(p page, w float32) float32 {
 	h := float32(0)
+	if p.emblem {
+		h += emblemSize + emblemGap
+	}
 	if p.title != "" {
 		h += 96
 	}
@@ -339,13 +347,27 @@ func (a *app) drawMenu(d *core.Drawing, s menuScreen, size core.Size) {
 		h := a.menuHeight(p, col.w)
 		d.SetFillColor(colDim).BeginPath().RoundRect(col.x-24, y-24, col.w+48, h+24, 16).Fill()
 	}
+	text := colCloak
+	if p.ledger != "" {
+		text = colInk
+		drawLedger(d, p, col, y, a.menuHeight(p, col.w))
+	}
+	if p.emblem {
+		drawEmblem(d, col, y)
+		y += emblemSize + emblemGap
+	}
 	d.SetTextBaseline(core.BaselineMiddle).SetTextAlign(core.TextAlignCenter)
 	if p.title != "" {
-		d.SetFillColor(colCloak).FillText(p.title, col.x+col.w/2, y+44, titleFont)
+		c := text
+		if p.ledger != "" {
+			// The title stands on the ledger's ribbon.
+			c = colCloak
+		}
+		d.SetFillColor(c).FillText(p.title, col.x+col.w/2, y+44, titleFont)
 		y += 96
 	}
 	for _, l := range p.lines {
-		d.SetFillColor(colCloak).FillText(l, col.x+col.w/2, y+21, smallFont)
+		d.SetFillColor(text).FillText(l, col.x+col.w/2, y+21, smallFont)
 		y += 42
 	}
 	rects := a.menuLayout(p, size)
@@ -353,8 +375,7 @@ func (a *app) drawMenu(d *core.Drawing, s menuScreen, size core.Size) {
 		drawItem(d, it, rects[i], i == st.cursor)
 	}
 	if hasSide {
-		d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline * 1.5)
-		d.BeginPath().RoundRect(side.x, side.y, side.w, side.h, 12).Fill().Stroke()
+		kit.panel(d, "panel", side.x, side.y, side.w, side.h)
 		p.side(d, side)
 	}
 	if a.detail() && !p.top {
@@ -366,21 +387,11 @@ func (a *app) drawMenu(d *core.Drawing, s menuScreen, size core.Size) {
 // drawItem draws one item in its box r: raised and outlined in the scarf color under the cursor, a tab filled while shown, an option's value at its right between arrows.
 func drawItem(d *core.Drawing, it item, r rect, on bool) {
 	lift := lifted(on)
-	line, fill, text := colInk, colCloak, colInk
-	if it.on {
-		fill = colSalt
-	}
-	if on {
-		line = colScarf
-	}
+	text := colInk
 	if it.off {
 		text = colScarf
 	}
-	d.SetFillColor(fill).SetStrokeColor(line).SetLineWidth(outline * 1.5)
-	if on {
-		d.SetLineWidth(outline * 3)
-	}
-	d.BeginPath().RoundRect(r.x, r.y-lift, r.w, r.h, 12).Fill().Stroke()
+	kit.panel(d, buttonArt(on, it.on, it.off), r.x, r.y-lift, r.w, r.h)
 	cy := r.y + rowH/2 - lift
 	d.SetTextBaseline(core.BaselineMiddle).SetFillColor(text)
 	if it.value == "" {
@@ -403,6 +414,55 @@ func drawItem(d *core.Drawing, it item, r rect, on bool) {
 			d.FillText(it.note, r.x+r.w/2, cy+rowH/2+4, smallFont)
 		}
 	}
+}
+
+// ledgerPad is how far the results' ledger stands out around its column, in interface points, and ledgerTop how far above it its ribbon rises.
+const (
+	ledgerPad = 40
+	ledgerTop = 16
+)
+
+// drawLedger draws the results' ledger behind the column col of p, whose page starts at top and stands h tall, stamped at its lower right.
+func drawLedger(d *core.Drawing, p page, col rect, top, h float32) {
+	x, y, w := col.x-ledgerPad, top-ledgerTop, col.w+2*ledgerPad
+	lh := h + ledgerTop + ledgerPad
+	kit.boxed(d, partResults, "ledger", x, y, w, lh)
+	d.Save()
+	// The stamp stands in the top right corner, under the ribbon and clear of the buttons.
+	d.Translate(x+w-100, y+150).Rotate(-0.2)
+	kit.centered(d, partResults, p.ledger, 0, 0, 0.7)
+	if p.lost {
+		drawIcon(d, icon{partRoute, "death"}, 10, 0, 64)
+	}
+	d.Restore()
+}
+
+// emblemSize is how tall the title screen's emblem stands, in interface points, and emblemGap the room it leaves under it.
+const (
+	emblemSize = 220
+	emblemGap  = 16
+)
+
+// drawEmblem stands the title screen's emblem at the top of the column col, from top down.
+func drawEmblem(d *core.Drawing, col rect, top float32) {
+	w, h := kit.size(partMenu, "emblem")
+	if h == 0 {
+		return
+	}
+	kit.draw(d, partMenu, "emblem", col.x+col.w/2, top, w/2, 0, 2*emblemSize/h, 2*emblemSize/h)
+}
+
+// buttonArt names the panel a button is drawn on: lit under the cursor, as a tile owned while a tab shows, and greyed while off.
+func buttonArt(cursor, shown, off bool) string {
+	switch {
+	case cursor:
+		return "button-focus"
+	case shown:
+		return "tile-owned"
+	case off:
+		return "button-disabled"
+	}
+	return "button"
 }
 
 // drawBackdrop fills the screen with the sky and dunes of the coast, for the screens shown outside a run.

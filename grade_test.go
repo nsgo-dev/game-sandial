@@ -159,15 +159,15 @@ func TestTheGradeTintsTheWorldButNotTheHUD(t *testing.T) {
 		if op.Kind == core.DrawRestore {
 			break
 		}
-		if op.Kind == core.DrawFillColor && op.Color == colCloak {
+		if op.Kind == core.DrawImage {
 			t.Fatal("the HUD is drawn before the grade ends")
 		}
 	}
 	hud := slices.IndexFunc(d.Ops[last:], func(op core.DrawOp) bool { return op.Kind == core.DrawRestore })
 	for _, op := range d.Ops[last+hud:] {
-		if op.Kind == core.DrawFillColor {
-			if op.Color != colCloak {
-				t.Fatalf("the HUD starts with %08x, want the health bar's %08x", uint32(op.Color), uint32(colCloak))
+		if op.Kind == core.DrawImage || op.Kind == core.DrawFillColor {
+			if op.Kind != core.DrawImage {
+				t.Fatalf("the HUD starts by filling %08x, want the health bar's frame", uint32(op.Color))
 			}
 			break
 		}

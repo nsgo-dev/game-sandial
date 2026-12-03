@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "chain.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 34,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 3,
+        "w": 34,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "dagger.png": {
+      "frame": {
+        "x": 129,
+        "y": 1,
+        "w": 32,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 9,
+        "w": 32,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "gnomon_blade.png": {
+      "frame": {
+        "x": 39,
+        "y": 1,
+        "w": 42,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 12,
+        "w": 42,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "hammer.png": {
+      "frame": {
+        "x": 1,
+        "y": 47,
+        "w": 30,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 6,
+        "w": 30,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "longbow.png": {
+      "frame": {
+        "x": 39,
+        "y": 29,
+        "w": 31,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 6,
+        "w": 31,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "pole.png": {
+      "frame": {
+        "x": 85,
+        "y": 1,
+        "w": 40,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 4,
+        "w": 40,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-weapons-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 162,
+      "h": 84
+    },
+    "scale": "1"
+  }
+}

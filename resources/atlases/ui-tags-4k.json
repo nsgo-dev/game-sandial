@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "gnomon.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 106,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 11,
+        "w": 106,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "rust.png": {
+      "frame": {
+        "x": 551,
+        "y": 1,
+        "w": 106,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 23,
+        "w": 106,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "salt.png": {
+      "frame": {
+        "x": 221,
+        "y": 1,
+        "w": 106,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 17,
+        "w": 106,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "sand.png": {
+      "frame": {
+        "x": 441,
+        "y": 1,
+        "w": 106,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 20,
+        "w": 106,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "scavenge.png": {
+      "frame": {
+        "x": 111,
+        "y": 1,
+        "w": 106,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 15,
+        "w": 106,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "wind.png": {
+      "frame": {
+        "x": 331,
+        "y": 1,
+        "w": 106,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 18,
+        "w": 106,
+        "h": 91
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-tags-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 658,
+      "h": 107
+    },
+    "scale": "1"
+  }
+}

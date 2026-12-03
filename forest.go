@@ -64,8 +64,12 @@ func drawForest(d *core.Drawing, run *sim.Run) {
 func drawFogs(d *core.Drawing, run *sim.Run) {
 	for _, f := range run.Fogs() {
 		b := f.Box
+		alpha := 0.2 + 0.35*min(1, float32(f.Left)/float32(sim.StepRate))
+		if drawFogArt(d, b, alpha+0.2) {
+			continue
+		}
 		d.Save()
-		d.SetAlpha(0.2 + 0.35*min(1, float32(f.Left)/float32(sim.StepRate)))
+		d.SetAlpha(alpha)
 		d.SetFillColor(colFog).BeginPath().
 			Ellipse(b.X+b.W*0.3, b.Bottom()-b.H*0.35, b.W*0.3, b.H*0.35).
 			Ellipse(b.X+b.W*0.7, b.Bottom()-b.H*0.4, b.W*0.3, b.H*0.4).

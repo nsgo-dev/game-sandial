@@ -1,0 +1,195 @@
+{
+  "frames": {
+    "camp.png": {
+      "frame": {
+        "x": 910,
+        "y": 1,
+        "w": 406,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 406,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 406,
+        "h": 226
+      }
+    },
+    "challenge-gate-open.png": {
+      "frame": {
+        "x": 522,
+        "y": 1,
+        "w": 384,
+        "h": 416
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 384,
+        "h": 416
+      },
+      "sourceSize": {
+        "w": 386,
+        "h": 418
+      }
+    },
+    "challenge-gate.png": {
+      "frame": {
+        "x": 1,
+        "y": 361,
+        "w": 384,
+        "h": 416
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 384,
+        "h": 416
+      },
+      "sourceSize": {
+        "w": 386,
+        "h": 418
+      }
+    },
+    "chest-open.png": {
+      "frame": {
+        "x": 644,
+        "y": 421,
+        "w": 176,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 176,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 151
+      }
+    },
+    "chest.png": {
+      "frame": {
+        "x": 1704,
+        "y": 1,
+        "w": 166,
+        "h": 102
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 49,
+        "w": 166,
+        "h": 102
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 151
+      }
+    },
+    "events/buried-sundial-shard.png": {
+      "frame": {
+        "x": 910,
+        "y": 231,
+        "w": 291,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 291,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 291,
+        "h": 226
+      }
+    },
+    "events/forgotten-armory.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 517,
+        "h": 356
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 517,
+        "h": 356
+      },
+      "sourceSize": {
+        "w": 517,
+        "h": 356
+      }
+    },
+    "events/wandering-tinker.png": {
+      "frame": {
+        "x": 389,
+        "y": 421,
+        "w": 251,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 251,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 251,
+        "h": 176
+      }
+    },
+    "shop.png": {
+      "frame": {
+        "x": 1320,
+        "y": 1,
+        "w": 380,
+        "h": 326
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 380,
+        "h": 326
+      },
+      "sourceSize": {
+        "w": 380,
+        "h": 326
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "common-rooms-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1871,
+      "h": 778
+    },
+    "scale": "1"
+  }
+}

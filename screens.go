@@ -19,7 +19,7 @@ const ActionPause = "pause"
 type titleScreen struct{ menuState }
 
 func (t *titleScreen) page(a *app) page {
-	p := page{title: Project.Title(), solid: true}
+	p := page{title: Project.Title(), solid: true, emblem: true}
 	if a.savedNote != "" {
 		p.lines = append(p.lines, a.savedNote)
 	}
@@ -189,7 +189,11 @@ func (s *resultsScreen) page(a *app) page {
 	run := s.run
 	loc := run.Location()
 	title := map[int]string{outcomeDied: tr("results.died"), outcomeCleared: tr("results.cleared"), outcomeGaveUp: tr("results.gaveup")}[s.outcome]
-	p := page{title: title}
+	stamp := "stamp-cleared"
+	if s.outcome != outcomeCleared {
+		stamp = "stamp-fallen"
+	}
+	p := page{title: title, ledger: stamp, lost: s.outcome == outcomeDied}
 	p.lines = append(p.lines,
 		tr("results.echo", "tier", echoName(run.Echo())),
 		tr("results.reached", "zone", tx(run.Zone().Name), "room", loc.Room+1, "rooms", loc.Rooms),

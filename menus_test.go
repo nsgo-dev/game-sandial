@@ -485,7 +485,7 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 					a.layTouch()
 					a.paint(d, s, 1)
 					if a.touch != nil {
-						a.touch.Draw(d)
+						a.drawTouch(d)
 					}
 					if ed, ok := a.top().(*touchEditor); ok {
 						drawTouchEditor(d, a, ed)

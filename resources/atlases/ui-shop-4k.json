@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "awning.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 2000,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 2000,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 2000,
+        "h": 220
+      }
+    },
+    "focus.png": {
+      "frame": {
+        "x": 2005,
+        "y": 1,
+        "w": 680,
+        "h": 800
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 680,
+        "h": 800
+      },
+      "sourceSize": {
+        "w": 680,
+        "h": 800
+      }
+    },
+    "shelf-sold.png": {
+      "frame": {
+        "x": 2689,
+        "y": 1,
+        "w": 638,
+        "h": 758
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 638,
+        "h": 758
+      },
+      "sourceSize": {
+        "w": 640,
+        "h": 760
+      }
+    },
+    "shelf.png": {
+      "frame": {
+        "x": 3331,
+        "y": 1,
+        "w": 638,
+        "h": 758
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 638,
+        "h": 758
+      },
+      "sourceSize": {
+        "w": 640,
+        "h": 760
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-shop-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3970,
+      "h": 802
+    },
+    "scale": "1"
+  }
+}

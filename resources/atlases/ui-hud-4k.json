@@ -1,0 +1,175 @@
+{
+  "frames": {
+    "boss-frame.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1240,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1240,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 1240,
+        "h": 72
+      }
+    },
+    "health-fill.png": {
+      "frame": {
+        "x": 1,
+        "y": 77,
+        "w": 714,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 714,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 714,
+        "h": 50
+      }
+    },
+    "health-frame.png": {
+      "frame": {
+        "x": 1245,
+        "y": 1,
+        "w": 758,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 758,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 760,
+        "h": 80
+      }
+    },
+    "pip-on.png": {
+      "frame": {
+        "x": 1052,
+        "y": 77,
+        "w": 28,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 28
+      }
+    },
+    "pip.png": {
+      "frame": {
+        "x": 1084,
+        "y": 77,
+        "w": 28,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 28
+      }
+    },
+    "skill-dial.png": {
+      "frame": {
+        "x": 883,
+        "y": 77,
+        "w": 134,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 134,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 136
+      }
+    },
+    "skill-gnomon.png": {
+      "frame": {
+        "x": 1021,
+        "y": 77,
+        "w": 27,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 55,
+        "y": 23,
+        "w": 27,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 136
+      }
+    },
+    "skill-ready.png": {
+      "frame": {
+        "x": 719,
+        "y": 77,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-hud-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2004,
+      "h": 238
+    },
+    "scale": "1"
+  }
+}

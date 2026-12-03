@@ -1,0 +1,35 @@
+{
+  "frames": {
+    "emblem.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 591,
+        "h": 636
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 591,
+        "h": 636
+      },
+      "sourceSize": {
+        "w": 591,
+        "h": 636
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-menu-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 593,
+      "h": 638
+    },
+    "scale": "1"
+  }
+}

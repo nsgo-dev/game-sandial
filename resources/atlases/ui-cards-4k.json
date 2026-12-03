@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "focus.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 840,
+        "h": 720
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 840,
+        "h": 720
+      },
+      "sourceSize": {
+        "w": 840,
+        "h": 720
+      }
+    },
+    "fork.png": {
+      "frame": {
+        "x": 845,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "sourceSize": {
+        "w": 800,
+        "h": 680
+      }
+    },
+    "relic-common.png": {
+      "frame": {
+        "x": 1647,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "sourceSize": {
+        "w": 800,
+        "h": 680
+      }
+    },
+    "relic-legendary.png": {
+      "frame": {
+        "x": 2449,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "sourceSize": {
+        "w": 800,
+        "h": 680
+      }
+    },
+    "relic-rare.png": {
+      "frame": {
+        "x": 3251,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "sourceSize": {
+        "w": 800,
+        "h": 680
+      }
+    },
+    "weapon.png": {
+      "frame": {
+        "x": 845,
+        "y": 683,
+        "w": 798,
+        "h": 678
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 798,
+        "h": 678
+      },
+      "sourceSize": {
+        "w": 800,
+        "h": 680
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-cards-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 4050,
+      "h": 1362
+    },
+    "scale": "1"
+  }
+}

@@ -394,7 +394,7 @@ func (a *app) view() core.Node {
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
 					a.paint(d, size, a.env.PixelRatio())
-					a.touch.Draw(d)
+					a.drawTouch(d)
 					if t, ok := a.top().(*touchEditor); ok {
 						drawTouchEditor(d, a, t)
 					}
@@ -427,6 +427,8 @@ func (a *app) paint(d *core.Drawing, size core.Size, ratio float32) {
 		a.zone.tier, a.zone.scale = tierIndex(pixels, a.low), scale*a.zoom
 	}
 	a.uiK = uiScale(scale)
+	// The common art draws in the world's tier, and the interface's art in the tier of the pixels an interface point covers.
+	kit.world, kit.face = tierIndex(pixels, a.low), tierIndex(scale*a.uiK*ratio, a.low)
 	a.side, a.lift = 0, st.lift
 	if scale > 0 {
 		a.side = float32(box.Origin.X) / scale

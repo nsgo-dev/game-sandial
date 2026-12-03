@@ -1,0 +1,215 @@
+{
+  "frames": {
+    "arrow.png": {
+      "frame": {
+        "x": 1,
+        "y": 73,
+        "w": 63,
+        "h": 15
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 63,
+        "h": 15
+      },
+      "sourceSize": {
+        "w": 65,
+        "h": 15
+      }
+    },
+    "boomerang-01.png": {
+      "frame": {
+        "x": 68,
+        "y": 73,
+        "w": 55,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 17,
+        "w": 55,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 55
+      }
+    },
+    "boomerang-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 92,
+        "w": 20,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 0,
+        "w": 20,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 55
+      }
+    },
+    "boomerang-03.png": {
+      "frame": {
+        "x": 269,
+        "y": 1,
+        "w": 55,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 17,
+        "w": 55,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 55
+      }
+    },
+    "boomerang-04.png": {
+      "frame": {
+        "x": 25,
+        "y": 92,
+        "w": 20,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 0,
+        "w": 20,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 55
+      }
+    },
+    "chain.png": {
+      "frame": {
+        "x": 102,
+        "y": 30,
+        "w": 20,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 10
+      }
+    },
+    "hook.png": {
+      "frame": {
+        "x": 328,
+        "y": 1,
+        "w": 43,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 43,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 28
+      }
+    },
+    "piercing-arrow.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 143,
+        "h": 25
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 143,
+        "h": 25
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 25
+      }
+    },
+    "shockwave-01.png": {
+      "frame": {
+        "x": 148,
+        "y": 1,
+        "w": 117,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 117,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 117,
+        "h": 74
+      }
+    },
+    "shockwave-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 30,
+        "w": 97,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 35,
+        "w": 97,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 117,
+        "h": 74
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "common-projectiles-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 372,
+      "h": 148
+    },
+    "scale": "1"
+  }
+}

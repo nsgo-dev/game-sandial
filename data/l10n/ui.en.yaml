@@ -95,7 +95,6 @@ strings:
   hub.prompt: "{key}  {name}"
   hub.setout: "Walk out to the right to set out"
   hub.wake: "Ilo is asleep. Press anything to wake her"
-  hud.parts: "Parts {count}"
   hud.relics: "Relics {count}"
   hud.timeddoor: "Timed door {time}"
   hud.wave: "Wave {wave}/{waves}"

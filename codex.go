@@ -46,6 +46,8 @@ func newCodex() *codexScreen {
 type codexEntry struct {
 	name, sub string
 	known     bool
+	// icon is a relic's icon, or the boss marker of a boss move.
+	icon icon
 	// unknown says what is not yet seen of it, and detail what the right page says once it is.
 	unknown string
 	detail  func() []sideLine
@@ -79,7 +81,7 @@ func codexEntries(c *content.Content, cx *sim.Codex, tab int) []codexEntry {
 				if m == nil {
 					continue
 				}
-				out = append(out, codexEntry{name: tx(m.Name), sub: tx(b.Name), known: cx.Has(sim.CodexBossMove, m.Source()), unknown: tr("codex.unknown.bossMove"), detail: func() []sideLine {
+				out = append(out, codexEntry{name: tx(m.Name), sub: tx(b.Name), icon: icon{partRoute, "boss"}, known: cx.Has(sim.CodexBossMove, m.Source()), unknown: tr("codex.unknown.bossMove"), detail: func() []sideLine {
 					lines := []sideLine{{text: tx(m.Tip)}}
 					if n := echoMoveTier(c, b, mv); n > 0 {
 						lines = append(lines, sideLine{text: tr("codex.echo", "tier", n), dim: true})
@@ -91,7 +93,7 @@ func codexEntries(c *content.Content, cx *sim.Codex, tab int) []codexEntry {
 	case codexRelics:
 		for i := range c.Relics {
 			r := &c.Relics[i]
-			out = append(out, codexEntry{name: tx(r.Name), known: cx.Has(sim.CodexRelic, r.ID), unknown: tr("codex.unknown.relic"), detail: func() []sideLine {
+			out = append(out, codexEntry{name: tx(r.Name), icon: icon{partRelics, r.ID}, known: cx.Has(sim.CodexRelic, r.ID), unknown: tr("codex.unknown.relic"), detail: func() []sideLine {
 				return []sideLine{{text: describe(r)}}
 			}})
 		}
@@ -214,16 +216,11 @@ func codexLayout(size core.Size) codexBox {
 	return l
 }
 
-// drawCodex draws the codex screen in code-drawn placeholders: the notebook, the title and record count, the tabs, the entries shown, the page count between its turns, and the entry picked.
+// drawCodex draws the codex screen on the notebook's art: the notebook, the title and record count, the tabs, the entries shown, the page count between its turns, and the entry picked.
 func drawCodex(d *core.Drawing, size core.Size, p page, rects []rect, cursor int, shown []codexEntry, picked codexEntry) {
 	l := codexLayout(size)
 	drawBackdrop(d, float32(size.Width), float32(size.Height))
-	d.SetFillColor(colRust).SetStrokeColor(colInk).SetLineWidth(outline * 1.5)
-	d.BeginPath().RoundRect(l.book.x, l.book.y, l.book.w, l.book.h, 20).Fill().Stroke()
-	for _, pg := range []rect{l.left, l.right} {
-		d.SetFillColor(colCloak).BeginPath().RoundRect(pg.x-12, pg.y-12, pg.w+24, pg.h+24, 8).Fill().Stroke()
-	}
-	d.SetFillColor(colInk).FillRect(l.left.x+l.left.w+16, l.book.y+12, l.right.x-l.left.x-l.left.w-32, l.book.h-24)
+	kit.boxed(d, partCodex, "notebook", l.book.x, l.book.y, l.book.w, l.book.h)
 
 	d.SetTextBaseline(core.BaselineMiddle).SetTextAlign(core.TextAlignStart).SetFillColor(colInk)
 	d.FillText(p.title, l.title.x, l.title.y+l.title.h/2, titleFont)
@@ -257,16 +254,18 @@ func drawCodex(d *core.Drawing, size core.Size, p page, rects []rect, cursor int
 
 	// The right page: the icon's place, the name, the boss a move belongs to, and what the entry says or that it is unknown.
 	ic := l.icon
-	d.SetFillColor(colSalt).SetStrokeColor(colInk).SetLineWidth(outline * 1.5)
-	d.BeginPath().Ellipse(ic.x+ic.w/2, ic.y+ic.h/2, ic.w/2, ic.h/2).Fill().Stroke()
 	d.SetTextAlign(core.TextAlignCenter)
 	if !picked.known {
-		d.SetFillColor(colScarf).FillText("?", ic.x+ic.w/2, ic.y+ic.h/2, zoneFont)
+		drawIcon(d, icon{partCodex, "unknown"}, ic.x+ic.w/2, ic.y+ic.h/2, ic.w)
+		d.SetFillColor(colScarf)
 		d.FillText(tr("codex.unknown"), l.detail.x+l.detail.w/2, l.detail.y+28, titleFont)
 		sideText(d, rect{l.detail.x, l.detail.y + 40, l.detail.w, l.detail.h - 40}, []sideLine{{text: picked.unknown, dim: true}})
 		return
 	}
-	d.SetFillColor(colInk).FillText(string([]rune(picked.name)[:1]), ic.x+ic.w/2, ic.y+ic.h/2, zoneFont)
+	if !drawIcon(d, picked.icon, ic.x+ic.w/2, ic.y+ic.h/2, ic.w) {
+		d.SetFillColor(colInk).FillText(string([]rune(picked.name)[:1]), ic.x+ic.w/2, ic.y+ic.h/2, zoneFont)
+	}
+	d.SetFillColor(colInk)
 	d.FillText(picked.name, l.detail.x+l.detail.w/2, l.detail.y+28, fitFont(d, picked.name, l.detail.w-24, titleFont))
 	lines := picked.detail()
 	if picked.sub != "" {
@@ -278,29 +277,31 @@ func drawCodex(d *core.Drawing, size core.Size, p page, rects []rect, cursor int
 // drawCodexCell draws one entry of the left page in its box r: its name, and a boss move's boss under it, pinned at the corner once seen; a question mark while unknown; raised and outlined under the cursor.
 func drawCodexCell(d *core.Drawing, r rect, e codexEntry, on bool) {
 	lift := lifted(on)
-	line, fill := colInk, colSalt
-	if !e.known {
-		fill = colSky
-	}
-	if on {
-		line = colScarf
-	}
-	d.SetFillColor(fill).SetStrokeColor(line).SetLineWidth(outline * 1.5)
-	if on {
-		d.SetLineWidth(outline * 3)
-	}
 	y := r.y - lift
-	d.BeginPath().RoundRect(r.x, y, r.w, r.h, 8).Fill().Stroke()
 	d.SetTextBaseline(core.BaselineMiddle).SetTextAlign(core.TextAlignCenter)
 	if !e.known {
-		d.SetFillColor(colScarf).FillText("?", r.x+r.w/2, y+r.h/2, titleFont)
+		kit.boxed(d, partCodex, "unknown", r.x, y, r.w, r.h)
+		if on {
+			d.SetStrokeColor(colScarf).SetLineWidth(outline*1.5).StrokeRect(r.x-4, y-4, r.w+8, r.h+8)
+		}
 		return
 	}
-	d.SetFillColor(colRust).BeginPath().MoveTo(r.x, y).LineTo(r.x+28, y).LineTo(r.x, y+28).ClosePath().Fill()
+	name := "tile"
+	if on {
+		name = "button-focus"
+	}
+	kit.panel(d, name, r.x, y, r.w, r.h)
+	kit.draw(d, partCodex, "corner", r.x, y, 0, 0, 1, 1)
 	names := []string{e.name, e.sub}
 	if e.sub == "" {
 		names = wrap(d, e.name, r.w-16, smallFont)
 		names = names[:min(len(names), 2)]
+	}
+	if e.icon.part == partRelics && drawIcon(d, e.icon, r.x+r.w/2, y+r.h*0.4, min(r.w, r.h)*0.6) {
+		// A relic shows its icon over its name.
+		names = names[:1]
+		d.SetFillColor(colInk).FillText(names[0], r.x+r.w/2, y+r.h-18, fitFont(d, names[0], r.w-12, core.Font{Size: 20, Weight: smallFont.Weight, Language: smallFont.Language}))
+		return
 	}
 	top := y + r.h/2 - float32(len(names)-1)*17
 	for k, n := range names {

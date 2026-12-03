@@ -78,13 +78,20 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	drawExit(d, run.Exit(), run.ExitOpen())
 	zone.drawStations(d, run)
 	if x, ground, ok := roomMiddle(run); ok {
+		t := tileOf(run)
 		switch run.Location().Kind {
 		case sim.RoomCamp:
-			drawCampfire(d, x, ground, tileOf(run))
+			if !drawRoomProp(d, "camp", x, ground) {
+				drawCampfire(d, x, ground, t)
+			}
 		case sim.RoomChest:
-			drawChestProp(d, x, ground, tileOf(run))
+			if !drawRoomProp(d, "chest", x, ground) {
+				drawChestProp(d, x, ground, t)
+			}
 		case sim.RoomEvent:
-			drawEventProp(d, x, ground, tileOf(run))
+			if !drawRoomProp(d, placeEvent(run.Content(), x, t), x, ground) {
+				drawEventProp(d, x, ground, t)
+			}
 		}
 	}
 	drawPlaces(d, run)
@@ -135,26 +142,35 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	}
 	drawFogs(d, run)
 	for _, a := range run.Afterimages() {
-		drawAfterimage(d, a, run.Weapon())
+		drawAfterimage(d, a, run.Weapon(), hero)
 	}
 	zone.drawReflections(d, run, func() { drawHero(d, run.Hero(), run.Weapon(), hero) })
 	if !zone.drawSleeper(d, run.Hero()) {
 		drawHero(d, run.Hero(), run.Weapon(), hero)
+		drawShellArt(d, run.Hero())
 	}
 	zone.drawLifts(d, run)
 	drawHeld(d, run.Hero())
 	drawGrip(d, run)
 	for _, b := range run.Blades() {
-		drawBlade(d, b)
+		if !drawBladeArt(d, b) {
+			drawBlade(d, b)
+		}
 	}
 	for _, a := range run.Arrows() {
-		drawArrow(d, a)
+		if !drawArrowArt(d, a) {
+			drawArrow(d, a)
+		}
 	}
 	for _, sw := range run.Shockwaves() {
-		drawShockwave(d, sw)
+		if !drawShockwaveArt(d, sw) {
+			drawShockwave(d, sw)
+		}
 	}
 	for _, hk := range run.Hooks() {
-		drawHook(d, hk)
+		if !drawHookArt(d, hk) {
+			drawHook(d, hk)
+		}
 	}
 	for _, h := range run.Hazards() {
 		if gateLeaf(h.Source) && zone.drawGateArt(d, h) {
@@ -239,10 +255,10 @@ func drawBars(d *core.Drawing, run *sim.Run, size core.Size, detail bool) {
 	drawShells(d, run.Hero())
 	drawTags(d, run.Tags(), run.Content().Sets)
 	drawRoute(d, run, vw)
-	drawParts(d, run.Parts(), vw)
+	drawParts(d, run.Parts(), run.Memories(), vw)
 	if detail {
 		d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
-		d.FillText(tr("hud.relics", "count", len(run.Relics())), vw-48, 152, smallFont)
+		d.FillText(tr("hud.relics", "count", len(run.Relics())), vw-48, 196, smallFont)
 	}
 }
 
@@ -328,8 +344,7 @@ func drawBanner(d *core.Drawing, lines []string, vw, y float32) {
 	w += 64
 	h := float32(len(lines))*lineH + 32
 	x := (vw - w) / 2
-	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
-	d.BeginPath().Rect(x, y, w, h).Fill().Stroke()
+	kit.panel(d, "panel", x, y, w, h)
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
 	for i, l := range lines {
 		d.FillText(l, vw/2, y+16+lineH*(float32(i)+0.5), hudFont)
@@ -366,8 +381,7 @@ func drawLesson(d *core.Drawing, run *sim.Run, l sim.Lesson, vw, vh float32) {
 	w += 56
 	h := float32(len(rows))*lineH + 28
 	x, y := (vw-w)/2, vh*0.16
-	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
-	d.BeginPath().Rect(x, y, w, h).Fill().Stroke()
+	kit.panel(d, "panel", x, y, w, h)
 	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
 	for i, r := range rows {
 		font, c := smallFont, colInk
@@ -692,19 +706,10 @@ func drawBlade(d *core.Drawing, bl sim.Blade) {
 	d.Restore()
 }
 
-// drawSkill draws the skill's cooldown beside the health bar, a dial that fills as it recharges, full and outlined in the scarf color when ready, and the name of the weapon held beside it.
+// drawSkill draws the skill's cooldown beside the health bar, a sundial whose face fills as it recharges, ringed once ready, and the name of the weapon held beside it.
 func drawSkill(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 	const x, y, r = 448, 54, 24
-	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
-	d.BeginPath().Ellipse(x, y, r, r).Fill()
-	if h.SkillCharge > 0 {
-		end := -float32(1.5708) + h.SkillCharge*6.2832
-		d.SetFillColor(colScarf).BeginPath().MoveTo(x, y).Arc(x, y, r, -1.5708, end, false).ClosePath().Fill()
-	}
-	d.BeginPath().Ellipse(x, y, r, r).Stroke()
-	if h.SkillReady {
-		d.SetStrokeColor(colScarf).BeginPath().Ellipse(x, y, r+8, r+8).Stroke()
-	}
+	drawSkillArt(d, x, y, r, h.SkillCharge, h.SkillReady)
 	d.SetTextAlign(core.TextAlignStart).SetTextBaseline(core.BaselineMiddle)
 	d.SetFillColor(colInk).FillText(tx(w.Name), x+r+20, y, hudFont)
 }
@@ -712,14 +717,13 @@ func drawSkill(d *core.Drawing, h sim.Hero, w *content.Weapon) {
 // drawHealth draws the health bar in the top left corner, and with detail its numbers on it.
 func drawHealth(d *core.Drawing, h sim.Hero, detail bool) {
 	const x, y, w, ht = 48, 40, 360, 28
-	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
-	d.BeginPath().Rect(x, y, w, ht).Fill()
+	share := float32(0)
 	if h.MaxHealth > 0 && h.Health > 0 {
-		d.SetFillColor(colHealth).FillRect(x, y, w*float32(h.Health)/float32(h.MaxHealth), ht)
+		share = float32(h.Health) / float32(h.MaxHealth)
 	}
-	d.BeginPath().Rect(x, y, w, ht).Stroke()
+	drawHealthArt(d, x, y, w, share)
 	if detail {
-		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
+		d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colCloak)
 		d.FillText(fmt.Sprintf("%d/%d", h.Health, h.MaxHealth), x+w/2, y+ht/2, core.Font{Size: 22, Weight: core.FontWeightBold, Language: smallFont.Language})
 	}
 }
@@ -1084,8 +1088,8 @@ func drawFists(d *core.Drawing, h sim.Hero) {
 	}
 }
 
-// drawAfterimage draws a gnomon blade's afterimage as a faded copy of the hero in the hit it repeats, fainter once it stops taking in the hero's attacks.
-func drawAfterimage(d *core.Drawing, a sim.Afterimage, w *content.Weapon) {
+// drawAfterimage draws a gnomon blade's afterimage as a faded copy of the hero in the hit it repeats, fainter once it stops taking in the hero's attacks: its art where hero's frames name it, else a placeholder figure.
+func drawAfterimage(d *core.Drawing, a sim.Afterimage, w *content.Weapon, hero *heroAnim) {
 	d.Save()
 	defer d.Restore()
 	alpha := float32(0.5)
@@ -1096,6 +1100,9 @@ func drawAfterimage(d *core.Drawing, a sim.Afterimage, w *content.Weapon) {
 		alpha *= 0.75
 	}
 	d.SetAlpha(alpha)
+	if w.Skill == content.SkillEcho && drawAfterimageArt(d, a, hero) {
+		return
+	}
 	drawPlaceholderHero(d, a.Pose)
 	drawWeapon(d, a.Pose, w)
 }
@@ -1228,16 +1235,15 @@ func drawHazard(d *core.Drawing, h sim.Hazard) {
 
 // drawBossHealth draws the boss's name and health bar across the top middle of the screen, under the hero's own.
 func drawBossHealth(d *core.Drawing, b sim.Boss, vw float32) {
-	const w, ht, y = 720, 24, 190
+	const w, ht, y = 600, 22, 190
 	x := (vw - w) / 2
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle)
 	d.SetFillColor(colInk).FillText(tx(b.Name), vw/2, y-34, hudFont)
-	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
-	d.BeginPath().Rect(x, y, w, ht).Fill()
+	share := float32(0)
 	if b.MaxHealth > 0 && b.Health > 0 {
-		d.SetFillColor(colHealth).FillRect(x, y, w*float32(b.Health)/float32(b.MaxHealth), ht)
+		share = float32(b.Health) / float32(b.MaxHealth)
 	}
-	d.BeginPath().Rect(x, y, w, ht).Stroke()
+	drawBossHealthArt(d, x, y, w, ht, share)
 }
 
 // markerInset is how far inside the view's edge the marker of an attack winding up off screen stands, and markerSize how long it points, in game points.

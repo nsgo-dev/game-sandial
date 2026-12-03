@@ -29,6 +29,9 @@ type Feedback struct {
 	Sparks      int           `table:"sparks"`
 	// HurtFlash is how long the screen's edge flashes when a hit lands on the hero.
 	HurtFlash time.Duration `table:"hurtFlash"`
+	// SparkFrame is how long each frame of a hit's spark shows, and DustFrame each frame of the dust kicked up by a landing or a dash.
+	SparkFrame time.Duration `table:"sparkFrame"`
+	DustFrame  time.Duration `table:"dustFrame"`
 	// Placeholder marks numbers design.md leaves open, kept until play tunes them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -37,7 +40,7 @@ func (f *Feedback) validate() error {
 	for _, c := range []struct {
 		field string
 		v     time.Duration
-	}{{"shake", f.Shake}, {"numberLife", f.NumberLife}, {"critLife", f.CritLife}, {"burstLife", f.BurstLife}, {"hurtFlash", f.HurtFlash}, {"heavyHitStop", f.HeavyHitStop}} {
+	}{{"shake", f.Shake}, {"numberLife", f.NumberLife}, {"critLife", f.CritLife}, {"burstLife", f.BurstLife}, {"hurtFlash", f.HurtFlash}, {"heavyHitStop", f.HeavyHitStop}, {"sparkFrame", f.SparkFrame}, {"dustFrame", f.DustFrame}} {
 		if c.v <= 0 {
 			return cellf(c.field, "set it to a positive duration, such as 300ms", "%s %v is not positive", c.field, c.v)
 		}

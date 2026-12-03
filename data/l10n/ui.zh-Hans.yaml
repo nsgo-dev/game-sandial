@@ -95,7 +95,6 @@ strings:
   hub.prompt: "{key}  {name}"
   hub.setout: "往右走出去就出发"
   hub.wake: "伊洛还在睡，按任意键醒来"
-  hud.parts: "零件 {count}"
   hud.relics: "遗物 {count}"
   hud.timeddoor: "限时门 {time}"
   hud.wave: "第 {wave}/{waves} 波"

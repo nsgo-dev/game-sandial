@@ -11,6 +11,17 @@ import (
 func TestTheTiersAreUpToDate(t *testing.T) {
 	const root = "../.."
 	for _, src := range sources {
+		t.Run(src.name, func(t *testing.T) {
+			// Each source checks on its own, since re-encoding every tier takes minutes one at a time.
+			t.Parallel()
+			checkSource(t, root, src.name, src.dir)
+		})
+	}
+}
+
+func checkSource(t *testing.T, root, srcName, srcDir string) {
+	src := struct{ name, dir string }{srcName, srcDir}
+	{
 		names, err := pngs(filepath.Join(root, src.dir))
 		if err != nil {
 			t.Fatal(err)

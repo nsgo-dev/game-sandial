@@ -1,0 +1,175 @@
+{
+  "frames": {
+    "attack.png": {
+      "frame": {
+        "x": 509,
+        "y": 1,
+        "w": 51,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 5,
+        "w": 51,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "button-pressed.png": {
+      "frame": {
+        "x": 221,
+        "y": 1,
+        "w": 74,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 74,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 76,
+        "h": 76
+      }
+    },
+    "button.png": {
+      "frame": {
+        "x": 299,
+        "y": 1,
+        "w": 74,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 74,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 76,
+        "h": 76
+      }
+    },
+    "dodge.png": {
+      "frame": {
+        "x": 616,
+        "y": 1,
+        "w": 54,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 9,
+        "w": 54,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "jump.png": {
+      "frame": {
+        "x": 564,
+        "y": 1,
+        "w": 48,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 5,
+        "w": 48,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "skill.png": {
+      "frame": {
+        "x": 451,
+        "y": 1,
+        "w": 54,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 5,
+        "w": 54,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "stick-base.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 216,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 216,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 220
+      }
+    },
+    "stick-knob.png": {
+      "frame": {
+        "x": 377,
+        "y": 1,
+        "w": 70,
+        "h": 70
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 70,
+        "h": 70
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-touch-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 671,
+      "h": 218
+    },
+    "scale": "1"
+  }
+}
