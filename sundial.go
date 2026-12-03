@@ -52,17 +52,7 @@ func sundialGrade(c *content.Content, b sim.Boss) grade {
 
 // drawSundial draws the sundial: its shadow on the ground, a pedestal under the dial face whose marks glow while they wind up, the face outlined by the signal while it winds up, the gnomon leaning to the hour or standing upright at noon, the platforms its dial turns, and the old civilization's figures fading in and out at the edges as an hour begins.
 func drawSundial(d *core.Drawing, run *sim.Run, b sim.Boss, sg *sim.Signal) {
-	for _, h := range run.Hazards() {
-		if shade(h.Source) {
-			z := h.Box
-			d.Save()
-			d.SetAlpha(0.35)
-			d.SetFillColor(colInk).FillRect(z.X, z.Y, z.W, z.H)
-			d.SetAlpha(0.6)
-			d.FillRect(z.X, z.Bottom()-12, z.W, 12)
-			d.Restore()
-		}
-	}
+	drawShade(d, run)
 	drawFigures(d, run, b)
 	t, e := b.Frame, b.Emitter
 	cx, cy := e.X+e.W/2, e.Y+e.H/2
@@ -88,6 +78,21 @@ func drawSundial(d *core.Drawing, run *sim.Run, b sim.Boss, sg *sim.Signal) {
 	d.SetFillColor(colDial).SetStrokeColor(colInk).SetLineWidth(outline)
 	for _, p := range b.Platforms {
 		d.BeginPath().RoundRect(p.X, p.Y, p.W, p.H+8, 6).Fill().Stroke()
+	}
+}
+
+// drawShade draws the sundial's shadow on the ground, darkest along it.
+func drawShade(d *core.Drawing, run *sim.Run) {
+	for _, h := range run.Hazards() {
+		if shade(h.Source) {
+			z := h.Box
+			d.Save()
+			d.SetAlpha(0.35)
+			d.SetFillColor(colInk).FillRect(z.X, z.Y, z.W, z.H)
+			d.SetAlpha(0.6)
+			d.FillRect(z.X, z.Bottom()-12, z.W, 12)
+			d.Restore()
+		}
 	}
 }
 

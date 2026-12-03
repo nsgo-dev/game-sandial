@@ -1,0 +1,1115 @@
+{
+  "frames": {
+    "gatekeeper/dash-attack-01.png": {
+      "frame": {
+        "x": 103,
+        "y": 61,
+        "w": 96,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 39,
+        "y": 0,
+        "w": 96,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 135,
+        "h": 61
+      }
+    },
+    "gatekeeper/dash-attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 115,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 5,
+        "w": 115,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 135,
+        "h": 61
+      }
+    },
+    "gatekeeper/dash-attack-03.png": {
+      "frame": {
+        "x": 92,
+        "y": 126,
+        "w": 85,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 3,
+        "w": 85,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 135,
+        "h": 61
+      }
+    },
+    "gatekeeper/dash-windup-01.png": {
+      "frame": {
+        "x": 239,
+        "y": 177,
+        "w": 75,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 0,
+        "w": 75,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 62
+      }
+    },
+    "gatekeeper/dash-windup-02.png": {
+      "frame": {
+        "x": 120,
+        "y": 1,
+        "w": 113,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 6,
+        "w": 113,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 62
+      }
+    },
+    "gatekeeper/death-01.png": {
+      "frame": {
+        "x": 909,
+        "y": 1,
+        "w": 66,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 0,
+        "w": 66,
+        "h": 69
+      },
+      "sourceSize": {
+        "w": 86,
+        "h": 70
+      }
+    },
+    "gatekeeper/death-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 279,
+        "w": 73,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 9,
+        "w": 73,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 86,
+        "h": 70
+      }
+    },
+    "gatekeeper/death-03.png": {
+      "frame": {
+        "x": 548,
+        "y": 80,
+        "w": 82,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 28,
+        "w": 82,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 86,
+        "h": 70
+      }
+    },
+    "gatekeeper/death-04.png": {
+      "frame": {
+        "x": 238,
+        "y": 243,
+        "w": 75,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 41,
+        "w": 75,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 86,
+        "h": 70
+      }
+    },
+    "gatekeeper/disc-01.png": {
+      "frame": {
+        "x": 290,
+        "y": 275,
+        "w": 21,
+        "h": 21
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 21
+      },
+      "sourceSize": {
+        "w": 21,
+        "h": 21
+      }
+    },
+    "gatekeeper/disc-02.png": {
+      "frame": {
+        "x": 542,
+        "y": 203,
+        "w": 18,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 18,
+        "h": 22
+      }
+    },
+    "gatekeeper/disc-03.png": {
+      "frame": {
+        "x": 660,
+        "y": 167,
+        "w": 16,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 17
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 17
+      }
+    },
+    "gatekeeper/hurt-01.png": {
+      "frame": {
+        "x": 404,
+        "y": 91,
+        "w": 78,
+        "h": 70
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 7,
+        "w": 78,
+        "h": 70
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 77
+      }
+    },
+    "gatekeeper/hurt-02.png": {
+      "frame": {
+        "x": 771,
+        "y": 1,
+        "w": 60,
+        "h": 77
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 0,
+        "w": 60,
+        "h": 77
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 77
+      }
+    },
+    "gatekeeper/move-01.png": {
+      "frame": {
+        "x": 279,
+        "y": 1,
+        "w": 67,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 0,
+        "w": 67,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 86
+      }
+    },
+    "gatekeeper/move-02.png": {
+      "frame": {
+        "x": 420,
+        "y": 1,
+        "w": 60,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 0,
+        "w": 60,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 86
+      }
+    },
+    "gatekeeper/move-03.png": {
+      "frame": {
+        "x": 350,
+        "y": 1,
+        "w": 66,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 66,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 86
+      }
+    },
+    "gatekeeper/move-04.png": {
+      "frame": {
+        "x": 484,
+        "y": 1,
+        "w": 60,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 0,
+        "w": 60,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 86
+      }
+    },
+    "gatekeeper/plunge-attack-01.png": {
+      "frame": {
+        "x": 203,
+        "y": 61,
+        "w": 28,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 0,
+        "w": 28,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 86
+      }
+    },
+    "gatekeeper/plunge-attack-02.png": {
+      "frame": {
+        "x": 835,
+        "y": 68,
+        "w": 51,
+        "h": 65
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 21,
+        "w": 51,
+        "h": 65
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 86
+      }
+    },
+    "gatekeeper/plunge-attack-03.png": {
+      "frame": {
+        "x": 181,
+        "y": 151,
+        "w": 54,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 6,
+        "w": 54,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 86
+      }
+    },
+    "gatekeeper/plunge-windup-01.png": {
+      "frame": {
+        "x": 634,
+        "y": 88,
+        "w": 42,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 0,
+        "w": 42,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 86
+      }
+    },
+    "gatekeeper/plunge-windup-02.png": {
+      "frame": {
+        "x": 279,
+        "y": 91,
+        "w": 39,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 4,
+        "w": 39,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 86
+      }
+    },
+    "gatekeeper/rise-attack-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 197,
+        "w": 74,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 27,
+        "w": 74,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 77,
+        "h": 105
+      }
+    },
+    "gatekeeper/rise-attack-02.png": {
+      "frame": {
+        "x": 237,
+        "y": 1,
+        "w": 38,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 0,
+        "w": 38,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 77,
+        "h": 105
+      }
+    },
+    "gatekeeper/rise-attack-03.png": {
+      "frame": {
+        "x": 635,
+        "y": 1,
+        "w": 50,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 5,
+        "w": 50,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 77,
+        "h": 105
+      }
+    },
+    "gatekeeper/rise-windup-01.png": {
+      "frame": {
+        "x": 565,
+        "y": 126,
+        "w": 64,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 69
+      },
+      "sourceSize": {
+        "w": 75,
+        "h": 69
+      }
+    },
+    "gatekeeper/rise-windup-02.png": {
+      "frame": {
+        "x": 835,
+        "y": 1,
+        "w": 70,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 6,
+        "w": 70,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 75,
+        "h": 69
+      }
+    },
+    "gatekeeper/slash-attack-01.png": {
+      "frame": {
+        "x": 486,
+        "y": 126,
+        "w": 75,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 0,
+        "w": 75,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 73
+      }
+    },
+    "gatekeeper/slash-attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 120,
+        "w": 87,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 87,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 73
+      }
+    },
+    "gatekeeper/slash-attack-03.png": {
+      "frame": {
+        "x": 92,
+        "y": 188,
+        "w": 79,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 79,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 73
+      }
+    },
+    "gatekeeper/slash-windup-01.png": {
+      "frame": {
+        "x": 322,
+        "y": 91,
+        "w": 78,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 78,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 73
+      }
+    },
+    "gatekeeper/slash-windup-02.png": {
+      "frame": {
+        "x": 79,
+        "y": 264,
+        "w": 74,
+        "h": 71
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 74,
+        "h": 71
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 73
+      }
+    },
+    "gatekeeper/throw-attack-01.png": {
+      "frame": {
+        "x": 322,
+        "y": 168,
+        "w": 63,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 63,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 75
+      }
+    },
+    "gatekeeper/throw-attack-02.png": {
+      "frame": {
+        "x": 548,
+        "y": 1,
+        "w": 83,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 75
+      }
+    },
+    "gatekeeper/throw-attack-03.png": {
+      "frame": {
+        "x": 175,
+        "y": 235,
+        "w": 59,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 59,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 75
+      }
+    },
+    "gatekeeper/throw-windup-01.png": {
+      "frame": {
+        "x": 404,
+        "y": 165,
+        "w": 68,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 0,
+        "w": 68,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 75
+      }
+    },
+    "gatekeeper/throw-windup-02.png": {
+      "frame": {
+        "x": 689,
+        "y": 57,
+        "w": 74,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 75
+      }
+    },
+    "time-lagger/attack-01.png": {
+      "frame": {
+        "x": 317,
+        "y": 247,
+        "w": 59,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 59,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 59
+      }
+    },
+    "time-lagger/attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 61,
+        "w": 98,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 4,
+        "w": 98,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 59
+      }
+    },
+    "time-lagger/attack-03.png": {
+      "frame": {
+        "x": 238,
+        "y": 275,
+        "w": 48,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 0,
+        "w": 48,
+        "h": 59
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 59
+      }
+    },
+    "time-lagger/death-01.png": {
+      "frame": {
+        "x": 711,
+        "y": 136,
+        "w": 21,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 0,
+        "w": 21,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 53,
+        "h": 63
+      }
+    },
+    "time-lagger/death-02.png": {
+      "frame": {
+        "x": 239,
+        "y": 106,
+        "w": 33,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 0,
+        "w": 33,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 53,
+        "h": 63
+      }
+    },
+    "time-lagger/death-03.png": {
+      "frame": {
+        "x": 157,
+        "y": 314,
+        "w": 49,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 9,
+        "w": 49,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 53,
+        "h": 63
+      }
+    },
+    "time-lagger/death-04.png": {
+      "frame": {
+        "x": 486,
+        "y": 91,
+        "w": 53,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 44,
+        "w": 53,
+        "h": 19
+      },
+      "sourceSize": {
+        "w": 53,
+        "h": 63
+      }
+    },
+    "time-lagger/hurt-01.png": {
+      "frame": {
+        "x": 767,
+        "y": 82,
+        "w": 60,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 62,
+        "h": 63
+      }
+    },
+    "time-lagger/hurt-02.png": {
+      "frame": {
+        "x": 389,
+        "y": 244,
+        "w": 55,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 3,
+        "w": 55,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 62,
+        "h": 63
+      }
+    },
+    "time-lagger/move-01.png": {
+      "frame": {
+        "x": 633,
+        "y": 167,
+        "w": 23,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 0,
+        "w": 23,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 27,
+        "h": 64
+      }
+    },
+    "time-lagger/move-02.png": {
+      "frame": {
+        "x": 680,
+        "y": 136,
+        "w": 27,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 27,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 27,
+        "h": 64
+      }
+    },
+    "time-lagger/move-03.png": {
+      "frame": {
+        "x": 590,
+        "y": 199,
+        "w": 23,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 1,
+        "w": 23,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 27,
+        "h": 64
+      }
+    },
+    "time-lagger/move-04.png": {
+      "frame": {
+        "x": 448,
+        "y": 244,
+        "w": 22,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 22,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 27,
+        "h": 64
+      }
+    },
+    "time-lagger/still-01.png": {
+      "frame": {
+        "x": 736,
+        "y": 136,
+        "w": 21,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 21,
+        "h": 63
+      }
+    },
+    "time-lagger/still-02.png": {
+      "frame": {
+        "x": 565,
+        "y": 199,
+        "w": 21,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 21,
+        "h": 63
+      }
+    },
+    "time-lagger/windup-01.png": {
+      "frame": {
+        "x": 476,
+        "y": 203,
+        "w": 62,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 62,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 58
+      }
+    },
+    "time-lagger/windup-02.png": {
+      "frame": {
+        "x": 689,
+        "y": 1,
+        "w": 78,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 6,
+        "w": 78,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 58
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-enemies-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 976,
+      "h": 369
+    },
+    "scale": "1"
+  }
+}

@@ -848,6 +848,132 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: center-enemies-4k
+      in: art/zones/center/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-enemies-1080
+      in: art/tiers/1080/center/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-enemies-540
+      in: art/tiers/540/center/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-boss-4k
+      in: art/zones/center/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-boss-1080
+      in: art/tiers/1080/center/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-boss-540
+      in: art/tiers/540/center/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-tiles-4k
+      in: art/zones/center/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-tiles-1080
+      in: art/tiers/1080/center/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-tiles-540
+      in: art/tiers/540/center/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-props-4k
+      in: art/zones/center/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-props-1080
+      in: art/tiers/1080/center/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-props-540
+      in: art/tiers/540/center/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-scene-4k
+      in: art/zones/center/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-scene-1080
+      in: art/tiers/1080/center/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-scene-540
+      in: art/tiers/540/center/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-enhanced-4k
+      in: art/zones/center/enhanced
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-enhanced-1080
+      in: art/tiers/1080/center/enhanced
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-enhanced-540
+      in: art/tiers/540/center/enhanced
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
     - name: center-decor-tiles-4k
       in: art/zones/center/decor/tiles
       out: resources/atlases

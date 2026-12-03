@@ -43,16 +43,23 @@ type enemyFrames struct {
 	// Fall drops the body to the ground while its death plays, as a cliff worm's falls out of its wall.
 	Fall bool `yaml:"fall"`
 	// Still plays the move loop standing, as the salt pillar sentinel's eye looks about without its ever moving.
-	Still bool    `yaml:"still"`
-	Clips []*clip `yaml:"clips"`
+	Still bool `yaml:"still"`
+	// Copies names the windup and attack after each move a gatekeeper copies, such as slash-windup.
+	Copies bool `yaml:"copies"`
+	// Parts are frames drawn apart from the body, such as the disc a gatekeeper throws.
+	Parts []string `yaml:"parts"`
+	Clips []*clip  `yaml:"clips"`
 	clips map[string]*clip
 }
 
 // shellLook prefixes the animations a shelled enemy plays while its shell holds.
 const shellLook = "shell-"
 
-// look returns animation name in the look of an enemy whose shell holds or not, the plain one where it has no shell look.
-func (e *enemyFrames) look(name string, shell bool) *clip {
+// look returns animation name in the look of an enemy whose shell holds or not, the plain one where it has no shell look, and for a gatekeeper the one of the move it copies.
+func (e *enemyFrames) look(name string, shell bool, move string) *clip {
+	if c := e.clips[move+"-"+name]; e.Copies && c != nil {
+		return c
+	}
 	if c := e.clips[shellLook+name]; shell && c != nil {
 		return c
 	}
@@ -69,8 +76,9 @@ const (
 	clipAttack = "attack"
 	clipHurt   = "hurt"
 	clipDeath  = "death"
-	// clipSummon is a captain calling its summons, which not every enemy has.
+	// clipSummon is a captain calling its summons, and clipStill a time-stalled figure standing until a hit wakes it, which not every enemy has.
 	clipSummon = "summon"
+	clipStill  = "still"
 )
 
 // Anchors that pin an enemy's pivot elsewhere than the middle of its hurtbox.
@@ -81,11 +89,27 @@ const (
 
 var enemyClips = []string{clipMove, clipWindup, clipAttack, clipHurt, clipDeath}
 
+// copyMoves are the moves of the hero's a gatekeeper copies, each with a windup and an attack of its own.
+var copyMoves = []string{sim.CopySlash, sim.CopyRise, sim.CopyPlunge, sim.CopyDash, sim.CopyThrow}
+
+// wants returns the animations e must have: the windup and attack of each move it copies in place of the plain ones.
+func (e *enemyFrames) wants() []string {
+	if !e.Copies {
+		return enemyClips
+	}
+	out := []string{clipMove, clipHurt, clipDeath}
+	for _, m := range copyMoves {
+		out = append(out, m+"-"+clipWindup, m+"-"+clipAttack)
+	}
+	return out
+}
+
 // The cues that let go of an enemy animation's holds.
 const (
 	cueLevel   = "level"
 	cueRecover = "recover"
 	cueLand    = "land"
+	cueWake    = "wake"
 )
 
 // scene is one zone's scene, from data/scenes.yaml.
@@ -182,6 +206,17 @@ func loadZoneArt() (*zoneArt, error) {
 				return nil, err
 			}
 		}
+		if s.Zone == centerZone && !s.KitOnly {
+			name := s.Zone + "-" + partEnhanced
+			if art.atlases[name], err = loadTiers(name); err != nil {
+				return nil, err
+			}
+			for _, p := range enhancedParts {
+				if err := art.packed(s.Zone, partEnhanced, p+".png"); err != nil {
+					return nil, err
+				}
+			}
+		}
 		for _, l := range s.Layers {
 			if err := art.packed(s.Zone, partScene, l.Name+".png"); err != nil {
 				return nil, err
@@ -229,9 +264,14 @@ func loadZoneArt() (*zoneArt, error) {
 				}
 			}
 		}
-		for _, name := range enemyClips {
+		for _, name := range e.wants() {
 			if e.clips[name] == nil {
 				return nil, fmt.Errorf("data/%s: %s has no %s animation", animationsFile, e.ID, name)
+			}
+		}
+		for _, p := range e.Parts {
+			if err := art.packed(e.Zone, partEnemies, e.Dir+"/"+p+".png"); err != nil {
+				return nil, err
 			}
 		}
 		art.enemies[e.ID] = e
@@ -239,7 +279,7 @@ func loadZoneArt() (*zoneArt, error) {
 	for _, b := range []struct {
 		zone  string
 		parts []string
-	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}, {floodgateZone, floodgateParts}} {
+	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}, {floodgateZone, floodgateParts}, {sundialZone, sundialParts}} {
 		if art.scenes[b.zone] == nil {
 			continue
 		}
@@ -257,6 +297,18 @@ func loadZoneArt() (*zoneArt, error) {
 		}
 		for _, name := range canyonProps {
 			if err := art.packed(canyonZone, partProps, name+".png"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if s := art.scenes[centerZone]; s != nil && !s.KitOnly {
+		for _, name := range centerTiles {
+			if err := art.packed(centerZone, partTiles, name+".png"); err != nil {
+				return nil, err
+			}
+		}
+		for _, name := range centerProps {
+			if err := art.packed(centerZone, partProps, name+".png"); err != nil {
 				return nil, err
 			}
 		}
@@ -298,6 +350,9 @@ type zoneAnim struct {
 	bell    bellAnim
 	tripod  tripodAnim
 	gate    gateAnim
+	// shards are the stalled figures breaking apart where they blinked from, and halos the halos of enhanced enemies bursting as they die.
+	shards []shard
+	halos  []halo
 	// fell counts the steps since each of the room's slabs of crust gave way, by its place in run.Crusts().
 	fell []int
 	// ledgeGone is whether each tile of the room, row by row, was a ledge broken the step before, and ledgeSince the steps since it broke or grew back.
@@ -306,6 +361,9 @@ type zoneAnim struct {
 	// dwellings are the tiles the cliff dwellings of dwellingsOf stand on, the middle of their foot.
 	dwellings   []dwelling
 	dwellingsOf *content.Room
+	// fountains are the still fountains of the pools of fountainsOf.
+	fountains   []fountain
+	fountainsOf *content.Room
 	// sleep is Ilo asleep or waking in the starting place, and drift how far the scenery behind the play has drifted by under the title, in game points of camera travel, kept after it so nothing jumps.
 	sleep sleep
 	drift float32
@@ -330,6 +388,7 @@ func (z *zoneAnim) reset() {
 	z.bell = bellAnim{arm: tideBellArmIdle, moved: 1 << 20}
 	z.tripod = tripodAnim{moved: 1 << 20}
 	z.gate = gateAnim{phased: 1 << 20}
+	z.shards, z.halos = z.shards[:0], z.halos[:0]
 	z.ledgeGone, z.ledgeSince = z.ledgeGone[:0], z.ledgeSince[:0]
 	z.fell = z.fell[:0]
 	z.decor = nil
@@ -364,8 +423,13 @@ type enemyAnim struct {
 	facing   int
 	phase    sim.EnemyPhase
 	sinceHit int
-	// shell is whether its shell held the step before, which picks the look of its animations.
+	// shell is whether its shell held the step before, which picks the look of its animations, and move the move a gatekeeper copies.
 	shell bool
+	move  string
+	// enhanced is whether the continent center enhances it, which bursts its halo as it dies; blink counts the steps since a stalled figure blinked, or -1; reach is how far ahead a gatekeeper's disc flies, from the zone of its throw.
+	enhanced bool
+	blink    int
+	reach    float32
 	// clip plays age steps in, its holds let go at the steps in cues; walk counts the steps it has moved, which the move loop follows, and hurt the steps into a hurt, or -1.
 	clip       *clip
 	age        int
@@ -392,11 +456,17 @@ const (
 
 // play starts clip name, in the enemy's look.
 func (a *enemyAnim) play(name string) {
-	a.clip, a.age, a.cues = a.frames.look(name, a.shell), 0, a.cues[:0]
+	a.clip, a.age, a.cues = a.frames.look(name, a.shell, a.move), 0, a.cues[:0]
 }
 
 // playing returns the name of the animation playing, whatever its look.
-func (a *enemyAnim) playing() string { return strings.TrimPrefix(a.clip.Name, shellLook) }
+func (a *enemyAnim) playing() string {
+	name := strings.TrimPrefix(a.clip.Name, shellLook)
+	if a.frames.Copies {
+		name = strings.TrimPrefix(name, a.move+"-")
+	}
+	return name
+}
 
 // cue lets go of the clip's holds up to and including the next one cue name lets go, if one is still held.
 func (a *enemyAnim) cue(name string) {
@@ -409,6 +479,9 @@ func (a *enemyAnim) cue(name string) {
 
 // step follows e one step, as it moves, winds up, attacks, recovers and takes hits.
 func (a *enemyAnim) step(e sim.Enemy) {
+	if a.blink >= 0 {
+		a.blink++
+	}
 	defer func() {
 		a.box, a.phase, a.sinceHit, a.shell = e.Box, e.Phase, e.SinceHit, e.Shell > 0
 		if e.Facing != 0 {
@@ -451,7 +524,12 @@ func (a *enemyAnim) step(e sim.Enemy) {
 	if shell := e.Shell > 0; shell != a.shell {
 		// The shell breaking swaps the look of what plays, on where it stands.
 		a.shell = shell
-		a.clip = a.frames.look(a.playing(), shell)
+		a.clip = a.frames.look(a.playing(), shell, a.move)
+	}
+	if e.Move != a.move && e.Phase == sim.EnemyWindup {
+		// A gatekeeper winds up the move it copies anew.
+		a.move = e.Move
+		a.play(clipWindup)
 	}
 	switch e.Phase {
 	case sim.EnemyWindup:
@@ -471,14 +549,28 @@ func (a *enemyAnim) step(e sim.Enemy) {
 		}
 	case sim.EnemyRecover:
 		if a.playing() != clipAttack {
-			// Seen first while recovering, it shows its attack's end.
+			// An attack that strikes its zone at once goes from the windup straight to recovering, and plays from its start; seen first while recovering, it shows its attack's end.
 			a.play(clipAttack)
-			a.age = 1 << 20
+			if a.phase != sim.EnemyWindup {
+				a.age = 1 << 20
+			}
 		} else {
 			a.age++
 		}
 		a.cue(cueRecover)
 	default:
+		if a.frames.clips[clipStill] != nil {
+			// A stalled figure stands still until a hit wakes it, lights its eyes, and stands still again once its strike is done.
+			if a.playing() != clipStill || e.Still && len(a.cues) > 0 {
+				a.play(clipStill)
+			} else {
+				a.age++
+			}
+			if !e.Still {
+				a.cue(cueWake)
+			}
+			break
+		}
 		if a.playing() != clipMove {
 			a.play(clipMove)
 		}
@@ -496,8 +588,14 @@ func (a *enemyAnim) pose() (*clip, int) {
 		i, _ := a.clip.frameCued(a.age, a.cues)
 		return a.clip, i
 	}
+	if m := a.frames.clips[clipMove]; a.blink >= 0 && a.frames.clips[clipStill] != nil {
+		// Blinked behind the hero, a stalled figure gathers again out of the shards of the move's last half.
+		if i, done := m.frameCued(a.blink+blinkHalf(m), nil); !done {
+			return m, i
+		}
+	}
 	if a.hurt >= 0 && (a.phase == sim.EnemyIdle || a.phase == sim.EnemyRecover) {
-		h := a.frames.look(clipHurt, a.shell)
+		h := a.frames.look(clipHurt, a.shell, a.move)
 		if i, done := h.frameCued(a.hurt, nil); !done {
 			return h, i
 		}
@@ -513,7 +611,7 @@ func (a *enemyAnim) pose() (*clip, int) {
 
 // newEnemyAnim starts following e.
 func (z *zoneAnim) newEnemyAnim(e sim.Enemy) enemyAnim {
-	a := enemyAnim{id: e.ID, frames: z.art.enemies[e.ID], box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, hurt: -1, summon: -1}
+	a := enemyAnim{id: e.ID, frames: z.art.framesOf(e.ID), box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, move: e.Move, enhanced: e.Enhanced, hurt: -1, summon: -1, blink: -1}
 	if a.facing == 0 {
 		a.facing = 1
 	}
@@ -524,19 +622,19 @@ func (z *zoneAnim) newEnemyAnim(e sim.Enemy) enemyAnim {
 	return a
 }
 
-// matches reports whether a, as it was, is e now: the same enemy no farther than a step can carry it.
-func (a *enemyAnim) matches(e sim.Enemy) (bool, float32) {
+// matches reports whether a, as it was, is e now: the same enemy no farther than a step can carry it, or anywhere when an enemy of its kind blinked.
+func (a *enemyAnim) matches(e sim.Enemy, blinked string) (bool, float32) {
 	if a.id != e.ID {
 		return false, 0
 	}
 	ax, ay := a.box.Center()
 	ex, ey := e.Box.Center()
 	d := float32(math.Hypot(float64(ax-ex), float64(ay-ey)))
-	return d < 160, d
+	return d < 160 || e.ID == blinked, d
 }
 
-// follow returns where each of prev, the enemies standing the step before, stands in cur, the enemies standing now, or -1 for one that fell. cur keeps prev's order, less those that fell, and adds new ones at its end.
-func follow(prev []enemyAnim, cur []sim.Enemy) []int {
+// follow returns where each of prev, the enemies standing the step before, stands in cur, the enemies standing now, or -1 for one that fell. cur keeps prev's order, less those that fell, and adds new ones at its end. An enemy of kind blinked may have blinked anywhere this step.
+func follow(prev []enemyAnim, cur []sim.Enemy, blinked string) []int {
 	out := make([]int, len(prev))
 	j := 0
 	for i := range prev {
@@ -544,10 +642,10 @@ func follow(prev []enemyAnim, cur []sim.Enemy) []int {
 		if j >= len(cur) {
 			continue
 		}
-		ok, dist := prev[i].matches(cur[j])
+		ok, dist := prev[i].matches(cur[j], blinked)
 		// Of two alike, the one nearer to where it stood is the one still standing.
 		if ok && i+1 < len(prev) {
-			if ok2, d2 := prev[i+1].matches(cur[j]); ok2 && d2 < dist {
+			if ok2, d2 := prev[i+1].matches(cur[j], blinked); ok2 && d2 < dist {
 				ok = false
 			}
 		}
@@ -570,17 +668,30 @@ func (z *zoneAnim) step(run *sim.Run) {
 		}
 	}
 	cur := run.Enemies()
+	blinked := ""
+	for _, ev := range run.Events() {
+		if ev.Kind == sim.EventBlink {
+			blinked = ev.Source
+		}
+	}
 	next := make([]enemyAnim, 0, len(cur))
 	j := 0
-	for i, m := range follow(z.enemies, cur) {
+	for i, m := range follow(z.enemies, cur, blinked) {
 		p := &z.enemies[i]
 		if m < 0 {
 			if p.frames != nil {
 				z.corpses = append(z.corpses, p.corpse())
 			}
+			z.burstHalo(p)
 			continue
 		}
+		if e := cur[m]; e.ID == blinked && p.frames != nil && !p.box.Empty() && e.Box.X != p.box.X {
+			// The figure breaks into shards where it stood as it gathers again behind the hero.
+			z.shards = append(z.shards, shard{anim: *p, age: 0})
+			p.blink = 0
+		}
 		p.step(cur[m])
+		z.aimDisc(p, cur[m], run.Signals())
 		next = append(next, *p)
 		j = m + 1
 	}
@@ -606,6 +717,7 @@ func (z *zoneAnim) step(run *sim.Run) {
 		}
 	}
 	z.corpses = kept
+	z.stepCenter()
 	z.bell.step(run)
 	z.tripod.step(run)
 	z.gate.step(run)
@@ -681,7 +793,11 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 		e.Behavior == content.BossFloodgate && z.atlas(floodgateZone, partBoss) != nil {
 		return true
 	}
-	f := z.art.enemies[e.ID]
+	if e.Behavior == content.BossSundial && z.atlas(sundialZone, partBoss) != nil {
+		z.drawSundialHeart(d, e, sg)
+		return true
+	}
+	f := z.art.framesOf(e.ID)
 	if f == nil {
 		return false
 	}
@@ -706,7 +822,14 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 		x := e.Box.X + e.Box.W/2
 		d.BeginPath().MoveTo(x, e.Rope.Y).LineTo(x, e.Box.Bottom()-c.Pivot[1]/2+2).Stroke()
 	}
+	if !e.Hidden {
+		z.drawEnhanced(d, a, e, true)
+	}
 	z.drawEnemyFrame(d, a, e.Box, e.Hidden, c, frame, sg, flash)
+	if !e.Hidden {
+		z.drawEnhanced(d, a, e, false)
+		z.drawDisc(d, a, e)
+	}
 	return true
 }
 
@@ -725,6 +848,7 @@ func (z *zoneAnim) drawCorpses(d *core.Drawing) {
 		z.drawEnemyFrame(d, a, a.box, false, a.clip, frame, nil, false)
 		d.Restore()
 	}
+	z.drawCenterEffects(d)
 }
 
 // drawEnemyFrame draws frame of c for a over box: its pivot at the line it stands on, the bottom of the box or, for one hidden under the ground, its top, and in the middle or at the back of the box.
@@ -972,7 +1096,10 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 			case at(c, r) == content.GlyphCrust && z.addCrust(add, &over, crusts, windup, ts, c, r, runEnd(c, r, content.GlyphCrust)):
 			case at(c, r) == content.GlyphWater && add(waterTile(c, runEnd(c, r, content.GlyphWater)), c, r):
 			case solid(c, r):
-				add(tileAt(solid, c, r), c, r)
+				// A column between solid tiles stands as a fluted column where the set has one.
+				if name := tileAt(solid, c, r); name != "ground-column" || !add(pillarAt(solid, c, r), c, r) {
+					add(name, c, r)
+				}
 			case ledge(c, r):
 				// A ledge growing back shows its beam, then a plank, before it is whole.
 				if k := since(c, r); k < ledgeGrow && add(ledgeGrowTiles[k*len(ledgeGrowTiles)/ledgeGrow], c, r) {

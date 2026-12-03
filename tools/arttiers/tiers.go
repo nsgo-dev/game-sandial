@@ -16,11 +16,11 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, the logo the title scene draws, each zone's enemies, boss, tiles, props and scene, the decoration kits wired into levels, the starting place's, each rest passage's, and the common world art and the interface's.
+// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, the logo the title scene draws, each zone's enemies, boss, tiles, props and scene, the continent center's enhanced parts, the decoration kits wired into levels, the starting place's, each rest passage's, and the common world art and the interface's.
 var sources = append(append(append(append(append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
 	{"ui/logo", "art/ui/logo/frames"},
-}, append(append(append(append(append(append(zoneSources("coast"), zoneSources("salt_flats")...), partSources("salt_flats/decor", "art/zones/salt_flats/decor", decorParts)...), zoneSources("canyon_city")...), partSources("canyon_city/decor", "art/zones/canyon_city/decor", decorParts)...), partSources("rust_forest/decor", "art/zones/rust_forest/decor", decorParts)...), partSources("center/decor", "art/zones/center/decor", decorParts)...)...), hubSources()...),
+}, append(append(append(append(append(append(append(append(zoneSources("coast"), zoneSources("salt_flats")...), partSources("salt_flats/decor", "art/zones/salt_flats/decor", decorParts)...), zoneSources("canyon_city")...), partSources("canyon_city/decor", "art/zones/canyon_city/decor", decorParts)...), partSources("rust_forest/decor", "art/zones/rust_forest/decor", decorParts)...), zoneSources("center")...), partSources("center", "art/zones/center", []string{"enhanced"})...), partSources("center/decor", "art/zones/center/decor", decorParts)...)...), hubSources()...),
 	partSources("passages", "art/passages", passages)...),
 	partSources("common", "art/common", commonParts)...), partSources("ui", "art/ui", uiParts)...)
 

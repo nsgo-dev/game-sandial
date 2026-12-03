@@ -36,6 +36,9 @@ func TestTheAnimationTableMatchesTheZonesFrames(t *testing.T) {
 			t.Fatal(err)
 		}
 		listed := map[string]bool{}
+		for _, p := range e.Parts {
+			listed[p+".png"] = true
+		}
 		for _, cl := range e.clips {
 			for i := range cl.MS {
 				name := cl.frameName(i)
@@ -76,11 +79,28 @@ func TestTheAnimationTableMatchesTheZonesFrames(t *testing.T) {
 			continue
 		}
 		for _, id := range z.Enemies {
+			// An enhanced enemy wears its parts over the frames of the enemy it enhances, once that one's zone has art of its own.
+			if base, ok := strings.CutSuffix(id, content.EnhancedSuffix); ok {
+				if s := art.scenes[zoneOfEnemy(c, base)]; art.framesOf(id) == nil && s != nil && !s.KitOnly {
+					t.Errorf("%s's enhanced %s has no frames of %s in data/%s", z.ID, id, base, animationsFile)
+				}
+				continue
+			}
 			if art.enemies[id] == nil {
 				t.Errorf("%s has a scene but its enemy %s has no frames in data/%s", z.ID, id, animationsFile)
 			}
 		}
 	}
+}
+
+// zoneOfEnemy returns the zone that sends enemy id among its own, or "".
+func zoneOfEnemy(c *content.Content, id string) string {
+	for _, z := range c.Zones {
+		if slices.Contains(z.Enemies, id) {
+			return z.ID
+		}
+	}
+	return ""
 }
 
 func TestHoldsLetGoOnTheirCuesInTurn(t *testing.T) {
@@ -168,11 +188,11 @@ func TestABeatenEnemyLeavesItsBodyWhereItFell(t *testing.T) {
 	a := z.newEnemyAnim(sim.Enemy{ID: "sand_flea", Box: physics.Box{X: 100, Y: 900, W: 44, H: 34}, SinceHit: -1})
 	b := z.newEnemyAnim(sim.Enemy{ID: "sand_flea", Box: physics.Box{X: 600, Y: 900, W: 44, H: 34}, SinceHit: -1})
 	cur := []sim.Enemy{{ID: "sand_flea", Box: physics.Box{X: 101, Y: 900, W: 44, H: 34}, SinceHit: -1}}
-	if got := follow([]enemyAnim{a, b}, cur); !slices.Equal(got, []int{0, -1}) {
+	if got := follow([]enemyAnim{a, b}, cur, ""); !slices.Equal(got, []int{0, -1}) {
 		t.Errorf("the first flea stands at %v, want the first still standing and the second fallen", got)
 	}
 	cur[0].Box.X = 599
-	if got := follow([]enemyAnim{a, b}, cur); !slices.Equal(got, []int{-1, 0}) {
+	if got := follow([]enemyAnim{a, b}, cur, ""); !slices.Equal(got, []int{-1, 0}) {
 		t.Errorf("the second flea stands at %v, want the first fallen and the second still standing", got)
 	}
 }
@@ -917,23 +937,23 @@ func TestTheCanyonLevelIsDressedByTheSubBiomeOfEachStretch(t *testing.T) {
 }
 
 func TestTheForestLevelStandsItsKitsPiecesByTheSubBiomeOfEachStretch(t *testing.T) {
-	testKitOnlyLevel(t, 3, "wreck-grove", "fungal-hollow")
+	testKitLevel(t, 3, "wreck-grove", "fungal-hollow")
 }
 
 func TestTheCenterLevelStandsItsKitsPiecesByTheSubBiomeOfEachStretch(t *testing.T) {
-	testKitOnlyLevel(t, 4, "ring-ruins", "gear-halls")
+	testKitLevel(t, 4, "ring-ruins", "gear-halls")
 }
 
-// testKitOnlyLevel checks that the level of zone, numbered from 0, whose kit is wired alone stands the kit's props and breakables by the sub-biome of each stretch of biomes, and landmarks and foreground pieces.
-func testKitOnlyLevel(t *testing.T, zone int, biomes ...string) {
+// testKitLevel checks that the level of zone, numbered from 0, stands its kit's props and breakables by the sub-biome of each stretch of biomes, and landmarks and foreground pieces.
+func testKitLevel(t *testing.T, zone int, biomes ...string) {
 	art, err := loadZoneArt()
 	if err != nil {
 		t.Fatal(err)
 	}
 	run := zoneLevelRun(t, zone)
 	s := art.scenes[run.Zone().ID]
-	if s == nil || s.Decor == nil || !s.KitOnly {
-		t.Fatalf("%s has no decoration kit wired alone", run.Zone().ID)
+	if s == nil || s.Decor == nil {
+		t.Fatalf("%s has no decoration kit", run.Zone().ID)
 	}
 	lv := run.Level()
 	layout := layoutDecor(s.Decor, s, lv, float32(run.Room().TileSize), run.Content().Camera.Width)
@@ -965,7 +985,7 @@ func TestAZoneOfAKitAloneDrawsTheKitsTilesInItsStretchOverPlaceholders(t *testin
 	for _, zc := range []struct {
 		zone        int
 		plain, kits string
-	}{{3, "wreck-grove", "fungal-hollow"}, {4, "ring-ruins", "gear-halls"}} {
+	}{{3, "wreck-grove", "fungal-hollow"}} {
 		run := zoneLevelRun(t, zc.zone)
 		z := newZoneAnim(art)
 		lv := run.Level()
@@ -1003,9 +1023,6 @@ func TestAZoneOfAKitAloneDrawsTheKitsTilesInItsStretchOverPlaceholders(t *testin
 	}
 }
 
-// centerZone is the continent center.
-const centerZone = "center"
-
 // centerShots are the moments TestScreenshotsOfTheCenter looks for in a bot's run, each the first step it is seen.
 var centerShots = []struct {
 	name string
@@ -1032,6 +1049,58 @@ var centerShots = []struct {
 		})
 	}},
 	{"breakable-broken", func(run *sim.Run, z *zoneAnim) bool { return z.decor != nil && slices.Contains(z.decor.broken, true) }},
+	{"enhanced", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool {
+			return e.Enhanced && !e.Hidden && abs(e.Box.X-run.Hero().Box.X) < 300
+		})
+	}},
+	{"enhanced-windup", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool {
+			return e.Enhanced && e.Phase == sim.EnemyWindup && abs(e.Box.X-run.Hero().Box.X) < 400
+		})
+	}},
+	{"halo-burst", func(run *sim.Run, z *zoneAnim) bool { return len(z.halos) > 0 && z.halos[0].age == haloBurst/3 }},
+	{"fountain", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(z.roomFountains(run.Room()), func(f fountain) bool { return abs(f.x-run.Hero().Box.X) < 200 })
+	}},
+	{"time-stalled-figure-windup", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool { return e.Behavior == content.BehaviorStalled && e.Phase == sim.EnemyWindup })
+	}},
+	{"sundial-dawn", sundialAt(func(b sim.Boss) bool { return b.Hour == sim.HourDawn && b.Move == "" && b.HourAge > 2*sim.StepRate })},
+	{"sundial-figures", sundialAt(func(b sim.Boss) bool { return b.Hour > sim.HourDawn && b.HourAge == figureTime/3 })},
+	{"sundial-gnomon-windup", sundialAt(func(b sim.Boss) bool { return b.Move == content.MoveGnomon && b.Phase == sim.EnemyWindup && b.Age > 30 })},
+	{"sundial-sweep", sundialAt(func(b sim.Boss) bool {
+		return b.Move == content.MoveGnomon && b.Phase == sim.EnemyAttack && b.Age == 20
+	})},
+	{"sundial-heart-open", sundialAt(func(b sim.Boss) bool { return b.Open && b.Age > 20 })},
+	{"sundial-noon", sundialAt(func(b sim.Boss) bool { return b.Hour == sim.HourNoon && len(b.Platforms) > 0 && b.Move == "" })},
+	{"sundial-light-windup", sundialAt(func(b sim.Boss) bool { return b.Move == content.MoveLight && b.Phase == sim.EnemyWindup && b.Age > 30 })},
+	{"sundial-marks-windup", sundialAt(func(b sim.Boss) bool { return b.Move == content.MoveMarks && b.Phase == sim.EnemyWindup && b.Age > 30 })},
+	{"sundial-marks", sundialAt(func(b sim.Boss) bool { return b.Move == content.MoveMarks && b.Phase == sim.EnemyAttack })},
+	{"sundial-dusk", sundialAt(func(b sim.Boss) bool { return b.Hour == sim.HourDusk && b.Move == "" && b.HourAge > 2*sim.StepRate })},
+	{"sundial-stop-windup", sundialAt(func(b sim.Boss) bool { return b.Move == content.MoveStop && b.Phase == sim.EnemyWindup && b.Age > 40 })},
+}
+
+// sundialAt returns a shot of the Great Sundial's fight, taken when it stands as at says.
+func sundialAt(at func(b sim.Boss) bool) func(run *sim.Run, z *zoneAnim) bool {
+	return func(run *sim.Run, z *zoneAnim) bool {
+		b, ok := run.Boss()
+		return ok && b.Behavior == content.BossSundial && at(b)
+	}
+}
+
+func init() {
+	// A shot of the gatekeeper winding up each move it copies.
+	for _, m := range copyMoves {
+		centerShots = append(centerShots, struct {
+			name string
+			at   func(run *sim.Run, z *zoneAnim) bool
+		}{"gatekeeper-" + m + "-windup", func(run *sim.Run, z *zoneAnim) bool {
+			return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool {
+				return e.Behavior == content.BehaviorCopy && e.Move == m && e.Phase == sim.EnemyWindup && e.Age > 8
+			})
+		}})
+	}
 }
 
 func TestScreenshotsOfTheCenter(t *testing.T) { screenshotZone(t, centerZone, centerShots) }

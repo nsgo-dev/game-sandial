@@ -1,0 +1,415 @@
+{
+  "frames": {
+    "dial-light.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1043,
+        "h": 1054
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 1043,
+        "h": 1054
+      },
+      "sourceSize": {
+        "w": 1047,
+        "h": 1060
+      }
+    },
+    "dial.png": {
+      "frame": {
+        "x": 1,
+        "y": 1059,
+        "w": 1043,
+        "h": 1054
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 1043,
+        "h": 1054
+      },
+      "sourceSize": {
+        "w": 1047,
+        "h": 1059
+      }
+    },
+    "figure-dawn-1.png": {
+      "frame": {
+        "x": 628,
+        "y": 3558,
+        "w": 218,
+        "h": 326
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 218,
+        "h": 326
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 330
+      }
+    },
+    "figure-dawn-2.png": {
+      "frame": {
+        "x": 708,
+        "y": 3227,
+        "w": 188,
+        "h": 307
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 188,
+        "h": 307
+      },
+      "sourceSize": {
+        "w": 191,
+        "h": 310
+      }
+    },
+    "figure-dusk-1.png": {
+      "frame": {
+        "x": 872,
+        "y": 2888,
+        "w": 187,
+        "h": 267
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 187,
+        "h": 267
+      },
+      "sourceSize": {
+        "w": 191,
+        "h": 271
+      }
+    },
+    "figure-dusk-2.png": {
+      "frame": {
+        "x": 428,
+        "y": 3935,
+        "w": 129,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 129,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 162
+      }
+    },
+    "figure-noon-1.png": {
+      "frame": {
+        "x": 561,
+        "y": 3227,
+        "w": 143,
+        "h": 327
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 143,
+        "h": 327
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 331
+      }
+    },
+    "figure-noon-2.png": {
+      "frame": {
+        "x": 387,
+        "y": 3275,
+        "w": 170,
+        "h": 374
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 170,
+        "h": 374
+      },
+      "sourceSize": {
+        "w": 173,
+        "h": 378
+      }
+    },
+    "gnomon-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 3275,
+        "w": 126,
+        "h": 722
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 2,
+        "w": 126,
+        "h": 722
+      },
+      "sourceSize": {
+        "w": 130,
+        "h": 726
+      }
+    },
+    "gnomon-sweep.png": {
+      "frame": {
+        "x": 1,
+        "y": 4001,
+        "w": 423,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 423,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 427,
+        "h": 78
+      }
+    },
+    "gnomon-windup.png": {
+      "frame": {
+        "x": 1,
+        "y": 2549,
+        "w": 541,
+        "h": 722
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 541,
+        "h": 722
+      },
+      "sourceSize": {
+        "w": 545,
+        "h": 726
+      }
+    },
+    "gnomon.png": {
+      "frame": {
+        "x": 131,
+        "y": 3275,
+        "w": 126,
+        "h": 722
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 126,
+        "h": 722
+      },
+      "sourceSize": {
+        "w": 129,
+        "h": 727
+      }
+    },
+    "hands-stop.png": {
+      "frame": {
+        "x": 261,
+        "y": 3275,
+        "w": 122,
+        "h": 603
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 122,
+        "h": 603
+      },
+      "sourceSize": {
+        "w": 126,
+        "h": 607
+      }
+    },
+    "heart-open.png": {
+      "frame": {
+        "x": 546,
+        "y": 2549,
+        "w": 323,
+        "h": 335
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 323,
+        "h": 335
+      },
+      "sourceSize": {
+        "w": 328,
+        "h": 340
+      }
+    },
+    "heart.png": {
+      "frame": {
+        "x": 546,
+        "y": 2888,
+        "w": 322,
+        "h": 335
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 322,
+        "h": 335
+      },
+      "sourceSize": {
+        "w": 327,
+        "h": 339
+      }
+    },
+    "mark-bullet.png": {
+      "frame": {
+        "x": 387,
+        "y": 3800,
+        "w": 48,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 48,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 79
+      }
+    },
+    "mark-windup.png": {
+      "frame": {
+        "x": 561,
+        "y": 3558,
+        "w": 39,
+        "h": 238
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 39,
+        "h": 238
+      },
+      "sourceSize": {
+        "w": 43,
+        "h": 242
+      }
+    },
+    "mark.png": {
+      "frame": {
+        "x": 561,
+        "y": 3935,
+        "w": 36,
+        "h": 113
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 36,
+        "h": 113
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 117
+      }
+    },
+    "pedestal.png": {
+      "frame": {
+        "x": 1,
+        "y": 2117,
+        "w": 1042,
+        "h": 428
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 3,
+        "w": 1042,
+        "h": 428
+      },
+      "sourceSize": {
+        "w": 1047,
+        "h": 433
+      }
+    },
+    "platform.png": {
+      "frame": {
+        "x": 261,
+        "y": 3882,
+        "w": 363,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 363,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 367,
+        "h": 53
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-boss-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1060,
+      "h": 4094
+    },
+    "scale": "1"
+  }
+}
