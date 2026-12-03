@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"time"
 
 	"github.com/nsgo-dev/game"
@@ -398,13 +399,23 @@ func (a *app) view() core.Node {
 		OnPan: a.panEditor,
 		Children: []core.Node{
 			core.Canvas{
-				TestID:  "game-canvas",
-				Label:   "Game",
-				Style:   fill(),
-				OnPress: a.press,
+				TestID:              "game-canvas",
+				Label:               "Game",
+				Style:               fill(),
+				OnPress:             a.press,
+				ResolutionScaleFunc: a.worldResolution,
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
-					a.paint(d, size, a.env.PixelRatio())
+					a.paint(d, size, a.env.PixelRatio()*a.worldResolution(), layerWorld)
+				},
+			},
+			// The HUD, screens and touch controls keep the screen's density, so their text stays sharp, and leave the pointer to the world's canvas under them.
+			core.Canvas{
+				TestID: "face-canvas",
+				Style:  faceStyle(),
+				Draw: func(d *core.Drawing, size core.Size) {
+					_ = a.frame.Get()
+					a.paint(d, size, a.env.PixelRatio(), layerFace)
 					a.drawTouch(d)
 					if t, ok := a.top().(*touchEditor); ok {
 						drawTouchEditor(d, a, t)
@@ -422,8 +433,46 @@ func (a *app) view() core.Node {
 	}
 }
 
-// paint draws the game in the box of the stage in a view of size: the canvas in the middle and the margins beside it when the touch controls stand there. The art's tier is picked for the pixels a game point covers once zoomed, at ratio pixels to a view point.
-func (a *app) paint(d *core.Drawing, size core.Size, ratio float32) {
+// layer is a part of the game paint draws, each on a canvas of its own.
+type layer int
+
+const (
+	// layerWorld is the world, graded and shaken, with the margins beside it.
+	layerWorld layer = 1 << iota
+	// layerFace is what stands over the world: the HUD and the screens.
+	layerFace
+	layerAll = layerWorld | layerFace
+)
+
+// worldDensity is how many canvas pixels the world's canvas draws a game point with at most where the canvas is filled on the CPU: the density of the 1080 tier of the art. NSGo's Apple backends fill a canvas's pixels on the CPU, and at a Retina screen's density the world, its scenery and the palette's full-screen blends held a level to a few frames a second; the other backends draw on the GPU.
+const worldDensity = 1
+
+// cpuCanvas reports whether NSGo fills canvases on the CPU here, as its Apple backends do.
+var cpuCanvas = runtime.GOOS == "darwin" || runtime.GOOS == "ios"
+
+// worldResolution is the world canvas's ResolutionScale: where the canvas is filled on the CPU, the fraction of the screen's density that draws a game point of the world with worldDensity pixels once zoomed, and 1 elsewhere or where the screen has no more pixels than that.
+func (a *app) worldResolution() float32 {
+	if a.env == nil || !cpuCanvas {
+		return 1
+	}
+	box := a.stage().box
+	layout := a.viewport.Layout(box.Size)
+	pixels := layout.ScaleX * worldZoom(&a.content.Camera, layout, box.Size) * a.env.PixelRatio()
+	if pixels <= worldDensity {
+		return 1
+	}
+	return worldDensity / pixels
+}
+
+// faceStyle fills the game view with the face's canvas, which takes no pointer events.
+func faceStyle() core.Style {
+	s := fill()
+	s.PointerEvents = core.PointerEventsNone
+	return s
+}
+
+// paint draws the layers l of the game in the box of the stage in a view of size: the canvas in the middle and the margins beside it when the touch controls stand there. The art's tier is picked for the pixels a game point covers once zoomed, at ratio pixels to a view point.
+func (a *app) paint(d *core.Drawing, size core.Size, ratio float32, l layer) {
 	a.viewSize = size
 	st := a.stage()
 	box := st.box
@@ -431,15 +480,20 @@ func (a *app) paint(d *core.Drawing, size core.Size, ratio float32) {
 	scale := layout.ScaleX
 	a.zoom = worldZoom(&a.content.Camera, layout, box.Size)
 	pixels := scale * a.zoom * ratio
-	if a.hero != nil {
-		a.hero.tier = a.hero.art.tier(pixels, a.low)
-	}
-	if a.zone != nil {
-		a.zone.tier, a.zone.scale = tierIndex(pixels, a.low), scale*a.zoom
-	}
 	a.uiK = uiScale(scale)
-	// The common art draws in the world's tier, and the interface's art in the tier of the pixels an interface point covers.
-	kit.world, kit.face = tierIndex(pixels, a.low), tierIndex(scale*a.uiK*ratio, a.low)
+	// The common art draws in the world's tier, and the interface's art in the tier of the pixels an interface point covers, each at its canvas's density.
+	if l&layerWorld != 0 {
+		if a.hero != nil {
+			a.hero.tier = a.hero.art.tier(pixels, a.low)
+		}
+		if a.zone != nil {
+			a.zone.tier, a.zone.scale = tierIndex(pixels, a.low), scale*a.zoom
+		}
+		kit.world = tierIndex(pixels, a.low)
+	}
+	if l&layerFace != 0 {
+		kit.face = tierIndex(scale*a.uiK*ratio, a.low)
+	}
 	a.side, a.lift = 0, st.lift
 	if scale > 0 {
 		a.side = float32(box.Origin.X) / scale
@@ -450,7 +504,7 @@ func (a *app) paint(d *core.Drawing, size core.Size, ratio float32) {
 	a.viewport.Draw(d, box.Size, func(d *core.Drawing, virtual core.Size) {
 		a.virtual = virtual
 		a.ui = core.Size{Width: virtual.Width / core.Points(a.uiK), Height: virtual.Height / core.Points(a.uiK)}
-		a.draw(d, virtual)
+		a.draw(d, virtual, l)
 	})
 }
 
@@ -467,46 +521,20 @@ func (a *app) gameToView(p core.Point) core.Point {
 	return core.Point{X: v.X + box.Origin.X, Y: v.Y + box.Origin.Y}
 }
 
-// draw draws the game on the virtual canvas of size: the margins beside it, the world, shaken, then in interface points the HUD and the screen open over it.
-func (a *app) draw(d *core.Drawing, size core.Size) {
+// draw draws the layers l of the game on the virtual canvas of size: the margins beside it and the world, shaken, then in interface points the HUD and the screen open over it.
+func (a *app) draw(d *core.Drawing, size core.Size, l layer) {
 	top := a.top()
 	d.Save()
 	defer d.Restore()
-	if !a.solid() {
-		sx, sy := a.fx.shakeOffset()
-		cfg := &a.content.Camera
-		if a.zoom == 0 {
-			a.zoom = camera.Zoom(cfg, float32(size.Width), float32(size.Height), false)
-		}
-		w, h := float32(size.Width)/a.zoom, float32(size.Height)/a.zoom
-		if a.cam == nil {
-			a.cam = camera.New(cfg, w, h)
-		}
-		a.cam.Resize(w, h)
-		var clear float32
-		if a.lift {
-			clear = cfg.TouchFloor * h
-			a.cam.Lift(cfg.TouchLift*h, clear)
-		} else {
-			a.cam.Lift(0, 0)
-		}
-		a.cam.Follow(a.run)
-		view := a.cam.View(a.run)
-		view.X, view.Y = view.X+sx, view.Y+sy
-		a.seen = view
-		g := a.palettes.gradeOfRun(a.run)
-		if a.side > 0 {
-			drawMargins(d, a.run, view, a.zoom, a.side, g, a.zone)
-			d.BeginPath().Rect(0, 0, float32(size.Width), float32(size.Height)).Clip().BeginPath()
-		}
-		drawWorld(d, a.run, view, a.zoom, g, a.hero, a.zone, clear)
-		d.Save()
-		d.Scale(a.zoom, a.zoom)
-		d.Translate(-view.X, -view.Y)
-		a.fx.drawWorld(d)
-		d.Restore()
-		a.fx.drawEdge(d, float32(size.Width), float32(size.Height))
-		d.Scale(a.uiK, a.uiK)
+	solid := a.solid()
+	if !solid && l&layerWorld != 0 {
+		a.drawWorld(d, size)
+	}
+	if l&layerFace == 0 {
+		return
+	}
+	d.Scale(a.uiK, a.uiK)
+	if !solid {
 		switch {
 		case top == nil && inHub(a.run):
 			a.drawHub(d, a.ui)
@@ -525,12 +553,49 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 		if p := a.playback; p != nil {
 			drawPlayback(d, a.ui, p.StepIndex(), p.TotalSteps())
 		}
-	} else {
-		d.Scale(a.uiK, a.uiK)
 	}
 	if top != nil {
 		a.drawMenu(d, top, a.ui)
 	}
+}
+
+// drawWorld draws the margins beside the virtual canvas of size and the world, shaken, with the hits' effects over it.
+func (a *app) drawWorld(d *core.Drawing, size core.Size) {
+	d.Save()
+	defer d.Restore()
+	sx, sy := a.fx.shakeOffset()
+	cfg := &a.content.Camera
+	if a.zoom == 0 {
+		a.zoom = camera.Zoom(cfg, float32(size.Width), float32(size.Height), false)
+	}
+	w, h := float32(size.Width)/a.zoom, float32(size.Height)/a.zoom
+	if a.cam == nil {
+		a.cam = camera.New(cfg, w, h)
+	}
+	a.cam.Resize(w, h)
+	var clear float32
+	if a.lift {
+		clear = cfg.TouchFloor * h
+		a.cam.Lift(cfg.TouchLift*h, clear)
+	} else {
+		a.cam.Lift(0, 0)
+	}
+	a.cam.Follow(a.run)
+	view := a.cam.View(a.run)
+	view.X, view.Y = view.X+sx, view.Y+sy
+	a.seen = view
+	g := a.palettes.gradeOfRun(a.run)
+	if a.side > 0 {
+		drawMargins(d, a.run, view, a.zoom, a.side, g, a.zone)
+		d.BeginPath().Rect(0, 0, float32(size.Width), float32(size.Height)).Clip().BeginPath()
+	}
+	drawWorld(d, a.run, view, a.zoom, g, a.hero, a.zone, clear)
+	d.Save()
+	d.Scale(a.zoom, a.zoom)
+	d.Translate(-view.X, -view.Y)
+	a.fx.drawWorld(d)
+	d.Restore()
+	a.fx.drawEdge(d, float32(size.Width), float32(size.Height))
 }
 
 // solid reports whether a screen open hides the world, as the title and the screens opened from it do.
