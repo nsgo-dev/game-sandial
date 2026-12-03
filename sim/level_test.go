@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -178,10 +179,12 @@ func TestEveryGeneratedLevelIsReachable(t *testing.T) {
 	for _, zone := range levelZones(c) {
 		cases = append(cases, level{zone, 2, false}, level{zone, 3, false})
 	}
+	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
 	for _, tc := range cases {
 		wg.Add(1)
+		sem <- struct{}{}
 		go func() {
-			defer wg.Done()
+			defer func() { <-sem; wg.Done() }()
 			lv := zoneLevel(t, c, tc.seed, tc.zone, tc.tutorial)
 			room := openLevel(lv)
 			reached, err := room.Reach(&c.Player, c.Movement)

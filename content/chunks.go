@@ -87,6 +87,9 @@ func ParseChunk(data []byte) (*Chunk, error) {
 // Rows returns the tile rows, top first.
 func (c *Chunk) Rows() []string { return strings.Split(strings.TrimSuffix(c.Tiles, "\n"), "\n") }
 
+// Height returns how many rows the chunk has, without splitting them out as Rows does.
+func (c *Chunk) Height() int { return strings.Count(strings.TrimSuffix(c.Tiles, "\n"), "\n") + 1 }
+
 // Main reports whether the chunk lies on the main path, every kind but a branch.
 func (c *Chunk) Main() bool { return c.Kind != ChunkBranch }
 
@@ -407,8 +410,10 @@ func (c *Content) checkChunks(l *loader, zones map[string]int) error {
 				}
 			}
 		}
-		if err := c.checkChunkReach(l, z, forks, branches); err != nil {
-			return err
+		if l.reach {
+			if err := c.checkChunkReach(l, z, forks, branches); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -545,11 +550,11 @@ func (c *Content) checkChunkReach(l *loader, z *Zone, forks, branches []string) 
 	return nil
 }
 
-// reachAll returns what Reach finds for each room of rooms, in order, playing them at once, one to a core.
+// reachAll returns what Reach finds for each room of rooms, in order, playing them at once, one to each of GOMAXPROCS.
 func reachAll(p *Player, cfg platformer.Config, list []*Room) ([][][]bool, error) {
 	out := make([][][]bool, len(list))
 	errs := make([]error, len(list))
-	sem := make(chan struct{}, runtime.NumCPU())
+	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
 	var wg sync.WaitGroup
 	for i, r := range list {
 		wg.Add(1)
