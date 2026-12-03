@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
@@ -57,14 +58,28 @@ func drawCanyon(d *core.Drawing, run *sim.Run) {
 	}
 }
 
-// drawRopes draws the rope each runaway basket hangs from, across the room, before the enemies.
+// drawRopes draws the rope each runaway basket hangs from, across the open air between the walls at its height, before the enemies.
 func drawRopes(d *core.Drawing, run *sim.Run) {
-	rw, _ := run.Size()
+	grid := run.Grid()
+	tw, _ := grid.TileSize()
+	cols, _ := grid.GridSize()
 	d.SetStrokeColor(colRope).SetLineWidth(outline)
 	for _, e := range run.Enemies() {
-		if !e.Rope.Empty() {
-			d.BeginPath().MoveTo(0, e.Rope.Y).LineTo(rw, e.Rope.Y).Stroke()
+		if e.Rope.Empty() {
+			continue
 		}
+		// The rope runs across the open air it hangs in, from wall to wall along its height.
+		row := int(e.Rope.Y / tw)
+		open := func(c int) bool { return c >= 0 && c < cols && grid.TileFlagsAt(c, row)&physics.TileSolid == 0 }
+		c0 := int((e.Rope.X + e.Rope.W/2) / tw)
+		c1 := c0
+		for open(c0 - 1) {
+			c0--
+		}
+		for open(c1 + 1) {
+			c1++
+		}
+		d.BeginPath().MoveTo(float32(c0)*tw, e.Rope.Y).LineTo(float32(c1+1)*tw, e.Rope.Y).Stroke()
 	}
 	d.SetStrokeColor(colInk)
 }

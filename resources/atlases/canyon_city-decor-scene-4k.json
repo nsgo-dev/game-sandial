@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1,
+        "y": 1014,
+        "w": 3840,
+        "h": 371
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1789,
+        "w": 3840,
+        "h": 371
+      },
+      "sourceSize": {
+        "w": 3840,
+        "h": 2160
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 3840,
+        "h": 1009
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1151,
+        "w": 3840,
+        "h": 1009
+      },
+      "sourceSize": {
+        "w": 3840,
+        "h": 2160
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1,
+        "y": 1389,
+        "w": 3698,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 122,
+        "y": 1972,
+        "w": 3698,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 3840,
+        "h": 2160
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-decor-scene-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3842,
+      "h": 1578
+    },
+    "scale": "1"
+  }
+}

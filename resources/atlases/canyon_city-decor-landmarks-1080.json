@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "aqueduct.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 727,
+        "h": 286
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 727,
+        "h": 286
+      },
+      "sourceSize": {
+        "w": 731,
+        "h": 290
+      }
+    },
+    "bell-tower.png": {
+      "frame": {
+        "x": 1367,
+        "y": 1,
+        "w": 534,
+        "h": 205
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 534,
+        "h": 205
+      },
+      "sourceSize": {
+        "w": 537,
+        "h": 207
+      }
+    },
+    "cliff-stair.png": {
+      "frame": {
+        "x": 732,
+        "y": 1,
+        "w": 631,
+        "h": 316
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 631,
+        "h": 316
+      },
+      "sourceSize": {
+        "w": 634,
+        "h": 320
+      }
+    },
+    "dam.png": {
+      "frame": {
+        "x": 1,
+        "y": 291,
+        "w": 630,
+        "h": 255
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 630,
+        "h": 255
+      },
+      "sourceSize": {
+        "w": 634,
+        "h": 257
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-decor-landmarks-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1902,
+      "h": 547
+    },
+    "scale": "1"
+  }
+}

@@ -104,7 +104,7 @@ rows:
   - id: canyon_guard_square
     zone: canyon_city
     layout: canyon_square
-    wave1: [canyon_vulture, cliff_worm]
+    wave1: [canyon_vulture]
     wave2: [city_guard_captain]
     waveGap: 1s
     placeholder: true

@@ -664,8 +664,8 @@ func (b *Ilo) farEnemy(obs *Observation) *track {
 	bd := float32(0)
 	for i := range b.tracks {
 		t := &b.tracks[i]
-		// A worm inside its wall shows by the cracks in the wall's face.
-		if !t.enemy || t.view.Hidden && t.view.Wall == 0 || t.view.Aloft || t.view.Reflected || b.step < t.ignoreUntil || flies(t.view) {
+		// A worm inside its wall shows by the cracks in the wall's face, once its group is awake; asleep it shows nothing to wait for.
+		if !t.enemy || t.view.Hidden && (t.view.Wall == 0 || t.view.Asleep) || t.view.Aloft || t.view.Reflected || b.step < t.ignoreUntil || flies(t.view) {
 			continue
 		}
 		cx, cy := t.box.Center()

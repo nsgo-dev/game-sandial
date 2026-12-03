@@ -432,6 +432,7 @@ func TestLoadRefusesBadChunks(t *testing.T) {
 		{"a side path with no way back up", ChunksDir + "/coast_hollow.yaml", "=====", ".....", "cannot get back up to the exit"},
 		{"a tutorial chunk of no lesson", ChunksDir + "/coast_tutorial_skill.yaml", "lesson: skill", "lesson: swim", `no lesson "swim"`},
 		{"a lesson no chunk teaches", ChunksDir + "/coast_tutorial_skill.yaml", "", "", "0 tutorial chunks teach skill"},
+		{"a group with no wall for its worms", ChunksDir + "/canyon_aqueduct.yaml", "###..g", "##...g", "no wall 3 tiles thick"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fsys := edited(t, tc.file, tc.old, tc.new).(fstest.MapFS)
@@ -679,5 +680,15 @@ func TestTheHeroCanStandOnEveryLedgeOfCombatLedges(t *testing.T) {
 		if !reached[rows[i]-1][cols[i]] {
 			t.Errorf("the hero cannot stand on the ledge at row %d column %d", rows[i], cols[i])
 		}
+	}
+}
+
+func TestLoadRefusesMainPathChunksOffTheZonesSocketRow(t *testing.T) {
+	file := ChunksDir + "/canyon_door_dwellings.yaml"
+	fsys := edited(t, file, "entry: 21", "entry: 20").(fstest.MapFS)
+	// The door walks in a row higher, over a step on its first column.
+	fsys[file].Data = bytes.Replace(fsys[file].Data, []byte("  ...........E....\n"), []byte("  #..........E....\n"), 1)
+	if _, err := Load(fsys); err == nil || !strings.Contains(err.Error(), "entry row 20 differs from row 21") {
+		t.Fatalf("Load = %v, want the entry row refused", err)
 	}
 }

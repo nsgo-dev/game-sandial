@@ -1,6 +1,7 @@
 package bots
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/nsgo-dev/game/pkg/physics"
@@ -261,5 +262,67 @@ func TestIloJumpsOutOfAPitOntoItsWall(t *testing.T) {
 	}
 	if _, _, ok := m.walled(1, 3, 1); ok {
 		t.Fatal("on the ground before the pit a wall is seen ahead, want the floor's end first")
+	}
+}
+
+// TestIloPlansAWayThroughEveryChunk plans, for every main path chunk of each zone built as a level, joined as the generator joins it and each fork over each branch, a way from its entry to every group, place and its exit, back from its exit to its entry, and back from the end of each branch to the exit: the bot's plans jump less far than the reach check's, so a chunk the hero can cross may still stall the bot.
+func TestIloPlansAWayThroughEveryChunk(t *testing.T) {
+	c := content.Default()
+	for zi := range c.Zones {
+		z := &c.Zones[zi]
+		if !z.Level() {
+			continue
+		}
+		branches := c.ZoneChunks(z.ID, content.ChunkBranch)
+		bandH := 0
+		if len(branches) > 0 {
+			bandH = len(c.Chunks[branches[0]].Rows())
+		}
+		for name, ch := range c.Chunks {
+			if ch.Zone != z.ID || !ch.Main() {
+				continue
+			}
+			belows := []string{""}
+			if ch.Kind == content.ChunkFork {
+				belows = branches
+			}
+			for _, below := range belows {
+				room := c.ChunkRoom(name, below, bandH)
+				// A tutorial's gate opens once its lesson is done.
+				room.Tiles = strings.ReplaceAll(room.Tiles, string(content.GlyphGate), string(content.GlyphEmpty))
+				tile := float32(room.TileSize)
+				var baskets []sim.Basket
+				for _, s := range room.Shafts() {
+					shaft := box(float32(s.Col0)*tile, float32(s.Row0)*tile, float32(s.Col1-s.Col0+1)*tile, float32(s.Row1-s.Row0+1)*tile)
+					baskets = append(baskets, sim.Basket{Shaft: shaft, Box: box(shaft.X, shaft.Bottom(), shaft.W, tile/4)})
+				}
+				m := newNavMap(room.Grid(), baskets, true)
+				sx, sy, _ := room.Find(content.GlyphStart)
+				ex, ey, _ := room.Find(content.GlyphExit)
+				start, exit := node{sx, sy}, node{ex, ey}
+				label := name
+				if below != "" {
+					label += " over " + below
+				}
+				// The bot goes back for a place it passed, so the way runs both ways.
+				if ch.Kind != content.ChunkEntrance && ch.Kind != content.ChunkDoor && m.plan(exit, start) == nil {
+					t.Errorf("%s: no plan back from the exit to the entry", label)
+				}
+				mainH := len(ch.Rows())
+				for y, row := range room.Rows() {
+					for x := range len(row) {
+						if row[x] != content.GlyphGroup && row[x] != content.GlyphPlace && row[x] != content.GlyphExit {
+							continue
+						}
+						if m.plan(start, node{x, y}) == nil && start != (node{x, y}) {
+							t.Errorf("%s: no plan from the entry to %q at %d, %d", label, row[x], x, y)
+						}
+						if row[x] == content.GlyphPlace && y >= mainH && m.plan(node{x, y}, exit) == nil {
+							t.Errorf("%s: no plan back from the place at %d, %d to the exit", label, x, y)
+						}
+					}
+				}
+			}
+		}
 	}
 }
