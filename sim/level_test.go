@@ -13,26 +13,49 @@ import (
 // coastLevel returns the coast's level of seed, opening with the tutorial when tutorial is set.
 func coastLevel(t *testing.T, c *content.Content, seed uint64, tutorial bool) *Level {
 	t.Helper()
+	return zoneLevel(t, c, seed, 0, tutorial)
+}
+
+// zoneLevel returns the level of zone of seed's route, opening with the tutorial when tutorial is set.
+func zoneLevel(t *testing.T, c *content.Content, seed uint64, zone int, tutorial bool) *Level {
+	t.Helper()
 	route, err := RouteFor(c, seed, tutorial)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, s := range route {
-		if s.Kind == RoomLevel && s.Zone == 0 {
+		if s.Kind == RoomLevel && s.Zone == zone {
 			return s.Level
 		}
 	}
-	t.Fatalf("seed %d: the route holds no level of the coast", seed)
+	t.Fatalf("seed %d: the route holds no level of zone %s", seed, c.Zones[zone].ID)
 	return nil
+}
+
+// levelZones returns the zones built as levels.
+func levelZones(c *content.Content) []int {
+	var out []int
+	for i := range c.Zones {
+		if c.Zones[i].Level() {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 func TestALevelJoinsItsZonesChunksFromEntranceToBossDoor(t *testing.T) {
 	c := content.Default()
-	z := &c.Zones[0]
+	for _, zone := range levelZones(c) {
+		t.Run(c.Zones[zone].ID, func(t *testing.T) { testLevelJoins(t, c, zone) })
+	}
+}
+
+func testLevelJoins(t *testing.T, c *content.Content, zone int) {
+	z := &c.Zones[zone]
 	const seeds = 600
 	ends := map[PlaceKind]int{}
 	for seed := range uint64(seeds) {
-		lv := coastLevel(t, c, seed, false)
+		lv := zoneLevel(t, c, seed, zone, false)
 		var main, kinds []string
 		forks, branches := 0, 0
 		for _, s := range lv.Segments {
@@ -56,7 +79,7 @@ func TestALevelJoinsItsZonesChunksFromEntranceToBossDoor(t *testing.T) {
 		if counts[content.ChunkPath]+counts[content.ChunkFork] != z.Segments || counts[content.ChunkShop] != z.ShopRooms || forks != z.Branches+1 || branches != forks {
 			t.Fatalf("seed %d: the main path holds %v, want %d segments, %d of them forks each over a branch, and %d shops", seed, counts, z.Segments, z.Branches+1, z.ShopRooms)
 		}
-		var groups, altars, sides, sealed int
+		var groups, altars, sides, sealed, elites int
 		for _, p := range lv.Places {
 			switch {
 			case p.Kind == PlaceAltar:
@@ -74,12 +97,15 @@ func TestALevelJoinsItsZonesChunksFromEntranceToBossDoor(t *testing.T) {
 			if g.Row < len(c.Chunks[main[0]].Rows()) {
 				groups++
 			}
+			if g.Elite {
+				elites++
+			}
 			if len(g.Enemies) == 0 {
 				t.Fatalf("seed %d: group %+v sends no one", seed, g)
 			}
 		}
-		if groups != z.Groups || altars != z.Altars || sides != forks || sealed != 1 {
-			t.Fatalf("seed %d: %d groups on the main path, %d altars and %d side paths, %d sealed; want %d, %d, %d and 1", seed, groups, altars, sides, sealed, z.Groups, z.Altars, forks)
+		if groups != z.Groups || altars != z.Altars || sides != forks || sealed != 1 || elites != z.EliteRooms {
+			t.Fatalf("seed %d: %d groups on the main path, %d of them elite, %d altars and %d side paths, %d sealed; want %d, %d, %d, %d and 1", seed, groups, elites, altars, sides, sealed, z.Groups, z.EliteRooms, z.Altars, forks)
 		}
 	}
 	total := float64(ends[PlaceEvent] + ends[PlaceChest] + ends[PlaceTimedDoor])
@@ -91,18 +117,72 @@ func TestALevelJoinsItsZonesChunksFromEntranceToBossDoor(t *testing.T) {
 	}
 }
 
+func TestALevelRunsThroughItsSubBiomesInStretchesWithShadesOnWater(t *testing.T) {
+	c := content.Default()
+	zone := slices.IndexFunc(c.Zones, func(z content.Zone) bool { return z.ID == "salt_flats" })
+	biomes := c.ZoneBiomes(c.Zones[zone].ID)
+	if len(biomes) != 2 {
+		t.Fatalf("the salt flats' chunks name sub-biomes %v, want two", biomes)
+	}
+	const seeds = 300
+	looks := map[string]bool{}
+	firsts := map[string]int{}
+	for seed := range uint64(seeds) {
+		lv := zoneLevel(t, c, seed, zone, false)
+		var stretches []string
+		var main strings.Builder
+		for i, s := range lv.Segments {
+			if s.Kind == content.ChunkBranch {
+				if fork := lv.Segments[i-1]; s.Biome != fork.Biome {
+					t.Fatalf("seed %d: branch %s of sub-biome %s hangs under fork %s of %s", seed, s.Chunk, s.Biome, fork.Chunk, fork.Biome)
+				}
+				continue
+			}
+			main.WriteString(s.Chunk + ",")
+			if n := len(stretches); n == 0 || stretches[n-1] != s.Biome {
+				stretches = append(stretches, s.Biome)
+			}
+		}
+		if len(stretches) != 2 {
+			t.Fatalf("seed %d: the main path runs through sub-biomes %v, want each in one stretch", seed, stretches)
+		}
+		firsts[stretches[0]]++
+		looks[main.String()] = true
+		rows := lv.Room.Rows()
+		for _, g := range lv.Groups {
+			if mirrors(c, g.Enemies) && rows[g.Row+1][g.Col] != content.GlyphWater {
+				t.Fatalf("seed %d: group %v with a mirror shade stands off water at %d, %d", seed, g.Enemies, g.Col, g.Row)
+			}
+		}
+	}
+	for _, b := range biomes {
+		if firsts[b] < seeds/3 {
+			t.Errorf("sub-biome %s opens %d of %d levels, want either to open about half", b, firsts[b], seeds)
+		}
+	}
+	if len(looks) < seeds*95/100 {
+		t.Errorf("%d levels of %d run through the same chunks as another, want few alike", seeds-len(looks), seeds)
+	}
+}
+
 // TestEveryGeneratedLevelIsReachable plays the hero's every run and jump over whole levels: from the entrance it must get to every group, place and the boss door, and back up to the door from the end of every side path.
 func TestEveryGeneratedLevelIsReachable(t *testing.T) {
 	c := content.Default()
 	var wg sync.WaitGroup
-	for _, tc := range []struct {
+	type level struct {
+		zone     int
 		seed     uint64
 		tutorial bool
-	}{{1, true}, {2, false}, {3, false}} {
+	}
+	cases := []level{{0, 1, true}}
+	for _, zone := range levelZones(c) {
+		cases = append(cases, level{zone, 2, false}, level{zone, 3, false})
+	}
+	for _, tc := range cases {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			lv := coastLevel(t, c, tc.seed, tc.tutorial)
+			lv := zoneLevel(t, c, tc.seed, tc.zone, tc.tutorial)
 			room := openLevel(lv)
 			reached, err := room.Reach(&c.Player, c.Movement)
 			if err != nil {
@@ -111,16 +191,16 @@ func TestEveryGeneratedLevelIsReachable(t *testing.T) {
 			}
 			ex, ey, _ := room.Find(content.GlyphExit)
 			if !reached[ey][ex] {
-				t.Errorf("seed %d: the boss door is out of reach", tc.seed)
+				t.Errorf("zone %d seed %d: the boss door is out of reach", tc.zone, tc.seed)
 			}
 			for _, g := range lv.Groups {
 				if !reached[g.Row][g.Col] {
-					t.Errorf("seed %d: the group at %d, %d is out of reach", tc.seed, g.Col, g.Row)
+					t.Errorf("zone %d seed %d: the group at %d, %d is out of reach", tc.zone, tc.seed, g.Col, g.Row)
 				}
 			}
 			for _, p := range lv.Places {
 				if !reached[p.Row][p.Col] {
-					t.Errorf("seed %d: the %v at %d, %d is out of reach", tc.seed, p.Kind, p.Col, p.Row)
+					t.Errorf("zone %d seed %d: the %v at %d, %d is out of reach", tc.zone, tc.seed, p.Kind, p.Col, p.Row)
 				}
 			}
 		}()

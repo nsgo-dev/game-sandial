@@ -94,7 +94,9 @@ type scene struct {
 	Sky    string       `yaml:"sky"`
 	Layers []sceneLayer `yaml:"layers"`
 	Props  []sceneProp  `yaml:"props"`
-	sky    core.Color
+	// Decor is the zone's decoration kit, or nil before it is wired.
+	Decor *decorKit `yaml:"decor"`
+	sky   core.Color
 }
 
 // sceneLayer is a parallax layer, scrolled by Scroll of the camera's movement; a Front one is drawn over the play, Drop 4K pixels below the room's bottom.
@@ -159,6 +161,17 @@ func loadZoneArt() (*zoneArt, error) {
 		for _, p := range parts {
 			name := s.Zone + "-" + p
 			if art.atlases[name], err = loadTiers(name); err != nil {
+				return nil, err
+			}
+		}
+		if s.Decor != nil {
+			for _, p := range decorParts {
+				name := s.Zone + "-" + decorPartPrefix + p
+				if art.atlases[name], err = loadTiers(name); err != nil {
+					return nil, err
+				}
+			}
+			if err := art.checkDecor(s); err != nil {
 				return nil, err
 			}
 		}
@@ -289,9 +302,13 @@ type zoneAnim struct {
 	// sleep is Ilo asleep or waking in the starting place, and drift how far the scenery behind the play has drifted by under the title, in game points of camera travel, kept after it so nothing jumps.
 	sleep sleep
 	drift float32
-	// sprites and rects are reused to batch the tiles into one draw.
-	sprites []core.RSXform
-	rects   []core.Bounds
+	// decor is where the decoration kit's pieces stand in the level drawn.
+	decor *decorLayout
+	// sprites and rects are reused to batch the tiles into one draw, and decorSprites and decorRects those of the kit's tiles into another.
+	sprites      []core.RSXform
+	rects        []core.Bounds
+	decorSprites []core.RSXform
+	decorRects   []core.Bounds
 }
 
 func newZoneAnim(art *zoneArt) *zoneAnim {
@@ -308,6 +325,7 @@ func (z *zoneAnim) reset() {
 	z.gate = gateAnim{phased: 1 << 20}
 	z.ledgeGone, z.ledgeSince = z.ledgeGone[:0], z.ledgeSince[:0]
 	z.fell = z.fell[:0]
+	z.decor = nil
 }
 
 // atlas returns the tier drawn of the zone's part, or nil when the zone has no art.
@@ -585,6 +603,7 @@ func (z *zoneAnim) step(run *sim.Run) {
 	z.tripod.step(run)
 	z.gate.step(run)
 	z.stepLedges(run)
+	z.stepDecor(run)
 	crusts := run.Crusts()
 	for len(z.fell) < len(crusts) {
 		z.fell = append(z.fell, 1<<20)
@@ -843,6 +862,12 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	if t == nil {
 		return false
 	}
+	// In a level, the stretches of the decoration kit's sub-biome take their ground and ledges from its tiles.
+	var kit *atlasTier
+	lv, biome := run.Level(), ""
+	if s := z.scene(sceneOf(run)); s != nil && s.Decor != nil && lv != nil {
+		kit, biome = z.atlas(s.Zone, decorPartPrefix+decorTiles), s.Decor.Biome
+	}
 	room := run.Room()
 	rows := room.Rows()
 	ts := float32(room.TileSize)
@@ -874,26 +899,40 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	// Past the room's walls and floor the ground goes on, where a margin or a lifted view shows it.
 	c0, c1 := int(math.Floor(float64(camX/ts)))-1, int((camX+vw)/ts)+1
 	r0, r1 := max(int(camY/ts)-1, 0), int((camY+vh)/ts)+1
-	g := 1 / t.density
 	// A tile drawn for 4K covers its 60 points at two pixels a point; k makes up for a tier's rounding.
 	z.sprites, z.rects = z.sprites[:0], z.rects[:0]
+	z.decorSprites, z.decorRects = z.decorSprites[:0], z.decorRects[:0]
 	// over are the frames laid over the tiles, the crust's cracks and its fall, drawn after them.
 	var over [][3]int
 	overNames := []string{"crust-crack-1", "crust-crack-2", "crust-fall-01", "crust-fall-02", "crust-fall-03"}
 	add := func(name string, c, r int) bool {
-		fr, ok := t.atlas.Frames[name+".png"]
+		at, rects, sprites := t, &z.rects, &z.sprites
+		fr, ok := sprite.Frame{}, false
+		if kit != nil && biomeAt(lv, c, r) == biome {
+			kn := name
+			if kn == "ground-top-tuft" {
+				kn = "ground-top-crystals"
+			}
+			if fr, ok = kit.atlas.Frames[kn+".png"]; ok {
+				at, rects, sprites = kit, &z.decorRects, &z.decorSprites
+			}
+		}
+		if !ok {
+			fr, ok = t.atlas.Frames[name+".png"]
+		}
 		if !ok && name == "ground-top-tuft" {
 			fr, ok = t.atlas.Frames["ground-top.png"]
 		}
 		if !ok {
 			return false
 		}
+		g := 1 / at.density
 		k := ts / (fr.Width * g)
-		z.rects = append(z.rects, core.Bounds{
+		*rects = append(*rects, core.Bounds{
 			Origin: core.Point{X: core.Points(fr.X), Y: core.Points(fr.Y)},
 			Size:   core.Size{Width: core.Points(fr.W), Height: core.Points(fr.H)},
 		})
-		z.sprites = append(z.sprites, core.RSXform{
+		*sprites = append(*sprites, core.RSXform{
 			SCos: g * k,
 			TX:   float32(c)*ts + fr.OffsetX*g*k,
 			TY:   float32(r)*ts + fr.OffsetY*g*k,
@@ -956,6 +995,9 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		add(overNames[o[0]], o[1], o[2])
 	}
 	d.DrawAtlas(t.atlas.Image, z.rects, z.sprites, nil)
+	if len(z.decorSprites) > 0 {
+		d.DrawAtlas(kit.atlas.Image, z.decorRects, z.decorSprites, nil)
+	}
 	return true
 }
 
@@ -1058,6 +1100,7 @@ func (z *zoneAnim) drawBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	// The layers stand on the room's bottom, or a level's main path, and in a room taller than the view sink below it as the camera climbs, each at its own depth.
 	bottom := rh - camY
 	climb := max(0, bottom-vh)
+	kit, share := z.kitScene(run, s, camX, vw)
 	for _, l := range s.Layers {
 		if l.Front {
 			continue
@@ -1067,10 +1110,11 @@ func (z *zoneAnim) drawBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		if ok && p.Behind {
 			z.drawProp(d, props, p, x-camX*l.Scroll, top)
 		}
-		z.drawLayer(d, t, l, camX, top, vw)
+		z.drawBlended(d, t, kit, share, l, camX, top, vw)
 		if ok && !p.Behind {
 			z.drawProp(d, props, p, x-camX*l.Scroll, top)
 		}
+		z.drawLandmarks(d, run, l, camX, top, vw)
 	}
 	return true
 }
@@ -1111,10 +1155,32 @@ func (z *zoneAnim) drawForeground(d *core.Drawing, run *sim.Run, camX, camY, vw 
 	}
 	t := z.atlas(s.Zone, partScene)
 	rh := run.Horizon()
+	kit, share := z.kitScene(run, s, camX, vw)
 	for _, l := range s.Layers {
 		if l.Front {
-			z.drawLayer(d, t, l, camX, rh-camY-sceneHeight+l.Drop/2, vw)
+			z.drawBlended(d, t, kit, share, l, camX, rh-camY-sceneHeight+l.Drop/2, vw)
 		}
+	}
+	z.drawForegroundPieces(d, run, camX, camY, vw)
+}
+
+// kitScene returns the scene of the decoration kit's sub-biome for scene s and how much of the view around camX it shows, or nil where s has no kit.
+func (z *zoneAnim) kitScene(run *sim.Run, s *scene, camX, vw float32) (*atlasTier, float32) {
+	if s.Decor == nil {
+		return nil, 0
+	}
+	return z.atlas(s.Zone, decorPartPrefix+decorScene), biomeShare(run, s.Decor.Biome, camX, vw)
+}
+
+// drawBlended draws layer l of the zone's own scene t, and over it the kit's, as much as share of the view shows the kit's sub-biome.
+func (z *zoneAnim) drawBlended(d *core.Drawing, t, kit *atlasTier, share float32, l sceneLayer, camX, top, vw float32) {
+	if kit == nil || share < 1 {
+		z.drawLayer(d, t, l, camX, top, vw)
+	}
+	if kit != nil && share > 0 {
+		d.SetAlpha(share)
+		z.drawLayer(d, kit, l, camX, top, vw)
+		d.SetAlpha(1)
 	}
 }
 

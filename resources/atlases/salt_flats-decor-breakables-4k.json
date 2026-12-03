@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "barrel-broken.png": {
+      "frame": {
+        "x": 180,
+        "y": 133,
+        "w": 166,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 166,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 170,
+        "h": 82
+      }
+    },
+    "barrel.png": {
+      "frame": {
+        "x": 1,
+        "y": 180,
+        "w": 103,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 103,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 107,
+        "h": 140
+      }
+    },
+    "cart-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 201,
+        "h": 81
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 201,
+        "h": 81
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 85
+      }
+    },
+    "cart.png": {
+      "frame": {
+        "x": 206,
+        "y": 1,
+        "w": 196,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 196,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 132
+      }
+    },
+    "crystal-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 86,
+        "w": 175,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 175,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 179,
+        "h": 94
+      }
+    },
+    "crystal.png": {
+      "frame": {
+        "x": 406,
+        "y": 1,
+        "w": 110,
+        "h": 172
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 110,
+        "h": 172
+      },
+      "sourceSize": {
+        "w": 114,
+        "h": 176
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-decor-breakables-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 517,
+      "h": 317
+    },
+    "scale": "1"
+  }
+}

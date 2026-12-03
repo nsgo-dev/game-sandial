@@ -912,11 +912,16 @@ func dropSide(grid physics.TileGrid, hero physics.Box) int {
 		}
 		return -1
 	}
-	for d := 1; d < cols; d++ {
-		if col-d >= 0 && !floor(col-d) {
+	// A wall ends the search that way: down in a pit, no end of the floor lies past it.
+	wall := func(c int) bool { return grid.TileFlagsAt(c, row-1)&physics.TileSolid != 0 }
+	left, right := true, true
+	for d := 1; d < cols && (left || right); d++ {
+		left = left && col-d >= 0 && !wall(col-d)
+		right = right && col+d < cols && !wall(col+d)
+		if left && !floor(col-d) {
 			return -1
 		}
-		if col+d < cols && !floor(col+d) {
+		if right && !floor(col+d) {
 			return 1
 		}
 	}

@@ -594,6 +594,22 @@ var saltShots = []struct {
 	at   func(run *sim.Run, z *zoneAnim) bool
 }{
 	{"room", func(run *sim.Run, z *zoneAnim) bool { return run.Location().ZoneSteps == 30 }},
+	{"saltworks", func(run *sim.Run, z *zoneAnim) bool {
+		return heroIn(run, "saltworks") && run.Location().ZoneSteps%300 == 0
+	}},
+	{"crust", func(run *sim.Run, z *zoneAnim) bool {
+		return heroIn(run, "crust") && run.Location().ZoneSteps > 600 && run.Location().ZoneSteps%300 == 0
+	}},
+	{"sub-biomes-blend", func(run *sim.Run, z *zoneAnim) bool {
+		k := biomeShare(run, "saltworks", run.Hero().Box.X-640, 1280)
+		return k > 0.4 && k < 0.6
+	}},
+	{"breakable-broken", func(run *sim.Run, z *zoneAnim) bool { return z.decor != nil && slices.Contains(z.decor.broken, true) }},
+	{"foreground", func(run *sim.Run, z *zoneAnim) bool {
+		return z.decor != nil && slices.ContainsFunc(z.decor.pieces, func(p placedPiece) bool {
+			return p.piece.Kind == kindForeground && abs(p.x-run.Hero().Box.X) < 120
+		})
+	}},
 	{"crust-cracking", func(run *sim.Run, z *zoneAnim) bool {
 		return slices.ContainsFunc(run.Crusts(), func(k sim.Crust) bool { return k.Cracking && k.Age == 30 })
 	}},
@@ -636,6 +652,16 @@ var saltShots = []struct {
 	{"pillar-shattered", func(run *sim.Run, z *zoneAnim) bool {
 		return run.Location().Kind == sim.RoomBoss && len(run.Pillars()) < len(pillarColumns(run.Room()))
 	}},
+}
+
+// heroIn reports whether the hero of run stands in a stretch of sub-biome biome of its level.
+func heroIn(run *sim.Run, biome string) bool {
+	lv := run.Level()
+	if lv == nil {
+		return false
+	}
+	h := run.Hero().Box
+	return biomeAt(lv, int(h.X/60), int(h.Bottom()/60)-1) == biome
 }
 
 func surveyorIn(move string, phase sim.EnemyPhase, open bool, age int) func(*sim.Run, *zoneAnim) bool {

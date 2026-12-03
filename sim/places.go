@@ -69,7 +69,12 @@ func (r *Run) enterLevel(lv *Level) {
 			if row == nil {
 				continue
 			}
-			r.placeEnemies(row, r.groupColumn(g, i), g.Row)
+			col := r.groupColumn(g, i)
+			if row.Behavior == content.BehaviorMirror {
+				// A mirror shade keeps to the water its group's spot stands on.
+				col = g.Col
+			}
+			r.placeEnemies(row, col, g.Row)
 		}
 		members := r.enemies[before:]
 		for _, e := range members {

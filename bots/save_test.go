@@ -70,7 +70,8 @@ func resumeEveryRoom(t *testing.T, cfg *playtest.Config, seed uint64, u sim.Unlo
 			}
 		}
 	}
-	if len(marks) < 10 {
+	// A zone built as a level is one room, so a run through the first zones enters few.
+	if len(marks) < 8 {
 		t.Logf("seed %d entered %d rooms, too few to test resuming", seed, len(marks))
 		return false
 	}

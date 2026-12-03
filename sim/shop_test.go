@@ -69,6 +69,8 @@ func TestClearingACombatRoomGivesPartsTimesTheZonesIncome(t *testing.T) {
 	for r.Location().Kind != RoomCombat {
 		leave(r)
 	}
+	// The relics the levels before gave would pay their own share.
+	r.build = newBuild(r.content, nil)
 	before := r.Parts()
 	var got int
 	stepUntil(t, r, Input{}, 60*StepRate, func() bool {

@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "beacon.png": {
+      "frame": {
+        "x": 1,
+        "y": 159,
+        "w": 1054,
+        "h": 562
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 1054,
+        "h": 562
+      },
+      "sourceSize": {
+        "w": 1058,
+        "h": 566
+      }
+    },
+    "mirage-mesa.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1348,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 1348,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 1352,
+        "h": 158
+      }
+    },
+    "salt-shed.png": {
+      "frame": {
+        "x": 1353,
+        "y": 1,
+        "w": 1256,
+        "h": 348
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 1256,
+        "h": 348
+      },
+      "sourceSize": {
+        "w": 1260,
+        "h": 352
+      }
+    },
+    "windpump.png": {
+      "frame": {
+        "x": 2613,
+        "y": 1,
+        "w": 956,
+        "h": 549
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 956,
+        "h": 549
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 553
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-decor-landmarks-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3570,
+      "h": 722
+    },
+    "scale": "1"
+  }
+}
