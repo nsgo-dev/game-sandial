@@ -51,37 +51,54 @@ func TestEnteringTheNextZoneAnnouncesItAndPaysThePiggyBank(t *testing.T) {
 	}
 }
 
-func TestZoneTwoRoomsPayByItsIncomeScale(t *testing.T) {
-	r := advanceTo(t, 4, 1, RoomCombat)
+// beatGroup wakes the level's group matching ok, beats it and steps once, returning the parts it paid.
+func beatGroup(t *testing.T, r *Run, ok func(Group) bool) (Group, int) {
+	t.Helper()
+	gi := slices.IndexFunc(r.Level().Groups, ok)
+	if gi < 0 {
+		t.Fatalf("the level of %s has no such group among %+v", r.Zone().ID, r.Level().Groups)
+	}
+	r.wake(gi)
+	for _, e := range r.lvl.groups[gi].members {
+		e.dead = true
+	}
+	r.Step(Input{})
+	got := 0
+	for _, e := range r.Events() {
+		if e.Kind == EventParts {
+			got += e.Parts
+		}
+	}
+	return r.Level().Groups[gi], got
+}
+
+func TestZoneTwoGroupsPayByItsIncomeScale(t *testing.T) {
+	r := advanceTo(t, 4, 1, RoomLevel)
 	r.build = newBuild(r.content, nil)
-	before := r.Parts()
-	beatWaves(t, r)
-	want := int(math.Round(float64(r.content.Economy.CombatParts) * r.Zone().IncomeScale))
-	if got := r.Parts() - before; got != want {
-		t.Fatalf("a salt flats combat room paid %d parts, want %d", got, want)
+	_, got := beatGroup(t, r, func(g Group) bool { return !g.Elite })
+	if want := int(math.Round(float64(r.content.Economy.CombatParts) * r.Zone().IncomeScale)); got != want {
+		t.Fatalf("a salt flats group paid %d parts, want %d", got, want)
 	}
 }
 
-func TestAnEliteRoomPaysItsPartsAMemoryAndARelicChoice(t *testing.T) {
-	r := advanceTo(t, 5, 1, RoomElite)
-	enc := r.Route()[r.Location().Room].Encounter
-	if !slices.ContainsFunc(r.Enemies(), func(e Enemy) bool { return e.ID == "salt_shell_beast" }) &&
-		!slices.ContainsFunc(enc.Waves()[len(enc.Waves())-1], func(id string) bool { return r.content.Enemy(id).Elite }) {
-		t.Fatalf("the elite room's encounter %s sends no elite", enc.ID)
-	}
+func TestAnEliteGroupPaysItsPartsAMemoryAndARelicChoice(t *testing.T) {
+	r := advanceTo(t, 5, 1, RoomLevel)
 	r.build = newBuild(r.content, nil)
-	before, memories := r.Parts(), r.Memories()
-	beatWaves(t, r)
+	memories := r.Memories()
+	g, got := beatGroup(t, r, func(g Group) bool { return g.Elite })
+	if !slices.ContainsFunc(g.Enemies, func(id string) bool { return r.content.Enemy(id).Elite }) {
+		t.Fatalf("the elite group %s sends no elite: %v", g.Encounter, g.Enemies)
+	}
 	e := &r.content.Economy
-	if got, want := r.Parts()-before, int(math.Round(float64(e.EliteParts)*r.Zone().IncomeScale)); got != want {
-		t.Fatalf("the elite room paid %d parts, want %d", got, want)
+	if want := int(math.Round(float64(e.EliteParts) * r.Zone().IncomeScale)); got != want {
+		t.Fatalf("the elite group paid %d parts, want %d", got, want)
 	}
 	if r.Memories()-memories != e.EliteMemories {
-		t.Fatalf("the elite room gave %d memories, want %d", r.Memories()-memories, e.EliteMemories)
+		t.Fatalf("the elite group gave %d memories, want %d", r.Memories()-memories, e.EliteMemories)
 	}
 	ch, ok := r.Choice()
 	if !ok || len(ch.Options) != e.RelicChoices || slices.ContainsFunc(ch.Options, func(o Option) bool { return o.Kind != OptionRelic }) {
-		t.Fatalf("the elite room offered %+v, want a choice of %d relics", ch, e.RelicChoices)
+		t.Fatalf("the elite group offered %+v, want a choice of %d relics", ch, e.RelicChoices)
 	}
 }
 

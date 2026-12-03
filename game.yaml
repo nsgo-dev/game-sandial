@@ -365,6 +365,132 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: salt_flats-decor-tiles-4k
+      in: art/zones/salt_flats/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-tiles-1080
+      in: art/tiers/1080/salt_flats/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-tiles-540
+      in: art/tiers/540/salt_flats/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-scene-4k
+      in: art/zones/salt_flats/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-scene-1080
+      in: art/tiers/1080/salt_flats/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-scene-540
+      in: art/tiers/540/salt_flats/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-props-4k
+      in: art/zones/salt_flats/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-props-1080
+      in: art/tiers/1080/salt_flats/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-props-540
+      in: art/tiers/540/salt_flats/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-breakables-4k
+      in: art/zones/salt_flats/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-breakables-1080
+      in: art/tiers/1080/salt_flats/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-breakables-540
+      in: art/tiers/540/salt_flats/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: salt_flats-decor-foreground-4k
+      in: art/zones/salt_flats/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-foreground-1080
+      in: art/tiers/1080/salt_flats/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-foreground-540
+      in: art/tiers/540/salt_flats/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-landmarks-4k
+      in: art/zones/salt_flats/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-landmarks-1080
+      in: art/tiers/1080/salt_flats/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: salt_flats-decor-landmarks-540
+      in: art/tiers/540/salt_flats/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
     - name: canyon_city-enemies-4k
       in: art/zones/canyon_city/enemies
       out: resources/atlases

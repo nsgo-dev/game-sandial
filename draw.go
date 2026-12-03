@@ -66,6 +66,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	d.Save()
 	d.Translate(-camX, -camY)
 	drawGround(d, run, view, zone)
+	zone.drawDecor(d, run, view)
 	if !zone.drawArtTerrain(d, run) {
 		drawTerrain(d, run)
 	}

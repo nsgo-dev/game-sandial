@@ -1,0 +1,175 @@
+{
+  "frames": {
+    "brine-bucket.png": {
+      "frame": {
+        "x": 1,
+        "y": 632,
+        "w": 83,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 83,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 110
+      }
+    },
+    "marker-cairn.png": {
+      "frame": {
+        "x": 123,
+        "y": 1,
+        "w": 142,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 142,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 146,
+        "h": 129
+      }
+    },
+    "salt-blocks.png": {
+      "frame": {
+        "x": 1,
+        "y": 413,
+        "w": 145,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 145,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 91
+      }
+    },
+    "salt-crystals.png": {
+      "frame": {
+        "x": 1,
+        "y": 504,
+        "w": 118,
+        "h": 124
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 118,
+        "h": 124
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 128
+      }
+    },
+    "salt-rake.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 118,
+        "h": 212
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 118,
+        "h": 212
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 216
+      }
+    },
+    "salt-sacks.png": {
+      "frame": {
+        "x": 87,
+        "y": 217,
+        "w": 144,
+        "h": 126
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 144,
+        "h": 126
+      },
+      "sourceSize": {
+        "w": 148,
+        "h": 130
+      }
+    },
+    "skull.png": {
+      "frame": {
+        "x": 123,
+        "y": 130,
+        "w": 98,
+        "h": 68
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 98,
+        "h": 68
+      },
+      "sourceSize": {
+        "w": 102,
+        "h": 72
+      }
+    },
+    "survey-stake.png": {
+      "frame": {
+        "x": 1,
+        "y": 217,
+        "w": 82,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 82,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 86,
+        "h": 196
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-decor-props-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 266,
+      "h": 739
+    },
+    "scale": "1"
+  }
+}

@@ -60,6 +60,8 @@ type Chunk struct {
 	Name    string `yaml:"name"`
 	Zone    string `yaml:"zone"`
 	Kind    string `yaml:"kind"`
+	// Biome is the zone's sub-biome the chunk belongs to, the look its stretch of the level takes; a zone's chunks all name one or none do.
+	Biome string `yaml:"biome,omitempty"`
 	// Lesson is the lesson of lessons.yaml a tutorial chunk teaches.
 	Lesson   string `yaml:"lesson,omitempty"`
 	TileSize int    `yaml:"tileSize"`
@@ -224,6 +226,18 @@ func (c *Content) ZoneChunks(zone, kind string) []string {
 	return out
 }
 
+// ZoneBiomes returns the sub-biomes zone's chunks name, sorted, or none.
+func (c *Content) ZoneBiomes(zone string) []string {
+	var out []string
+	for _, ch := range c.Chunks {
+		if ch.Zone == zone && ch.Biome != "" && !slices.Contains(out, ch.Biome) {
+			out = append(out, ch.Biome)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 // LessonChunk returns the name of the tutorial chunk teaching lesson, or "".
 func (c *Content) LessonChunk(lesson string) string {
 	for _, name := range slices.Sorted(maps.Keys(c.Chunks)) {
@@ -277,6 +291,24 @@ func (c *Content) checkChunks(l *loader, zones map[string]int) error {
 		for _, kind := range slices.Sorted(maps.Keys(need)) {
 			if len(c.ZoneChunks(z.ID, kind)) < need[kind] {
 				return l.locate(ZonesFile, i, cellf("segments", "add a "+kind+" chunk of the zone to "+dataPath(ChunksDir), "zone %s has no %s chunk", z.ID, kind))
+			}
+		}
+		if biomes := c.ZoneBiomes(z.ID); len(biomes) > 0 {
+			// A level's stretch of each sub-biome draws its segments from that sub-biome's own.
+			for _, name := range slices.Sorted(maps.Keys(c.Chunks)) {
+				if ch := c.Chunks[name]; ch.Zone == z.ID && ch.Biome == "" {
+					return &loaderr.Error{File: chunkFile(name), Field: "biome", Problem: fmt.Sprintf("names no sub-biome, unlike the zone's chunks of %v", biomes), Fix: "name the sub-biome of the chunk, as every chunk of its zone does"}
+				}
+			}
+			for _, b := range biomes {
+				for _, kind := range []string{ChunkPath, ChunkFork} {
+					if kind == ChunkFork && z.Branches == 0 {
+						continue
+					}
+					if !slices.ContainsFunc(c.ZoneChunks(z.ID, kind), func(n string) bool { return c.Chunks[n].Biome == b }) {
+						return l.locate(ZonesFile, i, cellf("segments", "add a "+kind+" chunk of sub-biome "+b+" to "+dataPath(ChunksDir), "zone %s's sub-biome %s has no %s chunk", z.ID, b, kind))
+					}
+				}
 			}
 		}
 		if z.Groups > z.Segments || z.Altars > z.Segments {

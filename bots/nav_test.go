@@ -237,3 +237,29 @@ func TestIloDropsThroughALedgeToTheExitBelow(t *testing.T) {
 		t.Fatalf("on a one-way floor over the exit the bot pressed %v, want down and jump", in)
 	}
 }
+
+// pitRoom is 12 tiles of 60 wide: ground on rows 4 and 5 but for a pit over columns 4 to 6 on row 4, as crust leaves when it gives way, and a gap in the ground at column 10 past the pit's wall.
+func pitRoom() *physics.Grid {
+	g := physics.NewGrid(12, 6, 60, 60)
+	g.FillRect(0, 4, 12, 2, physics.TileSolid)
+	g.FillRect(4, 4, 3, 1, 0)
+	g.FillRect(10, 4, 1, 2, 0)
+	return g
+}
+
+func TestIloStepsOffNoEndPastThePitItIsIn(t *testing.T) {
+	if got := dropSide(pitRoom(), box(5*60+8, 5*60-84, 44, 84)); got != 0 {
+		t.Fatalf("down in a pit, dropSide = %d, want 0: the gap past the pit's wall is no end to step off", got)
+	}
+}
+
+func TestIloJumpsOutOfAPitOntoItsWall(t *testing.T) {
+	m := newNavMap(pitRoom(), nil, true)
+	col, top, ok := m.walled(5, 4, 1)
+	if !ok || col != 7 || top != 4 {
+		t.Fatalf("from the pit's floor the wall ahead is %d with its top on row %d (%v), want column 7 topped on row 4", col, top, ok)
+	}
+	if _, _, ok := m.walled(1, 3, 1); ok {
+		t.Fatal("on the ground before the pit a wall is seen ahead, want the floor's end first")
+	}
+}

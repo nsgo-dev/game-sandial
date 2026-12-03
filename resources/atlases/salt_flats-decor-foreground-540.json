@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "crystal-spire.png": {
+      "frame": {
+        "x": 1,
+        "y": 324,
+        "w": 115,
+        "h": 317
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 115,
+        "h": 317
+      },
+      "sourceSize": {
+        "w": 117,
+        "h": 319
+      }
+    },
+    "dead-tree.png": {
+      "frame": {
+        "x": 1,
+        "y": 645,
+        "w": 116,
+        "h": 269
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 116,
+        "h": 269
+      },
+      "sourceSize": {
+        "w": 117,
+        "h": 270
+      }
+    },
+    "pulley-rope.png": {
+      "frame": {
+        "x": 120,
+        "y": 324,
+        "w": 34,
+        "h": 221
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 34,
+        "h": 221
+      },
+      "sourceSize": {
+        "w": 36,
+        "h": 223
+      }
+    },
+    "sluice-post.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 127,
+        "h": 319
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 127,
+        "h": 319
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 319
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "salt_flats-decor-foreground-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 155,
+      "h": 915
+    },
+    "scale": "1"
+  }
+}

@@ -56,8 +56,10 @@ type Level struct {
 
 // Segment is one chunk of a level, standing from column X0 up to X1 and row Y0 up to Y1.
 type Segment struct {
-	Chunk          string
-	Kind           string
+	Chunk string
+	Kind  string
+	// Biome is the chunk's sub-biome, the look of its stretch of the level.
+	Biome          string
 	X0, X1, Y0, Y1 int
 	// Lesson is what a tutorial segment teaches.
 	Lesson *content.Lesson
@@ -125,9 +127,27 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 	if len(regular) == 0 {
 		return nil, fmt.Errorf("sim: zone %s has no encounters", z.ID)
 	}
-	pick := func(kind string) string {
+	// The main path runs through the zone's sub-biomes in stretches, in an order the seed draws, each drawing its chunks from its own.
+	biomes := c.ZoneBiomes(z.ID)
+	if len(biomes) > 1 {
+		random.Shuffle(rng, biomes)
+	}
+	of := func(kind, biome string) []string {
 		names := c.ZoneChunks(z.ID, kind)
+		if in := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return c.Chunks[n].Biome != biome }); len(in) > 0 {
+			return in
+		}
+		return names
+	}
+	pick := func(kind, biome string) string {
+		names := of(kind, biome)
 		return names[rng.Intn(len(names))]
+	}
+	stretch := func(i, n int) string {
+		if len(biomes) == 0 {
+			return ""
+		}
+		return biomes[min(i*len(biomes)/max(n, 1), len(biomes)-1)]
 	}
 	forks := z.Branches + 1
 	kinds := make([]string, z.Segments)
@@ -139,14 +159,15 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 	}
 	random.Shuffle(rng, kinds)
 	var segs []string
-	for _, k := range kinds {
-		name := pick(k)
-		for len(segs) > 0 && name == segs[len(segs)-1] && len(c.ZoneChunks(z.ID, k)) > 1 {
-			name = pick(k)
+	for i, k := range kinds {
+		b := stretch(i, len(kinds))
+		name := pick(k, b)
+		for len(segs) > 0 && name == segs[len(segs)-1] && len(of(k, b)) > 1 {
+			name = pick(k, b)
 		}
 		segs = append(segs, name)
 	}
-	main := []string{pick(content.ChunkEntrance)}
+	main := []string{pick(content.ChunkEntrance, stretch(0, 1))}
 	if tutorial {
 		for _, l := range c.Lessons {
 			main = append(main, c.LessonChunk(l.ID))
@@ -156,11 +177,12 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 		main = append(main, name)
 		for k := 1; k <= z.ShopRooms; k++ {
 			if i+1 == k*len(segs)/(z.ShopRooms+1) {
-				main = append(main, pick(content.ChunkShop))
+				main = append(main, pick(content.ChunkShop, c.Chunks[name].Biome))
 			}
 		}
 	}
-	main = append(main, pick(content.ChunkCamp), pick(content.ChunkDoor))
+	last := stretch(len(biomes)-1, len(biomes))
+	main = append(main, pick(content.ChunkCamp, last), pick(content.ChunkDoor, last))
 
 	mainH := len(c.Chunks[main[0]].Rows())
 	bandH := 0
@@ -189,7 +211,7 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 		ch := c.Chunks[name]
 		rows := ch.Rows()
 		w := len(rows[0])
-		seg := Segment{Chunk: name, Kind: ch.Kind, X0: x, X1: x + w - 1, Y0: 0, Y1: mainH - 1}
+		seg := Segment{Chunk: name, Kind: ch.Kind, Biome: ch.Biome, X0: x, X1: x + w - 1, Y0: 0, Y1: mainH - 1}
 		if ch.Kind == content.ChunkTutorial {
 			seg.Lesson = &c.Lessons[lesson]
 			lesson++
@@ -221,18 +243,22 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 		if ch.Kind == content.ChunkFork && bandH > 0 {
 			rank := ranks[fork]
 			fork++
-			bname := pick(content.ChunkBranch)
+			bname := pick(content.ChunkBranch, ch.Biome)
 			bc := c.Chunks[bname]
 			bx := x + ch.Down - bc.Up
-			bseg := Segment{Chunk: bname, Kind: bc.Kind, X0: bx, X1: bx + len(bc.Rows()[0]) - 1, Y0: mainH, Y1: mainH + bandH - 1}
+			bseg := Segment{Chunk: bname, Kind: bc.Kind, Biome: bc.Biome, X0: bx, X1: bx + len(bc.Rows()[0]) - 1, Y0: mainH, Y1: mainH + bandH - 1}
 			kind := branchPlace(z, rng)
 			for y, row := range bc.Rows() {
 				for cx := 0; cx < len(row); cx++ {
 					g := row[cx]
 					switch g {
 					case content.GlyphGroup:
-						// A side path is guarded lighter, by an encounter's first wave.
-						e := regular[rng.Intn(len(regular))]
+						// A side path is guarded lighter, by an encounter's first wave, one a mirror shade leads only over water.
+						fit := regular
+						if !wet(bc.Rows(), cx, y) {
+							fit = slices.DeleteFunc(slices.Clone(regular), func(e *content.Encounter) bool { return mirrors(c, e.Waves()[0]) })
+						}
+						e := fit[rng.Intn(len(fit))]
 						lv.Groups = append(lv.Groups, Group{Col: bx + cx, Row: mainH + y, Encounter: e.ID, Enemies: e.Waves()[0]})
 						g = content.GlyphEmpty
 					case content.GlyphPlace:
@@ -263,6 +289,7 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 		lv.Places = append(lv.Places, PlaceSpot{Kind: PlaceAltar, Col: p[0], Row: p[1]})
 	}
 	random.Shuffle(rng, groupSpots)
+	spare := groupSpots[min(z.Groups, len(groupSpots)):]
 	groupSpots = groupSpots[:min(z.Groups, len(groupSpots))]
 	random.Shuffle(rng, regular)
 	random.Shuffle(rng, elite)
@@ -278,7 +305,8 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 		}
 	}
 	random.Shuffle(rng, waves)
-	for i, p := range groupSpots {
+	gs := make([]Group, len(groupSpots))
+	for i := range groupSpots {
 		var g Group
 		if i < elites {
 			e := elite[i%len(elite)]
@@ -294,9 +322,9 @@ func buildLevel(c *content.Content, zone int, rng, echo *random.Stream, tutorial
 				g.Encounter, g.Enemies = g.Encounter+"+"+el, append(g.Enemies, el)
 			}
 		}
-		g.Col, g.Row = p[0], p[1]
-		lv.Groups = append(lv.Groups, g)
+		gs[i] = g
 	}
+	lv.Groups = append(lv.Groups, placeGroups(c, grid, gs, groupSpots, spare)...)
 	slices.SortStableFunc(lv.Groups, func(a, b Group) int { return a.Col - b.Col })
 	slices.SortStableFunc(lv.Places, func(a, b PlaceSpot) int { return a.Col - b.Col })
 
@@ -333,4 +361,64 @@ func branchPlace(z *content.Zone, rng *random.Stream) PlaceKind {
 		return PlaceChest
 	}
 	return PlaceTimedDoor
+}
+
+// wet reports whether the spot at column x of row y stands on water.
+func wet[T string | []byte](rows []T, x, y int) bool {
+	return y+1 < len(rows) && rows[y+1][x] == content.GlyphWater
+}
+
+// mirrors reports whether any of the enemies lives in water's reflection, as a mirror shade does.
+func mirrors(c *content.Content, ids []string) bool {
+	return slices.ContainsFunc(ids, func(id string) bool {
+		e := c.Enemy(id)
+		return e != nil && e.Behavior == content.BehaviorMirror
+	})
+}
+
+// placeGroups stands each of groups at one of spots: a group a mirror shade is in at one over water, trading the last spot still free for a spare one over water when no spot drawn is, and the others at the spots left in order. A mirror shade finding no water stays out of its group.
+func placeGroups(c *content.Content, grid [][]byte, groups []Group, spots, spare [][2]int) []Group {
+	spots = slices.Clone(spots)
+	taken := make([]bool, len(spots))
+	at := make([]int, len(groups))
+	free := func(ok func(p [2]int) bool) int {
+		for k, p := range spots {
+			if !taken[k] && ok(p) {
+				return k
+			}
+		}
+		return -1
+	}
+	for i, g := range groups {
+		at[i] = -1
+		if !mirrors(c, g.Enemies) {
+			continue
+		}
+		k := free(func(p [2]int) bool { return wet(grid, p[0], p[1]) })
+		if k < 0 {
+			if j := slices.IndexFunc(spare, func(p [2]int) bool { return wet(grid, p[0], p[1]) }); j >= 0 {
+				for k = len(spots) - 1; taken[k]; k-- {
+				}
+				spots[k] = spare[j]
+				spare = slices.Delete(slices.Clone(spare), j, j+1)
+			}
+		}
+		if k < 0 {
+			groups[i].Enemies = slices.DeleteFunc(slices.Clone(g.Enemies), func(id string) bool { return mirrors(c, []string{id}) })
+			continue
+		}
+		taken[k], at[i] = true, k
+	}
+	out := make([]Group, 0, len(groups))
+	for i, g := range groups {
+		if at[i] < 0 {
+			at[i] = free(func([2]int) bool { return true })
+			taken[at[i]] = true
+		}
+		if len(g.Enemies) > 0 {
+			g.Col, g.Row = spots[at[i]][0], spots[at[i]][1]
+			out = append(out, g)
+		}
+	}
+	return out
 }

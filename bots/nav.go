@@ -198,6 +198,26 @@ func (m *navMap) arc(a, b node, top int) bool {
 	return m.clear(a.x, a.x, apex, a.y) && m.clear(a.x, b.x, apex, apex) && m.clear(b.x, b.x, apex, b.y)
 }
 
+// pitReach is how many tiles ahead walled looks for the wall of a pit.
+const pitReach = 10
+
+// walled reports whether a wall stands within pitReach tiles toward dir of column x on row y, before the floor under row y ends, and returns its column and the row of the floor on top of it.
+func (m *navMap) walled(x, y, dir int) (col, top int, ok bool) {
+	for c := x + dir; abs32(c-x) <= pitReach; c += dir {
+		if m.solid(c, y) {
+			top = y
+			for top > 0 && m.solid(c, top-1) {
+				top--
+			}
+			return c, top, true
+		}
+		if m.flags(c, y+1)&(physics.TileSolid|physics.TileOneWay) == 0 {
+			return 0, 0, false
+		}
+	}
+	return 0, 0, false
+}
+
 func abs32(v int) int {
 	if v < 0 {
 		return -v
@@ -431,11 +451,21 @@ func (b *Ilo) climb(obs *Observation, target *track) (move float32, jump, drop, 
 			// Riding a basket between the ends of its shaft: hold still.
 			return 0, false, false, true
 		}
+		hx, _ := h.Box.Center()
+		to := goal.x
+		if len(b.plan) > 0 && b.plan[0].kind != edgeRide {
+			to = b.plan[0].to.x
+		}
+		dir := sign((float32(to)+0.5)*m.tile - hx)
+		if c, top, ok := m.walled(int(hx/m.tile), int((h.Box.Bottom()-1)/m.tile), dir); ok {
+			// Down where the map has no floor, such as the pit of crust that gave way, with a wall ahead: it jumps out onto the wall toward where it was going.
+			b.landX, b.landY = (float32(c)+0.5)*m.tile, float32(top)*m.tile
+			return float32(dir), true, false, true
+		}
 		if len(b.plan) > 0 && b.plan[0].kind != edgeRide {
 			// Standing on the very end of a ledge, off every node, it keeps on to where its plan led.
-			hx, _ := h.Box.Center()
 			e := b.plan[0]
-			return float32(sign((float32(e.to.x)+0.5)*m.tile - hx)), false, e.kind == edgeDrop, true
+			return float32(dir), false, e.kind == edgeDrop, true
 		}
 		return 0, false, false, false
 	}

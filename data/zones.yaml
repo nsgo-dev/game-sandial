@@ -35,6 +35,11 @@ rows:
     elites: [salt_shell_beast]
     boss: surveyor
     bossHint: 激光扫过地面时躲到盐柱后面；看到脚下的三角就马上离开。
+    segments: 12
+    groups: 11
+    altars: 3
+    timedDoor: 4m
+    sight: 600
   - id: canyon_city
     name: 风蚀峡谷里的城
     combatRooms: 3
