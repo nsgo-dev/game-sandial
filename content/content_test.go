@@ -196,7 +196,7 @@ func TestLoadRefusesBadEdits(t *testing.T) {
 		{"a weapon with a skill but no text", WeaponsFile, "    text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭\n", "", "rows[2].text", "no text", ""},
 		{"a boss choice of more weapons than options", EconomyFile, "bossWeapons: 1", "bossWeapons: 4", "rows[0].bossWeapons", "outside 0 to relicChoices", ""},
 		{"a boss weapon chance above one", EconomyFile, "bossWeaponChance: 0.15", "bossWeaponChance: 1.5", "rows[0].bossWeaponChance", "outside [0, 1]", ""},
-		{"a weapon shelf chance above one", EconomyFile, "weaponShelfChance: 0.1", "weaponShelfChance: 1.5", "rows[0].weaponShelfChance", "outside [0, 1]", ""},
+		{"a weapon shelf chance above one", EconomyFile, "weaponShelfChance: 0.06", "weaponShelfChance: 1.5", "rows[0].weaponShelfChance", "outside [0, 1]", ""},
 		{"a slam with a windup longer than its cycle", DummiesFile, "windup: 800ms", "windup: 4s", "rows[1].windup", "does not fit", ""},
 		{"a dummy without a hurtbox", DummiesFile, "    width: 56\n", "    width: 0\n", "rows[0].width", "width 0 is not positive", ""},
 		{"an enemy windup longer than its interval", EnemiesFile, "windup: 450ms", "windup: 2s", "rows[0].windup", "does not fit", ""},

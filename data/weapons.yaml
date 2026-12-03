@@ -67,7 +67,7 @@ rows:
     name: 长弓
     text: 远程连射，能边走边射，朝面对的方向射。技能贯穿箭：蓄力射出一支能穿透一整排敌人的箭
     attack: arrow
-    damage: [13]
+    damage: [24]
     knockback: [60]
     hitStop: [20ms]
     attackInterval: 300ms
@@ -77,17 +77,17 @@ rows:
     comboEndLag: 0s
     reach: 900
     hitHeight: 20
-    upDamage: 13
+    upDamage: 24
     upKnockback: 60
     upReach: 900
     upWidth: 20
-    downDamage: 13
+    downDamage: 24
     downKnockback: 60
     downReach: 700
     downWidth: 20
     shotSpeed: 1600
     skill: piercing_arrow
-    skillDamage: 40
+    skillDamage: 50
     skillCooldown: 8s
     skillKnockback: 250
     skillHitStop: 60ms
@@ -130,7 +130,7 @@ rows:
   - id: chain
     name: 钩链
     text: 中距离甩打，能把小型敌人拉到身前。技能飞钩：钩住墙壁或敌人，把自己拉过去
-    damage: [24]
+    damage: [23]
     knockback: [150]
     hitStop: [60ms]
     attackInterval: 500ms
@@ -140,11 +140,11 @@ rows:
     comboEndLag: 0s
     reach: 260
     hitHeight: 40
-    upDamage: 24
+    upDamage: 23
     upKnockback: 150
     upReach: 240
     upWidth: 40
-    downDamage: 24
+    downDamage: 23
     downKnockback: 150
     downReach: 200
     downWidth: 40
@@ -162,7 +162,7 @@ rows:
   - id: gnomon_blade
     name: 晷刃
     text: 拳套近身连打，攻速最快。技能残响：原地留下残影，几秒后残影重复刚才的攻击
-    damage: [8, 8, 8, 14]
+    damage: [8, 9, 9, 15]
     knockback: [60, 60, 60, 260]
     hitStop: [25ms, 25ms, 25ms, 60ms]
     attackInterval: 160ms

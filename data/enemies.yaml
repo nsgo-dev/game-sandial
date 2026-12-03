@@ -286,7 +286,7 @@ rows:
     name: 虫群机械
     machine: true
     health: 20
-    damage: 7
+    damage: 8
     attackInterval: 1.6s
     windup: 400ms
     speed: 300
@@ -305,7 +305,7 @@ rows:
   - id: ambusher
     name: 伏击者
     health: 95
-    damage: 24
+    damage: 28
     attackInterval: 3s
     windup: 700ms
     speed: 240
@@ -324,7 +324,7 @@ rows:
   - id: spore_cap
     name: 孢子菇
     health: 55
-    damage: 11
+    damage: 13
     attackInterval: 2.5s
     windup: 800ms
     speed: 60
@@ -348,7 +348,7 @@ rows:
     name: 藤缠机甲
     machine: true
     health: 150
-    damage: 13
+    damage: 15
     attackInterval: 3.5s
     windup: 1000ms
     speed: 100
@@ -371,7 +371,7 @@ rows:
     name: 母巢
     elite: true
     health: 1100
-    damage: 11
+    damage: 13
     attackInterval: 4s
     windup: 1200ms
     speed: 0

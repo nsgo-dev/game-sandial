@@ -40,7 +40,7 @@ rows:
     behavior: surveyor
     room: surveyor
     machine: true
-    health: 1800
+    health: 1550
     width: 170
     height: 110
     aloft: 380
@@ -159,7 +159,7 @@ rows:
     rest: 1200ms
     heartOpen: 3s
     gnomonWindup: 1200ms
-    gnomonDamage: 27
+    gnomonDamage: 32
     gnomonSpeed: 420
     gnomonWidth: 60
     gnomonHeight: 60
@@ -175,13 +175,13 @@ rows:
     litSpots: 3
     litWidth: 240
     lightWindup: 1000ms
-    lightDamage: 30
+    lightDamage: 35
     lightRows: 3
     lightWidth: 140
     lightSpacing: 420
     lightTime: 300ms
     marksWindup: 1100ms
-    markDamage: 17
+    markDamage: 20
     marks: 7
     markSize: 36
     markSpeed: 900

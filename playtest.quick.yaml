@@ -84,6 +84,66 @@ metrics:
       source: design.md
       min: 2100
       max: 2400
+  - name: clear_zone_time_coast
+    label: Wind-sand Coast time of clears
+    unit: s
+    measure:
+      kind: timer
+      key: clear_zone_time_coast
+      aggregate: mean
+    goal:
+      summary: a cleared run spends about 6 minutes in the zone
+      source: design.md
+      min: 300
+      max: 420
+  - name: clear_zone_time_salt_flats
+    label: White Salt Flats time of clears
+    unit: s
+    measure:
+      kind: timer
+      key: clear_zone_time_salt_flats
+      aggregate: mean
+    goal:
+      summary: a cleared run spends about 7.5 minutes in the zone
+      source: design.md
+      min: 390
+      max: 510
+  - name: clear_zone_time_canyon_city
+    label: Canyon City time of clears
+    unit: s
+    measure:
+      kind: timer
+      key: clear_zone_time_canyon_city
+      aggregate: mean
+    goal:
+      summary: a cleared run spends about 8 minutes in the zone
+      source: design.md
+      min: 420
+      max: 540
+  - name: clear_zone_time_rust_forest
+    label: Rust Forest time of clears
+    unit: s
+    measure:
+      kind: timer
+      key: clear_zone_time_rust_forest
+      aggregate: mean
+    goal:
+      summary: a cleared run spends about 8 minutes in the zone
+      source: design.md
+      min: 420
+      max: 540
+  - name: clear_zone_time_center
+    label: Continent Center time of clears
+    unit: s
+    measure:
+      kind: timer
+      key: clear_zone_time_center
+      aggregate: mean
+    goal:
+      summary: a cleared run spends about 9 minutes in the zone
+      source: design.md
+      min: 480
+      max: 600
   - name: boss_reached
     label: Runs reaching a boss
     unit: '%'

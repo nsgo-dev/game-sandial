@@ -1,6 +1,6 @@
 version: 1
 rows:
-  - combatParts: 7
+  - combatParts: 4
     supplyParts: 12
     eliteParts: 20
     bossParts: 20
@@ -19,7 +19,7 @@ rows:
     rerollPrice: 30
     rerollStep: 15
     shelves: [relic, relic, weapon_or_rare, heal]
-    weaponShelfChance: 0.1
+    weaponShelfChance: 0.06
     eliteMemories: 1
     bossMemories: 3
     finaleMemories: 10
