@@ -60,9 +60,12 @@ func drawForest(d *core.Drawing, run *sim.Run) {
 	}
 }
 
-// drawFogs draws the spore fog hanging in the room, thinning as it runs out.
-func drawFogs(d *core.Drawing, run *sim.Run) {
+// drawFogs draws the spore fog hanging in the room, thinning as it runs out: from the zone's art where zone has it, else from the common art or code.
+func drawFogs(d *core.Drawing, run *sim.Run, zone *zoneAnim) {
 	for _, f := range run.Fogs() {
+		if zone.drawSporeFog(d, f, run.Steps()) {
+			continue
+		}
 		b := f.Box
 		alpha := 0.2 + 0.35*min(1, float32(f.Left)/float32(sim.StepRate))
 		if drawFogArt(d, b, alpha+0.2) {

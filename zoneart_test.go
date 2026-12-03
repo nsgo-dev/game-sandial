@@ -793,15 +793,28 @@ func screenshotZone(t *testing.T, zone string, shots []struct {
 	}
 	// Long enough for the bot to reach the salt flats' boss.
 	cfg.Runs.Count, cfg.Runs.MaxDuration = 1, 20*time.Minute
-	if zone == centerZone {
-		// Long enough to reach the last zone.
-		cfg.Runs.MaxDuration = 45 * time.Minute
+	c := content.Default()
+	i := slices.IndexFunc(c.Zones, func(z content.Zone) bool { return z.ID == zone })
+	tries := 1
+	if i >= 3 {
+		// Long enough to reach the last zones, on the first of a few seeds whose run reaches the zone's boss.
+		cfg.Runs.MaxDuration, tries = 45*time.Minute, 12
 	}
-	res, err := playtest.Run(cfg, bots.NewSim, playtest.RunOptions{})
-	if err != nil {
-		t.Fatal(err)
+	var rec *replay.Recording
+	for try := range tries {
+		cfg.Runs.SeedStart = uint64(1 + try)
+		res, err := playtest.Run(cfg, bots.NewSim, playtest.RunOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rec == nil {
+			rec = res.Recordings[0]
+		}
+		if i >= 0 && slices.ContainsFunc(res.Report.Runs[0].Events, func(e playtest.Event) bool { return e.Kind == bots.EventBossReached && e.Tag == c.Zones[i].Boss }) {
+			rec = res.Recordings[0]
+			break
+		}
 	}
-	rec := res.Recordings[0]
 	ilo, err := loadIlo()
 	if err != nil {
 		t.Fatal(err)

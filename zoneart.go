@@ -76,9 +76,14 @@ const (
 	clipAttack = "attack"
 	clipHurt   = "hurt"
 	clipDeath  = "death"
-	// clipSummon is a captain calling its summons, and clipStill a time-stalled figure standing until a hit wakes it, which not every enemy has.
+	// clipSummon is a captain or a brood calling its summons, and clipStill a time-stalled figure standing until a hit wakes it, which not every enemy has.
 	clipSummon = "summon"
 	clipStill  = "still"
+	// clipHide is an ambusher lying disguised and clipEmerge it rising out of its heap; clipHold is a vine mech holding the hero and clipBreak its vines torn as the hero breaks free.
+	clipHide   = "hide"
+	clipEmerge = "emerge"
+	clipHold   = "hold"
+	clipBreak  = "break"
 )
 
 // Anchors that pin an enemy's pivot elsewhere than the middle of its hurtbox.
@@ -279,7 +284,7 @@ func loadZoneArt() (*zoneArt, error) {
 	for _, b := range []struct {
 		zone  string
 		parts []string
-	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}, {floodgateZone, floodgateParts}, {sundialZone, sundialParts}} {
+	}{{tideBellZone, tideBellParts}, {surveyorZone, surveyorParts}, {floodgateZone, floodgateParts}, {sundialZone, sundialParts}, {canopyZone, canopyParts}} {
 		if art.scenes[b.zone] == nil {
 			continue
 		}
@@ -297,6 +302,18 @@ func loadZoneArt() (*zoneArt, error) {
 		}
 		for _, name := range canyonProps {
 			if err := art.packed(canyonZone, partProps, name+".png"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if art.scenes[forestZone] != nil {
+		for _, name := range forestTiles {
+			if err := art.packed(forestZone, partTiles, name+".png"); err != nil {
+				return nil, err
+			}
+		}
+		for _, name := range forestFogs {
+			if err := art.packed(forestZone, partProps, name+".png"); err != nil {
 				return nil, err
 			}
 		}
@@ -353,6 +370,7 @@ type zoneAnim struct {
 	// shards are the stalled figures breaking apart where they blinked from, and halos the halos of enhanced enemies bursting as they die.
 	shards []shard
 	halos  []halo
+	canopy canopyAnim
 	// fell counts the steps since each of the room's slabs of crust gave way, by its place in run.Crusts().
 	fell []int
 	// ledgeGone is whether each tile of the room, row by row, was a ledge broken the step before, and ledgeSince the steps since it broke or grew back.
@@ -389,6 +407,7 @@ func (z *zoneAnim) reset() {
 	z.tripod = tripodAnim{moved: 1 << 20}
 	z.gate = gateAnim{phased: 1 << 20}
 	z.shards, z.halos = z.shards[:0], z.halos[:0]
+	z.canopy = canopyAnim{claws: z.canopy.claws[:0]}
 	z.ledgeGone, z.ledgeSince = z.ledgeGone[:0], z.ledgeSince[:0]
 	z.fell = z.fell[:0]
 	z.decor = nil
@@ -437,9 +456,13 @@ type enemyAnim struct {
 	walk       int
 	hurt       int
 	descending bool
-	// face is the face of the wall a cliff worm hides in, which its cracks and its burst stand on; summon counts the steps into a captain's call, or -1.
+	// face is the face of the wall a cliff worm hides in, which its cracks and its burst stand on; summon counts the steps into a captain's call, and emerge into an ambusher's rise, or -1.
 	face   float32
 	summon int
+	emerge int
+	// holding is whether it held the hero the step before, and let go whether it let go of the hero this step.
+	holding bool
+	let     bool
 	// dead counts the steps a corpse has lain, falling at vy until it lands.
 	dead    int
 	vy      float32
@@ -483,7 +506,7 @@ func (a *enemyAnim) step(e sim.Enemy) {
 		a.blink++
 	}
 	defer func() {
-		a.box, a.phase, a.sinceHit, a.shell = e.Box, e.Phase, e.SinceHit, e.Shell > 0
+		a.box, a.phase, a.sinceHit, a.shell, a.holding = e.Box, e.Phase, e.SinceHit, e.Shell > 0, e.Holding
 		if e.Facing != 0 {
 			a.facing = e.Facing
 		}
@@ -499,6 +522,10 @@ func (a *enemyAnim) step(e sim.Enemy) {
 	if a.summon >= 0 {
 		a.summon++
 	}
+	if a.emerge >= 0 {
+		a.emerge++
+	}
+	a.let = a.holding && !e.Holding
 	if e.Wall != 0 && (e.Hidden || a.face == 0) {
 		// Hidden, the worm lies against its face; first seen out of its wall, its back is near enough.
 		a.face = e.Box.Right()
@@ -531,6 +558,28 @@ func (a *enemyAnim) step(e sim.Enemy) {
 		a.move = e.Move
 		a.play(clipWindup)
 	}
+	if a.frames.clips[clipHide] != nil {
+		// Disguised, an ambusher lies as a heap until it rises, which it does straight into its windup.
+		if e.Hidden {
+			if a.playing() != clipHide {
+				a.play(clipHide)
+			} else {
+				a.age++
+			}
+			return
+		}
+		if a.playing() == clipHide {
+			a.emerge = 0
+		}
+	}
+	if e.Holding && a.frames.clips[clipHold] != nil {
+		if a.playing() != clipHold {
+			a.play(clipHold)
+		} else {
+			a.age++
+		}
+		return
+	}
 	switch e.Phase {
 	case sim.EnemyWindup:
 		if a.playing() != clipWindup {
@@ -548,7 +597,7 @@ func (a *enemyAnim) step(e sim.Enemy) {
 			a.cue(cueLevel)
 		}
 	case sim.EnemyRecover:
-		if a.playing() != clipAttack {
+		if a.playing() != clipAttack && a.playing() != clipBreak {
 			// An attack that strikes its zone at once goes from the windup straight to recovering, and plays from its start; seen first while recovering, it shows its attack's end.
 			a.play(clipAttack)
 			if a.phase != sim.EnemyWindup {
@@ -582,11 +631,16 @@ func (a *enemyAnim) step(e sim.Enemy) {
 	a.descending = descending
 }
 
-// pose returns the animation and frame to draw: a hurt over moving or recovering, which leaves the windup and the attack to read, and a captain's call over moving.
+// pose returns the animation and frame to draw: an ambusher rising over the start of its windup, a hurt over moving or recovering, which leaves the windup and the attack to read, and a captain's or a brood's call over moving.
 func (a *enemyAnim) pose() (*clip, int) {
 	if a.dead > 0 || a.playing() == clipDeath {
 		i, _ := a.clip.frameCued(a.age, a.cues)
 		return a.clip, i
+	}
+	if m := a.frames.clips[clipEmerge]; m != nil && a.emerge >= 0 {
+		if i, done := m.frameCued(a.emerge, nil); !done {
+			return m, i
+		}
 	}
 	if m := a.frames.clips[clipMove]; a.blink >= 0 && a.frames.clips[clipStill] != nil {
 		// Blinked behind the hero, a stalled figure gathers again out of the shards of the move's last half.
@@ -611,7 +665,7 @@ func (a *enemyAnim) pose() (*clip, int) {
 
 // newEnemyAnim starts following e.
 func (z *zoneAnim) newEnemyAnim(e sim.Enemy) enemyAnim {
-	a := enemyAnim{id: e.ID, frames: z.art.framesOf(e.ID), box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, move: e.Move, enhanced: e.Enhanced, hurt: -1, summon: -1, blink: -1}
+	a := enemyAnim{id: e.ID, frames: z.art.framesOf(e.ID), box: e.Box, facing: e.Facing, phase: e.Phase, sinceHit: e.SinceHit, shell: e.Shell > 0, move: e.Move, enhanced: e.Enhanced, hurt: -1, summon: -1, blink: -1, emerge: -1}
 	if a.facing == 0 {
 		a.facing = 1
 	}
@@ -679,8 +733,11 @@ func (z *zoneAnim) step(run *sim.Run) {
 	for i, m := range follow(z.enemies, cur, blinked) {
 		p := &z.enemies[i]
 		if m < 0 {
-			if p.frames != nil {
+			switch {
+			case p.frames != nil:
 				z.corpses = append(z.corpses, p.corpse())
+			case p.id == canopyClaw:
+				z.canopy.fell(p.box, p.facing)
 			}
 			z.burstHalo(p)
 			continue
@@ -700,16 +757,8 @@ func (z *zoneAnim) step(run *sim.Run) {
 	}
 	// The slices swap so that neither grows anew each step.
 	z.enemies = next
-	for _, ev := range run.Events() {
-		if ev.Kind != sim.EventSummon {
-			continue
-		}
-		for i := range z.enemies {
-			if a := &z.enemies[i]; a.id == ev.Source && a.frames != nil && a.frames.clips[clipSummon] != nil {
-				a.summon = 0
-			}
-		}
-	}
+	z.hear(run.Events())
+	z.wakeAmbushers(run)
 	kept := z.corpses[:0]
 	for _, c := range z.corpses {
 		if c.stepCorpse(run.Grid()) {
@@ -721,6 +770,7 @@ func (z *zoneAnim) step(run *sim.Run) {
 	z.bell.step(run)
 	z.tripod.step(run)
 	z.gate.step(run)
+	z.canopy.step(run)
 	z.stepLedges(run)
 	z.stepDecor(run)
 	crusts := run.Crusts()
@@ -739,13 +789,29 @@ func (z *zoneAnim) step(run *sim.Run) {
 	}
 }
 
+// hear starts what the events of a step start in the enemies followed: a captain's or a brood's call, and the vines a vine mech held the hero by torn as the hero breaks free.
+func (z *zoneAnim) hear(events []sim.Event) {
+	for _, ev := range events {
+		for i := range z.enemies {
+			a := &z.enemies[i]
+			switch {
+			case a.frames == nil:
+			case ev.Kind == sim.EventSummon && a.id == ev.Source && a.frames.clips[clipSummon] != nil:
+				a.summon = 0
+			case ev.Kind == sim.EventBreakFree && a.let && strings.HasPrefix(ev.Source, a.id+"/") && a.frames.clips[clipBreak] != nil:
+				a.play(clipBreak)
+			}
+		}
+	}
+}
+
 // corpse turns a into the body of a beaten enemy, falling if its death waits to land or its body drops; a basket already falling plays on.
 func (a enemyAnim) corpse() enemyAnim {
 	if a.playing() != clipDeath {
 		a.play(clipDeath)
 		a.cues = nil
 	}
-	a.dead, a.hurt, a.summon = 1, -1, -1
+	a.dead, a.hurt, a.summon, a.emerge = 1, -1, -1, -1
 	a.falling = slices.Contains(a.clip.Cues, cueLand) || a.frames.Fall
 	return a
 }
@@ -754,26 +820,32 @@ func (a enemyAnim) corpse() enemyAnim {
 func (a *enemyAnim) stepCorpse(grid physics.TileGrid) bool {
 	a.dead++
 	a.age++
-	if a.falling {
-		secs := float32(sim.StepDuration.Seconds())
-		a.vy += corpseGravity * secs
-		bottom := a.box.Bottom() + a.vy*secs
-		tw, th := grid.TileSize()
-		col := int(math.Floor(float64((a.box.X + a.box.W/2) / tw)))
-		row := int(math.Floor(float64(bottom / th)))
-		_, rows := grid.GridSize()
-		if grid.TileFlagsAt(col, row)&(physics.TileSolid|physics.TileOneWay) != 0 || row >= rows {
-			bottom = float32(row) * th
-			a.falling = false
-			a.cue(cueLand)
-		}
-		a.box.Y = bottom - a.box.H
+	if a.falling && drop(grid, &a.box, &a.vy) {
+		a.falling = false
+		a.cue(cueLand)
 	}
 	if _, done := a.clip.frameCued(a.age, a.cues); !done {
 		a.dead = 1
 		return true
 	}
 	return a.dead < corpseSteps
+}
+
+// drop lets box fall a step at vy, speeding up, and reports whether it landed on the ground or a ledge.
+func drop(grid physics.TileGrid, box *physics.Box, vy *float32) bool {
+	secs := float32(sim.StepDuration.Seconds())
+	*vy += corpseGravity * secs
+	bottom := box.Bottom() + *vy*secs
+	tw, th := grid.TileSize()
+	col := int(math.Floor(float64((box.X + box.W/2) / tw)))
+	row := int(math.Floor(float64(bottom / th)))
+	_, rows := grid.GridSize()
+	landed := grid.TileFlagsAt(col, row)&(physics.TileSolid|physics.TileOneWay) != 0 || row >= rows
+	if landed {
+		bottom = float32(row) * th
+	}
+	box.Y = bottom - box.H
+	return landed
 }
 
 // anim returns the animation following e, which run.Enemies() lists at i, or nil before the enemies are followed.
@@ -791,6 +863,9 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 	}
 	if e.Behavior == content.BossTideBell && z.atlas(tideBellZone, partBoss) != nil || e.Behavior == content.BossSurveyor && z.atlas(surveyorZone, partBoss) != nil ||
 		e.Behavior == content.BossFloodgate && z.atlas(floodgateZone, partBoss) != nil {
+		return true
+	}
+	if (e.Behavior == content.BossCanopy || e.ID == canopyClaw) && z.drawCanopyPart(d, e, sg) {
 		return true
 	}
 	if e.Behavior == content.BossSundial && z.atlas(sundialZone, partBoss) != nil {
@@ -822,10 +897,17 @@ func (z *zoneAnim) drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal
 		x := e.Box.X + e.Box.W/2
 		d.BeginPath().MoveTo(x, e.Rope.Y).LineTo(x, e.Box.Bottom()-c.Pivot[1]/2+2).Stroke()
 	}
+	if c.Name == clipHold {
+		// The vines reaching for the hero are drawn over it, after it, by drawGripArt.
+		d.Save()
+		defer d.Restore()
+		clipBehind(d, a, e.Box)
+	}
 	if !e.Hidden {
 		z.drawEnhanced(d, a, e, true)
 	}
-	z.drawEnemyFrame(d, a, e.Box, e.Hidden, c, frame, sg, flash)
+	// A disguised ambusher lies on the ground, not under it.
+	z.drawEnemyFrame(d, a, e.Box, e.Hidden && a.frames.clips[clipHide] == nil, c, frame, sg, flash)
 	if !e.Hidden {
 		z.drawEnhanced(d, a, e, false)
 		z.drawDisc(d, a, e)
@@ -950,11 +1032,6 @@ var (
 func tileAt(solid func(c, r int) bool, c, r int) string {
 	top, bottom := !solid(c, r-1), !solid(c, r+1)
 	left, right := !solid(c-1, r), !solid(c+1, r)
-	vary := func(names []string) string {
-		h := uint32(c)*2654435761 ^ uint32(r)*40503
-		h ^= h >> 13
-		return names[h%uint32(len(names))]
-	}
 	switch {
 	case left && right && top:
 		return "ground-column-top"
@@ -971,7 +1048,7 @@ func tileAt(solid func(c, r int) bool, c, r int) string {
 	case bottom && right:
 		return "ground-bottom-right"
 	case top:
-		return vary(topTiles)
+		return varyTile(topTiles, c, r)
 	case bottom:
 		return "ground-bottom"
 	case left:
@@ -987,7 +1064,7 @@ func tileAt(solid func(c, r int) bool, c, r int) string {
 	case !solid(c+1, r+1):
 		return "ground-inner-bottom-right"
 	}
-	return vary(fillTiles)
+	return varyTile(fillTiles, c, r)
 }
 
 // drawArtTiles draws the room's tiles in view from the zone's tile set, in one batch: the ground by its open sides and each run of ledges as a plank with two ends. It reports whether the zone has a tile set.
@@ -1051,6 +1128,9 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 			if name == "ground-top-tuft" {
 				kns = kitTopVariants
 			}
+			if v, ok := kitStandIns[name]; ok {
+				kns = append(kns, v)
+			}
 			for _, kn := range kns {
 				if fr, ok = kit.atlas.Frames[kn+".png"]; ok {
 					at, rects, sprites = kit, &z.decorRects, &z.decorSprites
@@ -1105,19 +1185,26 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 				if k := since(c, r); k < ledgeGrow && add(ledgeGrowTiles[k*len(ledgeGrowTiles)/ledgeGrow], c, r) {
 					break
 				}
-				name := "platform"
+				name := ledgeTile(at, c, r)
 				switch l, rt := ledge(c-1, r), ledge(c+1, r); {
 				case !l && rt:
 					name = "platform-left"
 				case l && !rt:
 					name = "platform-right"
 				}
-				add(name, c, r)
+				if !add(name, c, r) {
+					// A set without the zone's variants draws the plain plank.
+					add("platform", c, r)
+				}
 			case at(c, r) == content.GlyphLedge:
 				// A broken ledge falls apart over the open air.
 				if k := since(c, r); k < ledgeFall {
 					add(ledgeFallTiles[k*len(ledgeFallTiles)/ledgeFall], c, r)
 				}
+			case at(c, r) == content.GlyphWreck:
+				add(wreckTile(at, c, r), c, r)
+			case at(c, r) == content.GlyphVine:
+				add(vineTile(at, c, r), c, r)
 			case at(c, r) == content.GlyphBridge:
 				end := runEnd(c, r, content.GlyphBridge)
 				add("bridge"+end, c, r)

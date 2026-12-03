@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1929,
+        "y": 1,
+        "w": 960,
+        "h": 227
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 313,
+        "w": 960,
+        "h": 227
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 965,
+        "y": 1,
+        "w": 960,
+        "h": 298
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 242,
+        "w": 960,
+        "h": 298
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 960,
+        "h": 540
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 540
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-scene-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2890,
+      "h": 542
+    },
+    "scale": "1"
+  }
+}

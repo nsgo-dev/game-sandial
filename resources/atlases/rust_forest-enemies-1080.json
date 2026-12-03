@@ -1,0 +1,1755 @@
+{
+  "frames": {
+    "ambusher/attack-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 738,
+        "w": 113,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 48,
+        "y": 1,
+        "w": 113,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 79
+      }
+    },
+    "ambusher/attack-02.png": {
+      "frame": {
+        "x": 1508,
+        "y": 238,
+        "w": 157,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 4,
+        "w": 157,
+        "h": 74
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 79
+      }
+    },
+    "ambusher/attack-03.png": {
+      "frame": {
+        "x": 165,
+        "y": 567,
+        "w": 126,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 2,
+        "w": 126,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 79
+      }
+    },
+    "ambusher/death-01.png": {
+      "frame": {
+        "x": 418,
+        "y": 633,
+        "w": 118,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 1,
+        "w": 118,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 88
+      }
+    },
+    "ambusher/death-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 594,
+        "w": 126,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 12,
+        "w": 126,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 88
+      }
+    },
+    "ambusher/death-03.png": {
+      "frame": {
+        "x": 335,
+        "y": 564,
+        "w": 130,
+        "h": 65
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 22,
+        "w": 130,
+        "h": 65
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 88
+      }
+    },
+    "ambusher/death-04.png": {
+      "frame": {
+        "x": 543,
+        "y": 509,
+        "w": 135,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 41,
+        "w": 135,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 88
+      }
+    },
+    "ambusher/emerge-01.png": {
+      "frame": {
+        "x": 1669,
+        "y": 262,
+        "w": 102,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 25,
+        "w": 102,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 85
+      }
+    },
+    "ambusher/emerge-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 818,
+        "w": 112,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 1,
+        "w": 112,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 85
+      }
+    },
+    "ambusher/emerge-03.png": {
+      "frame": {
+        "x": 295,
+        "y": 633,
+        "w": 119,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 3,
+        "w": 119,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 85
+      }
+    },
+    "ambusher/hide-01.png": {
+      "frame": {
+        "x": 1923,
+        "y": 55,
+        "w": 123,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 123,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 52
+      }
+    },
+    "ambusher/hide-02.png": {
+      "frame": {
+        "x": 1923,
+        "y": 1,
+        "w": 124,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 124,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 52
+      }
+    },
+    "ambusher/hurt-01.png": {
+      "frame": {
+        "x": 674,
+        "y": 626,
+        "w": 123,
+        "h": 81
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 34,
+        "y": 1,
+        "w": 123,
+        "h": 81
+      },
+      "sourceSize": {
+        "w": 158,
+        "h": 83
+      }
+    },
+    "ambusher/hurt-02.png": {
+      "frame": {
+        "x": 540,
+        "y": 693,
+        "w": 118,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 7,
+        "w": 118,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 158,
+        "h": 83
+      }
+    },
+    "ambusher/move-01.png": {
+      "frame": {
+        "x": 131,
+        "y": 647,
+        "w": 118,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 118,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 77
+      }
+    },
+    "ambusher/move-02.png": {
+      "frame": {
+        "x": 1559,
+        "y": 316,
+        "w": 100,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 1,
+        "w": 100,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 77
+      }
+    },
+    "ambusher/move-03.png": {
+      "frame": {
+        "x": 117,
+        "y": 821,
+        "w": 104,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 1,
+        "w": 104,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 77
+      }
+    },
+    "ambusher/move-04.png": {
+      "frame": {
+        "x": 253,
+        "y": 719,
+        "w": 115,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 115,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 77
+      }
+    },
+    "ambusher/windup-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 674,
+        "w": 118,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 28,
+        "w": 118,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 129,
+        "h": 88
+      }
+    },
+    "ambusher/windup-02.png": {
+      "frame": {
+        "x": 372,
+        "y": 723,
+        "w": 110,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 1,
+        "w": 110,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 129,
+        "h": 88
+      }
+    },
+    "brood-mother/attack-01.png": {
+      "frame": {
+        "x": 676,
+        "y": 222,
+        "w": 193,
+        "h": 141
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 1,
+        "w": 193,
+        "h": 141
+      },
+      "sourceSize": {
+        "w": 233,
+        "h": 145
+      }
+    },
+    "brood-mother/attack-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 232,
+        "h": 114
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 30,
+        "w": 232,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 233,
+        "h": 145
+      }
+    },
+    "brood-mother/attack-03.png": {
+      "frame": {
+        "x": 214,
+        "y": 143,
+        "w": 203,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 5,
+        "w": 203,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 233,
+        "h": 145
+      }
+    },
+    "brood-mother/death-01.png": {
+      "frame": {
+        "x": 469,
+        "y": 135,
+        "w": 203,
+        "h": 139
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 203,
+        "h": 139
+      },
+      "sourceSize": {
+        "w": 222,
+        "h": 142
+      }
+    },
+    "brood-mother/death-02.png": {
+      "frame": {
+        "x": 469,
+        "y": 1,
+        "w": 205,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 12,
+        "w": 205,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 222,
+        "h": 142
+      }
+    },
+    "brood-mother/death-03.png": {
+      "frame": {
+        "x": 678,
+        "y": 1,
+        "w": 205,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 41,
+        "w": 205,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 222,
+        "h": 142
+      }
+    },
+    "brood-mother/death-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 119,
+        "w": 209,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 85,
+        "w": 209,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 222,
+        "h": 142
+      }
+    },
+    "brood-mother/hurt-01.png": {
+      "frame": {
+        "x": 886,
+        "y": 140,
+        "w": 202,
+        "h": 113
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 202,
+        "h": 113
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 115
+      }
+    },
+    "brood-mother/hurt-02.png": {
+      "frame": {
+        "x": 678,
+        "y": 105,
+        "w": 204,
+        "h": 113
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 204,
+        "h": 113
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 115
+      }
+    },
+    "brood-mother/move-01.png": {
+      "frame": {
+        "x": 1302,
+        "y": 1,
+        "w": 203,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 4,
+        "w": 203,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 135
+      }
+    },
+    "brood-mother/move-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 177,
+        "w": 203,
+        "h": 133
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 203,
+        "h": 133
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 135
+      }
+    },
+    "brood-mother/move-03.png": {
+      "frame": {
+        "x": 1095,
+        "y": 1,
+        "w": 203,
+        "h": 133
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 203,
+        "h": 133
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 135
+      }
+    },
+    "brood-mother/move-04.png": {
+      "frame": {
+        "x": 1302,
+        "y": 135,
+        "w": 202,
+        "h": 129
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 6,
+        "w": 202,
+        "h": 129
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 135
+      }
+    },
+    "brood-mother/summon-01.png": {
+      "frame": {
+        "x": 1509,
+        "y": 1,
+        "w": 203,
+        "h": 115
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 203,
+        "h": 115
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 116
+      }
+    },
+    "brood-mother/summon-02.png": {
+      "frame": {
+        "x": 1716,
+        "y": 1,
+        "w": 203,
+        "h": 115
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 203,
+        "h": 115
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 116
+      }
+    },
+    "brood-mother/summon-03.png": {
+      "frame": {
+        "x": 1095,
+        "y": 138,
+        "w": 202,
+        "h": 114
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 1,
+        "w": 202,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 116
+      }
+    },
+    "brood-mother/windup-01.png": {
+      "frame": {
+        "x": 1509,
+        "y": 120,
+        "w": 203,
+        "h": 114
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 23,
+        "w": 203,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 137
+      }
+    },
+    "brood-mother/windup-02.png": {
+      "frame": {
+        "x": 887,
+        "y": 1,
+        "w": 204,
+        "h": 135
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 204,
+        "h": 135
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 137
+      }
+    },
+    "spore-cap/attack-01.png": {
+      "frame": {
+        "x": 486,
+        "y": 773,
+        "w": 91,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 2,
+        "w": 91,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 114,
+        "h": 92
+      }
+    },
+    "spore-cap/attack-02.png": {
+      "frame": {
+        "x": 123,
+        "y": 727,
+        "w": 113,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 113,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 114,
+        "h": 92
+      }
+    },
+    "spore-cap/attack-03.png": {
+      "frame": {
+        "x": 662,
+        "y": 711,
+        "w": 93,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 1,
+        "w": 93,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 114,
+        "h": 92
+      }
+    },
+    "spore-cap/death-01.png": {
+      "frame": {
+        "x": 1222,
+        "y": 410,
+        "w": 88,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 1,
+        "w": 88,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 91
+      }
+    },
+    "spore-cap/death-02.png": {
+      "frame": {
+        "x": 1775,
+        "y": 262,
+        "w": 81,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 4,
+        "w": 81,
+        "h": 85
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 91
+      }
+    },
+    "spore-cap/death-03.png": {
+      "frame": {
+        "x": 801,
+        "y": 626,
+        "w": 95,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 8,
+        "w": 95,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 91
+      }
+    },
+    "spore-cap/death-04.png": {
+      "frame": {
+        "x": 117,
+        "y": 900,
+        "w": 104,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 27,
+        "w": 104,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 106,
+        "h": 91
+      }
+    },
+    "spore-cap/hurt-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 905,
+        "w": 102,
+        "h": 71
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 18,
+        "w": 102,
+        "h": 71
+      },
+      "sourceSize": {
+        "w": 107,
+        "h": 90
+      }
+    },
+    "spore-cap/hurt-02.png": {
+      "frame": {
+        "x": 1314,
+        "y": 410,
+        "w": 88,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 1,
+        "w": 88,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 107,
+        "h": 90
+      }
+    },
+    "spore-cap/move-01.png": {
+      "frame": {
+        "x": 225,
+        "y": 901,
+        "w": 90,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 4,
+        "w": 90,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 93
+      }
+    },
+    "spore-cap/move-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 980,
+        "w": 87,
+        "h": 89
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 4,
+        "w": 87,
+        "h": 89
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 93
+      }
+    },
+    "spore-cap/move-03.png": {
+      "frame": {
+        "x": 352,
+        "y": 814,
+        "w": 85,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 85,
+        "h": 91
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 93
+      }
+    },
+    "spore-cap/move-04.png": {
+      "frame": {
+        "x": 107,
+        "y": 967,
+        "w": 89,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 4,
+        "w": 89,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 99,
+        "h": 93
+      }
+    },
+    "spore-cap/windup-01.png": {
+      "frame": {
+        "x": 1455,
+        "y": 316,
+        "w": 100,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 9,
+        "w": 100,
+        "h": 91
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 101
+      }
+    },
+    "spore-cap/windup-02.png": {
+      "frame": {
+        "x": 240,
+        "y": 798,
+        "w": 108,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 108,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 101
+      }
+    },
+    "swarm-mech/attack-01.png": {
+      "frame": {
+        "x": 469,
+        "y": 564,
+        "w": 69,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 1,
+        "w": 69,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 101,
+        "h": 49
+      }
+    },
+    "swarm-mech/attack-02.png": {
+      "frame": {
+        "x": 674,
+        "y": 559,
+        "w": 80,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 3,
+        "w": 80,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 101,
+        "h": 49
+      }
+    },
+    "swarm-mech/attack-03.png": {
+      "frame": {
+        "x": 1929,
+        "y": 262,
+        "w": 65,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 3,
+        "w": 65,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 101,
+        "h": 49
+      }
+    },
+    "swarm-mech/death-01.png": {
+      "frame": {
+        "x": 1929,
+        "y": 359,
+        "w": 64,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 1,
+        "w": 64,
+        "h": 51
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 54
+      }
+    },
+    "swarm-mech/death-02.png": {
+      "frame": {
+        "x": 1663,
+        "y": 376,
+        "w": 63,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 5,
+        "w": 63,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 54
+      }
+    },
+    "swarm-mech/death-03.png": {
+      "frame": {
+        "x": 581,
+        "y": 773,
+        "w": 67,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 3,
+        "w": 67,
+        "h": 51
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 54
+      }
+    },
+    "swarm-mech/death-04.png": {
+      "frame": {
+        "x": 760,
+        "y": 367,
+        "w": 66,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 23,
+        "w": 66,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 54
+      }
+    },
+    "swarm-mech/hurt-01.png": {
+      "frame": {
+        "x": 1559,
+        "y": 396,
+        "w": 61,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 1,
+        "w": 61,
+        "h": 53
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 54
+      }
+    },
+    "swarm-mech/hurt-02.png": {
+      "frame": {
+        "x": 682,
+        "y": 509,
+        "w": 66,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 8,
+        "w": 66,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 54
+      }
+    },
+    "swarm-mech/move-01.png": {
+      "frame": {
+        "x": 1929,
+        "y": 311,
+        "w": 65,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 4,
+        "w": 65,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 69,
+        "h": 48
+      }
+    },
+    "swarm-mech/move-02.png": {
+      "frame": {
+        "x": 1663,
+        "y": 326,
+        "w": 65,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 1,
+        "w": 65,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 69,
+        "h": 48
+      }
+    },
+    "swarm-mech/move-03.png": {
+      "frame": {
+        "x": 1860,
+        "y": 312,
+        "w": 65,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 4,
+        "w": 65,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 69,
+        "h": 48
+      }
+    },
+    "swarm-mech/move-04.png": {
+      "frame": {
+        "x": 1860,
+        "y": 262,
+        "w": 65,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 1,
+        "w": 65,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 69,
+        "h": 48
+      }
+    },
+    "swarm-mech/windup-01.png": {
+      "frame": {
+        "x": 1732,
+        "y": 351,
+        "w": 64,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 11,
+        "w": 64,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 50
+      }
+    },
+    "swarm-mech/windup-02.png": {
+      "frame": {
+        "x": 593,
+        "y": 278,
+        "w": 66,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 66,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 50
+      }
+    },
+    "vine-mech/attack-01.png": {
+      "frame": {
+        "x": 593,
+        "y": 367,
+        "w": 163,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 163,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 230,
+        "h": 140
+      }
+    },
+    "vine-mech/attack-02.png": {
+      "frame": {
+        "x": 237,
+        "y": 1,
+        "w": 228,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 228,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 230,
+        "h": 140
+      }
+    },
+    "vine-mech/attack-03.png": {
+      "frame": {
+        "x": 1295,
+        "y": 268,
+        "w": 156,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 156,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 230,
+        "h": 140
+      }
+    },
+    "vine-mech/break-01.png": {
+      "frame": {
+        "x": 1063,
+        "y": 394,
+        "w": 155,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 155,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 157,
+        "h": 140
+      }
+    },
+    "vine-mech/break-02.png": {
+      "frame": {
+        "x": 760,
+        "y": 485,
+        "w": 138,
+        "h": 137
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 14,
+        "y": 3,
+        "w": 138,
+        "h": 137
+      },
+      "sourceSize": {
+        "w": 157,
+        "h": 140
+      }
+    },
+    "vine-mech/death-01.png": {
+      "frame": {
+        "x": 902,
+        "y": 519,
+        "w": 132,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 1,
+        "w": 132,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 141
+      }
+    },
+    "vine-mech/death-02.png": {
+      "frame": {
+        "x": 543,
+        "y": 559,
+        "w": 127,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 10,
+        "w": 127,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 141
+      }
+    },
+    "vine-mech/death-03.png": {
+      "frame": {
+        "x": 909,
+        "y": 399,
+        "w": 139,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 25,
+        "w": 139,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 141
+      }
+    },
+    "vine-mech/death-04.png": {
+      "frame": {
+        "x": 760,
+        "y": 399,
+        "w": 145,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 59,
+        "w": 145,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 141
+      }
+    },
+    "vine-mech/hold-01.png": {
+      "frame": {
+        "x": 873,
+        "y": 257,
+        "w": 186,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 1,
+        "w": 186,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 214,
+        "h": 140
+      }
+    },
+    "vine-mech/hold-02.png": {
+      "frame": {
+        "x": 1092,
+        "y": 256,
+        "w": 199,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 5,
+        "w": 199,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 214,
+        "h": 140
+      }
+    },
+    "vine-mech/hurt-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 452,
+        "w": 160,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 1,
+        "w": 160,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 167,
+        "h": 140
+      }
+    },
+    "vine-mech/hurt-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 314,
+        "w": 164,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 5,
+        "w": 164,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 167,
+        "h": 140
+      }
+    },
+    "vine-mech/move-01.png": {
+      "frame": {
+        "x": 208,
+        "y": 285,
+        "w": 165,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 1,
+        "w": 165,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 140
+      }
+    },
+    "vine-mech/move-02.png": {
+      "frame": {
+        "x": 377,
+        "y": 423,
+        "w": 162,
+        "h": 137
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 162,
+        "h": 137
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 140
+      }
+    },
+    "vine-mech/move-03.png": {
+      "frame": {
+        "x": 169,
+        "y": 427,
+        "w": 162,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 3,
+        "w": 162,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 140
+      }
+    },
+    "vine-mech/move-04.png": {
+      "frame": {
+        "x": 1716,
+        "y": 120,
+        "w": 160,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 45,
+        "y": 1,
+        "w": 160,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 140
+      }
+    },
+    "vine-mech/windup-01.png": {
+      "frame": {
+        "x": 1880,
+        "y": 120,
+        "w": 159,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 4,
+        "w": 159,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 170,
+        "h": 143
+      }
+    },
+    "vine-mech/windup-02.png": {
+      "frame": {
+        "x": 421,
+        "y": 278,
+        "w": 168,
+        "h": 141
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 168,
+        "h": 141
+      },
+      "sourceSize": {
+        "w": 170,
+        "h": 143
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-enemies-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2048,
+      "h": 1070
+    },
+    "scale": "1"
+  }
+}

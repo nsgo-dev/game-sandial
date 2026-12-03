@@ -43,7 +43,7 @@ animations:
   - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
 weapons: {dagger: knife, pole: pole, longbow: bow, hammer: hammer, chain: chain, gnomon_blade: gnomon}
-# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle, and anchor wall to the face of the wall a worm hides in; fall drops a body to the ground as its death plays; a captain's summon plays as it calls; still plays the move loop standing, for an enemy that never moves; a still clip is a time-stalled figure standing until a hit wakes it; copies names a gatekeeper's windup and attack after each move it copies, such as slash-windup; parts are frames drawn apart from the body, such as the disc a gatekeeper throws; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground; wake, a hit waking a stalled figure.
+# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle, and anchor wall to the face of the wall a worm hides in; fall drops a body to the ground as its death plays; a captain's or a brood's summon plays as it calls; an ambusher's hide plays while it lies disguised and emerge as it rises; a vine mech's hold plays while it holds the hero and break as the hero breaks free; still plays the move loop standing, for an enemy that never moves; a still clip is a time-stalled figure standing until a hit wakes it; copies names a gatekeeper's windup and attack after each move it copies, such as slash-windup; parts are frames drawn apart from the body, such as the disc a gatekeeper throws; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground; wake, a hit waking a stalled figure or the hero coming near a hidden ambusher.
 enemies:
   - id: sand_flea
     zone: coast
@@ -209,3 +209,54 @@ enemies:
       - {name: throw-attack, canvas: [330, 297], pivot: [105, 295], ms: [60, 140, 0]}
       - {name: hurt, canvas: [311, 308], pivot: [116, 306], ms: [80, 140]}
       - {name: death, canvas: [343, 280], pivot: [148, 278], ms: [120, 140, 160, 0]}
+  - id: swarm_mech
+    zone: rust_forest
+    dir: swarm-mech
+    clips:
+      - {name: move, canvas: [137, 95], pivot: [62, 93], ms: [80, 80, 80, 80], loop: true}
+      - {name: windup, canvas: [136, 100], pivot: [63, 98], ms: [200, 0]}
+      - {name: attack, canvas: [201, 97], pivot: [61, 95], ms: [60, 120, 0]}
+      - {name: hurt, canvas: [165, 107], pivot: [60, 105], ms: [60, 100]}
+      - {name: death, canvas: [174, 107], pivot: [70, 105], ms: [80, 100, 120, 0]}
+  - id: ambusher
+    zone: rust_forest
+    dir: ambusher
+    clips:
+      - {name: hide, canvas: [250, 104], pivot: [118, 102], ms: [0, 0], cues: [wake]}
+      - {name: emerge, canvas: [265, 170], pivot: [105, 168], ms: [80, 100, 120]}
+      - {name: move, canvas: [239, 154], pivot: [103, 152], ms: [120, 120, 120, 120], loop: true}
+      - {name: windup, canvas: [257, 175], pivot: [71, 173], ms: [350, 0]}
+      - {name: attack, canvas: [323, 158], pivot: [166, 156], ms: [60, 140, 0]}
+      - {name: hurt, canvas: [316, 166], pivot: [110, 164], ms: [80, 120]}
+      - {name: death, canvas: [271, 175], pivot: [134, 173], ms: [120, 140, 160, 0]}
+  - id: spore_cap
+    zone: rust_forest
+    dir: spore-cap
+    clips:
+      - {name: move, canvas: [197, 185], pivot: [93, 183], ms: [180, 180, 180, 180], loop: true}
+      - {name: windup, canvas: [217, 201], pivot: [96, 199], ms: [400, 0]}
+      - {name: attack, canvas: [228, 184], pivot: [104, 182], ms: [100, 300, 0]}
+      - {name: hurt, canvas: [213, 179], pivot: [122, 177], ms: [80, 140]}
+      - {name: death, canvas: [212, 182], pivot: [105, 180], ms: [140, 160, 180, 0]}
+  - id: vine_mech
+    zone: rust_forest
+    dir: vine-mech
+    clips:
+      - {name: move, canvas: [409, 279], pivot: [156, 277], ms: [160, 160, 160, 160], loop: true}
+      - {name: windup, canvas: [339, 286], pivot: [215, 284], ms: [500, 0]}
+      - {name: attack, canvas: [460, 279], pivot: [102, 277], ms: [80, 200, 0]}
+      - {name: hold, canvas: [428, 279], pivot: [163, 277], ms: [250, 250], loop: true}
+      - {name: break, canvas: [313, 279], pivot: [134, 277], ms: [120, 0]}
+      - {name: hurt, canvas: [334, 280], pivot: [100, 278], ms: [80, 140]}
+      - {name: death, canvas: [304, 282], pivot: [147, 280], ms: [120, 140, 160, 0]}
+  - id: brood_mother
+    zone: rust_forest
+    dir: brood-mother
+    still: true
+    clips:
+      - {name: move, canvas: [411, 269], pivot: [207, 267], ms: [250, 250, 250, 250], loop: true}
+      - {name: windup, canvas: [424, 274], pivot: [203, 272], ms: [600, 0]}
+      - {name: attack, canvas: [466, 289], pivot: [229, 287], ms: [80, 200, 0]}
+      - {name: hurt, canvas: [409, 229], pivot: [204, 227], ms: [80, 140]}
+      - {name: death, canvas: [444, 284], pivot: [202, 282], ms: [140, 160, 200, 0]}
+      - {name: summon, canvas: [410, 232], pivot: [204, 230], ms: [200, 400, 300]}
