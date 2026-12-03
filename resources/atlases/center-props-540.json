@@ -1,0 +1,55 @@
+{
+  "frames": {
+    "fountain.png": {
+      "frame": {
+        "x": 1,
+        "y": 355,
+        "w": 140,
+        "h": 227
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 140,
+        "h": 227
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 227
+      }
+    },
+    "ring-city.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 406,
+        "h": 350
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 0,
+        "w": 406,
+        "h": 350
+      },
+      "sourceSize": {
+        "w": 412,
+        "h": 350
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-props-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 408,
+      "h": 583
+    },
+    "scale": "1"
+  }
+}

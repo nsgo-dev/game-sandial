@@ -1,0 +1,155 @@
+{
+  "frames": {
+    "halo-broken.png": {
+      "frame": {
+        "x": 328,
+        "y": 92,
+        "w": 101,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 101,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 105,
+        "h": 103
+      }
+    },
+    "halo-large.png": {
+      "frame": {
+        "x": 165,
+        "y": 1,
+        "w": 159,
+        "h": 127
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 159,
+        "h": 127
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 131
+      }
+    },
+    "halo-medium.png": {
+      "frame": {
+        "x": 328,
+        "y": 1,
+        "w": 110,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 110,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 91
+      }
+    },
+    "halo-small.png": {
+      "frame": {
+        "x": 165,
+        "y": 132,
+        "w": 76,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 76,
+        "h": 59
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 63
+      }
+    },
+    "spines-large.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 160,
+        "h": 163
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 160,
+        "h": 163
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 167
+      }
+    },
+    "spines-medium.png": {
+      "frame": {
+        "x": 442,
+        "y": 1,
+        "w": 90,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 90,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 111
+      }
+    },
+    "spines-small.png": {
+      "frame": {
+        "x": 245,
+        "y": 132,
+        "w": 51,
+        "h": 67
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 51,
+        "h": 67
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 71
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-enhanced-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 533,
+      "h": 200
+    },
+    "scale": "1"
+  }
+}

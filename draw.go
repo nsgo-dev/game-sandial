@@ -65,6 +65,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	drawScenery(d, run, view, zone)
 	d.Save()
 	d.Translate(-camX, -camY)
+	zone.drawFountains(d, run)
 	drawGround(d, run, view, zone)
 	zone.drawDecor(d, run, view)
 	if !zone.drawArtTerrain(d, run) {
@@ -113,7 +114,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 		case content.BossCanopy:
 			drawTrunk(d, boss, signalOf(signals, boss.Foot))
 		case content.BossSundial:
-			drawSundial(d, run, boss, signalOf(signals, boss.Emitter))
+			if !zone.drawGreatSundial(d, run, boss, signals) {
+				drawSundial(d, run, boss, signalOf(signals, boss.Emitter))
+			}
 		default:
 			if !zone.drawTideBell(d, boss, run.Hazards(), signalOf(signals, boss.Emitter), signalOf(signals, boss.Core), bossFlash(run)) {
 				drawTower(d, boss, signalOf(signals, boss.Emitter))
@@ -174,7 +177,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 		}
 	}
 	for _, h := range run.Hazards() {
-		if gateLeaf(h.Source) && zone.drawGateArt(d, h) {
+		if gateLeaf(h.Source) && zone.drawGateArt(d, h) || sundialHazard(h.Source) && zone.drawSundialHazardArt(d, h) {
 			continue
 		}
 		drawHazard(d, h)
@@ -540,10 +543,19 @@ func drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal, zone *zoneAn
 			return
 		}
 		d.Translate(b.X+b.W/2, b.Bottom())
-		drawEnemyBar(d, e)
+		drawEnemyBar(d, e, zone)
 		return
 	}
 	cx := b.X + b.W/2
+	if zone.drawEnhanced(d, nil, e, true) {
+		// Its halo floats over it whatever the placeholder draws, from the room's game points.
+		defer func() {
+			d.Translate(-cx, -b.Bottom())
+			zone.drawEnhanced(d, nil, e, false)
+		}()
+	} else {
+		drawEnhancedGlow(d, e)
+	}
 	d.Translate(cx, b.Bottom())
 	f := float32(e.Facing)
 	w, h := b.W, b.H
@@ -554,7 +566,6 @@ func drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal, zone *zoneAn
 		}
 		return c
 	}
-	drawEnhancedGlow(d, e)
 	d.SetStrokeColor(line).SetLineWidth(width)
 	kind := e.Behavior
 	if e.ID == canopyClaw {
@@ -633,11 +644,11 @@ func drawEnemy(d *core.Drawing, i int, e sim.Enemy, sg *sim.Signal, zone *zoneAn
 	if e.Hidden && (e.Wall != 0 || e.Behavior == content.BehaviorAmbush) {
 		return
 	}
-	drawEnemyBar(d, e)
+	drawEnemyBar(d, e, zone)
 }
 
-// drawEnemyBar draws an enemy's health bar over it once hurt, and the mark of an enhanced one, from the middle of its foot.
-func drawEnemyBar(d *core.Drawing, e sim.Enemy) {
+// drawEnemyBar draws an enemy's health bar over it once hurt, and the placeholder mark of an enhanced one where zone has no parts for it to wear, from the middle of its foot.
+func drawEnemyBar(d *core.Drawing, e sim.Enemy, zone *zoneAnim) {
 	w, h := e.Box.W, e.Box.H
 	if !e.Boss && e.MaxHealth > 0 && e.Health < e.MaxHealth {
 		bw := max(w, 60)
@@ -646,7 +657,9 @@ func drawEnemyBar(d *core.Drawing, e sim.Enemy) {
 		d.SetFillColor(colHealth).FillRect(-bw/2, -h-24, bw*float32(e.Health)/float32(e.MaxHealth), 10)
 		d.BeginPath().Rect(-bw/2, -h-24, bw, 10).Stroke()
 	}
-	drawEnhancedMark(d, e)
+	if zone.enhancedArt() == nil {
+		drawEnhancedMark(d, e)
+	}
 }
 
 // bossFlash reports whether a hit has just landed on the boss's core.

@@ -43,7 +43,7 @@ animations:
   - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
 weapons: {dagger: knife, pole: pole, longbow: bow, hammer: hammer, chain: chain, gnomon_blade: gnomon}
-# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle, and anchor wall to the face of the wall a worm hides in; fall drops a body to the ground as its death plays; a captain's summon plays as it calls; still plays the move loop standing, for an enemy that never moves; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
+# enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle, and anchor wall to the face of the wall a worm hides in; fall drops a body to the ground as its death plays; a captain's summon plays as it calls; still plays the move loop standing, for an enemy that never moves; a still clip is a time-stalled figure standing until a hit wakes it; copies names a gatekeeper's windup and attack after each move it copies, such as slash-windup; parts are frames drawn apart from the body, such as the disc a gatekeeper throws; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground; wake, a hit waking a stalled figure.
 enemies:
   - id: sand_flea
     zone: coast
@@ -180,3 +180,32 @@ enemies:
       - {name: hurt, canvas: [252, 289], pivot: [104, 287], ms: [80, 140]}
       - {name: death, canvas: [409, 272], pivot: [245, 270], ms: [120, 140, 160, 0]}
       - {name: summon, canvas: [262, 300], pivot: [91, 298], ms: [200, 600, 300]}
+  - id: time_lagger
+    zone: center
+    dir: time-lagger
+    clips:
+      - {name: still, canvas: [82, 249], pivot: [43, 247], ms: [0, 150], cues: [wake]}
+      - {name: move, canvas: [106, 253], pivot: [55, 251], ms: [60, 60, 60, 60]}
+      - {name: windup, canvas: [309, 231], pivot: [122, 229], ms: [400, 0]}
+      - {name: attack, canvas: [410, 235], pivot: [125, 233], ms: [60, 160, 0]}
+      - {name: hurt, canvas: [246, 249], pivot: [143, 247], ms: [80, 140]}
+      - {name: death, canvas: [211, 249], pivot: [99, 247], ms: [120, 140, 160, 0]}
+  - id: gatekeeper
+    zone: center
+    dir: gatekeeper
+    copies: true
+    parts: [disc-01, disc-02, disc-03]
+    clips:
+      - {name: move, canvas: [288, 341], pivot: [109, 339], ms: [120, 120, 120, 120], loop: true}
+      - {name: slash-windup, canvas: [309, 290], pivot: [196, 288], ms: [300, 0]}
+      - {name: slash-attack, canvas: [345, 291], pivot: [123, 289], ms: [60, 140, 0]}
+      - {name: rise-windup, canvas: [299, 274], pivot: [140, 272], ms: [300, 0]}
+      - {name: rise-attack, canvas: [308, 418], pivot: [58, 416], ms: [80, 140, 0]}
+      - {name: plunge-windup, canvas: [252, 341], pivot: [137, 339], ms: [300, 0]}
+      - {name: plunge-attack, canvas: [213, 344], pivot: [113, 342], ms: [0, 160, 0], cues: [recover]}
+      - {name: dash-windup, canvas: [449, 245], pivot: [155, 243], ms: [300, 0]}
+      - {name: dash-attack, canvas: [538, 243], pivot: [166, 241], ms: [60, 160, 0]}
+      - {name: throw-windup, canvas: [296, 297], pivot: [129, 295], ms: [300, 0]}
+      - {name: throw-attack, canvas: [330, 297], pivot: [105, 295], ms: [60, 140, 0]}
+      - {name: hurt, canvas: [311, 308], pivot: [116, 306], ms: [80, 140]}
+      - {name: death, canvas: [343, 280], pivot: [148, 278], ms: [120, 140, 160, 0]}
