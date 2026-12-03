@@ -43,7 +43,7 @@ func press(app *nsgotest.App, code string, wait time.Duration) {
 // tap presses the game canvas at pt in interface points, as a finger or the mouse does.
 func tap(app *nsgotest.App, a *app, pt core.Point) {
 	k := core.Points(a.uiK)
-	at := a.viewport.GameToView(a.currentViewSize(), core.Point{X: pt.X * k, Y: pt.Y * k})
+	at := a.gameToView(core.Point{X: pt.X * k, Y: pt.Y * k})
 	app.PressAt("game-canvas", at)
 	app.Advance(2 * frame)
 }

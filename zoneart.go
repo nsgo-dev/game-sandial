@@ -863,8 +863,9 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	ledge := func(c, r int) bool {
 		return at(c, r) == content.GlyphLedge && grid.TileFlagsAt(c, r)&physics.TileOneWay != 0
 	}
-	c0, c1 := max(int(camX/ts)-1, 0), min(int((camX+vw)/ts)+1, len(rows[0])-1)
-	r0, r1 := max(int(camY/ts)-1, 0), min(int((camY+vh)/ts)+1, len(rows)-1)
+	// Past the room's walls and floor the ground goes on, where a margin or a lifted view shows it.
+	c0, c1 := int(math.Floor(float64(camX/ts)))-1, int((camX+vw)/ts)+1
+	r0, r1 := max(int(camY/ts)-1, 0), int((camY+vh)/ts)+1
 	g := 1 / t.density
 	// A tile drawn for 4K covers its 60 points at two pixels a point; k makes up for a tier's rounding.
 	z.sprites, z.rects = z.sprites[:0], z.rects[:0]

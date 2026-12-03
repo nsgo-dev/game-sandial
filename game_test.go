@@ -469,7 +469,8 @@ func TestEachButtonActionHasAKeyAControllerButtonAndATouchButton(t *testing.T) {
 }
 
 func TestTouchLayoutPutsTheStickLeftFourButtonsRightAndPauseOnTop(t *testing.T) {
-	_, a := startGame(t)
+	// A 16:9 phone has no margins, so the controls stand over the world.
+	_, a := startGame(t, nsgotest.Size(667, 375))
 	view := a.currentViewSize()
 	half := view.Width / 2
 	buttons := map[string]bool{}

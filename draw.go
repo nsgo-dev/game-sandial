@@ -51,31 +51,21 @@ func drawRun(d *core.Drawing, run *sim.Run, size core.Size, g grade, hero *heroA
 	k := camera.Zoom(c, w, h, false)
 	cam := camera.New(c, w/k, h/k)
 	cam.Follow(run)
-	drawWorld(d, run, cam.View(run), k, g, hero, zone)
+	drawWorld(d, run, cam.View(run), k, g, hero, zone, 0)
 	drawHUD(d, run, size, false)
 }
 
-// drawWorld draws the part view of the world of run, k canvas points to a game point, and grades it by g: in the zone's art where zone has it, and in code-drawn placeholders elsewhere. Over it go the markers of attacks winding up off screen.
-func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g grade, hero *heroAnim, zone *zoneAnim) {
+// drawWorld draws the part view of the world of run, k canvas points to a game point, and grades it by g: in the zone's art where zone has it, and in code-drawn placeholders elsewhere. Over it go the markers of attacks winding up off screen, kept above the bottom clear game points of the view, where touch controls stand.
+func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g grade, hero *heroAnim, zone *zoneAnim, clear float32) {
 	d.Save()
 	defer d.Restore()
 	d.Scale(k, k)
 	camX, camY, vw, vh := view.X, view.Y, view.W, view.H
 
-	if !zone.drawBackdrop(d, run, camX, camY, vw, vh) {
-		d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
-		// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
-		_, rh := run.Size()
-		climb := max(0, rh-vh) - max(0, camY)
-		drawDunes(d, vw, vh, camX*0.2, vh*0.55+climb*0.6, 260, colFar)
-		drawDunes(d, vw, vh, camX*0.5, vh*0.72+climb*0.9, 180, colNear)
-	}
-
+	drawScenery(d, run, view, zone)
 	d.Save()
 	d.Translate(-camX, -camY)
-	if !zone.drawArtTiles(d, run, camX, camY, vw, vh) {
-		drawTiles(d, run, camX, camY, vw, vh)
-	}
+	drawGround(d, run, view, zone)
 	if !zone.drawArtTerrain(d, run) {
 		drawTerrain(d, run)
 	}
@@ -172,7 +162,52 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	zone.drawForeground(d, run, camX, camY, vw)
 	g.apply(d, vw, vh)
 	drawGripPrompt(d, run.Hero(), camX, camY)
-	drawThreatMarkers(d, signals, view, run.Steps())
+	drawThreatMarkers(d, signals, view, clear, run.Steps())
+}
+
+// drawScenery draws the sky and scenery behind the part view of run's room, in game points from the view's corner.
+func drawScenery(d *core.Drawing, run *sim.Run, view physics.Box, zone *zoneAnim) {
+	camX, camY, vw, vh := view.X, view.Y, view.W, view.H
+	if zone.drawBackdrop(d, run, camX, camY, vw, vh) {
+		return
+	}
+	d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
+	// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
+	_, rh := run.Size()
+	climb := max(0, rh-vh) - max(0, camY)
+	drawDunes(d, vw, vh, camX*0.2, vh*0.55+climb*0.6, 260, colFar)
+	drawDunes(d, vw, vh, camX*0.5, vh*0.72+climb*0.9, 180, colNear)
+}
+
+// drawGround draws the tiles of run's room in view, in the room's game points; past the room's edges the ground goes on solid.
+func drawGround(d *core.Drawing, run *sim.Run, view physics.Box, zone *zoneAnim) {
+	if !zone.drawArtTiles(d, run, view.X, view.Y, view.W, view.H) {
+		drawTiles(d, run, view.X, view.Y, view.W, view.H)
+	}
+}
+
+// marginVeil is how much of the margins' scenery the bar color covers, so the eye stays on the game between them.
+const marginVeil = 0.6
+
+// drawMargins draws the margins side canvas points wide beside the canvas showing the part view of run, k canvas points to a game point: the scenery and ground carried on past the view's edges, graded by g and veiled, with an outline along each edge of the view.
+func drawMargins(d *core.Drawing, run *sim.Run, view physics.Box, k, side float32, g grade, zone *zoneAnim) {
+	d.Save()
+	defer d.Restore()
+	m := side / k
+	wide := physics.Box{X: view.X - m, Y: view.Y, W: view.W + 2*m, H: view.H}
+	d.Translate(-side, 0)
+	d.Scale(k, k)
+	drawScenery(d, run, wide, zone)
+	d.Save()
+	d.Translate(-wide.X, -wide.Y)
+	drawGround(d, run, wide, zone)
+	d.Restore()
+	g.apply(d, wide.W, wide.H)
+	d.SetFillColor(core.RGBA(0x10162b, marginVeil))
+	d.FillRect(0, 0, m, wide.H)
+	d.FillRect(m+view.W, 0, m, wide.H)
+	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath()
+	d.MoveTo(m, 0).LineTo(m, wide.H).MoveTo(m+view.W, 0).LineTo(m+view.W, wide.H).Stroke()
 }
 
 // drawHUD draws the HUD of run over the world in an interface of size, with the finer numbers when detail says so, and the choice or shop open.
@@ -725,8 +760,9 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 		}
 		return rows[r][c]
 	}
-	c0, c1 := max(int(camX/t)-1, 0), min(int((camX+vw)/t)+1, len(rows[0])-1)
-	r0, r1 := max(int(camY/t)-1, 0), min(int((camY+vh)/t)+1, len(rows)-1)
+	// Past the room's walls and floor the ground goes on, where a margin or a lifted view shows it.
+	c0, c1 := int(math.Floor(float64(camX/t)))-1, int((camX+vw)/t)+1
+	r0, r1 := max(int(camY/t)-1, 0), int((camY+vh)/t)+1
 
 	solid := func(c, r int) bool {
 		gl := at(c, r)
@@ -1202,8 +1238,8 @@ type threatMarker struct {
 	sg          sim.Signal
 }
 
-// threatMarkers returns a marker at the edge of view nearest each attacker winding up with neither it nor its danger zone in view.
-func threatMarkers(signals []sim.Signal, view physics.Box) []threatMarker {
+// threatMarkers returns a marker at the edge of view nearest each attacker winding up with neither it nor its danger zone in view, kept above the bottom clear game points of the view.
+func threatMarkers(signals []sim.Signal, view physics.Box, clear float32) []threatMarker {
 	var ms []threatMarker
 	for _, sg := range signals {
 		if overlapsBox(sg.Attacker, view) || overlapsBox(sg.Zone, view) {
@@ -1211,15 +1247,15 @@ func threatMarkers(signals []sim.Signal, view physics.Box) []threatMarker {
 		}
 		ax, ay := sg.Attacker.Center()
 		x := min(max(ax-view.X, markerInset), view.W-markerInset)
-		y := min(max(ay-view.Y, markerInset), view.H-markerInset)
+		y := min(max(ay-view.Y, markerInset), max(view.H-clear, 2*markerInset)-markerInset)
 		ms = append(ms, threatMarker{x: x, y: y, angle: float32(math.Atan2(float64(ay-view.Y-y), float64(ax-view.X-x))), sg: sg})
 	}
 	return ms
 }
 
 // drawThreatMarkers draws the markers of attacks winding up off view as arrows in the signal's color, flashing at the windup's start and firming as it runs out.
-func drawThreatMarkers(d *core.Drawing, signals []sim.Signal, view physics.Box, step int) {
-	for _, m := range threatMarkers(signals, view) {
+func drawThreatMarkers(d *core.Drawing, signals []sim.Signal, view physics.Box, clear float32, step int) {
+	for _, m := range threatMarkers(signals, view, clear) {
 		fill := colSignal
 		if m.sg.Age < signalFlash && step%2 == 0 {
 			fill = colFlash

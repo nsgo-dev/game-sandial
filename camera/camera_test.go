@@ -123,3 +123,25 @@ func TestEnteringARoomCutsToTheHero(t *testing.T) {
 		t.Fatalf("after the hero moved far the view is at %+v, want it cut to the hero at %v", v, hx)
 	}
 }
+
+func TestTheLiftKeepsTheGroundAboveTouchControls(t *testing.T) {
+	run := newRun(t)
+	cfg := &run.Content().Camera
+	cam := New(cfg, 1067, 600)
+	cam.Follow(run)
+	_, rh := run.Size()
+	ground := run.Hero().Box.Bottom()
+	plain := cam.View(run)
+	cam.Lift(cfg.TouchLift*600, cfg.TouchFloor*600)
+	v := cam.View(run)
+	if v.Bottom() != rh+cfg.TouchFloor*600 {
+		t.Fatalf("lifted on the room's floor the view ends at %v, want %v past the room's bottom %v", v.Bottom(), cfg.TouchFloor*600, rh)
+	}
+	if below, was := (v.Bottom()-ground)/v.H, (plain.Bottom()-ground)/plain.H; below < cfg.TouchFloor || below <= was {
+		t.Fatalf("lifted the ground stands %.2f of the view above its bottom, unlifted %.2f; want at least %v", below, was, cfg.TouchFloor)
+	}
+	cam.Lift(0, 0)
+	if v := cam.View(run); v != plain {
+		t.Fatalf("lifting nothing leaves the view at %+v, want %+v", v, plain)
+	}
+}

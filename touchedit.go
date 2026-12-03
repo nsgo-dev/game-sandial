@@ -43,31 +43,34 @@ func (t *touchEditor) page(a *app) page {
 		{label: tr("editor.x"), value: "← →", act: func(dir int) { a.moveTouch(c.ID, e, float64(dir)*touchStep, 0, true) }},
 		{label: tr("editor.y"), value: "↑ ↓", act: func(dir int) { a.moveTouch(c.ID, e, 0, float64(dir)*touchStep, true) }},
 		{label: tr("editor.reset"), pair: true, act: func(int) {
-			a.changeSettings(func(s *settings) { s.Touch = nil })
+			wide := a.stage().set.wide
+			a.changeSettings(func(s *settings) { *s.edits(wide) = nil })
 		}},
 		{label: tr("editor.done"), pair: true, act: func(int) { a.closeScreen() }},
 	}
 	return p
 }
 
-// touchEdit returns the player's edit of control id, or none.
+// touchEdit returns the player's edit of control id in the layout the stage shows, or none.
 func (a *app) touchEdit(id string) touchEdit {
-	e := a.settings.Touch[id]
+	e := (*a.settings.edits(a.stage().set.wide))[id]
 	e.clamp()
 	return e
 }
 
-// editTouch changes the edit of control id, keeping the settings when keep says so; a drag keeps them only once it ends.
+// editTouch changes the edit of control id in the layout the stage shows, keeping the settings when keep says so; a drag keeps them only once it ends.
 func (a *app) editTouch(id string, keep bool, change func(*touchEdit)) {
+	wide := a.stage().set.wide
 	edit := func(s *settings) {
-		e := s.Touch[id]
+		m := s.edits(wide)
+		e := (*m)[id]
 		e.clamp()
 		change(&e)
 		e.clamp()
-		if s.Touch == nil {
-			s.Touch = map[string]touchEdit{}
+		if *m == nil {
+			*m = map[string]touchEdit{}
 		}
-		s.Touch[id] = e
+		(*m)[id] = e
 	}
 	if keep {
 		a.changeSettings(edit)
@@ -79,8 +82,9 @@ func (a *app) editTouch(id string, keep bool, change func(*touchEdit)) {
 
 // moveTouch sets the edit of control id to from moved by dx right and dy down on screen, in reference points, kept where the layout keeps the control, so dragging back past an edge moves it at once.
 func (a *app) moveTouch(id string, from touchEdit, dx, dy float64, keep bool) {
+	set := a.stage().set
 	var c input.TouchControlSpec
-	for _, s := range baseTouch.Controls {
+	for _, s := range set.base.Controls {
 		if s.ID == id {
 			c = s
 		}
@@ -100,8 +104,9 @@ func (a *app) moveTouch(id string, from touchEdit, dx, dy float64, keep bool) {
 	a.editTouch(id, keep, func(e *touchEdit) {
 		*e = from
 		e.clamp()
-		ref := baseTouch.Reference
-		w, h := c.Size.Width*e.Scale, c.Size.Height*e.Scale
+		ref := set.base.Reference
+		scale := set.scaleOf(c, e.Scale)
+		w, h := c.Size.Width*scale, c.Size.Height*scale
 		var adjX, adjY float64
 		if hs != 0 {
 			adjX = (c.Size.Width - w) / 2
@@ -109,14 +114,15 @@ func (a *app) moveTouch(id string, from touchEdit, dx, dy float64, keep bool) {
 		if vs != 0 {
 			adjY = (c.Size.Height - h) / 2
 		}
-		e.X = keepOn(c.Offset.X+adjX+e.X+dx, w, ref.Width, hs) - c.Offset.X - adjX
+		e.X = keepOn(c.Offset.X+adjX+e.X+dx, w, set.spanOf(hs), hs) - c.Offset.X - adjX
 		e.Y = keepOn(c.Offset.Y+adjY+e.Y+dy, h, ref.Height, vs) - c.Offset.Y - adjY
 	})
 }
 
 // editedFrames returns where each control of the edited layout stands in the game view.
 func (a *app) editedFrames() []core.Bounds {
-	return placeTouch(editedLayout(baseTouch, a.settings), a.currentViewSize(), a.safeArea())
+	st := a.stage()
+	return placeTouch(editedLayout(st.set, a.settings), a.currentViewSize(), st.safe)
 }
 
 // safeArea returns the edges of the game view that system UI covers.
@@ -160,7 +166,8 @@ func (a *app) panEditor(ev core.PanEvent) {
 		if !t.dragging {
 			return
 		}
-		scale := touchScale(baseTouch, a.currentViewSize(), a.safeArea())
+		st := a.stage()
+		scale := touchScale(st.set.base, a.currentViewSize(), st.safe)
 		if scale <= 0 {
 			return
 		}
@@ -176,10 +183,11 @@ func (a *app) panEditor(ev core.PanEvent) {
 
 // drawTouchEditor draws the edited layout over the game view in view points: each control as an outline with its caption, the one edited thicker in the scarf color.
 func drawTouchEditor(d *core.Drawing, a *app, t *touchEditor) {
-	l := editedLayout(baseTouch, a.settings)
+	st := a.stage()
+	l := editedLayout(st.set, a.settings)
 	font := core.Font{Size: 13, Weight: core.FontWeightSemibold, Language: smallFont.Language}
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle)
-	for i, f := range placeTouch(l, a.currentViewSize(), a.safeArea()) {
+	for i, f := range placeTouch(l, a.currentViewSize(), st.safe) {
 		c := l.Controls[i]
 		x, y, w, h := float32(f.Origin.X), float32(f.Origin.Y), float32(f.Size.Width), float32(f.Size.Height)
 		line, width := colInk, float32(2)

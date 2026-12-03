@@ -28,6 +28,8 @@ type Camera struct {
 	hx    float32
 	hy    float32
 	ready bool
+	// lift drops the focus below the hero and floor lets the view pass below the room's bottom, in game points, while touch controls stand over the world.
+	lift, floor float32
 }
 
 // New returns a camera of content's camera showing w by h game points.
@@ -37,6 +39,9 @@ func New(c *content.Camera, w, h float32) *Camera {
 
 // Resize makes the view w by h game points.
 func (c *Camera) Resize(w, h float32) { c.w, c.h = w, h }
+
+// Lift biases the view for touch controls standing over the bottom of the world: the focus drops lift game points below the hero, so the hero stands higher, and the view may pass floor game points below the room's bottom, so the ground stays above the controls. Zero for both leaves the view unbiased.
+func (c *Camera) Lift(lift, floor float32) { c.lift, c.floor = lift, floor }
 
 // cutDistance is how far the hero must move in one step for the camera to cut to it, as when a room is entered or a run starts.
 const cutDistance = 200
@@ -66,7 +71,7 @@ func (c *Camera) Follow(run *sim.Run) {
 	c.fy = min(max(c.fy, cy-c.cfg.DeadBelow), cy+c.cfg.DeadAbove)
 }
 
-// View returns the part of run's room the camera shows: kept inside the room, and centered on a room smaller than the view.
+// View returns the part of run's room the camera shows: kept inside the room, and centered on a room smaller than the view, the room counting the floor Lift lets the view pass below it.
 func (c *Camera) View(run *sim.Run) physics.Box {
 	rw, rh := run.Size()
 	axis := func(center, view, room float32) float32 {
@@ -75,7 +80,7 @@ func (c *Camera) View(run *sim.Run) physics.Box {
 		}
 		return max(0, min(center-view/2, room-view))
 	}
-	return physics.Box{X: axis(c.fx+c.lead, c.w, rw), Y: axis(c.fy, c.h, rh), W: c.w, H: c.h}
+	return physics.Box{X: axis(c.fx+c.lead, c.w, rw), Y: axis(c.fy+c.lift, c.h, rh+c.floor), W: c.w, H: c.h}
 }
 
 func toward(v, target, step float32) float32 {

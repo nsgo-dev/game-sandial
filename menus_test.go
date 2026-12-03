@@ -213,7 +213,8 @@ func TestTheSettingsSwitchTheLanguageAndKeepIt(t *testing.T) {
 }
 
 func TestTheTouchEditorMovesAndSizesControlsAndKeepsThem(t *testing.T) {
-	app, a := startGame(t)
+	// A 16:9 phone has no margins, so the controls stand over the world.
+	app, a := startGame(t, nsgotest.Size(667, 375))
 	a.pause()
 	a.openScreen(&settingsScreen{tab: 2})
 	tapItem(t, app, a, "调整触屏按键")
@@ -252,7 +253,7 @@ func TestTheTouchEditorMovesAndSizesControlsAndKeepsThem(t *testing.T) {
 	if f := frameOf(a, sim.ActionJump); f != grown {
 		t.Fatalf("back in the run the jump button stands at %+v, want the edited %+v", f, grown)
 	}
-	_, b := startGame(t, nsgotest.Storage(storageOf(app)))
+	_, b := startGame(t, nsgotest.Size(667, 375), nsgotest.Storage(storageOf(app)))
 	if f := frameOf(b, sim.ActionJump); f != grown {
 		t.Fatalf("launched again the jump button stands at %+v, want the edited %+v", f, grown)
 	}
@@ -275,7 +276,7 @@ func TestTheEditorPlacesControlsWhereTheTouchControlsDo(t *testing.T) {
 		{Touch: map[string]touchEdit{"jump": {X: 300, Y: -40, Scale: 1.5}, "move": {X: -30, Scale: 0.6}, "pause": {X: 400, Y: 50, Scale: 1.2}}},
 		{Mirrored: true, Touch: map[string]touchEdit{"attack": {X: 100, Y: 100, Scale: 1.3}, "pause": {X: -100}}},
 	} {
-		l := editedLayout(baseTouch, s)
+		l := editedLayout(overWorld, s)
 		tc, err := input.NewTouchControls(nil, l)
 		if err != nil {
 			t.Fatal(err)
@@ -425,7 +426,8 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 		name   string
 		w, h   core.Points
 		detail string
-	}{{"phone", 844, 390, detailSimple}, {"desktop", 1280, 720, detailFull}} {
+		touch  bool
+	}{{"phone", 844, 390, detailSimple, true}, {"phone-16x9", 667, 375, detailSimple, true}, {"tablet", 1180, 820, detailSimple, true}, {"desktop", 1280, 720, detailFull, false}} {
 		for _, shot := range []struct {
 			name  string
 			lang  string
@@ -463,29 +465,27 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 				Relics:    []string{c.Relics[12].ID, c.Relics[13].ID, c.Relics[15].ID},
 			}}
 			a.stack = shot.open
-			var tc *input.TouchControls
-			if shot.touch && size.name == "phone" && len(shot.open) == 0 {
-				l := editedLayout(baseTouch, a.settings)
-				tc, err = input.NewTouchControls(nil, l)
+			if (size.name == "phone-16x9" || size.name == "tablet") && !shot.touch {
+				// These screens only show where the touch controls stand.
+				continue
+			}
+			if shot.touch && size.touch {
+				a.touchDevice = true
+				a.touch, err = input.NewTouchControls(nil, baseTouch)
 				if err != nil {
 					t.Fatal(err)
 				}
-				tc.SetVisible(true)
+				a.touch.SetVisible(true)
 			}
 			view := core.Size{Width: size.w, Height: size.h}
 			a.viewSize = view
 			app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
 				return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, s core.Size) {
 					a.viewSize = s
-					a.uiK = uiScale(viewport.Layout(s).ScaleX)
-					viewport.Draw(d, s, func(d *core.Drawing, virtual core.Size) {
-						a.virtual = virtual
-						a.ui = core.Size{Width: virtual.Width / core.Points(a.uiK), Height: virtual.Height / core.Points(a.uiK)}
-						a.draw(d, virtual)
-					})
-					if tc != nil {
-						tc.Resize(s, core.Edges{})
-						tc.Draw(d)
+					a.layTouch()
+					a.paint(d, s, 1)
+					if a.touch != nil {
+						a.touch.Draw(d)
 					}
 					if ed, ok := a.top().(*touchEditor); ok {
 						drawTouchEditor(d, a, ed)

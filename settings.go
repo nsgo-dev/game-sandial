@@ -24,6 +24,16 @@ type settings struct {
 	Mirrored bool `json:"mirrored,omitempty"`
 	// Touch holds how the player moved and sized each touch control, by its id in data/touch.yaml.
 	Touch map[string]touchEdit `json:"touch,omitempty"`
+	// WideTouch holds the same for data/touch.wide.yaml, the layout in the side margins of a wide screen.
+	WideTouch map[string]touchEdit `json:"wideTouch,omitempty"`
+}
+
+// edits returns the player's edits of the layout in the side margins when wide says so, and of the one over the world otherwise.
+func (s *settings) edits(wide bool) *map[string]touchEdit {
+	if wide {
+		return &s.WideTouch
+	}
+	return &s.Touch
 }
 
 const (
@@ -53,9 +63,11 @@ func (s *settings) Validate() {
 	if s.Detail != detailSimple && s.Detail != detailFull {
 		s.Detail = detailAuto
 	}
-	for id, e := range s.Touch {
-		e.clamp()
-		s.Touch[id] = e
+	for _, m := range []map[string]touchEdit{s.Touch, s.WideTouch} {
+		for id, e := range m {
+			e.clamp()
+			m[id] = e
+		}
 	}
 }
 
