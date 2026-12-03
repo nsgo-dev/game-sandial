@@ -74,7 +74,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	if !zone.drawCanyonArt(d, run) {
 		drawCanyon(d, run)
 	}
-	drawForest(d, run)
+	if !zone.forestArt(run) {
+		drawForest(d, run)
+	}
 	drawRopes(d, run)
 	drawGates(d, run, camX, camY, vw, vh)
 	drawExit(d, run.Exit(), run.ExitOpen())
@@ -112,7 +114,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 				drawGateFrame(d, boss, signals)
 			}
 		case content.BossCanopy:
-			drawTrunk(d, boss, signalOf(signals, boss.Foot))
+			if !zone.drawCanopy(d, boss, signals) {
+				drawTrunk(d, boss, signalOf(signals, boss.Foot))
+			}
 		case content.BossSundial:
 			if !zone.drawGreatSundial(d, run, boss, signals) {
 				drawSundial(d, run, boss, signalOf(signals, boss.Emitter))
@@ -144,7 +148,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 		drawEnemy(d, i, e, signalOf(signals, e.Box), zone)
 		drawStatuses(d, e)
 	}
-	drawFogs(d, run)
+	drawFogs(d, run, zone)
 	for _, a := range run.Afterimages() {
 		drawAfterimage(d, a, run.Weapon(), hero)
 	}
@@ -155,7 +159,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	}
 	zone.drawLifts(d, run)
 	drawHeld(d, run.Hero())
-	drawGrip(d, run)
+	if !zone.drawGripArt(d, run) {
+		drawGrip(d, run)
+	}
 	for _, b := range run.Blades() {
 		if !drawBladeArt(d, b) {
 			drawBlade(d, b)
@@ -177,7 +183,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 		}
 	}
 	for _, h := range run.Hazards() {
-		if gateLeaf(h.Source) && zone.drawGateArt(d, h) || sundialHazard(h.Source) && zone.drawSundialHazardArt(d, h) {
+		if gateLeaf(h.Source) && zone.drawGateArt(d, h) || sundialHazard(h.Source) && zone.drawSundialHazardArt(d, h) || canopyHazard(h.Source) && zone.drawCanopyHazardArt(d, h) {
 			continue
 		}
 		drawHazard(d, h)

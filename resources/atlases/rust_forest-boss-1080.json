@@ -1,0 +1,395 @@
+{
+  "frames": {
+    "branch.png": {
+      "frame": {
+        "x": 1845,
+        "y": 228,
+        "w": 174,
+        "h": 65
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 174,
+        "h": 65
+      },
+      "sourceSize": {
+        "w": 174,
+        "h": 65
+      }
+    },
+    "canopy-scatter.png": {
+      "frame": {
+        "x": 659,
+        "y": 1,
+        "w": 648,
+        "h": 358
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 648,
+        "h": 358
+      },
+      "sourceSize": {
+        "w": 648,
+        "h": 358
+      }
+    },
+    "canopy-sweep.png": {
+      "frame": {
+        "x": 1,
+        "y": 307,
+        "w": 551,
+        "h": 397
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 551,
+        "h": 397
+      },
+      "sourceSize": {
+        "w": 551,
+        "h": 398
+      }
+    },
+    "canopy.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 654,
+        "h": 302
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 654,
+        "h": 302
+      },
+      "sourceSize": {
+        "w": 654,
+        "h": 302
+      }
+    },
+    "claw-broken.png": {
+      "frame": {
+        "x": 139,
+        "y": 914,
+        "w": 133,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 66
+      },
+      "sourceSize": {
+        "w": 133,
+        "h": 66
+      }
+    },
+    "claw-swoop.png": {
+      "frame": {
+        "x": 1463,
+        "y": 433,
+        "w": 111,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 111,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 111,
+        "h": 93
+      }
+    },
+    "claw-windup.png": {
+      "frame": {
+        "x": 913,
+        "y": 560,
+        "w": 121,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 121,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 121,
+        "h": 96
+      }
+    },
+    "claw.png": {
+      "frame": {
+        "x": 1,
+        "y": 914,
+        "w": 134,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 134,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 134,
+        "h": 72
+      }
+    },
+    "crown-droop.png": {
+      "frame": {
+        "x": 327,
+        "y": 708,
+        "w": 204,
+        "h": 211
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 204,
+        "h": 211
+      },
+      "sourceSize": {
+        "w": 204,
+        "h": 212
+      }
+    },
+    "crown-fallen.png": {
+      "frame": {
+        "x": 556,
+        "y": 363,
+        "w": 374,
+        "h": 186
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 374,
+        "h": 186
+      },
+      "sourceSize": {
+        "w": 375,
+        "h": 186
+      }
+    },
+    "crown.png": {
+      "frame": {
+        "x": 1296,
+        "y": 433,
+        "w": 163,
+        "h": 172
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 163,
+        "h": 172
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 174
+      }
+    },
+    "root-spike-rising.png": {
+      "frame": {
+        "x": 1845,
+        "y": 297,
+        "w": 134,
+        "h": 104
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 134,
+        "h": 104
+      },
+      "sourceSize": {
+        "w": 134,
+        "h": 104
+      }
+    },
+    "root-spike.png": {
+      "frame": {
+        "x": 1845,
+        "y": 1,
+        "w": 125,
+        "h": 223
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 125,
+        "h": 223
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 224
+      }
+    },
+    "roots-walk-01.png": {
+      "frame": {
+        "x": 556,
+        "y": 553,
+        "w": 353,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 353,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 353,
+        "h": 192
+      }
+    },
+    "roots-walk-02.png": {
+      "frame": {
+        "x": 934,
+        "y": 363,
+        "w": 358,
+        "h": 193
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 358,
+        "h": 193
+      },
+      "sourceSize": {
+        "w": 358,
+        "h": 193
+      }
+    },
+    "roots-windup.png": {
+      "frame": {
+        "x": 1,
+        "y": 708,
+        "w": 322,
+        "h": 202
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 322,
+        "h": 202
+      },
+      "sourceSize": {
+        "w": 322,
+        "h": 202
+      }
+    },
+    "roots.png": {
+      "frame": {
+        "x": 1578,
+        "y": 429,
+        "w": 414,
+        "h": 148
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 414,
+        "h": 148
+      },
+      "sourceSize": {
+        "w": 414,
+        "h": 149
+      }
+    },
+    "trunk-split.png": {
+      "frame": {
+        "x": 1311,
+        "y": 1,
+        "w": 263,
+        "h": 428
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 263,
+        "h": 428
+      },
+      "sourceSize": {
+        "w": 263,
+        "h": 428
+      }
+    },
+    "trunk.png": {
+      "frame": {
+        "x": 1578,
+        "y": 1,
+        "w": 263,
+        "h": 424
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 263,
+        "h": 424
+      },
+      "sourceSize": {
+        "w": 263,
+        "h": 424
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-boss-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2020,
+      "h": 987
+    },
+    "scale": "1"
+  }
+}

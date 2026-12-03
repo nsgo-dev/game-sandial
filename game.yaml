@@ -722,6 +722,111 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: rust_forest-enemies-4k
+      in: art/zones/rust_forest/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-enemies-1080
+      in: art/tiers/1080/rust_forest/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-enemies-540
+      in: art/tiers/540/rust_forest/enemies
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-boss-4k
+      in: art/zones/rust_forest/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-boss-1080
+      in: art/tiers/1080/rust_forest/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-boss-540
+      in: art/tiers/540/rust_forest/boss
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-tiles-4k
+      in: art/zones/rust_forest/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-tiles-1080
+      in: art/tiers/1080/rust_forest/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-tiles-540
+      in: art/tiers/540/rust_forest/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-props-4k
+      in: art/zones/rust_forest/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-props-1080
+      in: art/tiers/1080/rust_forest/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-props-540
+      in: art/tiers/540/rust_forest/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-scene-4k
+      in: art/zones/rust_forest/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 8192
+    - name: rust_forest-scene-1080
+      in: art/tiers/1080/rust_forest/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-scene-540
+      in: art/tiers/540/rust_forest/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
     - name: rust_forest-decor-tiles-4k
       in: art/zones/rust_forest/decor/tiles
       out: resources/atlases

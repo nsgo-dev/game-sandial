@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "spore-fog-01.png": {
+      "frame": {
+        "x": 620,
+        "y": 1,
+        "w": 304,
+        "h": 95
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 304,
+        "h": 95
+      },
+      "sourceSize": {
+        "w": 304,
+        "h": 96
+      }
+    },
+    "spore-fog-02.png": {
+      "frame": {
+        "x": 311,
+        "y": 1,
+        "w": 305,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 305,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 305,
+        "h": 99
+      }
+    },
+    "spore-fog-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 306,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 306,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 104
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-props-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 925,
+      "h": 105
+    },
+    "scale": "1"
+  }
+}
