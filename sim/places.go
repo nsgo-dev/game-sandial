@@ -349,7 +349,7 @@ func (r *Run) Places() []Place {
 		if v.Side {
 			s := l.lv.Segments[p.spot.Mouth]
 			ch := r.content.Chunks[s.Chunk]
-			rows := len(ch.Rows())
+			rows := ch.Height()
 			v.Mouth = physics.Box{X: float32(s.X0+ch.Down) * r.tile, Y: float32(rows-2) * r.tile, W: 3 * r.tile, H: 2 * r.tile}
 		}
 		out[i] = v

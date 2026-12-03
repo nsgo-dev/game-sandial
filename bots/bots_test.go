@@ -38,18 +38,18 @@ var weaponPaths = map[string]string{
 	"gnomon_blade": "../playtest.gnomon-blade.yaml",
 }
 
-// TestPlaytest runs playtest.yaml, or the file go tool game playtest names, through the room.
+// TestPlaytest runs the file go tool game playtest names, or under go test playtest.quick.yaml, the file that gates every change, so the tests finish within go test's limit.
 func TestPlaytest(t *testing.T) {
 	t.Parallel()
 	path := os.Getenv(playtest.EnvConfig)
 	if path == "" {
-		path = skilledPath
+		path = quickPath
 	}
 	cfg, err := playtest.LoadConfigFile(path)
 	if err != nil {
 		t.Skipf("%s is not readable here: %v", path, err)
 	}
-	playtest.RunTest(t, skilledPath, SimFor(cfg))
+	playtest.RunTest(t, quickPath, SimFor(cfg))
 }
 
 // load reads a playtest file and trims it to count runs, skipping the test where the file is not readable.
