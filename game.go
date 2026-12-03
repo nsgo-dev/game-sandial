@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"os"
 	"time"
 
@@ -78,21 +77,15 @@ type app struct {
 	settings      settings
 	settingsStore *save.SettingsStore[settings]
 	video         *screen.Video
-	// shake is how strongly the screen shakes, and shakeAge counts the steps since it began.
-	shake    float32
-	shakeAge int
-	scope    *core.Scope
+	// fx shows how hits land; hold counts the steps a heavy hit holds the world beyond the run's own hit stop, and holdIn the presses made meanwhile, which reach the run once it ends.
+	fx     *feedback
+	hold   int
+	holdIn sim.Input
+	scope  *core.Scope
 }
 
 // deathWait is how many steps the hero's death shows before the camp opens.
 const deathWait = 3 * sim.StepRate / 2
-
-// shakeSteps is how many steps a shake of the screen lasts, and shakeHurt and shakeBreak how far, in game points, a hit taken and something shattered shake it at full strength.
-const (
-	shakeLength = sim.StepRate / 4
-	shakeHurt   = 14
-	shakeBreak  = 8
-)
 
 // endingWait is how many steps the ending shows before a press opens the camp screen.
 const endingWait = 2 * sim.StepRate
@@ -139,6 +132,7 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		panic(err)
 	}
 	a.zone = newZoneAnim(zones)
+	a.fx = newFeedback(&a.content.Feedback)
 	a.lowDevice = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
 	if screen.CanFullScreen(cx.Env()) {
 		w, h := Project.WindowSize()
@@ -209,6 +203,8 @@ func (a *app) newRun(u sim.Unlocks) {
 	if a.zone != nil {
 		a.zone.reset()
 	}
+	a.fx.reset()
+	a.hold, a.holdIn = 0, sim.Input{}
 }
 
 // watch plays rec from its start, on the route of its seed, instead of the player's input.
@@ -234,9 +230,7 @@ func (a *app) update(dt time.Duration) {
 	held := a.actions.Pressed(ActionPause)
 	pause := held && !a.heldPause
 	a.heldPause = held
-	if a.shakeAge < shakeLength {
-		a.shakeAge++
-	}
+	a.fx.age()
 	if len(a.stack) > 0 {
 		a.stepMenu(in, held)
 		return
@@ -275,7 +269,14 @@ func (a *app) update(dt time.Duration) {
 		a.pause()
 		return
 	}
-	a.run.Step(in)
+	if a.hold > 0 {
+		a.hold--
+		a.holdIn = withPresses(a.holdIn, in)
+		return
+	}
+	a.run.Step(withPresses(in, a.holdIn))
+	a.holdIn = sim.Input{}
+	a.hold = a.fx.observe(a.run, float32(a.settings.Shake))
 	a.hero.step(a.run)
 	a.zone.step(a.run)
 	a.keep()
@@ -284,10 +285,6 @@ func (a *app) update(dt time.Duration) {
 		switch e.Kind {
 		case sim.EventEnter:
 			a.cleared++
-		case sim.EventHurt:
-			a.shakeScreen(shakeHurt)
-		case sim.EventShatter, sim.EventShieldBreak:
-			a.shakeScreen(shakeBreak)
 		}
 	}
 	switch a.run.State() {
@@ -311,30 +308,23 @@ func (a *app) playing() bool {
 	return len(a.stack) == 0 && a.camp == nil && !a.endingOn && a.dying == 0 && a.playback == nil && a.run.State() == sim.Playing
 }
 
-// shakeScreen starts a shake of strength in game points, scaled by the settings, unless a stronger one is still going.
-func (a *app) shakeScreen(strength float32) {
-	s := strength * float32(a.settings.Shake)
-	if a.shakeAge < shakeLength && a.shake*float32(shakeLength-a.shakeAge)/shakeLength > s {
-		return
-	}
-	a.shake, a.shakeAge = s, 0
-}
-
-// shakeOffset returns how far the shake moves the world this step, fading as it runs out.
-func (a *app) shakeOffset() (x, y float32) {
-	if a.shakeAge >= shakeLength || a.shake == 0 {
-		return 0, 0
-	}
-	fade := a.shake * float32(shakeLength-a.shakeAge) / shakeLength
-	t := float64(a.shakeAge)
-	return fade * float32(math.Sin(t*2.3)), fade * float32(math.Cos(t*3.1))
+// withPresses returns in with the buttons of held pressed too, so a press made while a heavy hit held the world still reaches the run.
+func withPresses(in, held sim.Input) sim.Input {
+	in.Jump, in.Attack = in.Jump || held.Jump, in.Attack || held.Attack
+	in.Dodge, in.Skill = in.Dodge || held.Dodge, in.Skill || held.Skill
+	return in
 }
 
 // replayStep steps the watched run by its recorded input and, once it ends or the recording runs out, holds the end on screen and plays it again.
 func (a *app) replayStep() {
 	if a.run.State() == sim.Playing && !a.playback.Done() {
+		if a.hold > 0 {
+			a.hold--
+			return
+		}
 		a.playback.Step()
 		a.run.Step(sim.ReadInput(a.playback))
+		a.hold = a.fx.observe(a.run, float32(a.settings.Shake))
 		a.hero.step(a.run)
 		a.zone.step(a.run)
 		return
@@ -423,7 +413,7 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 	d.Save()
 	defer d.Restore()
 	if !a.solid() {
-		sx, sy := a.shakeOffset()
+		sx, sy := a.fx.shakeOffset()
 		cfg := &a.content.Camera
 		if a.zoom == 0 {
 			a.zoom = camera.Zoom(cfg, float32(size.Width), float32(size.Height), false)
@@ -437,6 +427,12 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 		view := a.cam.View(a.run)
 		view.X, view.Y = view.X+sx, view.Y+sy
 		drawWorld(d, a.run, view, a.zoom, a.palettes.gradeOfRun(a.run), a.hero, a.zone)
+		d.Save()
+		d.Scale(a.zoom, a.zoom)
+		d.Translate(-view.X, -view.Y)
+		a.fx.drawWorld(d)
+		d.Restore()
+		a.fx.drawEdge(d, float32(size.Width), float32(size.Height))
 		d.Scale(a.uiK, a.uiK)
 		switch {
 		case a.camp != nil:

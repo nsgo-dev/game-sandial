@@ -1,0 +1,18 @@
+version: 1
+rows:
+  - shake: 250ms
+    hurtShake: 14
+    breakShake: 8
+    hitShake: 7
+    critShake: 4
+    heavyHitStop: 80ms
+    heavyHold: 60ms
+    numberLife: 700ms
+    numberRise: 56
+    critLife: 250ms
+    burstSparks: 14
+    burstSpeed: 420
+    burstLife: 450ms
+    sparks: 160
+    hurtFlash: 400ms
+    placeholder: true
