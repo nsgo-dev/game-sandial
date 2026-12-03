@@ -71,7 +71,8 @@ func TestTheAnimationTableMatchesTheZonesFrames(t *testing.T) {
 		}
 	}
 	for _, z := range c.Zones {
-		if art.scenes[z.ID] == nil {
+		// A zone of a kit alone keeps its enemies in placeholders until its own art is wired.
+		if s := art.scenes[z.ID]; s == nil || s.KitOnly {
 			continue
 		}
 		for _, id := range z.Enemies {
