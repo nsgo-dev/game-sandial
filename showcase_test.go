@@ -62,6 +62,8 @@ func TestScreenshotsOfABotPlayingShowcase(t *testing.T) {
 		cut.TotalSteps = at
 		cut.Events = slices.DeleteFunc(slices.Clone(rec.Events), func(e replay.StepEvent) bool { return e.Step >= at })
 		scope.Post(func() {
+			// The game opens on the title, which would hide the run.
+			game.stack = nil
 			game.watch(&cut)
 			for range at {
 				game.replayStep()
@@ -71,7 +73,10 @@ func TestScreenshotsOfABotPlayingShowcase(t *testing.T) {
 		tapp.Screenshot("showcase/" + shot)
 	}
 	// Then the run plays live for a while, counting the frames the loop draws.
-	scope.Post(func() { game.watch(rec) })
+	scope.Post(func() {
+		game.stack = nil
+		game.watch(rec)
+	})
 	tapp.Advance(2 * time.Second)
 	for range 6 {
 		from, start := game.frame.GetUntracked(), time.Now()
