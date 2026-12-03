@@ -687,8 +687,23 @@ var canyonShots = []struct {
 		})
 	}},
 	{"bridge", func(run *sim.Run, z *zoneAnim) bool {
-		return run.Room().Name == "Canyon city, gate square" && run.Location().ZoneSteps%600 == 0
+		h := run.Hero().Box
+		ts := float32(run.Room().TileSize)
+		c, r := int((h.X+h.W/2)/ts), int(h.Bottom()/ts)
+		rows := run.Room().Rows()
+		return run.Hero().Grounded && r < len(rows) && rows[r][c] == content.GlyphBridge
 	}},
+	{"dwellings", func(run *sim.Run, z *zoneAnim) bool {
+		return heroIn(run, "dwellings") && run.Location().ZoneSteps > 600 && run.Location().ZoneSteps%300 == 0
+	}},
+	{"waterworks", func(run *sim.Run, z *zoneAnim) bool {
+		return heroIn(run, "waterworks") && run.Location().ZoneSteps%300 == 0
+	}},
+	{"sub-biomes-blend", func(run *sim.Run, z *zoneAnim) bool {
+		k := biomeShare(run, "waterworks", run.Hero().Box.X-640, 1280)
+		return k > 0.4 && k < 0.6
+	}},
+	{"breakable-broken", func(run *sim.Run, z *zoneAnim) bool { return z.decor != nil && slices.Contains(z.decor.broken, true) }},
 	{"city-defense-mech-windup", enemyIn("city_defense_mech", sim.EnemyWindup, 30)},
 	{"city-defense-mech-attack", enemyIn("city_defense_mech", sim.EnemyAttack, 8)},
 	{"canyon-vulture-windup", enemyIn("canyon_vulture", sim.EnemyWindup, 20)},
@@ -839,5 +854,59 @@ func screenshotZone(t *testing.T, zone string, shots []struct {
 	}
 	if len(missed) > 0 {
 		t.Logf("the bot's run never shows %v", missed)
+	}
+}
+
+// canyonLevel returns a run standing in the canyon city's level: the route cut to start there, walked out of the starting place.
+func canyonLevel(t *testing.T) *sim.Run {
+	t.Helper()
+	c := *content.Default()
+	c.Zones = slices.Clone(c.Zones[2:])
+	run, err := sim.Start(&c, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := 0
+	for range 60 * sim.StepRate {
+		if run.Level() != nil {
+			return run
+		}
+		in := sim.Input{MoveX: 1, Jump: held > 0}
+		if held--; held < -20 && run.Hero().Grounded && wallAhead(run) {
+			held = 18
+		}
+		run.Step(in)
+	}
+	t.Fatalf("the hero never reached the canyon's level, at %+v", run.Location())
+	return nil
+}
+
+func TestTheCanyonLevelIsDressedByTheSubBiomeOfEachStretch(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := canyonLevel(t)
+	s := art.scenes[canyonZone]
+	if s == nil || s.Decor == nil {
+		t.Fatal("the canyon city has no decoration kit")
+	}
+	lv := run.Level()
+	layout := layoutDecor(s.Decor, s, lv, float32(run.Room().TileSize), run.Content().Camera.Width)
+	seen := map[string]int{}
+	for _, p := range layout.pieces {
+		if p.piece.Kind == kindLandmarks || p.piece.Kind == kindForeground {
+			continue
+		}
+		b := biomeAt(lv, int(p.x/60), int(p.y/60)-1)
+		if p.piece.Biome != "" && p.piece.Biome != b {
+			t.Errorf("%s of %s stands in the %s stretch", p.piece.Name, p.piece.Biome, b)
+		}
+		seen[b+"/"+p.piece.Kind]++
+	}
+	for _, b := range []string{"dwellings", "waterworks"} {
+		if seen[b+"/"+kindProps] == 0 || seen[b+"/"+kindBreakables] == 0 {
+			t.Errorf("the %s stretch stands %v, want props and breakables", b, seen)
+		}
 	}
 }

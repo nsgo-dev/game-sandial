@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "aqueduct-pier.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 406,
+        "h": 628
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 406,
+        "h": 628
+      },
+      "sourceSize": {
+        "w": 410,
+        "h": 632
+      }
+    },
+    "banners.png": {
+      "frame": {
+        "x": 399,
+        "y": 633,
+        "w": 429,
+        "h": 347
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 429,
+        "h": 347
+      },
+      "sourceSize": {
+        "w": 433,
+        "h": 351
+      }
+    },
+    "rock-edge.png": {
+      "frame": {
+        "x": 1,
+        "y": 633,
+        "w": 394,
+        "h": 628
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 394,
+        "h": 628
+      },
+      "sourceSize": {
+        "w": 398,
+        "h": 632
+      }
+    },
+    "waterwheel.png": {
+      "frame": {
+        "x": 1,
+        "y": 1265,
+        "w": 528,
+        "h": 314
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 528,
+        "h": 314
+      },
+      "sourceSize": {
+        "w": 532,
+        "h": 318
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-decor-foreground-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 829,
+      "h": 1580
+    },
+    "scale": "1"
+  }
+}

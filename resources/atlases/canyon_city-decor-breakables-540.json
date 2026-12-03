@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "barrel-broken.png": {
+      "frame": {
+        "x": 97,
+        "y": 1,
+        "w": 38,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 17
+      },
+      "sourceSize": {
+        "w": 39,
+        "h": 18
+      }
+    },
+    "barrel.png": {
+      "frame": {
+        "x": 97,
+        "y": 22,
+        "w": 29,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 29,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 29,
+        "h": 35
+      }
+    },
+    "crates-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 48,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 48,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 23
+      }
+    },
+    "crates.png": {
+      "frame": {
+        "x": 53,
+        "y": 1,
+        "w": 40,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 42
+      }
+    },
+    "jar-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 27,
+        "w": 39,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 39,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 41,
+        "h": 22
+      }
+    },
+    "jar.png": {
+      "frame": {
+        "x": 139,
+        "y": 1,
+        "w": 30,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 30,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 30,
+        "h": 38
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-decor-breakables-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 170,
+      "h": 58
+    },
+    "scale": "1"
+  }
+}

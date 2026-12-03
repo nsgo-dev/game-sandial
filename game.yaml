@@ -596,6 +596,132 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: canyon_city-decor-tiles-4k
+      in: art/zones/canyon_city/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-tiles-1080
+      in: art/tiers/1080/canyon_city/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-tiles-540
+      in: art/tiers/540/canyon_city/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-scene-4k
+      in: art/zones/canyon_city/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-scene-1080
+      in: art/tiers/1080/canyon_city/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-scene-540
+      in: art/tiers/540/canyon_city/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-props-4k
+      in: art/zones/canyon_city/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-props-1080
+      in: art/tiers/1080/canyon_city/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-props-540
+      in: art/tiers/540/canyon_city/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-breakables-4k
+      in: art/zones/canyon_city/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-breakables-1080
+      in: art/tiers/1080/canyon_city/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-breakables-540
+      in: art/tiers/540/canyon_city/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: canyon_city-decor-foreground-4k
+      in: art/zones/canyon_city/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-foreground-1080
+      in: art/tiers/1080/canyon_city/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-foreground-540
+      in: art/tiers/540/canyon_city/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-landmarks-4k
+      in: art/zones/canyon_city/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-landmarks-1080
+      in: art/tiers/1080/canyon_city/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: canyon_city-decor-landmarks-540
+      in: art/tiers/540/canyon_city/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
     - name: hub-tiles-4k
       in: art/hub/tiles
       out: resources/atlases

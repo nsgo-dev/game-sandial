@@ -566,7 +566,8 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 	var target *track
 	for i := range b.tracks {
 		t := &b.tracks[i]
-		if !t.enemy || t.view.Hidden || t.view.Aloft || b.step < t.ignoreUntil {
+		// What flies comes to the hero, but not asleep: the bot goes on and wakes it.
+		if !t.enemy || t.view.Hidden || t.view.Aloft || t.view.Asleep && flies(t.view) || b.step < t.ignoreUntil {
 			continue
 		}
 		// What flies higher than a jump carries the strike, or an up shot flies, waits until it comes down.

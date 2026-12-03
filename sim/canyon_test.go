@@ -3,6 +3,7 @@ package sim
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/oneo-me/game-test-02/content"
@@ -231,27 +232,58 @@ func TestTheCanyonCityEndsInTheFloodgatesArena(t *testing.T) {
 	}
 }
 
-func TestZoneThreeHasTwoShopsAndAnEliteRoom(t *testing.T) {
-	route, err := Route(content.Default(), 3)
-	if err != nil {
-		t.Fatal(err)
+func TestZoneThreeIsALevelThatClimbsThroughTwoSubBiomes(t *testing.T) {
+	c := content.Default()
+	const zone = 2
+	if c.Zones[zone].ID != "canyon_city" || !c.Zones[zone].Level() {
+		t.Fatalf("zone 3 is %s, built as a level %v; want the canyon city as a level", c.Zones[zone].ID, c.Zones[zone].Level())
 	}
-	shops, elites := 0, 0
-	for _, s := range route {
-		if s.Zone != 2 {
-			continue
-		}
-		switch s.Kind {
-		case RoomShop:
-			shops++
-		case RoomElite:
-			elites++
-			if !slices.ContainsFunc(s.Encounter.Waves()[len(s.Encounter.Waves())-1], func(id string) bool { return id == "city_guard_captain" }) {
-				t.Fatalf("the canyon's elite room sends %v, want the guard captain", s.Encounter.Waves())
+	looks := map[string]bool{}
+	for seed := range uint64(60) {
+		lv := zoneLevel(t, c, seed, zone, false)
+		shops, elites := 0, 0
+		for _, p := range lv.Places {
+			if p.Kind == PlaceShop {
+				shops++
 			}
 		}
+		for _, g := range lv.Groups {
+			if g.Elite {
+				elites++
+				if !slices.Contains(g.Enemies, "city_guard_captain") {
+					t.Fatalf("seed %d: the canyon's elite group sends %v, want the guard captain", seed, g.Enemies)
+				}
+			}
+		}
+		if shops != 2 || elites != 1 {
+			t.Fatalf("seed %d: the canyon city has %d shops and %d elite groups, want 2 and 1", seed, shops, elites)
+		}
+		if len(lv.Room.Shafts()) == 0 && !strings.ContainsRune(lv.Room.Tiles, content.GlyphBridge) {
+			t.Fatalf("seed %d: the canyon city's level has neither a basket nor a rope bridge", seed)
+		}
+		// The segments run through one sub-biome, then the other, each chunk of its stretch's sub-biome or of either.
+		var order []string
+		for _, s := range lv.Segments {
+			if s.Biome == "" {
+				t.Fatalf("seed %d: segment %s stands in no sub-biome", seed, s.Chunk)
+			}
+			if b := c.Chunks[s.Chunk].Biome; b != "" && b != s.Biome {
+				t.Fatalf("seed %d: chunk %s of %s stands in the %s stretch", seed, s.Chunk, b, s.Biome)
+			}
+			if s.Kind != content.ChunkBranch && (len(order) == 0 || order[len(order)-1] != s.Biome) {
+				order = append(order, s.Biome)
+			}
+		}
+		if len(order) != 2 {
+			t.Fatalf("seed %d: the main path runs through sub-biomes %v, want two stretches", seed, order)
+		}
+		looks[strings.Join(order, ",")] = true
 	}
-	if shops != 2 || elites != 1 {
-		t.Fatalf("the canyon city has %d shops and %d elite rooms, want 2 and 1", shops, elites)
+	if len(looks) != 2 {
+		t.Fatalf("the canyon's levels open in %v, want either sub-biome first", looks)
+	}
+	a, b := zoneLevel(t, c, 1, zone, false), zoneLevel(t, c, 2, zone, false)
+	if a.Key() == b.Key() {
+		t.Fatal("two seeds join the same canyon level")
 	}
 }

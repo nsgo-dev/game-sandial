@@ -248,6 +248,20 @@ func (c *Content) LessonChunk(lesson string) string {
 	return ""
 }
 
+// wallReach returns how many tiles from a group's spot along its row the wall a wall worm of zone z lives in may stand, its reach less the spread of a group about its spot, and how many tiles thick the wall must be to hide it, or 0 when none of the zone's enemies lives in a wall.
+func (c *Content) wallReach(z *Zone) (reach, thick int) {
+	t := c.Room.TileSize
+	for _, id := range z.Enemies {
+		if e := c.Enemy(id); e != nil && e.Behavior == BehaviorWall {
+			reach, thick = max(reach, e.Reach/t-groupSpread), max(thick, (e.Width+t-1)/t)
+		}
+	}
+	return reach, thick
+}
+
+// groupSpread is how many tiles to either side of its spot a group of a level spreads its members.
+const groupSpread = 4
+
 // chunkFile names chunk name's file for errors.
 func chunkFile(name string) string { return dataPath(ChunksDir + "/" + name + ".yaml") }
 
@@ -274,6 +288,32 @@ func (c *Content) checkChunks(l *loader, zones map[string]int) error {
 		}
 		if (ch.Kind == ChunkPath || ch.Kind == ChunkFork) && (!strings.ContainsRune(ch.Tiles, GlyphGroup) || !strings.ContainsRune(ch.Tiles, GlyphPlace)) {
 			return bad("tiles", "mark at least one group (g) and one place (o) in the segment", "a %s chunk without a group or a place, which leaves the level short of them", ch.Kind)
+		}
+		if reach, thick := c.wallReach(&c.Zones[i]); reach > 0 {
+			// A worm of the group lives in the wall nearest it along its row, which must stand near enough for it to burst out at the hero and be thick enough to hide it.
+			rows := ch.Rows()
+			for y, row := range rows {
+				for x := 0; x < len(row); x++ {
+					if row[x] != GlyphGroup {
+						continue
+					}
+					near := false
+					for d := 1; d <= reach && !near; d++ {
+						for _, dir := range []int{-1, 1} {
+							n := 0
+							for cx := x + dir*d; cx >= 0 && cx < len(row) && solidGlyph(row[cx]); cx += dir {
+								n++
+							}
+							if n >= thick || n > 0 && (x+dir*(d+n) < 0 || x+dir*(d+n) >= len(row)) {
+								near = true
+							}
+						}
+					}
+					if !near {
+						return bad("tiles", "stand the group by a wall, or raise a wall within reach of it", "the group at row %d column %d has no wall %d tiles thick within %d tiles along its row for the zone's wall worms to live in", y, x, thick, reach)
+					}
+				}
+			}
 		}
 	}
 	for i := range c.Zones {
@@ -318,6 +358,7 @@ func (c *Content) checkChunks(l *loader, zones map[string]int) error {
 			return l.locate(ZonesFile, i, cellf("segments", "raise segments above branches plus two", "%d segments hold no path besides the %d forks of %d branches and one more a relic may open", z.Segments, forks, z.Branches))
 		}
 		var mainH, branchH int
+		socketRow := -1
 		var forks, branches []string
 		for _, name := range slices.Sorted(maps.Keys(c.Chunks)) {
 			ch := c.Chunks[name]
@@ -335,6 +376,25 @@ func (c *Content) checkChunks(l *loader, zones map[string]int) error {
 			if *want == 0 {
 				*want = h
 			}
+			if ch.Main() {
+				// The main path's chunks join side by side, so each walks in and out on the zone's one socket row.
+				for _, sk := range []struct {
+					field string
+					row   int
+					has   bool
+				}{{"entry", ch.Entry, ch.Kind != ChunkEntrance}, {"exit", ch.Exit, ch.Kind != ChunkDoor}} {
+					if !sk.has {
+						continue
+					}
+					if socketRow < 0 {
+						socketRow = sk.row
+					}
+					if sk.row != socketRow {
+						return &loaderr.Error{File: chunkFile(name), Field: sk.field, Problem: fmt.Sprintf("%s row %d differs from row %d of the zone's other main path chunks", sk.field, sk.row, socketRow), Fix: "join every main path chunk of a zone on one row"}
+					}
+				}
+			}
+
 			if h != *want {
 				return &loaderr.Error{File: chunkFile(name), Field: "tiles", Problem: fmt.Sprintf("%d rows tall, unlike the %d of the zone's other %s chunks", h, *want, map[bool]string{true: "main path", false: "branch"}[ch.Main()]), Fix: "make every chunk of the main path one height, and every branch one height"}
 			}

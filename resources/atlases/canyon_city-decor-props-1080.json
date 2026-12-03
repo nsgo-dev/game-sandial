@@ -1,0 +1,175 @@
+{
+  "frames": {
+    "bollard.png": {
+      "frame": {
+        "x": 57,
+        "y": 177,
+        "w": 34,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 34,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 38,
+        "h": 56
+      }
+    },
+    "cactus-pot.png": {
+      "frame": {
+        "x": 1,
+        "y": 244,
+        "w": 37,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 37,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 39,
+        "h": 65
+      }
+    },
+    "fruit-basket.png": {
+      "frame": {
+        "x": 61,
+        "y": 110,
+        "w": 49,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 2,
+        "w": 49,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 39
+      }
+    },
+    "lantern-post.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 71,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 71,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 107
+      }
+    },
+    "rope-hook.png": {
+      "frame": {
+        "x": 1,
+        "y": 310,
+        "w": 57,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 57,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 61,
+        "h": 46
+      }
+    },
+    "spout.png": {
+      "frame": {
+        "x": 1,
+        "y": 110,
+        "w": 56,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 56,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 65
+      }
+    },
+    "valve-wheel.png": {
+      "frame": {
+        "x": 1,
+        "y": 177,
+        "w": 52,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 52,
+        "h": 63
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 65
+      }
+    },
+    "water-jar.png": {
+      "frame": {
+        "x": 42,
+        "y": 244,
+        "w": 49,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 49,
+        "h": 53
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 55
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "canyon_city-decor-props-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 111,
+      "h": 353
+    },
+    "scale": "1"
+  }
+}

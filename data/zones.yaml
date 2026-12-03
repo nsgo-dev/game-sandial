@@ -55,6 +55,11 @@ rows:
     elites: [city_guard_captain]
     boss: floodgate
     bossHint: 闸门从两侧合拢时跳到上层；被砸中的平台会塌，别站太久。
+    segments: 14
+    groups: 8
+    altars: 3
+    timedDoor: 3m30s
+    sight: 600
   - id: rust_forest
     name: 锈林
     combatRooms: 4
