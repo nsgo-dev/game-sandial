@@ -2,6 +2,7 @@ package sim
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/oneo-me/game-test-02/content"
@@ -199,30 +200,6 @@ func TestTheReachCheckClimbsWreckTreesAndPassesVines(t *testing.T) {
 }
 
 func TestZoneFourEndsInAnOpenPlaceholderForTheCanopy(t *testing.T) {
-	route, err := Route(content.Default(), 3)
-	if err != nil {
-		t.Fatal(err)
-	}
-	combats, elites, shops := 0, 0, 0
-	for _, s := range route {
-		if s.Zone != 3 {
-			continue
-		}
-		switch s.Kind {
-		case RoomCombat:
-			combats++
-		case RoomShop:
-			shops++
-		case RoomElite:
-			elites++
-			if !slices.Contains(s.Encounter.Waves()[len(s.Encounter.Waves())-1], "brood_mother") {
-				t.Fatalf("the rust forest's elite room sends %v, want the brood mother", s.Encounter.Waves())
-			}
-		}
-	}
-	if combats != 4 || elites != 1 || shops != 1 {
-		t.Fatalf("the rust forest has %d combat, %d elite and %d shop rooms, want 4, 1 and 1", combats, elites, shops)
-	}
 	r := advanceTo(t, 6, 3, RoomBoss)
 	if boss, ok := r.Boss(); !ok || boss.ID != "canopy" || r.ExitOpen() {
 		t.Fatalf("the rust forest boss room has boss %+v (%v) and exit open %v; want the canopy behind a closed exit", boss, ok, r.ExitOpen())
@@ -231,6 +208,69 @@ func TestZoneFourEndsInAnOpenPlaceholderForTheCanopy(t *testing.T) {
 	leaveBoss(t, r)
 	if r.State() != Playing || r.Zone().ID != "center" {
 		t.Fatalf("leaving the rust forest's boss room left the run %v in %s, want it playing on in the continent center", r.State(), r.Zone().ID)
+	}
+}
+
+func TestZoneFourIsALevelOfWreckTreesAndAmbushesThroughTwoSubBiomes(t *testing.T) {
+	c := content.Default()
+	const zone = 3
+	if c.Zones[zone].ID != "rust_forest" || !c.Zones[zone].Level() {
+		t.Fatalf("zone 4 is %s, built as a level %v; want the rust forest as a level", c.Zones[zone].ID, c.Zones[zone].Level())
+	}
+	looks := map[string]bool{}
+	ambushes := 0
+	for seed := range uint64(60) {
+		lv := zoneLevel(t, c, seed, zone, false)
+		shops, elites, sides := 0, 0, 0
+		for _, p := range lv.Places {
+			switch {
+			case p.Kind == PlaceShop:
+				shops++
+			case p.Rank > 0 && p.Rank <= c.Zones[zone].Branches:
+				sides++
+			}
+		}
+		for _, g := range lv.Groups {
+			if g.Elite {
+				elites++
+				if !slices.Contains(g.Enemies, "brood_mother") {
+					t.Fatalf("seed %d: the forest's elite group sends %v, want the brood mother", seed, g.Enemies)
+				}
+			}
+			if slices.Contains(g.Enemies, "ambusher") {
+				ambushes++
+			}
+		}
+		if shops != 1 || elites != 1 || sides != 3 {
+			t.Fatalf("seed %d: the rust forest has %d shops, %d elite groups and %d side paths, want 1, 1 and 3", seed, shops, elites, sides)
+		}
+		if !strings.ContainsRune(lv.Room.Tiles, content.GlyphWreck) || !strings.ContainsRune(lv.Room.Tiles, content.GlyphVine) {
+			t.Fatalf("seed %d: the rust forest's level has no wreck trees or no vines", seed)
+		}
+		// The segments run through one sub-biome, then the other, each chunk of its stretch's sub-biome.
+		var order []string
+		for _, s := range lv.Segments {
+			if b := c.Chunks[s.Chunk].Biome; b == "" || b != s.Biome {
+				t.Fatalf("seed %d: chunk %s of %q stands in the %q stretch", seed, s.Chunk, b, s.Biome)
+			}
+			if s.Kind != content.ChunkBranch && (len(order) == 0 || order[len(order)-1] != s.Biome) {
+				order = append(order, s.Biome)
+			}
+		}
+		if len(order) != 2 {
+			t.Fatalf("seed %d: the main path runs through sub-biomes %v, want two stretches", seed, order)
+		}
+		looks[strings.Join(order, ",")] = true
+	}
+	if len(looks) != 2 {
+		t.Fatalf("the forest's levels open in %v, want either sub-biome first", looks)
+	}
+	if ambushes == 0 {
+		t.Fatal("no group of 60 forest levels lies in ambush, want ambushers among the groups")
+	}
+	a, b := zoneLevel(t, c, 1, zone, false), zoneLevel(t, c, 2, zone, false)
+	if a.Key() == b.Key() {
+		t.Fatal("two seeds join the same forest level")
 	}
 }
 

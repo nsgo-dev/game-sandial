@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1925,
+        "y": 1,
+        "w": 1920,
+        "h": 381
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 699,
+        "w": 1920,
+        "h": 381
+      },
+      "sourceSize": {
+        "w": 1920,
+        "h": 1080
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1920,
+        "h": 571
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 509,
+        "w": 1920,
+        "h": 571
+      },
+      "sourceSize": {
+        "w": 1920,
+        "h": 1080
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1925,
+        "y": 386,
+        "w": 1529,
+        "h": 133
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 204,
+        "y": 947,
+        "w": 1529,
+        "h": 133
+      },
+      "sourceSize": {
+        "w": 1920,
+        "h": 1080
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-decor-scene-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3846,
+      "h": 573
+    },
+    "scale": "1"
+  }
+}

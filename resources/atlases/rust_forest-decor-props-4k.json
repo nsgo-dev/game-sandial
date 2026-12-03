@@ -1,0 +1,175 @@
+{
+  "frames": {
+    "bolts.png": {
+      "frame": {
+        "x": 502,
+        "y": 112,
+        "w": 90,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 90,
+        "h": 59
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 63
+      }
+    },
+    "fern.png": {
+      "frame": {
+        "x": 782,
+        "y": 1,
+        "w": 128,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 128,
+        "h": 91
+      },
+      "sourceSize": {
+        "w": 132,
+        "h": 95
+      }
+    },
+    "gear.png": {
+      "frame": {
+        "x": 642,
+        "y": 1,
+        "w": 136,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 136,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 94
+      }
+    },
+    "mushrooms.png": {
+      "frame": {
+        "x": 642,
+        "y": 95,
+        "w": 104,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 104,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 110
+      }
+    },
+    "robot-head.png": {
+      "frame": {
+        "x": 502,
+        "y": 1,
+        "w": 136,
+        "h": 107
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 136,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 111
+      }
+    },
+    "root-pipe.png": {
+      "frame": {
+        "x": 174,
+        "y": 1,
+        "w": 174,
+        "h": 146
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 174,
+        "h": 146
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 150
+      }
+    },
+    "toadstool.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 169,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 169,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 173,
+        "h": 178
+      }
+    },
+    "valve.png": {
+      "frame": {
+        "x": 352,
+        "y": 1,
+        "w": 146,
+        "h": 131
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 146,
+        "h": 131
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 135
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-decor-props-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 911,
+      "h": 202
+    },
+    "scale": "1"
+  }
+}

@@ -195,6 +195,11 @@ func drawScenery(d *core.Drawing, run *sim.Run, view physics.Box, zone *zoneAnim
 	if zone.drawBackdrop(d, run, camX, camY, vw, vh) {
 		return
 	}
+	drawPlaceholderBackdrop(d, run, camX, camY, vw, vh)
+}
+
+// drawPlaceholderBackdrop draws the code-drawn sky and dunes behind the play.
+func drawPlaceholderBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
 	// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
 	rh := run.Horizon()

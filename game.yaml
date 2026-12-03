@@ -722,6 +722,132 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: rust_forest-decor-tiles-4k
+      in: art/zones/rust_forest/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-tiles-1080
+      in: art/tiers/1080/rust_forest/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-tiles-540
+      in: art/tiers/540/rust_forest/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-scene-4k
+      in: art/zones/rust_forest/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-scene-1080
+      in: art/tiers/1080/rust_forest/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-scene-540
+      in: art/tiers/540/rust_forest/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-props-4k
+      in: art/zones/rust_forest/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-props-1080
+      in: art/tiers/1080/rust_forest/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-props-540
+      in: art/tiers/540/rust_forest/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-breakables-4k
+      in: art/zones/rust_forest/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-breakables-1080
+      in: art/tiers/1080/rust_forest/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-breakables-540
+      in: art/tiers/540/rust_forest/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: rust_forest-decor-foreground-4k
+      in: art/zones/rust_forest/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-foreground-1080
+      in: art/tiers/1080/rust_forest/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-foreground-540
+      in: art/tiers/540/rust_forest/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-landmarks-4k
+      in: art/zones/rust_forest/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-landmarks-1080
+      in: art/tiers/1080/rust_forest/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: rust_forest-decor-landmarks-540
+      in: art/tiers/540/rust_forest/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
     - name: hub-tiles-4k
       in: art/hub/tiles
       out: resources/atlases

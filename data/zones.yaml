@@ -75,6 +75,11 @@ rows:
     elites: [brood_mother]
     boss: canopy
     bossHint: 留意地面的阴影，根刺会从那里刺出；拆分后先打掉两只枝爪。
+    segments: 13
+    groups: 11
+    altars: 3
+    timedDoor: 3m30s
+    sight: 600
   - id: center
     name: 大陆中心
     combatRooms: 3
