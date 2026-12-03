@@ -92,9 +92,19 @@ type Content struct {
 	baseEnemies int
 }
 
-// Load reads and checks the tables in fsys. Every error names the file, and the line and field where the file has one.
+// Load reads and checks the tables in fsys, all but whether the hero can get around every room and chunk, which Check adds. Every error names the file, and the line and field where the file has one.
 func Load(fsys fs.FS) (*Content, error) {
-	l := &loader{fsys: fsys, files: map[string][]byte{}}
+	return load(fsys, false)
+}
+
+// Check is Load with the reach checks too: it refuses a room or chunk whose exit, spawn points, groups, places, dummies or enemies the hero cannot get to. Playing every move from every tile costs minutes of CPU, so the content tests run it once for every change instead of every load paying for it; the game and bots load the same embedded tables the tests passed.
+func Check(fsys fs.FS) error {
+	_, err := load(fsys, true)
+	return err
+}
+
+func load(fsys fs.FS, reach bool) (*Content, error) {
+	l := &loader{fsys: fsys, files: map[string][]byte{}, reach: reach}
 	var c Content
 	var err error
 	if b, err := l.read(RoomFile); err != nil {
@@ -286,6 +296,8 @@ func dataPath(name string) string { return "data/" + name }
 type loader struct {
 	fsys  fs.FS
 	files map[string][]byte
+	// reach is whether to run the reach checks, which Check asks for.
+	reach bool
 }
 
 func (l *loader) read(name string) ([]byte, error) {

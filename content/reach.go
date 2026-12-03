@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"runtime"
 	"slices"
 	"sync"
 	"time"
@@ -61,6 +62,11 @@ func (r *Room) reachGrid() *physics.Grid {
 		}
 	}
 	return g
+}
+
+// HalfTheCores is half the machine's cores, and at least one: the share the test binaries that play many rooms or runs at once bound themselves to with GOMAXPROCS, so a test run leaves the machine usable.
+func HalfTheCores() int {
+	return max(1, runtime.NumCPU()/2)
 }
 
 // reachMove is how a move the reach check tries leaves the tile it starts on.

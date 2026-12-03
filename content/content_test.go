@@ -35,6 +35,13 @@ func TestDefaultContentLoads(t *testing.T) {
 	}
 }
 
+// TestTheDefaultContentPassesTheReachChecks is where the reach checks Load leaves out refuse a room or chunk the hero cannot get around.
+func TestTheDefaultContentPassesTheReachChecks(t *testing.T) {
+	if err := Check(data.FS); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestTheCenterSendsEveryEarlierEnemyEnhanced checks design.md's continent center: the regular enemies of the earlier zones, each enhanced, with the time-stalled figure and the gatekeeper.
 func TestTheCenterSendsEveryEarlierEnemyEnhanced(t *testing.T) {
 	c := Default()
@@ -429,7 +436,6 @@ func TestLoadRefusesBadChunks(t *testing.T) {
 		{"a missing camp chunk", ChunksDir + "/coast_camp.yaml", "", "", "zone coast has no camp chunk"},
 		{"an enemy standing in a chunk", ChunksDir + "/coast_shore.yaml", "g", "f", "mark a group (g) instead"},
 		{"an entry with no floor to walk in on", ChunksDir + "/coast_shore.yaml", "entry: 15", "entry: 9", "entry row 9 has no room"},
-		{"a side path with no way back up", ChunksDir + "/coast_hollow.yaml", "=====", ".....", "cannot get back up to the exit"},
 		{"a tutorial chunk of no lesson", ChunksDir + "/coast_tutorial_skill.yaml", "lesson: skill", "lesson: swim", `no lesson "swim"`},
 		{"a lesson no chunk teaches", ChunksDir + "/coast_tutorial_skill.yaml", "", "", "0 tutorial chunks teach skill"},
 		{"a group with no wall for its worms", ChunksDir + "/canyon_aqueduct.yaml", "###..g", "##...g", "no wall 3 tiles thick"},
@@ -446,6 +452,18 @@ func TestLoadRefusesBadChunks(t *testing.T) {
 				t.Fatalf("Load = %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestCheckRefusesASidePathWithNoWayBackUp(t *testing.T) {
+	fsys := edited(t, ChunksDir+"/coast_hollow.yaml", "", "").(fstest.MapFS)
+	f := fsys[ChunksDir+"/coast_hollow.yaml"]
+	f.Data = bytes.ReplaceAll(f.Data, []byte("====="), []byte("....."))
+	if _, err := Load(fsys); err != nil {
+		t.Fatalf("Load = %v, want the reach checks left to Check", err)
+	}
+	if err := Check(fsys); err == nil || !strings.Contains(err.Error(), "cannot get back up to the exit") {
+		t.Fatalf("Check = %v, want the side path refused", err)
 	}
 }
 
@@ -573,7 +591,7 @@ func FuzzParseRoom(f *testing.F) {
 	})
 }
 
-func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
+func TestCheckRefusesASpawnPointOutOfReach(t *testing.T) {
 	for _, tc := range []struct {
 		name, file, old, new, wantFile string
 	}{
@@ -592,10 +610,13 @@ func TestLoadRefusesASpawnPointOutOfReach(t *testing.T) {
 					f.Data = bytes.Replace(f.Data, []byte(kv[0]), []byte(kv[1]), 1)
 				}
 			}
-			_, err := Load(fsys)
+			if _, err := Load(fsys); err != nil {
+				t.Fatalf("Load = %v, want the reach checks left to Check", err)
+			}
+			err := Check(fsys)
 			le, ok := loaderr.As(err)
 			if !ok || le.File != tc.wantFile || le.Field != "tiles" || le.Line == 0 || !strings.Contains(err.Error(), "cannot get to 'x'") {
-				t.Fatalf("Load = %v, want %s refused for a spawn point the hero cannot get to", err, tc.wantFile)
+				t.Fatalf("Check = %v, want %s refused for a spawn point the hero cannot get to", err, tc.wantFile)
 			}
 		})
 	}
