@@ -53,12 +53,11 @@ func (a *app) canQuit() bool {
 // openTitle shows the title over everything, reading the saved run afresh.
 func (a *app) openTitle() {
 	a.stack = nil
-	a.camp = nil
 	a.offerResume()
 	a.openScreen(&titleScreen{})
 }
 
-// leaveTitle continues the saved run, or starts afresh: a saved run given up is deleted and brings back what it had earned, and a player back for another run first spends earlier runs' memories at the camp.
+// leaveTitle continues the saved run, or starts afresh where Ilo wakes: a saved run given up is deleted and its results show first.
 func (a *app) leaveTitle(resume bool) {
 	a.closeScreen()
 	saved := a.saved
@@ -75,11 +74,7 @@ func (a *app) leaveTitle(resume bool) {
 		a.openScreen(a.bringBack(saved, outcomeGaveUp))
 		return
 	}
-	if a.profile.Runs > 0 {
-		a.camp = &camp{brought: -1}
-		return
-	}
-	a.newRun(a.profile.Unlocks(a.content))
+	a.goHome()
 }
 
 // pauseScreen holds the run still: resume, the settings, giving the run up, or back to the title, which a run continues later from the start of its room.
@@ -97,11 +92,17 @@ func (s *pauseScreen) page(a *app) page {
 	p.items = []item{
 		{label: tr("pause.resume"), act: func(int) { a.resume() }},
 		{label: tr("settings.title"), act: func(int) { a.openScreen(&settingsScreen{}) }},
-		{label: tr("pause.giveup"), act: func(int) {
-			a.openScreen(&confirmScreen{title: tr("pause.giveup.title"), line: tr("pause.giveup.line"), yes: tr("pause.giveup"), act: a.giveUp})
-		}},
-		{label: tr("pause.leave"), note: leave, act: func(int) { a.openTitle() }},
 	}
+	if inHub(run) {
+		// The starting place has nothing to give up, and leaving it keeps nothing to continue.
+		p.lines = []string{tr("pause.hub")}
+		leave = ""
+	} else {
+		p.items = append(p.items, item{label: tr("pause.giveup"), act: func(int) {
+			a.openScreen(&confirmScreen{title: tr("pause.giveup.title"), line: tr("pause.giveup.line"), yes: tr("pause.giveup"), act: a.giveUp})
+		}})
+	}
+	p.items = append(p.items, item{label: tr("pause.leave"), note: leave, act: func(int) { a.openTitle() }})
 	p.side = func(d *core.Drawing, r rect) { sideText(d, r, buildLines(run)) }
 	return p
 }
@@ -174,13 +175,12 @@ const (
 	outcomeGaveUp
 )
 
-// resultsScreen sums up a run that ended before the camp opens: how far it got and how long it took, what ended it, what it built, and what it brought back.
+// resultsScreen sums up a run that ended before Ilo wakes in the starting place: how far it got and how long it took, what ended it, what it built, and the memories it handed in, carried home or lost.
 type resultsScreen struct {
 	menuState
-	run      *sim.Run
-	outcome  int
-	memories int
-	granted  []*content.Unlock
+	run     *sim.Run
+	outcome int
+	granted []*content.Unlock
 	// echo is the echo tier the run's clear unlocked, or 0.
 	echo int
 }
@@ -197,17 +197,29 @@ func (s *resultsScreen) page(a *app) page {
 	if s.outcome == outcomeDied {
 		p.lines = append(p.lines, deathReview(a.content, run.KilledBy())...)
 	}
-	p.lines = append(p.lines, tr("results.memories", "count", s.memories))
+	p.lines = append(p.lines, memoryResults(run))
 	if names := grantedNames(s.granted, s.echo); len(names) > 0 {
 		p.lines = append(p.lines, tr("results.granted", "names", strings.Join(names, tr("list.sep"))))
 	}
 	p.items = []item{{label: tr("results.next"), pair: true, act: func(int) {
 		if s.age >= int(a.content.Economy.ChoiceDelay/sim.StepDuration) {
 			a.closeScreen()
+			a.goHome()
 		}
 	}}, {label: tr("codex.title"), pair: true, act: func(int) { a.openScreen(newCodex()) }}}
 	p.side = func(d *core.Drawing, r rect) { sideText(d, r, buildLines(run)) }
 	return p
+}
+
+// memoryResults says what became of the memories run earned: those handed in to the keeper on the way, and those a clear carries home or a loss lost.
+func memoryResults(run *sim.Run) string {
+	switch {
+	case run.State() == sim.Cleared:
+		return tr("results.memories.cleared", "handed", run.Handed(), "count", run.Memories())
+	case run.Lost() > 0:
+		return tr("results.memories.lost", "handed", run.Handed(), "count", run.Lost())
+	}
+	return tr("results.memories", "handed", run.Handed())
 }
 
 // deathReview returns the lines of a lost run's results that say what ended it, as Run.KilledBy gives it: the enemy or boss and its move, then a tip on how to avoid that move, wrapped to the menu's width.

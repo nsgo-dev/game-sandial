@@ -81,8 +81,8 @@ func TestStartingANewRunInsteadDeletesTheSaveAndKeepsWhatItBroughtBack(t *testin
 	app, a := launch(t, nsgotest.Storage(saved))
 	pick(app, 1)
 	res, ok := a.top().(*resultsScreen)
-	if !ok || res.outcome != outcomeGaveUp || a.camp == nil || a.saves.Exists(runSlot) {
-		t.Fatalf("after a new run, %T is open, the camp %v and the save kept: %v; want the results of the run given up, the camp and no save", a.top(), a.camp, a.saves.Exists(runSlot))
+	if !ok || res.outcome != outcomeGaveUp || a.saves.Exists(runSlot) {
+		t.Fatalf("after a new run, %T is open and the save kept: %v; want the results of the run given up and no save", a.top(), a.saves.Exists(runSlot))
 	}
 	if a.profile.Runs != 1 || !slices.Contains(a.profile.Milestones, "coast") {
 		t.Fatalf("the run given up left the profile at %+v, want it counted", a.profile)

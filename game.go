@@ -7,6 +7,7 @@ import (
 
 	"github.com/nsgo-dev/game"
 	"github.com/nsgo-dev/game/pkg/input"
+	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/quality"
 	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/save"
@@ -30,7 +31,7 @@ type app struct {
 	viewport screen.Viewport
 	env      *core.Env
 	viewSize core.Size
-	// cleared and died count the rooms left and the deaths since launch; a death or the end of the route opens the camp screen.
+	// cleared and died count the rooms left and the deaths since launch; a death or the end of the route leads back to the starting place.
 	cleared, died int
 	// seed is the seed of the next run.
 	seed  uint64
@@ -38,7 +39,7 @@ type app struct {
 	// playback plays a recorded run instead of the player's input, and ended counts the steps its end has been shown before it starts over.
 	playback *replay.Player
 	ended    int
-	// endingOn shows the ending after the run beat the sundial, ending counts the steps it has shown, and endHeld that a button was held on the last of them, so only a new press leaves it for the camp screen.
+	// endingOn shows the ending after the run beat the sundial, ending counts the steps it has shown, and endHeld that a button was held on the last of them, so only a new press leaves it for the results.
 	endingOn bool
 	ending   int
 	endHeld  bool
@@ -51,18 +52,20 @@ type app struct {
 	profiles      *save.Store
 	profileLocked bool
 	profileNote   string
-	// camp is the screen between runs while it is open; virtual is the game's size in points as last drawn, ui the interface's size in interface points and uiK the game points an interface point covers, which taps are placed in.
-	camp    *camp
+	// virtual is the game's size in points as last drawn, ui the interface's size in interface points and uiK the game points an interface point covers, which taps are placed in.
 	virtual core.Size
 	ui      core.Size
 	uiK     float32
-	// cam follows the hero, showing a view zoom canvas points to a game point.
+	// cam follows the hero, showing a view zoom canvas points to a game point; seen is the part of the world it showed last.
 	cam  *camera.Camera
 	zoom float32
+	seen physics.Box
+	// tapUp pushes the stick up for the next step, as a tap on a station's prompt acts at it.
+	tapUp bool
 	// codexRun and codexSeen are the run whose codex entries the profile last took and how many it had then.
 	codexRun  *sim.Run
 	codexSeen int
-	// hero plays Ilo's animations and zone the zones' art, dying counts the steps her death has shown before the camp opens, low says the art keeps to the lower tiers and lowDevice that the device is of the low quality preset.
+	// hero plays Ilo's animations and zone the zones' art, dying counts the steps her death has shown before the results open, low says the art keeps to the lower tiers and lowDevice that the device is of the low quality preset.
 	hero      *heroAnim
 	zone      *zoneAnim
 	dying     int
@@ -84,10 +87,10 @@ type app struct {
 	scope  *core.Scope
 }
 
-// deathWait is how many steps the hero's death shows before the camp opens.
+// deathWait is how many steps the hero's death shows before the results open.
 const deathWait = 3 * sim.StepRate / 2
 
-// endingWait is how many steps the ending shows before a press opens the camp screen.
+// endingWait is how many steps the ending shows before a press opens the results.
 const endingWait = 2 * sim.StepRate
 
 // ReplayEnv names a recording to watch instead of playing, such as a playtest run's playtest-recordings/run_001_seed_1.replay.yaml.
@@ -257,17 +260,19 @@ func (a *app) update(dt time.Duration) {
 		}
 		return
 	}
-	if a.camp != nil {
-		if pause {
-			a.openTitle()
-			return
-		}
-		a.stepCamp(in)
-		return
-	}
 	if pause {
 		a.pause()
 		return
+	}
+	if a.tapUp {
+		in.MoveY, a.tapUp = 1, false
+	}
+	if a.zone != nil {
+		a.zone.sleep.step(in)
+	}
+	if a.zone.sleeping() {
+		// Ilo sleeps or wakes, and the starting place goes on around her.
+		in = sim.Input{}
 	}
 	if a.hold > 0 {
 		a.hold--
@@ -285,6 +290,8 @@ func (a *app) update(dt time.Duration) {
 		switch e.Kind {
 		case sim.EventEnter:
 			a.cleared++
+		case sim.EventStation:
+			a.openStation(e.Target)
 		}
 	}
 	switch a.run.State() {
@@ -303,9 +310,9 @@ func (a *app) update(dt time.Duration) {
 	}
 }
 
-// playing reports whether a run is being played: no screen open over it, and neither the camp, the ending nor a recording showing.
+// playing reports whether a run is being played: no screen open over it, and neither the ending nor a recording showing.
 func (a *app) playing() bool {
-	return len(a.stack) == 0 && a.camp == nil && !a.endingOn && a.dying == 0 && a.playback == nil && a.run.State() == sim.Playing
+	return len(a.stack) == 0 && !a.endingOn && a.dying == 0 && a.playback == nil && a.run.State() == sim.Playing
 }
 
 // withPresses returns in with the buttons of held pressed too, so a press made while a heavy hit held the world still reaches the run.
@@ -426,6 +433,7 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 		a.cam.Follow(a.run)
 		view := a.cam.View(a.run)
 		view.X, view.Y = view.X+sx, view.Y+sy
+		a.seen = view
 		drawWorld(d, a.run, view, a.zoom, a.palettes.gradeOfRun(a.run), a.hero, a.zone)
 		d.Save()
 		d.Scale(a.zoom, a.zoom)
@@ -435,19 +443,18 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 		a.fx.drawEdge(d, float32(size.Width), float32(size.Height))
 		d.Scale(a.uiK, a.uiK)
 		switch {
-		case a.camp != nil:
-			// The camp is between runs, so the HUD of the run that ended stands down.
+		case top == nil && inHub(a.run):
+			a.drawHub(d, a.ui)
+		case inHub(a.run):
+			// The stations' screens hold the profile, not the run, so the run's bars stand down under them.
 		case top == nil:
 			drawHUD(d, a.run, a.ui, a.detail())
 		default:
 			// A screen over the run leaves the HUD's bars, without the notices, choices and shops it would cover.
 			drawBars(d, a.run, a.ui, a.detail())
 		}
-		switch {
-		case a.endingOn:
+		if a.endingOn {
 			drawEnding(d, a.ui)
-		case a.camp != nil && top == nil:
-			drawCamp(d, a, a.ui)
 		}
 		if p := a.playback; p != nil {
 			drawPlayback(d, a.ui, p.StepIndex(), p.TotalSteps())
@@ -470,7 +477,7 @@ func (a *app) solid() bool {
 	return false
 }
 
-// press acts on a tap or click on the canvas: the editor picks the control under it, and the menu screen or the camp acts on what is under it.
+// press acts on a tap or click on the canvas: the editor picks the control under it, the menu screen acts on what is under it, and a station's prompt acts at the station.
 func (a *app) press(ev core.PressEvent) {
 	if _, ok := a.top().(*touchEditor); ok {
 		if i := a.controlAt(ev.Position); i >= 0 {
@@ -486,7 +493,9 @@ func (a *app) press(ev core.PressEvent) {
 	switch {
 	case a.top() != nil:
 		a.tapMenu(pt)
-	case a.camp != nil && !a.endingOn:
-		a.tapCamp(pt)
+	case a.playing() && inHub(a.run):
+		if r, ok := a.stationPrompt(); ok && r.has(pt) {
+			a.tapUp = true
+		}
 	}
 }

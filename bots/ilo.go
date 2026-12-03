@@ -34,9 +34,10 @@ type Ilo struct {
 	jumpLeft, dodgeLock                        int
 	// airborne is that the hero has left the ground since the jump held began, so landing lets the button go for the next jump.
 	airborne bool
-	// build is how it picks relics, buildFocus or buildRandom; pick is the option it settled on for the choice on screen, or -1 before it has. pushed is that the stick was pushed on the last step, to step a cursor once per push.
+	// build is how it picks relics, buildFocus or buildRandom; pick is the option it settled on for the choice on screen, titled pickOf, or -1 before it has. pushed is that the stick was pushed on the last step, to step a cursor once per push.
 	build  string
 	pick   int
+	pickOf string
 	pushed bool
 	// keep is that it keeps the weapon its file sets out with, passing up every weapon offered.
 	keep bool
@@ -76,6 +77,9 @@ type Ilo struct {
 	// landY is the floor the planned jump under way lands on, or 0; airPress is that the bot jumps again in the air this step, and through that it drops through the one-way floor it stands on.
 	landY             float32
 	airPress, through bool
+	// handedAt is the tile of the memory keeper the bot last handed its memories to, and upHeld that it pushed up at the keeper on the last step.
+	handedAt physics.Box
+	upHeld   bool
 	// heading is the node the bot last headed for, headingLeft the fewest edges it has had left to it and headingAt the step it last got nearer.
 	heading                node
 	headingLeft, headingAt int
@@ -254,7 +258,10 @@ func (b *Ilo) Decide(step int, dt time.Duration, raw any, rng *random.Stream) pl
 	b.through = false
 	move, aim, jump, attack, skill = b.fight(obs)
 	through := b.through
-	if m, a, j, at, s, ok := b.practise(obs); ok {
+	if m, a, ok := b.handIn(obs); ok {
+		move, aim, jump, attack, skill = m, a, false, false, false
+		through = false
+	} else if m, a, j, at, s, ok := b.practise(obs); ok {
 		move, aim, jump, attack, skill = m, a, j, at, s
 		through = false
 	} else if m, j, ok := b.rise(obs); ok {
@@ -934,4 +941,29 @@ func toSteps(d, dt time.Duration) int {
 		return 0
 	}
 	return int(math.Round(d.Seconds() / dt.Seconds()))
+}
+
+// handIn walks to the memory keeper of a room that has one and pushes up at it once, handing in what the run carries and spending it before setting out, as a player who knows a death loses it would. It reports false once it has, or in a room without a keeper.
+func (b *Ilo) handIn(obs *Observation) (move, aim float32, ok bool) {
+	for _, s := range obs.Stations {
+		if s.Kind != sim.StationKeeper || s.Tile == b.handedAt {
+			continue
+		}
+		h := obs.Hero
+		if b.upHeld {
+			b.upHeld, b.handedAt = false, s.Tile
+			return 0, 0, true
+		}
+		if !overlaps(h.Box, s.Box) {
+			hx, _ := h.Box.Center()
+			sx, _ := s.Box.Center()
+			return float32(sign(sx - hx)), 0, true
+		}
+		if !h.Grounded {
+			return 0, 0, true
+		}
+		b.upHeld = true
+		return 0, 1, true
+	}
+	return 0, 0, false
 }

@@ -18,7 +18,7 @@ type Unlocks struct {
 	Weapon string   `json:"weapon,omitempty"`
 	// Echo is the echo tier the run plays at, 0 for standard.
 	Echo int `json:"echo,omitempty"`
-	// Tutorial opens the run, the player's first, with the tutorial rooms in place of the warm-up room.
+	// Tutorial opens the run, the player's first, with the tutorial rooms in place of the starting place.
 	Tutorial bool `json:"tutorial,omitempty"`
 }
 

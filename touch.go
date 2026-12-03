@@ -181,7 +181,7 @@ func placeTouch(l input.TouchLayout, size core.Size, safe core.Edges) []core.Bou
 	return out
 }
 
-// layTouch gives the touch controls the layout the player edited: none while a menu screen is open, and only pause at the camp, whose items take taps instead.
+// layTouch gives the touch controls the layout the player edited, or none while a menu screen is open.
 func (a *app) layTouch() {
 	if a.touch == nil {
 		return
@@ -190,8 +190,6 @@ func (a *app) layTouch() {
 	switch {
 	case len(a.stack) > 0:
 		l.Controls = nil
-	case a.camp != nil:
-		l.Controls = slices.DeleteFunc(l.Controls, func(c input.TouchControlSpec) bool { return c.Action != ActionPause })
 	}
 	if !reflect.DeepEqual(l, a.touch.Layout()) {
 		_ = a.touch.SetLayout(l)

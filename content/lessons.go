@@ -10,8 +10,8 @@ import (
 // LessonsFile holds the tutorial rooms a player's first run opens with, in the order it plays them.
 const LessonsFile = "lessons.yaml"
 
-// LayoutWarmup is the room every run after the first sets out from, whose exit stands by the start so the warm-up behind it can be skipped.
-const LayoutWarmup = "warmup"
+// LayoutHub is the starting place every run after the first sets out from: where Ilo wakes, with a station of each kind and open ground to practise on, its exit at the right.
+const LayoutHub = "hub"
 
 // The goals a lesson sets, each done by doing it once in its room.
 const (
@@ -54,7 +54,7 @@ func (s *Lesson) validate() error {
 	return nil
 }
 
-// checkLessons refuses a lesson played in a room data/rooms/ lacks, and a warm-up room without its layout.
+// checkLessons refuses a lesson played in a room data/rooms/ lacks, and a starting place without its layout or without exactly one station of each kind.
 func (c *Content) checkLessons(l *loader) error {
 	if _, err := index(l, LessonsFile, c.Lessons, (*Lesson).id); err != nil {
 		return err
@@ -64,8 +64,15 @@ func (c *Content) checkLessons(l *loader) error {
 			return l.locate(LessonsFile, i, cellf("layout", "add the room to data/rooms/ or name one there", "no room %q", c.Lessons[i].Layout))
 		}
 	}
-	if c.Layouts[LayoutWarmup] == nil {
-		return &loaderr.Error{File: dataPath(LayoutsDir + "/" + LayoutWarmup + ".yaml"), Problem: "missing", Expected: "the layout of the warm-up room", Fix: "add the room table"}
+	file := dataPath(LayoutsDir + "/" + LayoutHub + ".yaml")
+	hub := c.Layouts[LayoutHub]
+	if hub == nil {
+		return &loaderr.Error{File: file, Problem: "missing", Expected: "the layout of the starting place", Fix: "add the room table"}
+	}
+	for _, g := range StationGlyphs() {
+		if cols, _ := hub.FindAll(g); len(cols) != 1 {
+			return &loaderr.Error{File: file, Field: "tiles", Problem: fmt.Sprintf("%d stations %q", len(cols), g), Expected: "one of each station: K, F, G and H", Fix: "place the station once"}
+		}
 	}
 	return nil
 }

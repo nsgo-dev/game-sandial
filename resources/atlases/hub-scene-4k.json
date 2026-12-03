@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 3840,
+        "h": 1152
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1008,
+        "w": 3840,
+        "h": 1152
+      },
+      "sourceSize": {
+        "w": 3840,
+        "h": 2160
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 1,
+        "y": 1157,
+        "w": 3840,
+        "h": 930
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1230,
+        "w": 3840,
+        "h": 930
+      },
+      "sourceSize": {
+        "w": 3840,
+        "h": 2160
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1,
+        "y": 2091,
+        "w": 3840,
+        "h": 556
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1604,
+        "w": 3840,
+        "h": 556
+      },
+      "sourceSize": {
+        "w": 3840,
+        "h": 2160
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "hub-scene-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3842,
+      "h": 2648
+    },
+    "scale": "1"
+  }
+}

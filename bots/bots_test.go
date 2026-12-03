@@ -525,8 +525,8 @@ func TestTheUnlocksParamUnlocksEverything(t *testing.T) {
 // TestTheReportCountsTheRunsToUnlockEverything plays profiles up from fresh over a file's runs: every run reports the unlocks held, which never fall within a profile, and the run that holds them all reports how many runs it took, after which the next run starts a fresh profile.
 func TestTheReportCountsTheRunsToUnlockEverything(t *testing.T) {
 	t.Parallel()
-	// Enough runs for two profiles even when one takes a few runs past the 12 of the goal.
-	cfg, _ := load(t, allPath, 24)
+	// Enough runs for two profiles even when one takes several runs past the 12 of the goal, as deaths lose the memories not handed in.
+	cfg, _ := load(t, allPath, 40)
 	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -795,5 +795,39 @@ func TestTheWeaponParamSetsOutWithTheWeapon(t *testing.T) {
 				t.Errorf("%s: %s counts %v, want only %s", path, name, labels, id)
 			}
 		}
+	}
+}
+
+// TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost plays a few skilled runs: each pushes up at the keeper of the starting place once before setting out, a lost run reports the memories it carried as lost, and a clear loses none.
+func TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost(t *testing.T) {
+	t.Parallel()
+	cfg, _ := load(t, skilledPath, 6)
+	res, err := playtest.Run(cfg, SimFor(cfg), playtest.RunOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lost := 0
+	for _, r := range res.Report.Runs {
+		if n := r.Counters[CounterHandIns]; n != 1 {
+			t.Errorf("seed %d pushed up at the keeper %v times, want once", r.Seed, n)
+		}
+		got, earned := r.Counters[CounterMemoriesLost], r.Counters[CounterMemories]
+		switch r.Outcome {
+		case playtest.OutcomeFinished:
+			if got != 0 {
+				t.Errorf("seed %d cleared and lost %v memories", r.Seed, got)
+			}
+		default:
+			// Only what the memory page hands in at the end is kept.
+			if got > earned || got < earned-2 {
+				t.Errorf("seed %d %s earning %v memories and lost %v", r.Seed, r.Outcome, earned, got)
+			}
+			if got > 0 {
+				lost++
+			}
+		}
+	}
+	if lost == 0 {
+		t.Log("no run lost memories in this sample")
 	}
 }

@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "idle-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 695,
+        "w": 103,
+        "h": 226
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 4,
+        "w": 103,
+        "h": 226
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 230
+      }
+    },
+    "idle-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 233,
+        "w": 103,
+        "h": 227
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 3,
+        "w": 103,
+        "h": 227
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 230
+      }
+    },
+    "idle-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 103,
+        "h": 228
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 2,
+        "w": 103,
+        "h": 228
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 230
+      }
+    },
+    "idle-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 464,
+        "w": 103,
+        "h": 227
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 3,
+        "w": 103,
+        "h": 227
+      },
+      "sourceSize": {
+        "w": 103,
+        "h": 230
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "hub-keeper-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 105,
+      "h": 922
+    },
+    "scale": "1"
+  }
+}

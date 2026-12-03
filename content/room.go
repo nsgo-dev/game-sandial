@@ -52,7 +52,15 @@ const (
 	GlyphWreck = 'T'
 	// GlyphVine is a vine hanging in the air from the wreck trees, which the hero passes through.
 	GlyphVine = 'v'
+	// The station glyphs stand the places of the starting place the hero acts at: the memory keeper, the campfire with the codex, the sundial of the echo tiers and the pack of the start options.
+	GlyphKeeper  = 'K'
+	GlyphFire    = 'F'
+	GlyphSundial = 'G'
+	GlyphPack    = 'H'
 )
+
+// StationGlyphs returns the station glyphs in a fixed order.
+func StationGlyphs() []byte { return []byte{GlyphKeeper, GlyphFire, GlyphSundial, GlyphPack} }
 
 // Floor reports whether glyph g is ground something can stand on: ground, a ledge, salt crust, water, a rope bridge or a wreck tree.
 func Floor(g byte) bool {
@@ -76,8 +84,10 @@ func Floor(g byte) bool {
 //	T  a wreck tree (solid)           v  a hanging vine
 //	a  an ambusher, disguised as wreckage
 //	t  a time-stalled figure, still until struck
+//	K  the memory keeper              F  the campfire and its codex
+//	G  the sundial of echo tiers      H  the pack of start options
 //
-// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the enemies and the spawn points stand on ground, a ledge, crust, water, a bridge or a wreck tree. Each shaft is a rectangle.
+// Every row has the same width, a room has exactly one P and one E, and they, the dummies, the stations, the enemies and the spawn points stand on ground, a ledge, crust, water, a bridge or a wreck tree. Each shaft is a rectangle.
 type Room struct {
 	// Version is the schema version; it must be 1.
 	Version int `yaml:"version"`
@@ -201,7 +211,7 @@ func (r *Room) Validate() error {
 				if y+1 >= len(rows) || rows[y+1][x] != GlyphGround && rows[y+1][x] != GlyphPillar {
 					return fmt.Errorf("room: row %d column %d: %q stands on neither ground (#) nor another pillar tile", y, x, row[x])
 				}
-			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
+			case GlyphStart, GlyphExit, GlyphDummy, GlyphSparring, GlyphKeeper, GlyphFire, GlyphSundial, GlyphPack, GlyphSandFlea, GlyphRustCrab, GlyphScavengerBird, GlyphSandRay, GlyphSpawn, GlyphBoss,
 				GlyphSaltLizard, GlyphSurveyDrone, GlyphSaltPillar, GlyphMirrorShade, GlyphSaltShellBeast, GlyphAmbusher, GlyphStalled:
 				if y+1 >= len(rows) || !Floor(rows[y+1][x]) {
 					return fmt.Errorf("room: row %d column %d: %q has no ground (#), ledge (=), crust (_), water (~), bridge (-) or wreck tree (T) under it", y, x, row[x])

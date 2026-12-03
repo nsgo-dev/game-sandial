@@ -66,8 +66,10 @@ const (
 	TimerEliteFight = "elite_fight"
 	// CounterTutorial is 1 for a run that opened with the tutorial rooms and got through them, and 0 otherwise.
 	CounterTutorial = "tutorial_passed"
-	// CounterMemories counts the memories a run earned.
-	CounterMemories = "memories"
+	// CounterMemories counts the memories a run earned, CounterMemoriesLost those it carried when it died or timed out, and CounterHandIns its hand-ins at the memory keeper.
+	CounterMemories     = "memories"
+	CounterMemoriesLost = "memories_lost"
+	CounterHandIns      = "hand_ins"
 	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run.
 	CounterUnlocks = "unlocks"
 	// CounterCodex is how many codex entries the file's runs have filled in by the run, and CounterUntippedDeath 1 for a run lost to a move the death review has no tip for.
@@ -226,6 +228,8 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.ConfigureSeries(SeriesSideRooms, "Side rooms entered by type", "rooms", playtest.AggMean, nil)
 	metrics.Count(CounterWeaponChances, 0)
 	metrics.Count(CounterMemories, 0)
+	metrics.Count(CounterMemoriesLost, 0)
+	metrics.Count(CounterHandIns, 0)
 	metrics.Count(CounterTutorial, 0)
 	metrics.Count(CounterSideChest, 0)
 	metrics.Count(CounterSideEvent, 0)
@@ -270,6 +274,12 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		src.Step()
 		wasGrounded := run.Hero().Grounded
 		run.Step(sim.ReadInput(src))
+		for _, e := range run.Events() {
+			if e.Kind == sim.EventStation && e.Target == sim.StationKeeper {
+				metrics.Count(CounterHandIns, 1)
+				t.handIn()
+			}
+		}
 		if !started && run.Practising() {
 			if maxSteps > 0 && metrics.Step() == maxSteps-1 {
 				h := run.Hero()
@@ -422,6 +432,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		case sim.Dead:
 			end(false)
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
+			metrics.Count(CounterMemoriesLost, float64(run.Lost()))
 			t.record(run, judge)
 			recordTally(metrics, echoTally(run.Echo()), 0)
 			if z := run.Location().Zone; z == 1 || z == 2 {
@@ -445,6 +456,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			metrics.Event(EventStall, float64(x), float64(y), stall(run))
 			metrics.AddSeries(SeriesStallsByRoom, place(run.Location()), 1)
 			end(false)
+			metrics.Count(CounterMemoriesLost, float64(run.Lost()))
 			t.record(run, judge)
 			recordTally(metrics, echoTally(run.Echo()), 0)
 		}

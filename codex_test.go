@@ -115,46 +115,36 @@ func drawnPage(a *app, p page) []string {
 	return drawnText(d)
 }
 
-func TestTheCodexOpensFromTheCampAndResultsByKeysControllerAndTaps(t *testing.T) {
+func TestTheCodexOpensFromTheFireAndResultsByKeysControllerAndTaps(t *testing.T) {
 	app, a := startGame(t)
 	endOneRoomRun(t, app, a)
-	app.Advance(time.Second)
-	if a.echoTile() < 0 {
-		t.Fatal("the clear unlocked no echo tier")
-	}
-	// Up from the first tile reaches setting out, and left the echo tier, then the codex.
-	step(app, "KeyW")
-	step(app, "KeyA")
-	step(app, "KeyA")
-	if a.camp.cursor != a.codexTile() {
-		t.Fatalf("up and left twice moved the camp's cursor to %d, want the codex at %d", a.camp.cursor, a.codexTile())
-	}
-	step(app, "KeyJ")
+	wake(t, app, a)
+	// Up at the fire opens it.
+	openAt(t, app, a, sim.StationFire)
 	s, ok := a.top().(*codexScreen)
 	if !ok {
-		t.Fatalf("attack on the codex tile opened %T", a.top())
+		t.Fatalf("up at the fire opened %T", a.top())
 	}
 	step(app, "KeyD")
 	if s.sel != 1 {
 		t.Fatalf("right in the codex picked entry %d, want 1", s.sel)
 	}
-	// The controller's dodge backs out to the camp, and down from the codex tile reaches the unlocks.
+	// The controller's dodge backs out to the starting place.
 	app.ConnectGamepad(1, "Test Controller")
 	app.SetGamepadButton(1, gamepad.ButtonEast, 1)
 	app.Advance(2 * frame)
 	app.SetGamepadButton(1, gamepad.ButtonEast, 0)
 	app.Advance(2 * frame)
-	if a.top() != nil || a.camp == nil {
+	if a.top() != nil || !inHub(a.run) {
 		t.Fatalf("backing out of the codex left %T open", a.top())
 	}
-	step(app, "KeyS")
-	if a.camp.cursor < 0 || a.camp.cursor >= len(a.content.Unlocks) {
-		t.Fatalf("down from the codex tile moved to %d, want an unlock", a.camp.cursor)
-	}
-	// A tap opens it, a tap on a tab shows it, and a tap on back closes it.
-	tap(app, a, tileCenter(a, a.codexTile()))
+	app.DisconnectGamepad(1)
+	// A tap on the fire's prompt opens it, a tap on a tab shows it, and a tap on back closes it.
+	r, _ := a.stationPrompt()
+	tap(app, a, core.Point{X: core.Points(r.x + r.w/2), Y: core.Points(r.y + r.h/2)})
+	app.Advance(2 * frame)
 	if s, ok = a.top().(*codexScreen); !ok {
-		t.Fatalf("a tap on the codex tile opened %T", a.top())
+		t.Fatalf("a tap on the fire's prompt opened %T", a.top())
 	}
 	tapItem(t, app, a, "遗物")
 	if s.tab != codexRelics || !strings.Contains(strings.Join(menuText(a), "|"), a.content.Relics[0].Name) && a.profile.Codex.Has(sim.CodexRelic, a.content.Relics[0].ID) {
@@ -165,7 +155,7 @@ func TestTheCodexOpensFromTheCampAndResultsByKeysControllerAndTaps(t *testing.T)
 		t.Fatalf("a tap on the next page shows page %d", s.sheet)
 	}
 	tapItem(t, app, a, "返回")
-	if a.top() != nil || a.camp == nil {
+	if a.top() != nil || !inHub(a.run) {
 		t.Fatalf("a tap on back left %T open", a.top())
 	}
 }

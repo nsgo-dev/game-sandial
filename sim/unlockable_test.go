@@ -393,8 +393,8 @@ func TestTheMemoryPageBringsBackMoreMemories(t *testing.T) {
 	r := tableRun(t, emptyFloor, nil)
 	give(t, r, "memory_page")
 	r.end(Dead)
-	if e, ok := eventOf(r.events, EventMemory); r.Memories() != 2 || !ok || e.Memories != 2 {
-		t.Fatalf("the run ended with %d memories, want the page's 2", r.Memories())
+	if e, ok := eventOf(r.events, EventMemory); r.Handed() != 2 || r.Lost() != 0 || !ok || e.Memories != 2 {
+		t.Fatalf("the run ended with %d memories handed in and %d lost, want the page's 2 kept through the death", r.Handed(), r.Lost())
 	}
 }
 

@@ -217,9 +217,12 @@ type Run struct {
 	// storms are the sandstorms skills left and the dust the hero trails, and trailX where the hero dropped its last dust.
 	storms []storm
 	trailX float32
-	// memories are what the run will bring back when it ends, and zoneSteps the steps since the hero entered the zone it is in.
+	// memories are what the run carries, which a death loses, handed those handed in to the memory keeper, and zoneSteps the steps since the hero entered the zone it is in.
 	memories  int
+	handed    int
 	zoneSteps int
+	// stations are the room's stations.
+	stations []Station
 	// fogs are the spore fog hanging in the room, and grip the vine mech's hold on the hero, or nil while it is free.
 	fogs []fog
 	grip *grip
@@ -378,6 +381,7 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	r.grid = room.Grid()
 	r.buildTerrain(room)
 	r.buildBaskets(room)
+	r.buildStations(room)
 	for _, g := range []byte{content.GlyphDummy, content.GlyphSparring} {
 		id, _ := content.DummyFor(g)
 		row := c.Dummy(id)
@@ -438,7 +442,7 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 	}
 	r.trailX = r.body.Bounds().X
 	r.enteredRoom(newZone)
-	if r.at == 0 && r.side == nil {
+	if r.side == nil && r.at == r.setOut() {
 		r.offerStartRelics()
 	}
 	switch stop.Kind {
@@ -516,6 +520,7 @@ func (r *Run) Step(in Input) {
 		r.stepGrip(press.Dodge)
 	} else {
 		r.control(in, press)
+		r.stepStations(in, prev)
 	}
 
 	r.stepBlades()
@@ -806,11 +811,11 @@ func (r *Run) stepDash() {
 	}
 }
 
-// end ends the run as s, adding the memories of the relics that bring more back. Parts are spent within a run, so what is left of them is lost.
+// end ends the run as s, handing in the memories of the relics that bring more back, which even a death keeps. Parts are spent within a run, so what is left of them is lost.
 func (r *Run) end(s State) {
 	r.state = s
 	if n := r.build.count("run_end_memories"); n > 0 {
-		r.memories += n
+		r.handed += n
 		r.events = append(r.events, Event{Kind: EventMemory, Memories: n})
 	}
 	r.parts, r.partsExact = 0, 0
@@ -965,8 +970,19 @@ func (r *Run) Wave() (wave, waves int) { return r.wave, len(r.waves) }
 // State returns where the run stands.
 func (r *Run) State() State { return r.state }
 
-// Memories returns the memories the run has earned so far, which it brings back when it ends.
+// Memories returns the memories the run carries, earned and not yet handed in, which a clear brings back and a death loses.
 func (r *Run) Memories() int { return r.memories }
+
+// Handed returns the memories the run has handed in to the memory keeper, which it keeps however it ends.
+func (r *Run) Handed() int { return r.handed }
+
+// Lost returns the memories a run loses when it ends without a clear, died or given up: those it still carries. A clear loses none.
+func (r *Run) Lost() int {
+	if r.state == Cleared {
+		return 0
+	}
+	return r.memories
+}
 
 // Steps returns how many steps the run has played.
 func (r *Run) Steps() int { return r.steps }

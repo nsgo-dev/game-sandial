@@ -1,0 +1,115 @@
+{
+  "frames": {
+    "asleep-01.png": {
+      "frame": {
+        "x": 1,
+        "y": 310,
+        "w": 99,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 85,
+        "w": 99,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 185
+      }
+    },
+    "asleep-02.png": {
+      "frame": {
+        "x": 88,
+        "y": 108,
+        "w": 97,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 85,
+        "w": 97,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 185
+      }
+    },
+    "wake-01.png": {
+      "frame": {
+        "x": 68,
+        "y": 1,
+        "w": 94,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 80,
+        "w": 94,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 185
+      }
+    },
+    "wake-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 186,
+        "w": 83,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 63,
+        "w": 83,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 185
+      }
+    },
+    "wake-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 63,
+        "h": 181
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 2,
+        "w": 63,
+        "h": 181
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 185
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "hub-ilo-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 186,
+      "h": 409
+    },
+    "scale": "1"
+  }
+}

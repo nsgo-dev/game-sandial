@@ -90,8 +90,14 @@ func TestLeavingTheForegroundPausesTheRun(t *testing.T) {
 	}
 }
 
-func TestGivingUpFromThePauseScreenShowsTheResultsThenTheCamp(t *testing.T) {
+func TestGivingUpFromThePauseScreenShowsTheResultsThenTheStartingPlace(t *testing.T) {
 	app, a := startGame(t)
+	a.pause()
+	if strings.Contains(strings.Join(menuText(a), "|"), "放弃这一局") {
+		t.Fatal("the starting place offers to give the run up")
+	}
+	a.closeScreen()
+	play(app, a, keyboard{app}, 30*time.Second)
 	a.pause()
 	tapItem(t, app, a, "放弃这一局")
 	if _, ok := a.top().(*confirmScreen); !ok {
@@ -116,21 +122,14 @@ func TestGivingUpFromThePauseScreenShowsTheResultsThenTheCamp(t *testing.T) {
 		t.Fatalf("confirming opened %T with the profile at %d runs, want the results of the run given up", a.top(), a.profile.Runs)
 	}
 	text := strings.Join(menuText(a), "|")
-	for _, want := range []string{"放弃了这一局", "风沙海岸", "用时", "带回"} {
+	for _, want := range []string{"放弃了这一局", "风沙海岸", "用时", "交出 0 点回忆"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the results show %q, want %q in it", text, want)
 		}
 	}
 	press(app, "KeyJ", time.Second)
-	if a.top() != nil || a.camp == nil {
-		t.Fatalf("after the results %T is open with the camp %v, want the camp", a.top(), a.camp)
-	}
-	// Pause in the camp goes back to the title.
-	app.KeyDown("escape")
-	app.Advance(2 * frame)
-	app.KeyUp("escape")
-	if _, ok := a.top().(*titleScreen); !ok || a.camp != nil {
-		t.Fatalf("pause in the camp opened %T with the camp %v, want the title", a.top(), a.camp)
+	if a.top() != nil || !inHub(a.run) {
+		t.Fatalf("after the results %T is open with the run in %v, want the starting place", a.top(), a.run.Location().Kind)
 	}
 }
 
@@ -142,13 +141,13 @@ func TestADeathShowsWhatEndedTheRun(t *testing.T) {
 	}
 	a := &app{content: c}
 	setLanguage(langZh)
-	res := &resultsScreen{run: run, outcome: outcomeDied, memories: 3, granted: []*content.Unlock{c.Unlock("merge_relics")}}
+	res := &resultsScreen{run: run, outcome: outcomeDied, granted: []*content.Unlock{c.Unlock("merge_relics")}}
 	p := res.page(a)
 	if got := killerName(c, "sand_flea/leap"); got != "沙蚤" {
 		t.Fatalf("the killer sand_flea/leap is named %q", got)
 	}
 	text := strings.Join(p.lines, "|")
-	for _, want := range []string{"带回 3 点回忆", "解锁了 合并遗物", "第 1/"} {
+	for _, want := range []string{"交出 0 点回忆", "解锁了 合并遗物", "第 1/"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the results show %q, want %q in it", text, want)
 		}
@@ -342,15 +341,18 @@ func TestEveryScreenFitsAPhoneWithTargetsLargeEnough(t *testing.T) {
 				}
 			}
 		}
-		tiles, depart, echo, codex, info := campLayout(len(c.Unlocks), ui, true)
-		for _, r := range append(tiles, depart, echo, codex, info) {
-			if r.x < 0 || r.x+r.w > float32(ui.Width) || r.y+r.h > float32(ui.Height)-40 {
-				t.Errorf("%s: the camp puts a box off a phone at %+v", l, r)
+		for _, station := range []string{sim.StationKeeper, sim.StationPack} {
+			s := &unlockScreen{station: station}
+			tiles, back, info := unlockLayout(len(s.rows(c)), ui)
+			for _, r := range append(tiles, back, info) {
+				if r.x < 0 || r.x+r.w > float32(ui.Width) || r.y+r.h > float32(ui.Height)-40 {
+					t.Errorf("%s: the %s puts a box off a phone at %+v", l, station, r)
+				}
 			}
-		}
-		for _, r := range append(tiles, depart, echo, codex) {
-			if r.h*pt < input.MinTouchTarget {
-				t.Errorf("%s: a camp tile is %v points tall on a phone", l, r.h*pt)
+			for _, r := range append(tiles, back) {
+				if r.h*pt < input.MinTouchTarget {
+					t.Errorf("%s: a %s tile is %v points tall on a phone", l, station, r.h*pt)
+				}
 			}
 		}
 	}
@@ -428,7 +430,6 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 			name  string
 			lang  string
 			open  []menuScreen
-			camp  bool
 			touch bool
 		}{
 			{name: "title", open: []menuScreen{&titleScreen{}}},
@@ -442,8 +443,10 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 			{name: "pause", open: []menuScreen{&pauseScreen{}}},
 			{name: "pause-en", lang: langEn, open: []menuScreen{&pauseScreen{}}},
 			{name: "confirm", open: []menuScreen{&pauseScreen{}, &confirmScreen{title: "放弃这一局？", line: "这一局到此结束，带回已经得到的回忆", yes: "放弃这一局", act: func() {}}}},
-			{name: "results", open: []menuScreen{&resultsScreen{run: run, outcome: outcomeDied, memories: 4, granted: []*content.Unlock{c.Unlock("merge_relics")}}}},
-			{name: "camp", camp: true, touch: true},
+			{name: "results", open: []menuScreen{&resultsScreen{run: run, outcome: outcomeDied, granted: []*content.Unlock{c.Unlock("merge_relics")}}}},
+			{name: "keeper", open: []menuScreen{&unlockScreen{station: sim.StationKeeper, handed: 12, menuState: menuState{cursor: 4, age: 100}}}},
+			{name: "pack-en", lang: langEn, open: []menuScreen{&unlockScreen{station: sim.StationPack, menuState: menuState{age: 100}}}},
+			{name: "sundial", open: []menuScreen{&sundialScreen{}}},
 			{name: "codex", open: []menuScreen{newCodex()}},
 			{name: "codex-bosses-en", lang: langEn, open: []menuScreen{&codexScreen{tab: codexBossMoves, menuState: menuState{cursor: codexFirst + 3}}}},
 			{name: "codex-relics", open: []menuScreen{&codexScreen{tab: codexRelics, sheet: 1, menuState: menuState{cursor: codexFirst + 1}}}},
@@ -454,21 +457,15 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 			}
 			setLanguage(l)
 			a := &app{content: c, run: run, saved: run, settings: settings{Shake: 1, Detail: size.detail, Language: l}, saves: save.NewFileStore(t.TempDir()), viewport: viewport, palettes: newPalettes(c)}
-			a.profile = sim.Profile{Memories: 9, Runs: 3, Unlocked: []string{"pole", "sand_relics"}, Milestones: []string{"coast"}, Codex: sim.Codex{
+			a.profile = sim.Profile{Memories: 9, Carried: 6, Earned: 40, Lost: 13, Runs: 3, Echo: 2, Tier: 1, Milestones: []string{"coast", content.AfterClear}, Unlocked: []string{"pole", "sand_relics"}, Codex: sim.Codex{
 				Enemies:   []string{"sand_flea", "scavenger_bird", "rust_crab_guard"},
 				BossMoves: []string{"tide_bell/strike", "tide_bell/echo", "tide_bell/peal"},
 				Relics:    []string{c.Relics[12].ID, c.Relics[13].ID, c.Relics[15].ID},
 			}}
 			a.stack = shot.open
-			if shot.camp {
-				a.camp = &camp{brought: 7, cursor: 4, age: 100}
-			}
 			var tc *input.TouchControls
 			if shot.touch && size.name == "phone" && len(shot.open) == 0 {
 				l := editedLayout(baseTouch, a.settings)
-				if shot.camp {
-					l.Controls = slices.DeleteFunc(l.Controls, func(c input.TouchControlSpec) bool { return c.Action != ActionPause })
-				}
 				tc, err = input.NewTouchControls(nil, l)
 				if err != nil {
 					t.Fatal(err)

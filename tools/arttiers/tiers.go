@@ -16,10 +16,22 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, and each zone's enemies, boss, tiles, props and scene.
-var sources = append([]struct{ name, dir string }{
+// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, each zone's enemies, boss, tiles, props and scene, and the starting place's.
+var sources = append(append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
-}, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...)
+}, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...), hubSources()...)
+
+// hubParts are the folders of the starting place's art the game draws, each packed into an atlas of its own.
+var hubParts = []string{"tiles", "props", "scene", "keeper", "ilo"}
+
+// hubSources returns the sources of the starting place under art/hub.
+func hubSources() []struct{ name, dir string } {
+	var out []struct{ name, dir string }
+	for _, p := range hubParts {
+		out = append(out, struct{ name, dir string }{"hub/" + p, "art/hub/" + p})
+	}
+	return out
+}
 
 // zoneParts are the folders of a zone's art the game draws, each packed into an atlas of its own; the zone's contact sheets beside them are not.
 var zoneParts = []string{"enemies", "boss", "tiles", "props", "scene"}

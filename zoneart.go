@@ -148,7 +148,11 @@ func loadZoneArt() (*zoneArt, error) {
 		}
 		s.sky = core.RGB(uint32(hex))
 		art.scenes[s.Zone] = s
-		for _, p := range zoneParts {
+		parts := zoneParts
+		if s.Zone == hubScene {
+			parts = hubParts
+		}
+		for _, p := range parts {
 			name := s.Zone + "-" + p
 			if art.atlases[name], err = loadTiers(name); err != nil {
 				return nil, err
@@ -170,6 +174,15 @@ func loadZoneArt() (*zoneArt, error) {
 		for _, t := range tileNames {
 			if err := art.packed(s.Zone, partTiles, t+".png"); err != nil {
 				return nil, err
+			}
+		}
+	}
+	if art.scenes[hubScene] != nil {
+		for part, names := range hubFrames {
+			for _, name := range names {
+				if err := art.packed(hubScene, part, name); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -266,6 +279,8 @@ type zoneAnim struct {
 	// dwellings are the tiles the cliff dwellings of dwellingsOf stand on, the middle of their foot.
 	dwellings   []dwelling
 	dwellingsOf *content.Room
+	// sleep is Ilo asleep or waking in the starting place.
+	sleep sleep
 	// sprites and rects are reused to batch the tiles into one draw.
 	sprites []core.RSXform
 	rects   []core.Bounds
@@ -816,7 +831,7 @@ func tileAt(solid func(c, r int) bool, c, r int) string {
 
 // drawArtTiles draws the room's tiles in view from the zone's tile set, in one batch: the ground by its open sides and each run of ledges as a plank with two ends. It reports whether the zone has a tile set.
 func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) bool {
-	t := z.atlas(run.Zone().ID, partTiles)
+	t := z.atlas(sceneOf(run), partTiles)
 	if t == nil {
 		return false
 	}
@@ -1022,7 +1037,7 @@ const sceneHeight = 1080
 
 // drawBackdrop draws the sky and the layers behind the play of run's zone, with the props this room stands on them, and reports whether the zone has a scene.
 func (z *zoneAnim) drawBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) bool {
-	s := z.scene(run.Zone().ID)
+	s := z.scene(sceneOf(run))
 	if s == nil {
 		return false
 	}
@@ -1080,7 +1095,7 @@ func (z *zoneAnim) drawProp(d *core.Drawing, t *atlasTier, p sceneProp, x, top f
 
 // drawForeground draws the layers of run's zone in front of the play, sunk below the room's bottom by their drop.
 func (z *zoneAnim) drawForeground(d *core.Drawing, run *sim.Run, camX, camY, vw float32) {
-	s := z.scene(run.Zone().ID)
+	s := z.scene(sceneOf(run))
 	if s == nil {
 		return
 	}

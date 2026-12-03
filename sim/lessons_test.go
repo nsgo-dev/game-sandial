@@ -18,8 +18,8 @@ func TestTheFirstRunOpensWithTheTutorialRoomsInPlaceOfTheWarmUp(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if warm[0].Kind != RoomStart || warm[0].Layout != c.Layouts[content.LayoutWarmup] {
-			t.Fatalf("seed %d sets out from %v, want the warm-up room", seed, warm[0].Kind)
+		if warm[0].Kind != RoomStart || warm[0].Layout != c.Layouts[content.LayoutHub] {
+			t.Fatalf("seed %d sets out from %v, want the starting place", seed, warm[0].Kind)
 		}
 		var lessons []string
 		for _, s := range first[:len(c.Lessons)] {
@@ -32,7 +32,7 @@ func TestTheFirstRunOpensWithTheTutorialRoomsInPlaceOfTheWarmUp(t *testing.T) {
 			t.Errorf("the tutorial teaches %v, want move, dodge and skill in turn", lessons)
 		}
 		if !slices.Equal(routeKeys(first[len(c.Lessons):]), routeKeys(warm[1:])) {
-			t.Errorf("seed %d: past the tutorial the route differs from the warm-up run's", seed)
+			t.Errorf("seed %d: past the tutorial the route differs from the later runs'", seed)
 		}
 	}
 }
@@ -99,23 +99,23 @@ func TestPracticeRoomsNeitherEndTheRunNorPayAndTheRunSetsOutWhole(t *testing.T) 
 		t.Fatal(err)
 	}
 	if !r.Practising() || !r.ExitOpen() {
-		t.Fatalf("the run sets out practising %v with the exit open %v, want the open warm-up", r.Practising(), r.ExitOpen())
+		t.Fatalf("the run sets out practising %v with the exit open %v, want the open starting place", r.Practising(), r.ExitOpen())
 	}
 	r.strike(Attack{Damage: 1000, Source: "test"})
 	r.Step(Input{})
 	if r.State() != Playing || r.Hero().Health != 1 {
-		t.Fatalf("a killing hit in the warm-up left the run %v at %d health, want playing at 1", r.State(), r.Hero().Health)
+		t.Fatalf("a killing hit in the starting place left the run %v at %d health, want playing at 1", r.State(), r.Hero().Health)
 	}
 	e := place(t, r, "sand_flea", 60, 15)
 	r.defeat(e, "test")
 	if ev, _ := eventOf(r.Events(), EventDefeat); ev.Parts != 0 || r.Parts() != 0 {
-		t.Fatalf("beating a flea in the warm-up paid %d parts, want none", ev.Parts)
+		t.Fatalf("beating a flea in the starting place paid %d parts, want none", ev.Parts)
 	}
 	if err := r.enter(1); err != nil {
 		t.Fatal(err)
 	}
 	if h := r.Hero(); r.Practising() || h.Health != h.MaxHealth {
-		t.Fatalf("the first room past the warm-up starts at %d of %d health, practising %v; want full health", h.Health, h.MaxHealth, r.Practising())
+		t.Fatalf("the first room past the starting place starts at %d of %d health, practising %v; want full health", h.Health, h.MaxHealth, r.Practising())
 	}
 }
 
