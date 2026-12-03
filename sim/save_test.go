@@ -63,7 +63,8 @@ func roundTrip(t *testing.T, s Save) Save {
 
 // TestAResumedRunEntersItsRoomAsTheSavedRunDid walks a route through main-path and side rooms, taking what each offers, and resumes the save of every room: the resumed run must stand where the saved one did on entering it, with the same choice or shop on offer and the same save.
 func TestAResumedRunEntersItsRoomAsTheSavedRunDid(t *testing.T) {
-	c := content.Default()
+	// Built of rooms, the route has side rooms to resume in.
+	c := roomsContent()
 	for _, echo := range []int{0, c.MaxEcho()} {
 		t.Run(fmt.Sprintf("echo %d", echo), func(t *testing.T) {
 			resumeEveryRoom(t, c, Unlocks{All: true, Start: []string{"start_relic", "start_parts", "start_weapon"}, Weapon: "pole", Echo: echo})
