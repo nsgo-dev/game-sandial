@@ -36,7 +36,7 @@ rows:
     boss: surveyor
     bossHint: 激光扫过地面时躲到盐柱后面；看到脚下的三角就马上离开。
     segments: 12
-    groups: 11
+    groups: 10
     altars: 3
     timedDoor: 4m
     sight: 600
@@ -55,8 +55,8 @@ rows:
     elites: [city_guard_captain]
     boss: floodgate
     bossHint: 闸门从两侧合拢时跳到上层；被砸中的平台会塌，别站太久。
-    segments: 14
-    groups: 8
+    segments: 13
+    groups: 7
     altars: 3
     timedDoor: 3m30s
     sight: 600
@@ -96,7 +96,7 @@ rows:
     boss: giant_sundial
     bossHint: 晷针横扫时跳过去，别站在影子里；看到时间停住的信号就闪避。
     segments: 12
-    groups: 9
+    groups: 8
     altars: 2
     timedDoor: 4m
     sight: 600

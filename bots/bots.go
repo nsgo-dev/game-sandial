@@ -91,6 +91,8 @@ const (
 	TallyLostMidMemories = "lost_mid_memories"
 	// TallyUnlockRuns is the runs a profile took to hold every unlock, recorded on the run that completed it.
 	TallyUnlockRuns = "unlock_runs"
+	// TallyClearZoneTime is the tally of the seconds a cleared run spent in each zone, its rest passage aside as design.md times zones, as zoneTally names it, so deaths cutting zones short do not hide their length.
+	TallyClearZoneTime = "clear_zone_time_"
 	// TallyEchoClear is the tally of each echo tier's clear rate: 100 for a run of the tier that cleared and 0 for one that did not, as echoTally names it.
 	TallyEchoClear = "clear_rate_echo_"
 	// TallyBossKill is the tally of each boss's kill share at each echo tier: 0 for a run of the tier reaching the boss and 100 for one it killed, as killTally names it, so a tier's new boss moves show against the tier before.
@@ -160,6 +162,9 @@ func echoOf(c *content.Content, cfg *playtest.Config, seed uint64) int {
 
 // echoTally names the tally of echo tier n's clear rate, such as clear_rate_echo_3; standard is tier 0.
 func echoTally(n int) string { return fmt.Sprintf("%s%d", TallyEchoClear, n) }
+
+// zoneTally names the tally of a cleared run's time in zone id, such as clear_zone_time_coast.
+func zoneTally(id string) string { return TallyClearZoneTime + id }
 
 // SimFor returns the playtest.SimFactory of cfg: NewSim, with the unlocks, start weapon and echo tier its bot's params set, and a profile its runs build up in seed order.
 func SimFor(cfg *playtest.Config) playtest.SimFactory {
@@ -247,6 +252,17 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	// at is the room the run is in, zoneAt its zone and since the elapsed time it entered it, and origin the elapsed time the run left the practice rooms, which the report measures from.
 	var at, zoneAt string
 	var since, origin time.Duration
+	// passage is the elapsed time the run entered the rest passage of the zone it is in, or 0, and zoneSecs the seconds it spent in each zone it left, passages aside, which a clear reports.
+	var passage time.Duration
+	zoneSecs := map[string]float64{}
+	leave := func() {
+		until := metrics.Elapsed()
+		if passage > since {
+			until = passage
+		}
+		zoneSecs[zoneAt] = (until - since).Seconds()
+		passage = 0
+	}
 	begin := func() {
 		started = true
 		origin, since = metrics.Elapsed(), metrics.Elapsed()
@@ -333,12 +349,14 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 			switch {
 			case e.Kind == sim.EventZone:
 				metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
+				leave()
 				zoneAt, since = e.Target, metrics.Elapsed()
 				metrics.AddSeries(SeriesZonesReached, e.Target, 1)
 			case e.Kind == sim.EventMemory:
 				metrics.Count(CounterMemories, float64(e.Memories))
 			case e.Kind == sim.EventEnter && e.Target == sim.RoomPassage.String():
 				metrics.Count(CounterPassages, 1)
+				passage = metrics.Elapsed()
 			case e.Kind == sim.EventHandIn && run.Location().Kind == sim.RoomPassage:
 				metrics.Count(CounterPassageMemories, float64(e.Memories))
 			case e.Kind == sim.EventEnter && (e.Target == sim.RoomChest.String() || e.Target == sim.RoomEvent.String() || e.Target == sim.RoomChallenge.String()):
@@ -434,6 +452,10 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		case sim.Cleared:
 			end(true)
 			metrics.SetSeries(SeriesZoneTime, zoneAt, (metrics.Elapsed() - since).Seconds())
+			leave()
+			for z, secs := range zoneSecs {
+				recordTally(metrics, zoneTally(z), secs)
+			}
 			t.record(run, judge)
 			judge.end()
 			visited := 0
