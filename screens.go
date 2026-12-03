@@ -15,68 +15,6 @@ import (
 // ActionPause is the action that pauses a run and backs out of a screen, presentation's alone: the simulation never reads it.
 const ActionPause = "pause"
 
-// titleScreen is the screen the game opens on: continue the saved run or start one, the settings, and on a desktop quitting.
-type titleScreen struct{ menuState }
-
-func (t *titleScreen) page(a *app) page {
-	p := page{title: Project.Title(), solid: true, emblem: true}
-	if a.savedNote != "" {
-		p.lines = append(p.lines, a.savedNote)
-	}
-	if r := a.saved; r != nil {
-		loc, h := r.Location(), r.Hero()
-		p.items = append(p.items,
-			item{label: tr("title.continue"), note: tr("title.continue.note", "zone", tx(r.Zone().Name), "room", loc.Room+1, "health", h.Health, "max", h.MaxHealth), act: func(int) { a.leaveTitle(true) }},
-			item{label: tr("title.new"), note: tr("title.new.note"), act: func(int) { a.leaveTitle(false) }})
-	} else {
-		p.items = append(p.items, item{label: tr("title.start"), act: func(int) { a.leaveTitle(false) }})
-	}
-	p.items = append(p.items, item{label: tr("settings.title"), act: func(int) { a.openScreen(&settingsScreen{}) }})
-	if a.canQuit() {
-		p.items = append(p.items, item{label: tr("title.quit"), act: func(int) { a.scope.Quit() }})
-	}
-	return p
-}
-
-// canQuit reports whether the title offers to quit: on a desktop, where an app has no other way the player expects.
-func (a *app) canQuit() bool {
-	if a.scope == nil {
-		return false
-	}
-	switch core.Untracked(a.scope, a.env.OS) {
-	case core.OSMacOS, core.OSWindows, core.OSLinux:
-		return true
-	}
-	return false
-}
-
-// openTitle shows the title over everything, reading the saved run afresh.
-func (a *app) openTitle() {
-	a.stack = nil
-	a.offerResume()
-	a.openScreen(&titleScreen{})
-}
-
-// leaveTitle continues the saved run, or starts afresh where Ilo wakes: a saved run given up is deleted and its results show first.
-func (a *app) leaveTitle(resume bool) {
-	a.closeScreen()
-	saved := a.saved
-	a.saved, a.savedNote = nil, ""
-	if resume && saved != nil {
-		a.run = saved
-		a.hero.reset()
-		a.fx.reset()
-		return
-	}
-	// A new run writes its save on leaving its first room, so the run given up is deleted now.
-	_ = a.saves.Delete(runSlot)
-	if saved != nil {
-		a.openScreen(a.bringBack(saved, outcomeGaveUp))
-		return
-	}
-	a.goHome()
-}
-
 // pauseScreen holds the run still: resume, the settings, giving the run up, or back to the title, which a run continues later from the start of its room.
 type pauseScreen struct{ menuState }
 
@@ -103,6 +41,10 @@ func (s *pauseScreen) page(a *app) page {
 		}})
 	}
 	p.items = append(p.items, item{label: tr("pause.leave"), note: leave, act: func(int) { a.openTitle() }})
+	if inHub(run) && a.canQuit() {
+		// The title begins a run straight away when none is saved, so the starting place is where a desktop player quits.
+		p.items = append(p.items, item{label: tr("title.quit"), act: func(int) { a.scope.Quit() }})
+	}
 	p.side = func(d *core.Drawing, r rect) { sideText(d, r, buildLines(run)) }
 	return p
 }

@@ -279,8 +279,9 @@ type zoneAnim struct {
 	// dwellings are the tiles the cliff dwellings of dwellingsOf stand on, the middle of their foot.
 	dwellings   []dwelling
 	dwellingsOf *content.Room
-	// sleep is Ilo asleep or waking in the starting place.
+	// sleep is Ilo asleep or waking in the starting place, and drift how far the scenery behind the play has drifted by under the title, in game points of camera travel, kept after it so nothing jumps.
 	sleep sleep
+	drift float32
 	// sprites and rects are reused to batch the tiles into one draw.
 	sprites []core.RSXform
 	rects   []core.Bounds

@@ -13,7 +13,6 @@ import (
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/game/pkg/screen"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/oneo-me/game-test-02/camera"
 	"github.com/oneo-me/game-test-02/content"
 	"github.com/oneo-me/game-test-02/sim"
@@ -90,6 +89,8 @@ type app struct {
 	hold   int
 	holdIn sim.Input
 	scope  *core.Scope
+	// logo holds the logo's tiers, drawn in the interface's tier as the kit's art is.
+	logo []atlasTier
 }
 
 // deathWait is how many steps the hero's death shows before the results open.
@@ -111,7 +112,6 @@ func Root(cx *core.Scope) core.Node {
 
 // newRoot builds the root component and passes the app to hook, which the tests use to watch the run.
 func newRoot(cx *core.Scope, hook func(*app)) core.Node {
-	desktop.SetTitle(cx, Project.Title())
 	cx.RequestOrientation(core.OrientationLandscape)
 	viewport, _ := Project.Viewport()
 	a := &app{
@@ -140,6 +140,9 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		panic(err)
 	}
 	a.zone = newZoneAnim(zones)
+	if a.logo, err = loadTiers(logoAtlas); err != nil {
+		panic(err)
+	}
 	a.fx = newFeedback(&a.content.Feedback)
 	a.touchDevice = firstDevice(cx.Env()) == input.DeviceTouch
 	a.lowDevice = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
@@ -157,7 +160,6 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		a.watch(rec)
 	} else {
 		a.loadProfile()
-		a.newRun(a.profile.Unlocks(a.content))
 		a.openTitle()
 	}
 
@@ -241,7 +243,16 @@ func (a *app) update(dt time.Duration) {
 	a.heldPause = held
 	a.fx.age()
 	if len(a.stack) > 0 {
-		a.stepMenu(in, held)
+		t, title := a.titleScene()
+		if title {
+			a.stepTitleScene()
+		}
+		if title && a.top() == t && !t.begun {
+			t.age++
+			a.stepTitle(t, in, held)
+		} else {
+			a.stepMenu(in, held)
+		}
 		return
 	}
 	if a.endingOn {

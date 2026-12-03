@@ -148,8 +148,8 @@ func TestAnEndedRunLeadsToTheStartingPlaceWhereIloWakes(t *testing.T) {
 
 	app2, b := launch(t, nsgotest.Storage(storageOf(app)))
 	press(app2, "KeyJ", time.Second)
-	if !inHub(b.run) || !b.zone.sleep.asleep || b.profile.Runs != 1 || !b.run.Unlocks().Holds("merge_relics") {
-		t.Fatalf("starting from the title again plays %v with the profile %+v, want Ilo asleep in the starting place with the run kept", b.run.Location().Kind, b.profile)
+	if !inHub(b.run) || !b.zone.sleeping() || b.profile.Runs != 1 || !b.run.Unlocks().Holds("merge_relics") {
+		t.Fatalf("starting from the title again plays %v with the profile %+v, want Ilo waking in the starting place with the run kept", b.run.Location().Kind, b.profile)
 	}
 	// Walking out to the right sets out.
 	wake(t, app2, b)

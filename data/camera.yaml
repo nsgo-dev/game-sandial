@@ -12,4 +12,5 @@ rows:
     settleSpeed: 720
     touchLift: 0.12
     touchFloor: 0.3
+    titleDrift: 40
     placeholder: true

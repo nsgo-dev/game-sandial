@@ -21,6 +21,8 @@ type Camera struct {
 	// TouchLift and TouchFloor bias the view while touch controls stand over the world, as shares of the view's height: the focus drops TouchLift below the hero, so the hero stands higher, and the view may pass TouchFloor below the room's bottom, so the ground stays above the controls.
 	TouchLift  float32 `table:"touchLift"`
 	TouchFloor float32 `table:"touchFloor"`
+	// TitleDrift is how fast the scenery behind the title scene drifts by, in game points of camera travel a second, so its layers part slowly.
+	TitleDrift float32 `table:"titleDrift"`
 	// Placeholder marks numbers design.md leaves open, kept until play tunes them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -29,6 +31,7 @@ func (c *Camera) validate() error {
 	for _, f := range []cell{
 		{"width", c.Width}, {"height", c.Height}, {"compactWidth", c.CompactWidth}, {"compactHeight", c.CompactHeight},
 		{"compactBelow", c.CompactBelow}, {"leadSpeed", c.LeadSpeed}, {"settleSpeed", c.SettleSpeed},
+		{"titleDrift", c.TitleDrift},
 	} {
 		if f.v <= 0 {
 			return cellf(f.field, "set it to a positive number", "%s %v is not positive", f.field, f.v)

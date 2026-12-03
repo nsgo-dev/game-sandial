@@ -16,13 +16,14 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, each zone's enemies, boss, tiles, props and scene, the starting place's, and the common world art and the interface's.
+// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, the logo the title scene draws, each zone's enemies, boss, tiles, props and scene, the starting place's, and the common world art and the interface's.
 var sources = append(append(append(append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
+	{"ui/logo", "art/ui/logo/frames"},
 }, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...), hubSources()...),
 	partSources("common", "art/common", commonParts)...), partSources("ui", "art/ui", uiParts)...)
 
-// commonParts are the folders of art/common the game draws, and uiParts those of art/ui; the contact sheets beside them, and the logo, which the title scene draws, are not.
+// commonParts are the folders of art/common the game draws, and uiParts those of art/ui; the contact sheets beside them, and the logo, which has a source of its own, are not.
 var (
 	commonParts = []string{"projectiles", "effects", "rooms"}
 	uiParts     = []string{"hud", "touch", "icons", "relics", "weapons", "tags", "route", "cards", "shop", "panel", "results", "codex", "menu"}
