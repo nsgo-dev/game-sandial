@@ -66,6 +66,7 @@ func (a *app) leaveTitle(resume bool) {
 	if resume && saved != nil {
 		a.run = saved
 		a.hero.reset()
+		a.fx.reset()
 		return
 	}
 	// A new run writes its save on leaving its first room, so the run given up is deleted now.

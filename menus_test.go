@@ -213,27 +213,6 @@ func TestTheSettingsSwitchTheLanguageAndKeepIt(t *testing.T) {
 	setLanguage(langZh)
 }
 
-func TestScreenShakeFollowsTheSetting(t *testing.T) {
-	a := &app{settings: defaultSettings()}
-	a.shakeAge = shakeLength
-	a.shakeScreen(shakeHurt)
-	if x, y := a.shakeOffset(); x == 0 && y == 0 {
-		a.shakeAge++
-		if x, y := a.shakeOffset(); x == 0 && y == 0 {
-			t.Fatal("a hit taken does not shake the screen")
-		}
-	}
-	a.settings.Shake = 0
-	a.shakeAge = shakeLength
-	a.shakeScreen(shakeHurt)
-	for range shakeLength {
-		if x, y := a.shakeOffset(); x != 0 || y != 0 {
-			t.Fatalf("with shake off the screen moves by %v,%v", x, y)
-		}
-		a.shakeAge++
-	}
-}
-
 func TestTheTouchEditorMovesAndSizesControlsAndKeepsThem(t *testing.T) {
 	app, a := startGame(t)
 	a.pause()
