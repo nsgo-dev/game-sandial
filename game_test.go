@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"io/fs"
+	"math"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +24,11 @@ import (
 )
 
 // TestMain gives the platform the main thread under nsgo test -target.
-func TestMain(m *testing.M) { nsgotest.Main(m) }
+// TestMain bounds the tests, which play bots' runs and scale art, to half the cores, so a test run leaves the machine usable.
+func TestMain(m *testing.M) {
+	runtime.GOMAXPROCS(content.HalfTheCores())
+	nsgotest.Main(m)
+}
 
 const frame = sim.StepDuration
 
@@ -660,5 +666,20 @@ func TestTheFirstRunTeachesWithTheKeysOfTheDeviceInUse(t *testing.T) {
 	app.Advance(frame)
 	if p := prompt(); !strings.Contains(p, "「跳跃」键") {
 		t.Errorf("with touch the prompts read %q, want the jump button", p)
+	}
+}
+
+// TestTheWorldCanvasDrawsNoMorePixelsThanTheArtWhereCanvasesFillOnTheCPU checks a Retina desktop window: on macOS and iOS the world's canvas draws a game point with the 1080 tier's one pixel, and elsewhere at the screen's density.
+func TestTheWorldCanvasDrawsNoMorePixelsThanTheArtWhereCanvasesFillOnTheCPU(t *testing.T) {
+	_, a := launch(t, nsgotest.Size(1280, 720), nsgotest.Environment(core.Environment{Locale: "zh-Hans-CN", Lifecycle: core.LifecycleActive, PixelRatio: 2}))
+	box := a.stage().box
+	layout := a.viewport.Layout(box.Size)
+	pixels := layout.ScaleX * worldZoom(&a.content.Camera, layout, box.Size) * 2 * a.worldResolution()
+	want := float32(2)
+	if cpuCanvas {
+		want = worldDensity
+	}
+	if math.Abs(float64(pixels-want)) > 0.01 {
+		t.Fatalf("the world's canvas draws %.2f pixels a game point, want %v", pixels, want)
 	}
 }

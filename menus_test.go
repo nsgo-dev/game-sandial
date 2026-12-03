@@ -490,7 +490,7 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 				return core.Canvas{Style: fill(), Draw: func(d *core.Drawing, s core.Size) {
 					a.viewSize = s
 					a.layTouch()
-					a.paint(d, s, 1)
+					a.paint(d, s, 1, layerAll)
 					if a.touch != nil {
 						a.drawTouch(d)
 					}
