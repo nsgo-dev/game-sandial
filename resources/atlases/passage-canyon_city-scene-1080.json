@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1920,
+        "h": 576
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 504,
+        "w": 1920,
+        "h": 576
+      },
+      "sourceSize": {
+        "w": 1920,
+        "h": 1080
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 1925,
+        "y": 1,
+        "w": 1920,
+        "h": 465
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 615,
+        "w": 1920,
+        "h": 465
+      },
+      "sourceSize": {
+        "w": 1920,
+        "h": 1080
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1925,
+        "y": 470,
+        "w": 1920,
+        "h": 172
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 908,
+        "w": 1920,
+        "h": 172
+      },
+      "sourceSize": {
+        "w": 1920,
+        "h": 1080
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "passage-canyon_city-scene-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 3846,
+      "h": 643
+    },
+    "scale": "1"
+  }
+}

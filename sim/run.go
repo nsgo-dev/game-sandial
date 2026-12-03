@@ -217,9 +217,10 @@ type Run struct {
 	// storms are the sandstorms skills left and the dust the hero trails, and trailX where the hero dropped its last dust.
 	storms []storm
 	trailX float32
-	// memories are what the run carries, which a death loses, handed those handed in to the memory keeper, and zoneSteps the steps since the hero entered the zone it is in.
+	// memories are what the run carries, which a death loses, handed those handed in to the memory keeper, banked those of handed the profile has already taken, and zoneSteps the steps since the hero entered the zone it is in.
 	memories  int
 	handed    int
+	banked    int
 	zoneSteps int
 	// stations are the room's stations.
 	stations []Station
@@ -446,7 +447,8 @@ func (r *Run) enterStop(stop Stop, newZone bool) error {
 		r.events = append(r.events, Event{Kind: EventZone, Target: c.Zones[stop.Zone].ID})
 	}
 	r.trailX = r.body.Bounds().X
-	r.enteredRoom(newZone, r.lvl == nil)
+	// A rest passage holds no fight for the relics that start one to fire at.
+	r.enteredRoom(newZone, r.lvl == nil && stop.Kind != RoomPassage)
 	if r.side == nil && r.at == r.setOut() {
 		r.offerStartRelics()
 	}

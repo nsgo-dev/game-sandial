@@ -77,9 +77,9 @@ type Ilo struct {
 	// landY is the floor the planned jump under way lands on, or 0; airPress is that the bot jumps again in the air this step, and through that it drops through the one-way floor it stands on.
 	landY             float32
 	airPress, through bool
-	// handedAt is the tile of the memory keeper the bot last handed its memories to, and upHeld that it pushed up at the keeper on the last step.
-	handedAt physics.Box
-	upHeld   bool
+	// handed is one past the room of the route where the bot last pushed up at the memory keeper, 0 before it has, and upHeld that it pushed up at the keeper on the last step.
+	handed int
+	upHeld bool
 	// heading is the node the bot last headed for, headingLeft the fewest edges it has had left to it and headingAt the step it last got nearer.
 	heading                node
 	headingLeft, headingAt int
@@ -949,15 +949,15 @@ func toSteps(d, dt time.Duration) int {
 	return int(math.Round(d.Seconds() / dt.Seconds()))
 }
 
-// handIn walks to the memory keeper of a room that has one and pushes up at it once, handing in what the run carries and spending it before setting out, as a player who knows a death loses it would. It reports false once it has, or in a room without a keeper.
+// handIn walks to the memory keeper of a room that has one, the starting place or a rest passage, and pushes up at it once, handing in what the run carries and spending it before going on, as a player who knows a death loses it would. It reports false once it has, or in a room without a keeper.
 func (b *Ilo) handIn(obs *Observation) (move, aim float32, ok bool) {
 	for _, s := range obs.Stations {
-		if s.Kind != sim.StationKeeper || s.Tile == b.handedAt {
+		if s.Kind != sim.StationKeeper || b.handed == obs.Room+1 {
 			continue
 		}
 		h := obs.Hero
 		if b.upHeld {
-			b.upHeld, b.handedAt = false, s.Tile
+			b.upHeld, b.handed = false, obs.Room+1
 			return 0, 0, true
 		}
 		if !overlaps(h.Box, s.Box) {

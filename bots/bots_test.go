@@ -798,7 +798,7 @@ func TestTheWeaponParamSetsOutWithTheWeapon(t *testing.T) {
 	}
 }
 
-// TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost plays a few skilled runs: each pushes up at the keeper of the starting place once before setting out, a lost run reports the memories it carried as lost, and a clear loses none.
+// TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost plays a few skilled runs: each pushes up at the keeper of the starting place once before setting out and again in each rest passage, a lost run reports the memories it carried since its last hand-in as lost, and a clear loses none.
 func TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost(t *testing.T) {
 	t.Parallel()
 	cfg, _ := load(t, skilledPath, 6)
@@ -806,12 +806,16 @@ func TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lost := 0
+	lost, passed := 0, 0
 	for _, r := range res.Report.Runs {
-		if n := r.Counters[CounterHandIns]; n != 1 {
-			t.Errorf("seed %d pushed up at the keeper %v times, want once", r.Seed, n)
+		passages := r.Counters[CounterPassages]
+		if n := r.Counters[CounterHandIns]; n != 1+passages {
+			t.Errorf("seed %d pushed up at the keeper %v times through %v passages, want once more", r.Seed, n, passages)
 		}
-		got, earned := r.Counters[CounterMemoriesLost], r.Counters[CounterMemories]
+		if passages > 0 {
+			passed++
+		}
+		got, earned := r.Counters[CounterMemoriesLost], r.Counters[CounterMemories]-r.Counters[CounterPassageMemories]
 		switch r.Outcome {
 		case playtest.OutcomeFinished:
 			if got != 0 {
@@ -829,5 +833,8 @@ func TestTheBotHandsInAtTheKeeperAndTheReportCountsMemoriesLost(t *testing.T) {
 	}
 	if lost == 0 {
 		t.Log("no run lost memories in this sample")
+	}
+	if passed == 0 {
+		t.Error("no run reached a rest passage")
 	}
 }

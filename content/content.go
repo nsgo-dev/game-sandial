@@ -76,6 +76,8 @@ type Content struct {
 	Echo  Echo
 	// Lessons are the tutorial rooms a player's first run opens with, in order.
 	Lessons []Lesson
+	// Passages are the rest passages after each zone's boss but the last's.
+	Passages []Passage
 	// Moves name every move that can hit the hero, each with a tip on how to avoid it.
 	Moves []Move
 	// Camera is how much of the world the view shows and how it follows the hero.
@@ -169,6 +171,9 @@ func Load(fsys fs.FS) (*Content, error) {
 		return nil, err
 	}
 	if c.Lessons, err = loadRows[Lesson](l, LessonsFile); err != nil {
+		return nil, err
+	}
+	if c.Passages, err = loadRows[Passage](l, PassagesFile); err != nil {
 		return nil, err
 	}
 	if c.Moves, err = loadRows[Move](l, MovesFile); err != nil {

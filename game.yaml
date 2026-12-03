@@ -575,6 +575,90 @@ assets:
       extrude: 1
       maxWidth: 2048
       maxHeight: 2048
+    - name: passage-coast-scene-4k
+      in: art/passages/coast-salt-flats
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-coast-scene-1080
+      in: art/tiers/1080/passages/coast-salt-flats
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-coast-scene-540
+      in: art/tiers/540/passages/coast-salt-flats
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-salt_flats-scene-4k
+      in: art/passages/salt-flats-canyon-city
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-salt_flats-scene-1080
+      in: art/tiers/1080/passages/salt-flats-canyon-city
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-salt_flats-scene-540
+      in: art/tiers/540/passages/salt-flats-canyon-city
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-canyon_city-scene-4k
+      in: art/passages/canyon-city-rust-forest
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-canyon_city-scene-1080
+      in: art/tiers/1080/passages/canyon-city-rust-forest
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-canyon_city-scene-540
+      in: art/tiers/540/passages/canyon-city-rust-forest
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-rust_forest-scene-4k
+      in: art/passages/rust-forest-center
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-rust_forest-scene-1080
+      in: art/tiers/1080/passages/rust-forest-center
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: passage-rust_forest-scene-540
+      in: art/tiers/540/passages/rust-forest-center
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
     - name: common-projectiles-4k
       in: art/common/projectiles
       out: resources/atlases

@@ -76,11 +76,10 @@ func (p *Profile) grant(c *content.Content) []*content.Unlock {
 	return out
 }
 
-// Record adds what run r brought back to p when it ends, cleared, lost or given up: the memories it handed in, those it carries home from a clear for the keeper to take, and those a loss or giving up loses, the zones it reached, a clear, which unlocks the echo tier above its own, the events it met and what it saw for the codex. It returns the unlocks the new milestones granted.
+// Record adds what run r brought back to p when it ends, cleared, lost or given up: the memories it handed in that Bank has not already taken, those it carries home from a clear for the keeper to take, and those a loss or giving up loses, the zones it reached, a clear, which unlocks the echo tier above its own, the events it met and what it saw for the codex. It returns the unlocks the new milestones granted.
 func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 	p.Runs++
-	p.Memories += r.Handed()
-	p.Earned += r.Handed()
+	p.Bank(r)
 	if r.State() == Cleared {
 		p.Carried += r.Memories()
 	} else {
@@ -105,6 +104,14 @@ func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 		p.Echo = max(p.TopEcho(c), min(r.Echo()+1, c.MaxEcho()))
 	}
 	return p.grant(c)
+}
+
+// Bank takes the memories run r has handed in to the keeper and p has not taken yet, so they can be spent while r goes on, and returns how many.
+func (p *Profile) Bank(r *Run) int {
+	n := r.bank()
+	p.Memories += n
+	p.Earned += n
+	return n
 }
 
 // HandIn hands the memories a clear brought home to the keeper, who keeps them for unlocks, and returns how many.

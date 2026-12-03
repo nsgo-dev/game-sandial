@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "far.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 960,
+        "h": 287
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 253,
+        "w": 960,
+        "h": 287
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "middle.png": {
+      "frame": {
+        "x": 965,
+        "y": 1,
+        "w": 960,
+        "h": 232
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 308,
+        "w": 960,
+        "h": 232
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    },
+    "near.png": {
+      "frame": {
+        "x": 1929,
+        "y": 1,
+        "w": 960,
+        "h": 103
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 437,
+        "w": 960,
+        "h": 103
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 540
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "passage-coast-scene-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2890,
+      "h": 289
+    },
+    "scale": "1"
+  }
+}

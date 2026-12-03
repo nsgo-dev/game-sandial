@@ -91,11 +91,12 @@ func grantedNames(granted []*content.Unlock, echo int) []string {
 	return names
 }
 
-// openStation opens what the station of kind holds: the keeper takes the memories a clear carried home and sells unlocks, the fire opens the codex, the sundial picks the echo tier and the pack the start options.
+// openStation opens what the station of kind holds: the keeper takes the memories a clear carried home or a rest passage handed in and sells unlocks, the fire opens the codex, the sundial picks the echo tier and the pack the start options.
 func (a *app) openStation(kind string) {
 	switch kind {
 	case sim.StationKeeper:
-		n := a.profile.HandIn()
+		// In the starting place the keeper takes what a clear carried home, in a rest passage what the run just handed in, which it can spend at once.
+		n := a.profile.HandIn() + a.profile.Bank(a.run)
 		a.keepProfile()
 		a.openScreen(&unlockScreen{station: kind, handed: n})
 	case sim.StationPack:
@@ -237,6 +238,9 @@ func (s *unlockScreen) draw(d *core.Drawing, a *app, size core.Size, rows []int,
 			lines = append(lines, tr("keeper.handed", "count", s.handed))
 		}
 		lines = append(lines, memoryLine(pr))
+		if !inHub(a.run) {
+			lines = append(lines, tr("keeper.nextrun"))
+		}
 	}
 	if a.profileNote != "" {
 		lines = append(lines, a.profileNote)
@@ -478,15 +482,24 @@ func (a *app) drawHub(d *core.Drawing, size core.Size) {
 		}
 		return
 	}
-	if r, ok := a.stationPrompt(); ok {
-		s, _ := run.AtStation()
-		label := tr("hub.prompt", "key", keyOf("up"), "name", tr("station."+s.Kind))
-		kit.panel(d, "button-focus", r.x, r.y, r.w, r.h)
-		d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk)
-		d.FillText(label, r.x+r.w/2, r.y+r.h/2, fitFont(d, label, r.w-32, hudFont))
+	if a.drawStationPrompt(d) {
 		return
 	}
 	drawBanner(d, []string{tr("hub.setout")}, vw, vh*0.16)
+}
+
+// drawStationPrompt draws the prompt over the station the hero stands at, in the starting place or a rest passage, and reports whether it stands at one.
+func (a *app) drawStationPrompt(d *core.Drawing) bool {
+	r, ok := a.stationPrompt()
+	if !ok {
+		return false
+	}
+	s, _ := a.run.AtStation()
+	label := tr("hub.prompt", "key", keyOf("up"), "name", tr("station."+s.Kind))
+	kit.panel(d, "button-focus", r.x, r.y, r.w, r.h)
+	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)
+	d.FillText(label, r.x+r.w/2, r.y+r.h/2, fitFont(d, label, r.w-32, hudFont))
+	return true
 }
 
 // promptW and promptH are the size of a station's prompt in interface points, wide enough for a finger to tap.

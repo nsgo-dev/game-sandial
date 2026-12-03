@@ -149,8 +149,12 @@ func loadZoneArt() (*zoneArt, error) {
 		s.sky = core.RGB(uint32(hex))
 		art.scenes[s.Zone] = s
 		parts := zoneParts
-		if s.Zone == hubScene {
+		switch {
+		case s.Zone == hubScene:
 			parts = hubParts
+		case strings.HasPrefix(s.Zone, passagePrefix):
+			// A rest passage has only its scene, and walks on the tiles of the zone it leaves.
+			parts = []string{partScene}
 		}
 		for _, p := range parts {
 			name := s.Zone + "-" + p
@@ -172,6 +176,9 @@ func loadZoneArt() (*zoneArt, error) {
 			}
 		}
 		for _, t := range tileNames {
+			if !slices.Contains(parts, partTiles) {
+				break
+			}
 			if err := art.packed(s.Zone, partTiles, t+".png"); err != nil {
 				return nil, err
 			}
@@ -832,7 +839,7 @@ func tileAt(solid func(c, r int) bool, c, r int) string {
 
 // drawArtTiles draws the room's tiles in view from the zone's tile set, in one batch: the ground by its open sides and each run of ledges as a plank with two ends. It reports whether the zone has a tile set.
 func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) bool {
-	t := z.atlas(sceneOf(run), partTiles)
+	t := z.atlas(tilesOf(run), partTiles)
 	if t == nil {
 		return false
 	}

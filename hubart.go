@@ -41,8 +41,25 @@ const (
 	packLeftPx = 62
 )
 
-// sceneOf returns the scene run is drawn in: the starting place's while the hero is in it, or its zone's.
+// sceneOf returns the scene run is drawn in: the starting place's while the hero is in it, a rest passage's in one, or its zone's.
 func sceneOf(run *sim.Run) string {
+	switch {
+	case inHub(run):
+		return hubScene
+	case run.Location().Kind == sim.RoomPassage:
+		return passageScene(run.Zone().ID)
+	}
+	return run.Zone().ID
+}
+
+// passageScene names the scene in data/scenes.yaml of the rest passage leaving zone; its art lies under art/passages.
+func passageScene(zone string) string { return passagePrefix + zone }
+
+// passagePrefix begins the name of every rest passage's scene.
+const passagePrefix = "passage-"
+
+// tilesOf returns the scene whose tiles run's room is drawn with: a rest passage walks on the ground of the zone it leaves.
+func tilesOf(run *sim.Run) string {
 	if inHub(run) {
 		return hubScene
 	}

@@ -514,6 +514,7 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 			// The stations' screens hold the profile, not the run, so the run's bars stand down under them.
 		case top == nil:
 			drawHUD(d, a.run, a.ui, a.detail())
+			a.drawStationPrompt(d)
 		default:
 			// A screen over the run leaves the HUD's bars, without the notices, choices and shops it would cover.
 			drawBars(d, a.run, a.ui, a.detail())
@@ -558,7 +559,7 @@ func (a *app) press(ev core.PressEvent) {
 	switch {
 	case a.top() != nil:
 		a.tapMenu(pt)
-	case a.playing() && inHub(a.run):
+	case a.playing():
 		if r, ok := a.stationPrompt(); ok && r.has(pt) {
 			a.tapUp = true
 		}

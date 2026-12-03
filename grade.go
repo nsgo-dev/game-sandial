@@ -91,13 +91,14 @@ func (p palettes) at(zone string, day float32) grade {
 	return stops[i].lerp(stops[i+1], pos-float32(i))
 }
 
-// dayOf returns how far room at of route is through the rooms of its zone, from 0 in its first room to 1 in its last, so a zone's day passes as its rooms are cleared.
+// dayOf returns how far room at of route is through the rooms of its zone, from 0 in its first room to 1 in its last before the rest passage, so a zone's day passes as its rooms are cleared.
 func dayOf(route []sim.Stop, at int) float32 {
+	in := func(i int) bool { return route[i].Zone == route[at].Zone && route[i].Kind != sim.RoomPassage }
 	first, last := at, at
-	for first > 0 && route[first-1].Zone == route[at].Zone {
+	for first > 0 && in(first-1) {
 		first--
 	}
-	for last < len(route)-1 && route[last+1].Zone == route[at].Zone {
+	for last < len(route)-1 && in(last+1) {
 		last++
 	}
 	if last == first {
@@ -111,13 +112,18 @@ func (p palettes) gradeOfRun(run *sim.Run) grade {
 	if b, ok := run.Boss(); ok && b.Behavior == content.BossSundial {
 		return sundialGrade(run.Content(), b)
 	}
+	rw, _ := run.Size()
+	x, _ := run.Hero().Box.Center()
+	across := min(max(x/rw, 0), 1)
+	if loc := run.Location(); loc.Kind == sim.RoomPassage && loc.Zone+1 < len(run.Content().Zones) {
+		// A rest passage's grade moves from its zone's dusk to the next zone's dawn as the hero walks through.
+		return p.at(run.Zone().ID, 1).lerp(p.at(run.Content().Zones[loc.Zone+1].ID, 0), across)
+	}
 	day := dayOf(run.Route(), run.Location().Room)
 	if run.Level() != nil {
 		// A level's day passes as the hero crosses it, toward the boss's room.
-		rw, _ := run.Size()
-		x, _ := run.Hero().Box.Center()
 		next := dayOf(run.Route(), run.Location().Room+1)
-		day += (next - day) * min(max(x/rw, 0), 1)
+		day += (next - day) * across
 	}
 	return p.at(run.Zone().ID, day)
 }

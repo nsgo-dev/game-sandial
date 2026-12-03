@@ -1,0 +1,23 @@
+# The rest passage after each zone's boss but the last, by the zone it leaves: the story fragment it plays, one line each. Placeholder text stands until the story is written.
+version: 1
+rows:
+  - zone: coast
+    story:
+      - （占位）钟声停了，海风里第一次听见盐粒落地的声音。
+      - （占位）伊洛想起，这条路她好像走过不止一次。
+    placeholder: true
+  - zone: salt_flats
+    story:
+      - （占位）盐原的镜子里，倒影比她慢了半步。
+      - （占位）远处峡谷的城，灯火和记忆里一样。
+    placeholder: true
+  - zone: canyon_city
+    story:
+      - （占位）闸门落下之后，城里的风终于安静了。
+      - （占位）她把一枚旧零件放进行囊，说不清为什么要留着。
+    placeholder: true
+  - zone: rust_forest
+    story:
+      - （占位）锈林尽头，大日晷的指针刺进黄昏。
+      - （占位）每一次循环，都是从这里开始变暗的。
+    placeholder: true
