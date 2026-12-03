@@ -15,7 +15,7 @@ var savedFields = []string{
 	"content", "unlocks", "locked", "seed", "saved", "route", "at", "side", "facing", "steps", "state", "held", "buffered", "vitals",
 	"weapon", "skillAge", "skillClock", "aimThreshold", "gravity", "maxFall", "runSpeed", "killedBy", "parts", "partsExact",
 	"build", "movement", "shells", "still", "sinceSkill", "airDodges", "airLeft", "spareDodges", "passRestored", "airJump", "airDodge", "bounceSpeed", "bounceShotReach",
-	"memories", "handed", "zoneSteps", "seenEvents", "seen", "swing", "lvl",
+	"memories", "handed", "banked", "zoneSteps", "seenEvents", "seen", "swing", "lvl",
 	"waveRNG", "rewards", "relicRNG", "shopRNG", "procs", "bossRNG", "branchRNG",
 }
 

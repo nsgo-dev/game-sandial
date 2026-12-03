@@ -16,12 +16,16 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, the logo the title scene draws, each zone's enemies, boss, tiles, props and scene, the starting place's, and the common world art and the interface's.
-var sources = append(append(append(append([]struct{ name, dir string }{
+// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, the logo the title scene draws, each zone's enemies, boss, tiles, props and scene, the starting place's, each rest passage's, and the common world art and the interface's.
+var sources = append(append(append(append(append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
 	{"ui/logo", "art/ui/logo/frames"},
 }, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...), hubSources()...),
+	partSources("passages", "art/passages", passages)...),
 	partSources("common", "art/common", commonParts)...), partSources("ui", "art/ui", uiParts)...)
+
+// passages are the folders of the rest passages under art/passages, one per zone boundary, each holding only its scene's layers.
+var passages = []string{"coast-salt-flats", "salt-flats-canyon-city", "canyon-city-rust-forest", "rust-forest-center"}
 
 // commonParts are the folders of art/common the game draws, and uiParts those of art/ui; the contact sheets beside them, and the logo, which has a source of its own, are not.
 var (

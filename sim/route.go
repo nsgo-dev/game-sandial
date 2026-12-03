@@ -32,9 +32,11 @@ const (
 	RoomChallenge
 	// RoomLevel is a zone's level, joined from its chunks: groups of enemies asleep along a main path to the boss door, its places and side paths. Its exit, the boss door, is always open.
 	RoomLevel
+	// RoomPassage is the safe walk from a zone's beaten boss to the next zone, a checkpoint where the memory keeper waits; its zone is the one it leaves.
+	RoomPassage
 )
 
-// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event", "challenge" or "level".
+// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event", "challenge", "level" or "passage".
 func (k RoomKind) String() string {
 	switch k {
 	case RoomElite:
@@ -55,6 +57,8 @@ func (k RoomKind) String() string {
 		return "challenge"
 	case RoomLevel:
 		return "level"
+	case RoomPassage:
+		return "passage"
 	}
 	return "start"
 }
@@ -77,7 +81,7 @@ type Stop struct {
 	BranchRank int
 }
 
-// Route returns the rooms a run of seed crosses: the starting place it sets out from, then zone after zone, each its level and its boss, or, for a zone not built as a level yet, its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
+// Route returns the rooms a run of seed crosses: the starting place it sets out from, then zone after zone, each its level and its boss, or, for a zone not built as a level yet, its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last, and between each boss and the next zone a rest passage. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
 func Route(c *content.Content, seed uint64) ([]Stop, error) { return RouteFor(c, seed, false) }
 
 // RouteFor returns the Route of seed, which sets out from the first zone's level opening with the tutorial segments of c.Lessons in place of the starting place when tutorial is set; the rest of the route is the same either way.
@@ -95,15 +99,13 @@ func RouteFor(c *content.Content, seed uint64, tutorial bool) ([]Stop, error) {
 		route = route[:0]
 	}
 	for zone := range c.Zones {
+		var path []Stop
+		var err error
 		if c.Zones[zone].Level() {
-			path, err := levelPath(c, zone, rng, echo, tutorial && zone == 0)
-			if err != nil {
-				return nil, err
-			}
-			route = append(route, path...)
-			continue
+			path, err = levelPath(c, zone, rng, echo, tutorial && zone == 0)
+		} else {
+			path, err = zonePath(c, zone, rng, echo)
 		}
-		path, err := zonePath(c, zone, rng, echo)
 		if err != nil {
 			return nil, err
 		}
@@ -112,6 +114,9 @@ func RouteFor(c *content.Content, seed uint64, tutorial bool) ([]Stop, error) {
 				return nil, fmt.Errorf("sim: zone %s has no encounters", c.Zones[zone].ID)
 			}
 			break
+		}
+		if n := len(route); n > 0 && route[n-1].Kind == RoomBoss {
+			route = append(route, Stop{Kind: RoomPassage, Zone: route[n-1].Zone, Layout: c.Layouts[content.LayoutPassage]})
 		}
 		route = append(route, path...)
 	}

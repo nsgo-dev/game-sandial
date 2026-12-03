@@ -280,6 +280,8 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 		if _, ok := run.Lesson(); ok || run.Practising() {
 			text += "  " + tr("room.tutorial")
 		}
+	case sim.RoomPassage:
+		text += "  " + tr("room.passage")
 	}
 	if inHub(run) {
 		text = tr("room.hub")
@@ -298,7 +300,7 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 	d.SetFillColor(colInk).FillText(text, vw-48, 54, hudFont)
 }
 
-// drawNotice draws what a room tells the player across the top of the screen: the camp's hint about the zone's boss, or a challenge room's condition.
+// drawNotice draws what a room tells the player across the top of the screen: the camp's hint about the zone's boss, a rest passage's story fragment, or a challenge room's condition.
 func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	z := run.Zone()
 	var lines []string
@@ -324,6 +326,14 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 				drawLesson(d, run, l, vw, vh)
 			}
 			return
+		case run.Location().Kind == sim.RoomPassage:
+			p := run.Content().Passage(z.ID)
+			if p == nil {
+				return
+			}
+			for _, l := range p.Story {
+				lines = append(lines, tx(l))
+			}
 		case run.AtCamp():
 			name := z.Boss
 			if b := run.Content().Boss(z.Boss); b != nil {

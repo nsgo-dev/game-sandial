@@ -225,7 +225,7 @@ func TestTheCanyonCityEndsInTheFloodgatesArena(t *testing.T) {
 		t.Fatalf("the canyon city boss room has boss %+v (%v), exit open %v and %d rows of ledges; want the floodgate behind a closed exit over three", boss, ok, r.ExitOpen(), len(r.room.LedgeRows()))
 	}
 	beatWaves(t, r)
-	leave(r)
+	leaveBoss(t, r)
 	if r.State() != Playing || r.Location().ZoneID != "rust_forest" {
 		t.Fatalf("leaving past the beaten floodgate left the run %v in %s, want it on into the rust forest", r.State(), r.Location().ZoneID)
 	}

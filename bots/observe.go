@@ -38,8 +38,9 @@ type Observation struct {
 	Tags  []sim.TagProgress
 	// Lesson is what the prompts of a tutorial segment ask, with what is done ticked off, or nil outside one.
 	Lesson *sim.Lesson
-	// Stations are the room's stations, which stand in plain sight.
+	// Stations are the room's stations, which stand in plain sight, and Room the room's place on the route, which the HUD shows.
 	Stations []sim.Station
+	Room     int
 	// Places are the places of a level, which its map shows wherever they stand, and Gates how many of its gates stand open; both are empty in a room.
 	Places []sim.Place
 	Gates  int
@@ -60,7 +61,7 @@ func (o *observer) observe() *Observation {
 	r := o.run
 	ob := &o.obs
 	ob.Grid, ob.Exit, ob.ExitOpen, ob.Hero = r.Grid(), r.Exit(), r.ExitOpen(), r.Hero()
-	ob.Stations = r.Stations()
+	ob.Stations, ob.Room = r.Stations(), r.Location().Room
 	if o.cam == nil {
 		c := &r.Content().Camera
 		o.cam = camera.New(c, c.Width, c.Height)

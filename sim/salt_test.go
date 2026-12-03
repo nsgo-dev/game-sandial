@@ -37,7 +37,7 @@ func TestEnteringTheNextZoneAnnouncesItAndPaysThePiggyBank(t *testing.T) {
 	r.build = newBuild(r.content, nil)
 	r.take(r.content.Relic("piggy_bank"))
 	r.parts = 200
-	leave(r)
+	leaveBoss(t, r)
 	if l := r.Location(); l.ZoneID != "salt_flats" || l.ZoneSteps != 0 {
 		t.Fatalf("leaving the coast's boss room led to %+v, want the salt flats just entered", l)
 	}
@@ -112,7 +112,7 @@ func TestTheSaltFlatsEndInTheSurveyorsArena(t *testing.T) {
 		t.Fatalf("the salt flats boss room has boss %+v (%v), exit open %v and %d pillars; want the surveyor behind a closed exit among pillars", boss, ok, r.ExitOpen(), len(r.Pillars()))
 	}
 	beatWaves(t, r)
-	leave(r)
+	leaveBoss(t, r)
 	if l := r.Location(); r.State() != Playing || l.ZoneID != "canyon_city" {
 		t.Fatalf("leaving the salt flats boss room left the run %v at %+v, want it in the canyon city", r.State(), l)
 	}

@@ -5,7 +5,7 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-// The stations of the starting place, each what pressing up at it opens: the memory keeper, who takes the memories carried and spends them on unlocks; the campfire, where the codex is read; the sundial, which sets the echo tier; and the pack, which holds the start options.
+// The stations of the starting place, each what pressing up at it opens: the memory keeper, who also waits in each rest passage, takes the memories carried and spends them on unlocks; the campfire, where the codex is read; the sundial, which sets the echo tier; and the pack, which holds the start options.
 const (
 	StationKeeper  = "keeper"
 	StationFire    = "fire"
@@ -78,7 +78,7 @@ func (r *Run) stepStations(in, prev Input) {
 	r.events = append(r.events, Event{Kind: EventStation, Target: s.Kind})
 }
 
-// handIn hands the memories carried in to the keeper, so a death no longer takes them.
+// handIn hands the memories carried in to the keeper, so a death no longer takes them, nor resuming from the checkpoint the room saved on entry.
 func (r *Run) handIn() {
 	if r.memories == 0 {
 		return
@@ -86,6 +86,19 @@ func (r *Run) handIn() {
 	r.events = append(r.events, Event{Kind: EventHandIn, Memories: r.memories})
 	r.handed += r.memories
 	r.memories = 0
+	if r.saved != nil {
+		r.saved.Memories, r.saved.Handed = r.memories, r.handed
+	}
+}
+
+// bank returns the memories handed in that the profile has not taken yet and marks them taken, in the checkpoint's save too, so the profile can spend them before the run ends without counting them twice.
+func (r *Run) bank() int {
+	n := r.handed - r.banked
+	r.banked = r.handed
+	if r.saved != nil {
+		r.saved.Banked = r.banked
+	}
+	return n
 }
 
 // setOut returns the room of the route the run sets out into past the practice rooms, where the start options take effect, or 0 for a route that is all practice.

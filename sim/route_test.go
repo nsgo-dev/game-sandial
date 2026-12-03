@@ -38,7 +38,16 @@ func TestTheRouteCrossesEachBuiltZoneLevelOrMainPathThenCampAndBoss(t *testing.T
 			for j < len(route) && route[j].Zone == zone {
 				j++
 			}
-			k := roomKinds(route[i:j])
+			end := j
+			if route[j-1].Kind == RoomPassage {
+				end--
+			} else if j < len(route) {
+				t.Fatalf("seed %d: zone %s rooms %v, want a rest passage after its boss before the next zone", seed, z.ID, roomKinds(route[i:j]))
+			}
+			if j == len(route) && end < j {
+				t.Fatalf("seed %d: the route ends in a rest passage after %s", seed, z.ID)
+			}
+			k := roomKinds(route[i:end])
 			n := len(k)
 			if z.Level() {
 				if !slices.Equal(k, []RoomKind{RoomLevel, RoomBoss}) || route[i].Level == nil {

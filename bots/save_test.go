@@ -22,7 +22,13 @@ func TestResumingAtEveryRoomPlaysOnIdentically(t *testing.T) {
 		}
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
-			resumeEveryRoom(t, cfg, cfg.Runs.SeedStart, u)
+			// A run lost early tests too few saves; the file's next seeds stand in for it.
+			for seed := cfg.Runs.SeedStart; seed < cfg.Runs.SeedStart+5; seed++ {
+				if resumeEveryRoom(t, cfg, seed, u) {
+					return
+				}
+			}
+			t.Fatal("no run of the file's first seeds entered enough rooms to test resuming")
 		})
 	}
 }
@@ -33,7 +39,8 @@ type mark struct {
 	save sim.Save
 }
 
-func resumeEveryRoom(t *testing.T, cfg *playtest.Config, seed uint64, u sim.Unlocks) {
+// resumeEveryRoom plays seed and resumes each of its saves, reporting false when the run entered too few rooms to test.
+func resumeEveryRoom(t *testing.T, cfg *playtest.Config, seed uint64, u sim.Unlocks) bool {
 	c := content.Default()
 	run, err := sim.StartWith(c, seed, u)
 	if err != nil {
@@ -64,7 +71,8 @@ func resumeEveryRoom(t *testing.T, cfg *playtest.Config, seed uint64, u sim.Unlo
 		}
 	}
 	if len(marks) < 10 {
-		t.Fatalf("the run entered %d rooms, too few to test resuming", len(marks))
+		t.Logf("seed %d entered %d rooms, too few to test resuming", seed, len(marks))
+		return false
 	}
 	for k, m := range marks {
 		data, err := json.Marshal(m.save)
@@ -99,6 +107,7 @@ func resumeEveryRoom(t *testing.T, cfg *playtest.Config, seed uint64, u sim.Unlo
 		}
 	}
 	t.Logf("resumed %d rooms over %d steps; the run ended %v in %s", len(marks), len(inputs), run.State(), place(run.Location()))
+	return true
 }
 
 // look is what a player sees of run after a step, to tell two runs apart.

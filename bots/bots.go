@@ -66,10 +66,12 @@ const (
 	TimerEliteFight = "elite_fight"
 	// CounterTutorial is 1 for a run that opened with the tutorial rooms and got through them, and 0 otherwise.
 	CounterTutorial = "tutorial_passed"
-	// CounterMemories counts the memories a run earned, CounterMemoriesLost those it carried when it died or timed out, and CounterHandIns its hand-ins at the memory keeper.
-	CounterMemories     = "memories"
-	CounterMemoriesLost = "memories_lost"
-	CounterHandIns      = "hand_ins"
+	// CounterMemories counts the memories a run earned, CounterMemoriesLost those it carried when it died or timed out, CounterHandIns its hand-ins at the memory keeper, CounterPassages the rest passages it entered and CounterPassageMemories the memories it handed in there.
+	CounterMemories        = "memories"
+	CounterMemoriesLost    = "memories_lost"
+	CounterHandIns         = "hand_ins"
+	CounterPassages        = "passages"
+	CounterPassageMemories = "passage_memories"
 	// CounterUnlocks is how many unlocks the profile the file's runs build up holds after the run.
 	CounterUnlocks = "unlocks"
 	// CounterCodex is how many codex entries the file's runs have filled in by the run, and CounterUntippedDeath 1 for a run lost to a move the death review has no tip for.
@@ -230,6 +232,8 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 	metrics.Count(CounterMemories, 0)
 	metrics.Count(CounterMemoriesLost, 0)
 	metrics.Count(CounterHandIns, 0)
+	metrics.Count(CounterPassages, 0)
+	metrics.Count(CounterPassageMemories, 0)
 	metrics.Count(CounterTutorial, 0)
 	metrics.Count(CounterSideChest, 0)
 	metrics.Count(CounterSideEvent, 0)
@@ -277,7 +281,7 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 		for _, e := range run.Events() {
 			if e.Kind == sim.EventStation && e.Target == sim.StationKeeper {
 				metrics.Count(CounterHandIns, 1)
-				t.handIn()
+				t.handIn(run)
 			}
 		}
 		if !started && run.Practising() {
@@ -333,6 +337,10 @@ func newSim(c *content.Content, seed uint64, src replay.ActionSource, metrics *p
 				metrics.AddSeries(SeriesZonesReached, e.Target, 1)
 			case e.Kind == sim.EventMemory:
 				metrics.Count(CounterMemories, float64(e.Memories))
+			case e.Kind == sim.EventEnter && e.Target == sim.RoomPassage.String():
+				metrics.Count(CounterPassages, 1)
+			case e.Kind == sim.EventHandIn && run.Location().Kind == sim.RoomPassage:
+				metrics.Count(CounterPassageMemories, float64(e.Memories))
 			case e.Kind == sim.EventEnter && (e.Target == sim.RoomChest.String() || e.Target == sim.RoomEvent.String() || e.Target == sim.RoomChallenge.String()):
 				metrics.AddSeries(SeriesSideRooms, e.Target, 1)
 				metrics.Count("side_"+e.Target, 1)

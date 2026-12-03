@@ -46,12 +46,13 @@ func (t *ledger) record(run *sim.Run, j *judge) {
 	}
 }
 
-// handIn hands the memories the last clear carried home to the keeper of the starting place, as the bot pushes up at him, and spends them.
-func (t *ledger) handIn() {
+// handIn hands the memories the last clear carried home to the keeper of the starting place, or those run handed in to him in a rest passage, as the bot pushes up at him, and spends them.
+func (t *ledger) handIn(run *sim.Run) {
 	if t == nil {
 		return
 	}
 	t.profile.HandIn()
+	t.profile.Bank(run)
 	for t.buy() {
 	}
 }

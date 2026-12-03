@@ -118,6 +118,9 @@ func contentTexts(c *content.Content) []string {
 	for _, z := range c.Zones {
 		add(z.Name, z.BossHint)
 	}
+	for _, p := range c.Passages {
+		add(p.Story...)
+	}
 	for _, b := range c.Bosses {
 		add(b.Name)
 	}
