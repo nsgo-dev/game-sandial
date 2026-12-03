@@ -55,6 +55,7 @@ func pick(app *nsgotest.App, steps int) {
 func TestLaunchingWithASavedRunContinuesItFromTheStartOfItsRoom(t *testing.T) {
 	saved := quitInRoomOne(t)
 	app, a := launch(t, nsgotest.Storage(saved))
+	begin(app)
 	if _, ok := a.top().(*titleScreen); !ok || a.saved == nil {
 		t.Fatal("launching with a saved run does not offer to continue it on the title")
 	}
@@ -79,6 +80,7 @@ func TestLaunchingWithASavedRunContinuesItFromTheStartOfItsRoom(t *testing.T) {
 func TestStartingANewRunInsteadDeletesTheSaveAndKeepsWhatItBroughtBack(t *testing.T) {
 	saved := quitInRoomOne(t)
 	app, a := launch(t, nsgotest.Storage(saved))
+	begin(app)
 	pick(app, 1)
 	res, ok := a.top().(*resultsScreen)
 	if !ok || res.outcome != outcomeGaveUp || a.saves.Exists(runSlot) {
@@ -103,6 +105,7 @@ func TestASaveOfANewerVersionIsRefusedForANewRun(t *testing.T) {
 		saved[k] = `{"version":999,` + v[len(head):]
 	}
 	app, a := launch(t, nsgotest.Storage(saved))
+	begin(app)
 	if a.saved != nil || !strings.Contains(a.savedNote, "更新版本") {
 		t.Fatalf("a save of a newer version is offered as %v with the note %q, want only a new run with the reason", a.saved, a.savedNote)
 	}
@@ -115,6 +118,7 @@ func TestASaveOfANewerVersionIsRefusedForANewRun(t *testing.T) {
 func TestARunThatEndsDeletesItsSave(t *testing.T) {
 	saved := quitInRoomOne(t)
 	app, a := launch(t, nsgotest.Storage(saved))
+	begin(app)
 	pick(app, 0)
 	one, err := sim.New(a.content)
 	if err != nil {

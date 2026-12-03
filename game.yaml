@@ -1,5 +1,5 @@
 version: 1
-name: game-test-02
+name: Sandial
 id: dev.nsgo.gametest02
 appVersion: 0.1.0
 window:
@@ -129,6 +129,27 @@ assets:
       maxHeight: 2048
     - name: ilo-540
       in: art/tiers/540/ilo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-logo-4k
+      in: art/ui/logo/frames
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-logo-1080
+      in: art/tiers/1080/ui/logo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-logo-540
+      in: art/tiers/540/ui/logo
       out: resources/atlases
       padding: 2
       extrude: 1

@@ -59,13 +59,11 @@ type page struct {
 	side  func(d *core.Drawing, r rect)
 	// top lays the menu along the top of the screen, narrow, leaving the corners free, as the touch layout editor does.
 	top bool
-	// solid hides what is under the screen.
-	solid bool
+	// solid hides what is under the screen, and clear leaves it undimmed.
+	solid, clear bool
 	// ledger lays the column on the results' ledger, stamped with the stamp of results/ it names, and marked with the death review's broken lens when lost.
 	ledger string
 	lost   bool
-	// emblem stands the title screen's emblem over the column.
-	emblem bool
 	// layout places the items in an interface of size for a screen not laid out as a column, and draw then draws the whole screen, the item under the cursor at cursor.
 	layout func(size core.Size) []rect
 	draw   func(d *core.Drawing, size core.Size, rects []rect, cursor int)
@@ -277,9 +275,6 @@ func (a *app) menuLayout(p page, size core.Size) []rect {
 // headHeight returns how tall a page's title and lines stand above its items in a column w wide.
 func (a *app) headHeight(p page, w float32) float32 {
 	h := float32(0)
-	if p.emblem {
-		h += emblemSize + emblemGap
-	}
 	if p.title != "" {
 		h += 96
 	}
@@ -333,7 +328,7 @@ func (a *app) drawMenu(d *core.Drawing, s menuScreen, size core.Size) {
 	switch {
 	case p.solid || a.solid():
 		drawBackdrop(d, uw, uh)
-	case !p.top:
+	case !p.top && !p.clear:
 		d.SetFillColor(colDim).FillRect(0, 0, uw, uh)
 	}
 	if p.draw != nil {
@@ -351,10 +346,6 @@ func (a *app) drawMenu(d *core.Drawing, s menuScreen, size core.Size) {
 	if p.ledger != "" {
 		text = colInk
 		drawLedger(d, p, col, y, a.menuHeight(p, col.w))
-	}
-	if p.emblem {
-		drawEmblem(d, col, y)
-		y += emblemSize + emblemGap
 	}
 	d.SetTextBaseline(core.BaselineMiddle).SetTextAlign(core.TextAlignCenter)
 	if p.title != "" {
@@ -435,21 +426,6 @@ func drawLedger(d *core.Drawing, p page, col rect, top, h float32) {
 		drawIcon(d, icon{partRoute, "death"}, 10, 0, 64)
 	}
 	d.Restore()
-}
-
-// emblemSize is how tall the title screen's emblem stands, in interface points, and emblemGap the room it leaves under it.
-const (
-	emblemSize = 220
-	emblemGap  = 16
-)
-
-// drawEmblem stands the title screen's emblem at the top of the column col, from top down.
-func drawEmblem(d *core.Drawing, col rect, top float32) {
-	w, h := kit.size(partMenu, "emblem")
-	if h == 0 {
-		return
-	}
-	kit.draw(d, partMenu, "emblem", col.x+col.w/2, top, w/2, 0, 2*emblemSize/h, 2*emblemSize/h)
 }
 
 // buttonArt names the panel a button is drawn on: lit under the cursor, as a tile owned while a tab shows, and greyed while off.

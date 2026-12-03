@@ -46,7 +46,7 @@ func TestAutoloadsLoad(t *testing.T) {
 
 func TestRootTitlesTheWindowFromTheProject(t *testing.T) {
 	app := nsgotest.Start(t, Root)
-	if app.Title != Project.Title() {
-		t.Fatalf("window title = %q, want %q", app.Title, Project.Title())
+	if app.Title != tr("game.name") {
+		t.Fatalf("window title = %q, want %q", app.Title, tr("game.name"))
 	}
 }

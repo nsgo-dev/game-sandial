@@ -1,0 +1,35 @@
+{
+  "frames": {
+    "logo.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 752,
+        "h": 398
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 3,
+        "w": 752,
+        "h": 398
+      },
+      "sourceSize": {
+        "w": 758,
+        "h": 404
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-logo-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 754,
+      "h": 400
+    },
+    "scale": "1"
+  }
+}

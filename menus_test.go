@@ -163,6 +163,7 @@ func TestBackToTheTitleOffersTheRunFromItsRoom(t *testing.T) {
 	if _, ok := a.top().(*titleScreen); !ok || a.saved == nil || a.saved.Location().Room != 1 {
 		t.Fatalf("back to the title opened %T offering %v, want the title continuing room 1", a.top(), a.saved)
 	}
+	tap(app, a, core.Point{X: 40, Y: 40})
 	tapItem(t, app, a, "继续")
 	if a.top() != nil || a.run.Location().Room != 1 {
 		t.Fatalf("continuing left %T open in room %d", a.top(), a.run.Location().Room)
@@ -178,10 +179,13 @@ func menuText(a *app) []string {
 
 func TestTheSettingsSwitchTheLanguageAndKeepIt(t *testing.T) {
 	app, a := launch(t)
+	begin(app)
+	a.pause()
+	app.Advance(2 * frame)
 	tapItem(t, app, a, "设置")
 	s, ok := a.top().(*settingsScreen)
 	if !ok {
-		t.Fatalf("the title's settings opened %T", a.top())
+		t.Fatalf("the pause's settings opened %T", a.top())
 	}
 	// The cursor starts on the first tab; down reaches the language, and right steps it from following the device to Chinese, then English.
 	app.KeyDown("down")
@@ -193,7 +197,7 @@ func TestTheSettingsSwitchTheLanguageAndKeepIt(t *testing.T) {
 		app.KeyUp("right")
 		app.Advance(2 * frame)
 	}
-	if a.settings.Language != langEn || lang != langEn || !slices.Contains(menuText(a), "Settings") {
+	if a.settings.Language != langEn || lang != langEn || !slices.Contains(menuText(a), "Settings") || tr("game.name") != "Sandial" {
 		t.Fatalf("stepping the language twice left it %q showing %q", a.settings.Language, menuText(a))
 	}
 	// The display tab sets the quality, which the art follows.
@@ -318,7 +322,7 @@ func TestEveryScreenFitsAPhoneWithTargetsLargeEnough(t *testing.T) {
 		setLanguage(l)
 		a := &app{content: c, run: run, saved: run, settings: defaultSettings(), saves: save.NewFileStore(t.TempDir())}
 		screens := map[string]menuScreen{
-			"title": &titleScreen{}, "pause": &pauseScreen{}, "confirm": &confirmScreen{title: "?", line: "?", yes: "?", act: func() {}},
+			"title": &titleScreen{begun: true}, "pause": &pauseScreen{}, "confirm": &confirmScreen{title: "?", line: "?", yes: "?", act: func() {}},
 			"results": &resultsScreen{run: run, granted: []*content.Unlock{c.Unlock("cross_relics"), c.Unlock("merge_relics")}},
 			"general": &settingsScreen{tab: 0}, "display": &settingsScreen{tab: 1}, "controls": &settingsScreen{tab: 2}, "editor": &touchEditor{},
 		}
@@ -435,7 +439,7 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 			touch bool
 		}{
 			{name: "title", open: []menuScreen{&titleScreen{}}},
-			{name: "title-en", lang: langEn, open: []menuScreen{&titleScreen{}}},
+			{name: "title-en", lang: langEn, open: []menuScreen{&titleScreen{begun: true}}},
 			{name: "settings-general", open: []menuScreen{&titleScreen{}, &settingsScreen{}}},
 			{name: "settings-display", open: []menuScreen{&titleScreen{}, &settingsScreen{tab: 1}}},
 			{name: "settings-controls", open: []menuScreen{&pauseScreen{}, &settingsScreen{tab: 2, menuState: menuState{cursor: 3}}}},
@@ -465,6 +469,9 @@ func TestScreenshotsOfTheScreens(t *testing.T) {
 				Relics:    []string{c.Relics[12].ID, c.Relics[13].ID, c.Relics[15].ID},
 			}}
 			a.stack = shot.open
+			if a.logo, err = loadTiers(logoAtlas); err != nil {
+				t.Fatal(err)
+			}
 			if (size.name == "phone-16x9" || size.name == "tablet") && !shot.touch {
 				// These screens only show where the touch controls stand.
 				continue

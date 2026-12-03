@@ -37,4 +37,4 @@ The HUD, touch controls, cards and screens, in [the style](../style/README.md) a
 
 ## Logo
 
-`logo/logo.png` is 沙晷 over Sandial; `logo-zh.png` and `logo-en.png` carry one name each. A gnomon stands in a bank of sand and casts its shadow across it. The game draws the logo at half size or less on the title scene; `logo/contact.png` shows it there at half and phone size. The lettering is set in Noto Serif SC Black (SIL Open Font License), so the strokes are exact.
+`logo/frames/logo.png`, the one the game packs and draws, is 沙晷 over Sandial; `logo-zh.png` and `logo-en.png` beside it carry one name each. A gnomon stands in a bank of sand and casts its shadow across it. The game draws the logo at half size or less on the title scene; `logo/contact.png` shows it there at half and phone size. The lettering is set in Noto Serif SC Black (SIL Open Font License), so the strokes are exact.

@@ -188,6 +188,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 // drawScenery draws the sky and scenery behind the part view of run's room, in game points from the view's corner.
 func drawScenery(d *core.Drawing, run *sim.Run, view physics.Box, zone *zoneAnim) {
 	camX, camY, vw, vh := view.X, view.Y, view.W, view.H
+	if zone != nil {
+		camX += zone.drift
+	}
 	if zone.drawBackdrop(d, run, camX, camY, vw, vh) {
 		return
 	}

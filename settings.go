@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/desktop"
 )
 
 // settingsVersion is the version of the settings the device keeps; a change of their format adds a migration.
@@ -102,6 +103,9 @@ func (a *app) applySettings() {
 		l = systemLanguage(a.env)
 	}
 	setLanguage(l)
+	if a.scope != nil {
+		desktop.SetTitle(a.scope, tr("game.name"))
+	}
 	a.low = s.Quality == qualityLow || (s.Quality == qualityAuto && a.lowDevice)
 	if a.video != nil {
 		_ = a.video.Apply(save.DisplaySettings{Fullscreen: s.Fullscreen, AutoDropLowPower: true})
