@@ -17,7 +17,7 @@ type ledger struct {
 	runs, played, completed int
 }
 
-// record adds run, which ended or timed out, to the profile, spends its memories, and reports the unlocks held; on the run that holds them all it judges the runs it took and starts a fresh profile, and on the file's last run, when no profile held them all, it judges the runs as falling short.
+// record adds run, which ended or timed out, to the profile: the memories it handed in, which it spends, those a clear carries home for the next run to hand in at the starting place, and those a loss lost. It reports the unlocks held; on the run that holds them all, having bought the last at its starting place or with what it handed in, it judges the runs it took and starts a fresh profile, and on the file's last run, when no profile held them all, it judges the runs as falling short.
 func (t *ledger) record(run *sim.Run, j *judge) {
 	if t == nil {
 		return
@@ -43,6 +43,16 @@ func (t *ledger) record(run *sim.Run, j *judge) {
 		t.profile = sim.Profile{}
 	case t.played == t.runs && t.completed == 0:
 		j.unlockRuns(0)
+	}
+}
+
+// handIn hands the memories the last clear carried home to the keeper of the starting place, as the bot pushes up at him, and spends them.
+func (t *ledger) handIn() {
+	if t == nil {
+		return
+	}
+	t.profile.HandIn()
+	for t.buy() {
 	}
 }
 

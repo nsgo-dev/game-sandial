@@ -449,3 +449,108 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: hub-tiles-4k
+      in: art/hub/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-tiles-1080
+      in: art/tiers/1080/hub/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-tiles-540
+      in: art/tiers/540/hub/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-props-4k
+      in: art/hub/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-props-1080
+      in: art/tiers/1080/hub/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-props-540
+      in: art/tiers/540/hub/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-scene-4k
+      in: art/hub/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: hub-scene-1080
+      in: art/tiers/1080/hub/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: hub-scene-540
+      in: art/tiers/540/hub/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: hub-keeper-4k
+      in: art/hub/keeper
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-keeper-1080
+      in: art/tiers/1080/hub/keeper
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-keeper-540
+      in: art/tiers/540/hub/keeper
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-ilo-4k
+      in: art/hub/ilo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-ilo-1080
+      in: art/tiers/1080/hub/ilo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: hub-ilo-540
+      in: art/tiers/540/hub/ilo
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048

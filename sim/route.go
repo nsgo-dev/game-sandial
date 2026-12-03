@@ -59,7 +59,7 @@ func (k RoomKind) String() string {
 	return "start"
 }
 
-// practice reports whether k is a room for practising in, the warm-up or a tutorial room, where no hit ends the run and no enemy drops parts.
+// practice reports whether k is a room for practising in, the starting place or a tutorial room, where no hit ends the run and no enemy drops parts.
 func practice(k RoomKind) bool { return k == RoomStart || k == RoomTutorial }
 
 // Stop is one room of a route.
@@ -77,17 +77,17 @@ type Stop struct {
 	BranchRank int
 }
 
-// Route returns the rooms a run of seed crosses: the warm-up room it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
+// Route returns the rooms a run of seed crosses: the starting place it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
 func Route(c *content.Content, seed uint64) ([]Stop, error) { return RouteFor(c, seed, false) }
 
-// RouteFor returns the Route of seed, which sets out from the tutorial rooms of c.Lessons in place of the warm-up room when tutorial is set; the rest of the route is the same either way.
+// RouteFor returns the Route of seed, which sets out from the tutorial rooms of c.Lessons in place of the starting place when tutorial is set; the rest of the route is the same either way.
 func RouteFor(c *content.Content, seed uint64, tutorial bool) ([]Stop, error) {
 	if len(c.Zones) == 0 {
 		return nil, fmt.Errorf("sim: no zones")
 	}
 	root := random.New(seed)
 	rng, echo := root.Fork("route"), root.Fork("echo")
-	route := []Stop{{Kind: RoomStart, Layout: c.Layouts[content.LayoutWarmup]}}
+	route := []Stop{{Kind: RoomStart, Layout: c.Layouts[content.LayoutHub]}}
 	if tutorial {
 		route = route[:0]
 		for i := range c.Lessons {

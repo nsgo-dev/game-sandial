@@ -38,6 +38,8 @@ type Observation struct {
 	Tags  []sim.TagProgress
 	// Lesson is what the prompts of a tutorial room ask, with what is done ticked off, or nil outside one.
 	Lesson *sim.Lesson
+	// Stations are the room's stations, which stand in plain sight.
+	Stations []sim.Station
 }
 
 // observer builds the Observation of a run each step, reusing its slices; a bot must copy what it keeps.
@@ -55,6 +57,7 @@ func (o *observer) observe() *Observation {
 	r := o.run
 	ob := &o.obs
 	ob.Grid, ob.Exit, ob.ExitOpen, ob.Hero = r.Grid(), r.Exit(), r.ExitOpen(), r.Hero()
+	ob.Stations = r.Stations()
 	if o.cam == nil {
 		c := &r.Content().Camera
 		o.cam = camera.New(c, c.Width, c.Height)

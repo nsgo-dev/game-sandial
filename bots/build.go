@@ -41,6 +41,10 @@ func hurt(h sim.Hero) bool { return float64(h.Health) < healBelow*float64(h.MaxH
 // choose settles once on the option of the choice it wants and takes it when the choice is ready: at a fork it enters chests and events when revealed and otherwise branches while healthy; in events it avoids disabled options and heals while hurt; in rewards it takes the heal of supplies while hurt and parts otherwise, and of relics, memories and weapons a random one or, focused, the best fit for its main tag.
 func (b *Ilo) choose(obs *Observation, rng *random.Stream) playtest.InputState {
 	ch := obs.Choice
+	if ch.Title != b.pickOf {
+		// A choice can open as the one before closes, as a fork leads into an event, without a step between them.
+		b.pick, b.pickOf = -1, ch.Title
+	}
 	if b.pick < 0 || b.pick >= len(ch.Options) {
 		b.pick = 0
 		for i, o := range ch.Options {

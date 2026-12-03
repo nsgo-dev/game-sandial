@@ -94,5 +94,5 @@ func (r *Run) Lesson() (Lesson, bool) {
 // Tutorial reports whether the run opens with the tutorial rooms, the player's first.
 func (r *Run) Tutorial() bool { return r.unlocks.Tutorial }
 
-// Practising reports whether the hero is in a practice room of a route, the warm-up or a tutorial room, which the run's measures leave out. A run of one room, which tests play, practises nothing.
+// Practising reports whether the hero is in a practice room of a route, the starting place or a tutorial room, which the run's measures leave out. A run of one room, which tests play, practises nothing.
 func (r *Run) Practising() bool { return r.saved != nil && practice(r.currentStop().Kind) }

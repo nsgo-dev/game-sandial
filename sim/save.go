@@ -63,6 +63,7 @@ type Save struct {
 	Parts      int      `json:"parts"`
 	PartsExact float64  `json:"partsExact"`
 	Memories   int      `json:"memories"`
+	Handed     int      `json:"handed,omitempty"`
 	SeenEvents []string `json:"seenEvents,omitempty"`
 	// Seen is what the run has seen for the codex, so a resumed run reports only what it sees afresh.
 	Seen Codex `json:"seen,omitzero"`
@@ -123,7 +124,7 @@ func (r *Run) snapshot(newZone bool) Save {
 		Seed: r.seed, Unlocks: r.unlocks, Route: routeKeys(r.route),
 		Room: r.at, Side: r.side != nil, NewZone: newZone,
 		Steps: r.steps, ZoneSteps: r.zoneSteps, Health: r.vitals.health, Weapon: r.weapon.row.ID,
-		Parts: r.parts, PartsExact: r.partsExact, Memories: r.memories,
+		Parts: r.parts, PartsExact: r.partsExact, Memories: r.memories, Handed: r.handed,
 		Hero: SavedHero{
 			Facing: r.facing, DodgeAge: r.vitals.dodgeAge, SkillAge: r.skillAge, SkillClock: r.skillClock, SinceSkill: r.sinceSkill,
 			Shells: r.shells, Still: r.still, AirLeft: r.airLeft, SpareDodges: r.spareDodges, AirJump: r.airJump, PassRestored: r.passRestored,
@@ -222,7 +223,7 @@ func Resume(c *content.Content, s Save) (*Run, error) {
 	}
 	r.vitals.health = s.Health
 	r.steps, r.zoneSteps = s.Steps, s.ZoneSteps
-	r.parts, r.partsExact, r.memories = s.Parts, s.PartsExact, s.Memories
+	r.parts, r.partsExact, r.memories, r.handed = s.Parts, s.PartsExact, s.Memories, s.Handed
 	for _, id := range s.SeenEvents {
 		r.seenEvents[id] = true
 	}

@@ -98,6 +98,10 @@ const (
 	EventAirJump
 	EventLedge
 	EventDrop
+	// EventStation is the hero acting at Target, a station of the starting place, by pressing up at it.
+	EventStation
+	// EventHandIn is Memories carried handed in to the memory keeper, which a death no longer takes.
+	EventHandIn
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -183,6 +187,10 @@ func (k EventKind) String() string {
 		return "ledge"
 	case EventDrop:
 		return "drop"
+	case EventStation:
+		return "station"
+	case EventHandIn:
+		return "hand_in"
 	}
 	return "unknown"
 }

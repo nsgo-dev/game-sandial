@@ -46,6 +46,8 @@ type item struct {
 	tab, pair bool
 	// on marks the tab shown.
 	on bool
+	// twoTap makes a tap act only on an item already under the cursor, so the first tap shows what it does.
+	twoTap bool
 }
 
 // page is what a menu screen shows: its title, lines of text under it, its items, what backing out does, and on detailed screens a panel beside the items.
@@ -189,9 +191,10 @@ func (a *app) tapMenu(pt core.Point) {
 		if !r.has(pt) {
 			continue
 		}
+		was := s.state().cursor
 		s.state().cursor = i
 		it := p.items[i]
-		if it.off || it.act == nil {
+		if it.off || it.act == nil || it.twoTap && was != i {
 			return
 		}
 		switch {

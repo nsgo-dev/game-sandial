@@ -80,6 +80,12 @@ func TestStartOptionsGiveAWeaponPartsAndAChoiceOfCommons(t *testing.T) {
 	if r.Weapon().ID != "hammer" || r.Parts() != c.Unlock("start_parts").Amount {
 		t.Fatalf("the run starts with %s and %d parts, want the hammer and %d", r.Weapon().ID, r.Parts(), c.Unlock("start_parts").Amount)
 	}
+	if _, ok := r.Choice(); ok {
+		t.Fatal("the starting place offers the start relics, want them on setting out")
+	}
+	if err := r.enter(1); err != nil {
+		t.Fatal(err)
+	}
 	ch, ok := r.Choice()
 	if !ok || len(ch.Options) != c.Unlock("start_relic").Amount {
 		t.Fatalf("the start offers %+v, want %d relics", ch, c.Unlock("start_relic").Amount)
@@ -123,13 +129,13 @@ func TestAProfileBringsBackMemoriesAndMilestonesAndBuysUnlocks(t *testing.T) {
 		t.Fatalf("the route has no %s", id)
 		return 0
 	}
-	r.at, r.memories, r.state = zone("canyon_city"), 12, Dead
+	r.at, r.handed, r.memories, r.state = zone("canyon_city"), 12, 5, Dead
 	r.seenEvents["forgotten_armory"] = true
 	granted := p.Record(c, r)
 	if got := unlockIDs(granted); !slices.Equal(got, []string{"cross_relics"}) {
 		t.Fatalf("first reaching the canyon city granted %v, want the cross-tag relics", got)
 	}
-	if p.Memories != 12 || p.Earned != 12 || p.Runs != 1 || !slices.Contains(p.Milestones, "salt_flats") || !slices.Equal(p.SeenEvents, []string{"forgotten_armory"}) {
+	if p.Memories != 12 || p.Earned != 12 || p.Lost != 5 || p.Carried != 0 || p.Runs != 1 || !slices.Contains(p.Milestones, "salt_flats") || !slices.Equal(p.SeenEvents, []string{"forgotten_armory"}) {
 		t.Fatalf("the profile after one run is %+v", p)
 	}
 
@@ -161,9 +167,15 @@ func TestAProfileBringsBackMemoriesAndMilestonesAndBuysUnlocks(t *testing.T) {
 	if !slices.Contains(r2.relicPool(false), c.Relic("rust_wing")) {
 		t.Fatal("the next run's pool lacks the cross-tag relics the canyon city granted")
 	}
-	r2.at, r2.state = len(r2.route)-1, Cleared
+	r2.at, r2.memories, r2.state = len(r2.route)-1, 30, Cleared
 	if got := unlockIDs(p.Record(c, r2)); !slices.Equal(got, []string{"merge_relics"}) {
 		t.Fatalf("the first clear granted %v, want the merge relics", got)
+	}
+	if p.Memories != 100 || p.Carried != 30 || p.Lost != 5 {
+		t.Fatalf("a clear left %d memories, %d carried and %d lost, want the 30 it carried home for the keeper", p.Memories, p.Carried, p.Lost)
+	}
+	if n := p.HandIn(); n != 30 || p.Memories != 130 || p.Carried != 0 || p.Earned != 42 {
+		t.Fatalf("handing in gave %d, leaving %+v", n, p)
 	}
 	if err := p.Buy(gnomon); err != nil {
 		t.Fatalf("buying the gnomon blade after reaching the center: %v", err)

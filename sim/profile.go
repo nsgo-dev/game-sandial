@@ -13,9 +13,11 @@ const ProfileVersion = 1
 
 // Profile is the progress a device keeps across runs: memories, the unlocks they and milestones bought, the firsts reached, the events met, the echo tiers cleared and the codex. It holds no stat a run starts with but the start options picked, which only unlocked content fills.
 type Profile struct {
-	// Memories are those earned and not spent, Earned every memory brought back, and Runs the runs ended.
+	// Memories are those handed in and not spent, Carried those a clear brought home that the keeper has not taken yet, Earned every memory handed in, Lost every memory a run lost, and Runs the runs ended.
 	Memories int `json:"memories"`
+	Carried  int `json:"carried,omitempty"`
 	Earned   int `json:"earned"`
+	Lost     int `json:"lost,omitempty"`
 	Runs     int `json:"runs"`
 	// Unlocked names the unlocks held, in the order they came.
 	Unlocked []string `json:"unlocked,omitempty"`
@@ -74,11 +76,16 @@ func (p *Profile) grant(c *content.Content) []*content.Unlock {
 	return out
 }
 
-// Record adds what run r brought back to p when it ends, cleared, lost or given up: its memories, the zones it reached, a clear, which unlocks the echo tier above its own, the events it met and what it saw for the codex. It returns the unlocks the new milestones granted.
+// Record adds what run r brought back to p when it ends, cleared, lost or given up: the memories it handed in, those it carries home from a clear for the keeper to take, and those a loss or giving up loses, the zones it reached, a clear, which unlocks the echo tier above its own, the events it met and what it saw for the codex. It returns the unlocks the new milestones granted.
 func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 	p.Runs++
-	p.Memories += r.Memories()
-	p.Earned += r.Memories()
+	p.Memories += r.Handed()
+	p.Earned += r.Handed()
+	if r.State() == Cleared {
+		p.Carried += r.Memories()
+	} else {
+		p.Lost += r.Lost()
+	}
 	firsts := r.Reached()
 	if r.State() == Cleared {
 		firsts = append(firsts, content.AfterClear)
@@ -98,6 +105,15 @@ func (p *Profile) Record(c *content.Content, r *Run) []*content.Unlock {
 		p.Echo = max(p.TopEcho(c), min(r.Echo()+1, c.MaxEcho()))
 	}
 	return p.grant(c)
+}
+
+// HandIn hands the memories a clear brought home to the keeper, who keeps them for unlocks, and returns how many.
+func (p *Profile) HandIn() int {
+	n := p.Carried
+	p.Memories += n
+	p.Earned += n
+	p.Carried = 0
+	return n
 }
 
 // TopEcho returns the highest echo tier p may pick: the one its clears have reached, and at least echo 1 once it has cleared, within the tiers c has.

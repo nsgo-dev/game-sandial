@@ -85,6 +85,7 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	drawForest(d, run)
 	drawRopes(d, run)
 	drawExit(d, run.Exit(), run.ExitOpen())
+	zone.drawStations(d, run)
 	switch run.Location().Kind {
 	case sim.RoomCamp:
 		drawCampfire(d, run)
@@ -143,7 +144,9 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 		drawAfterimage(d, a, run.Weapon())
 	}
 	zone.drawReflections(d, run, func() { drawHero(d, run.Hero(), run.Weapon(), hero) })
-	drawHero(d, run.Hero(), run.Weapon(), hero)
+	if !zone.drawSleeper(d, run.Hero()) {
+		drawHero(d, run.Hero(), run.Weapon(), hero)
+	}
 	zone.drawLifts(d, run)
 	drawHeld(d, run.Hero())
 	drawGrip(d, run)
@@ -217,10 +220,9 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 		text += "  " + tr("room.challenge")
 	case sim.RoomTutorial:
 		text += "  " + tr("room.tutorial")
-	case sim.RoomStart:
-		if run.Practising() {
-			text += "  " + tr("room.warmup")
-		}
+	}
+	if inHub(run) {
+		text = tr("room.hub")
 	}
 	if w, n := run.Wave(); n > 0 {
 		text += "  " + tr("hud.wave", "wave", w, "waves", n)
@@ -253,8 +255,6 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 				name = tx(b.Name)
 			}
 			lines = []string{tr("boss.absent", "boss", name), tr("boss.absent.exit")}
-		case run.Location().Kind == sim.RoomStart && run.Practising():
-			lines = []string{tr("warmup"), tr("warmup.skip")}
 		case run.Location().Kind == sim.RoomTutorial:
 			if l, ok := run.Lesson(); ok {
 				drawLesson(d, run, l, vw, vh)
@@ -270,6 +270,11 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 			return
 		}
 	}
+	drawBanner(d, lines, vw, vh*0.16)
+}
+
+// drawBanner draws lines in a panel across the middle of the top of an interface vw wide, its top at y.
+func drawBanner(d *core.Drawing, lines []string, vw, y float32) {
 	const lineH = 48
 	w := float32(0)
 	for _, l := range lines {
@@ -277,7 +282,7 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 	}
 	w += 64
 	h := float32(len(lines))*lineH + 32
-	x, y := (vw-w)/2, vh*0.16
+	x := (vw - w) / 2
 	d.SetFillColor(colCloak).SetStrokeColor(colInk).SetLineWidth(outline)
 	d.BeginPath().Rect(x, y, w, h).Fill().Stroke()
 	d.SetTextAlign(core.TextAlignCenter).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk)

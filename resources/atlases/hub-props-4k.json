@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "fire-01.png": {
+      "frame": {
+        "x": 79,
+        "y": 1,
+        "w": 92,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 0,
+        "w": 92,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 96
+      }
+    },
+    "fire-02.png": {
+      "frame": {
+        "x": 1,
+        "y": 261,
+        "w": 92,
+        "h": 86
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 10,
+        "w": 92,
+        "h": 86
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 96
+      }
+    },
+    "fire-03.png": {
+      "frame": {
+        "x": 1,
+        "y": 439,
+        "w": 92,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 30,
+        "w": 92,
+        "h": 66
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 96
+      }
+    },
+    "fire-04.png": {
+      "frame": {
+        "x": 1,
+        "y": 351,
+        "w": 92,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 12,
+        "w": 92,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 96
+      }
+    },
+    "pack.png": {
+      "frame": {
+        "x": 1,
+        "y": 157,
+        "w": 93,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 93,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 93,
+        "h": 100
+      }
+    },
+    "sundial.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 74,
+        "h": 152
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 152
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "hub-props-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 172,
+      "h": 506
+    },
+    "scale": "1"
+  }
+}

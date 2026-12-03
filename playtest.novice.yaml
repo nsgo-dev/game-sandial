@@ -203,6 +203,12 @@ metrics:
       kind: counter
       key: memories
       aggregate: mean
+  - name: memories_lost
+    label: Memories lost
+    measure:
+      kind: counter
+      key: memories_lost
+      aggregate: mean
   - name: clear_relics
     label: Relics of clears
     unit: relics
