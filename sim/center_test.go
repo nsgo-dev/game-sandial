@@ -7,42 +7,75 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-func TestZoneFiveSendsEnhancedEnemiesTwoGatekeepersAndEndsInTheSundial(t *testing.T) {
+func TestZoneFiveIsALevelOfEnhancedGroupsTimeStalledFiguresAndTwoGatekeepers(t *testing.T) {
 	c := content.Default()
-	route, err := Route(c, 3)
-	if err != nil {
-		t.Fatal(err)
+	const zone = 4
+	if c.Zones[zone].ID != "center" || !c.Zones[zone].Level() {
+		t.Fatalf("zone 5 is %s, built as a level %v; want the continent center as a level", c.Zones[zone].ID, c.Zones[zone].Level())
 	}
-	combats, shops := 0, 0
-	var elites []string
-	for _, s := range route {
-		if s.Zone != 4 {
-			continue
+	looks := map[string]bool{}
+	for seed := range uint64(60) {
+		lv := zoneLevel(t, c, seed, zone, false)
+		shops, sides, stalled := 0, 0, 0
+		for _, p := range lv.Places {
+			switch {
+			case p.Kind == PlaceShop:
+				shops++
+			case p.Rank > 0 && p.Rank <= c.Zones[zone].Branches:
+				sides++
+			}
 		}
-		switch s.Kind {
-		case RoomCombat:
-			combats++
-			for _, wave := range s.Encounter.Waves() {
-				for _, id := range wave {
-					if e := c.Enemy(id); !e.Enhanced && e.Behavior != content.BehaviorStalled {
-						t.Errorf("%s sends %s, neither enhanced nor a time-stalled figure", s.Encounter.ID, id)
-					}
+		var elites []string
+		mixed := map[string]bool{}
+		for _, g := range lv.Groups {
+			for _, id := range g.Enemies {
+				e := c.Enemy(id)
+				switch {
+				case e.Behavior == content.BehaviorStalled:
+					stalled++
+				case e.Enhanced:
+					mixed[strings.TrimSuffix(id, content.EnhancedSuffix)] = true
+				case id != "gatekeeper":
+					t.Fatalf("seed %d: group %s sends %s, neither enhanced, a time-stalled figure nor the gatekeeper", seed, g.Encounter, id)
 				}
 			}
-		case RoomShop:
-			shops++
-		case RoomElite:
-			waves := s.Encounter.Waves()
-			if last := waves[len(waves)-1]; len(last) != 1 || last[0] != "gatekeeper" {
-				t.Fatalf("the center's elite room %s ends with %v, want the gatekeeper", s.Encounter.ID, last)
+			if g.Elite {
+				if !strings.Contains(strings.Join(g.Enemies, ","), "gatekeeper") {
+					t.Fatalf("seed %d: the center's elite group sends %v, want the gatekeeper", seed, g.Enemies)
+				}
+				elites = append(elites, g.Encounter)
 			}
-			elites = append(elites, s.Encounter.ID)
 		}
+		if shops != 1 || sides != 2 || len(elites) != 2 || elites[0] == elites[1] {
+			t.Fatalf("seed %d: the center has %d shops, %d side paths and elite groups %v, want 1, 2 and two different", seed, shops, sides, elites)
+		}
+		if stalled == 0 || len(mixed) < 8 {
+			t.Fatalf("seed %d: the center's groups hold %d time-stalled figures and enhanced enemies of %d kinds, want some and a mix of at least 8", seed, stalled, len(mixed))
+		}
+		if last := lv.Segments[len(lv.Segments)-1]; last.Kind != content.ChunkDoor {
+			t.Fatalf("seed %d: the center's level ends in %s, want the sundial's door", seed, last.Chunk)
+		}
+		var order []string
+		for _, s := range lv.Segments {
+			if b := c.Chunks[s.Chunk].Biome; b != s.Biome || b == "" {
+				t.Fatalf("seed %d: chunk %s of %s stands in the %q stretch", seed, s.Chunk, b, s.Biome)
+			}
+			if s.Kind != content.ChunkBranch && (len(order) == 0 || order[len(order)-1] != s.Biome) {
+				order = append(order, s.Biome)
+			}
+		}
+		if len(order) != 2 {
+			t.Fatalf("seed %d: the main path runs through sub-biomes %v, want two stretches", seed, order)
+		}
+		looks[strings.Join(order, ",")] = true
 	}
-	if combats != 3 || len(elites) != 2 || elites[0] == elites[1] || shops != 1 {
-		t.Fatalf("the center has %d combat rooms, elite rooms %v and %d shops, want 3, two different and 1", combats, elites, shops)
+	if len(looks) != 2 {
+		t.Fatalf("the center's levels open in %v, want either sub-biome first", looks)
 	}
-	r := advanceTo(t, 6, 4, RoomBoss)
+	if a, b := zoneLevel(t, c, 1, zone, false), zoneLevel(t, c, 2, zone, false); a.Key() == b.Key() {
+		t.Fatal("two seeds join the same center level")
+	}
+	r := advanceTo(t, 6, zone, RoomBoss)
 	if b, ok := r.Boss(); !ok || b.ID != "giant_sundial" || r.ExitOpen() || r.Location().Room != len(r.Route())-1 {
 		t.Fatal("the center's boss room has no sundial or an open exit, or is not the route's last room; want the great sundial ending the route")
 	}

@@ -95,3 +95,8 @@ rows:
     elites: [gatekeeper]
     boss: giant_sundial
     bossHint: 晷针横扫时跳过去，别站在影子里；看到时间停住的信号就闪避。
+    segments: 12
+    groups: 9
+    altars: 2
+    timedDoor: 4m
+    sight: 600

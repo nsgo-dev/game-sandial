@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "clock-case-broken.png": {
+      "frame": {
+        "x": 23,
+        "y": 1,
+        "w": 39,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 39,
+        "h": 19
+      },
+      "sourceSize": {
+        "w": 39,
+        "h": 21
+      }
+    },
+    "clock-case.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 18,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 18,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 51
+      }
+    },
+    "pedestal-broken.png": {
+      "frame": {
+        "x": 26,
+        "y": 45,
+        "w": 31,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 31,
+        "h": 17
+      },
+      "sourceSize": {
+        "w": 33,
+        "h": 18
+      }
+    },
+    "pedestal.png": {
+      "frame": {
+        "x": 1,
+        "y": 54,
+        "w": 21,
+        "h": 41
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 21,
+        "h": 41
+      },
+      "sourceSize": {
+        "w": 22,
+        "h": 41
+      }
+    },
+    "urn-broken.png": {
+      "frame": {
+        "x": 23,
+        "y": 24,
+        "w": 32,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 32,
+        "h": 17
+      },
+      "sourceSize": {
+        "w": 34,
+        "h": 18
+      }
+    },
+    "urn.png": {
+      "frame": {
+        "x": 1,
+        "y": 99,
+        "w": 22,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 22,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 22,
+        "h": 38
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-decor-breakables-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 63,
+      "h": 137
+    },
+    "scale": "1"
+  }
+}

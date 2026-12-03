@@ -848,6 +848,132 @@ assets:
       extrude: 1
       maxWidth: 4096
       maxHeight: 4096
+    - name: center-decor-tiles-4k
+      in: art/zones/center/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-tiles-1080
+      in: art/tiers/1080/center/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-tiles-540
+      in: art/tiers/540/center/decor/tiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-scene-4k
+      in: art/zones/center/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-scene-1080
+      in: art/tiers/1080/center/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-scene-540
+      in: art/tiers/540/center/decor/scene
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-props-4k
+      in: art/zones/center/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-props-1080
+      in: art/tiers/1080/center/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-props-540
+      in: art/tiers/540/center/decor/props
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-breakables-4k
+      in: art/zones/center/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-breakables-1080
+      in: art/tiers/1080/center/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-breakables-540
+      in: art/tiers/540/center/decor/breakables
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: center-decor-foreground-4k
+      in: art/zones/center/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-foreground-1080
+      in: art/tiers/1080/center/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-foreground-540
+      in: art/tiers/540/center/decor/foreground
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-landmarks-4k
+      in: art/zones/center/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-landmarks-1080
+      in: art/tiers/1080/center/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: center-decor-landmarks-540
+      in: art/tiers/540/center/decor/landmarks
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
     - name: hub-tiles-4k
       in: art/hub/tiles
       out: resources/atlases

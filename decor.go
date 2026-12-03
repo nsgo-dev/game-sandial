@@ -367,3 +367,16 @@ func biomeAt(lv *sim.Level, c, r int) string {
 	}
 	return ""
 }
+
+// kitTile reports whether the decoration kit's tiles draw the tile of run's level lv at column c and row r: ground or a ledge in a stretch of the kit's sub-biome.
+func kitTile(run *sim.Run, lv *sim.Level, biome string, c, r int) bool {
+	rows := run.Room().Rows()
+	if r < 0 || r >= len(rows) || c < 0 || c >= len(rows[r]) || biomeAt(lv, c, r) != biome {
+		return false
+	}
+	switch rows[r][c] {
+	case content.GlyphGround, content.GlyphHidden, content.GlyphLedge:
+		return true
+	}
+	return false
+}
