@@ -57,6 +57,8 @@ type Enemy struct {
 	// Enhanced reports an enemy the continent center enhances, Still a time-stalled figure no hit has woken, and Move the move of the hero's a gatekeeper copies.
 	Enhanced, Still bool
 	Move            string
+	// Asleep reports an enemy of a level whose group has not seen the hero yet.
+	Asleep bool
 }
 
 // enemy is one enemy of a room, moved and attacking by its behavior.
@@ -124,6 +126,9 @@ type enemy struct {
 	hop float32
 	// grid is the room's tiles, which a flyer keeps out of and a worm creeps inside.
 	grid physics.TileGrid
+	// group numbers the level's group it belongs to from 1, or is 0 in a room; asleep reports it still asleep, standing still until its group wakes.
+	group  int
+	asleep bool
 }
 
 func newEnemy(row *content.Enemy, x, floor float32, ready int) *enemy {
@@ -183,7 +188,9 @@ func (e *enemy) still() bool {
 	return e.row.Behavior == content.BehaviorStalled && !e.provoked && e.phase == EnemyIdle
 }
 
-func (e *enemy) hittable() bool { return !e.dead && !e.hidden() && !e.aloft && !e.reflected && !e.cut }
+func (e *enemy) hittable() bool {
+	return !e.dead && !e.asleep && !e.hidden() && !e.aloft && !e.reflected && !e.cut
+}
 
 // source names the enemy and its move, as hits on the hero report them.
 func (e *enemy) source() string {
@@ -669,7 +676,7 @@ func (e *enemy) view() Enemy {
 		Slowed: e.slowed(), Rooted: e.root > 0, Rust: e.rust, Boss: e.boss, Aloft: e.aloft,
 		Shell: e.shell, MaxShell: e.row.ShellHealth, Reflected: e.reflected,
 		Rope: e.rope(), Cut: e.cut, Wall: e.wallDir, Holding: e.holding,
-		Enhanced: e.row.Enhanced, Still: e.still(), Move: e.copy,
+		Enhanced: e.row.Enhanced, Still: e.still(), Move: e.copy, Asleep: e.asleep,
 	}
 }
 

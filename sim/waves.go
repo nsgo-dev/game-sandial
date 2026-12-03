@@ -18,6 +18,8 @@ type Location struct {
 	Kind        RoomKind
 	// ZoneSteps is how many steps ago the hero entered the zone, which the zone's title card shows for a while.
 	ZoneSteps int
+	// Segment is the segment of a level the hero stands in, or -1 in a room or between segments.
+	Segment int
 }
 
 // sendWave sends the room's next wave, its enemies at spawn points the run's seed draws.

@@ -172,11 +172,11 @@ func TestRustSpreadsFromTheDeadWithTheSixPieceTier(t *testing.T) {
 func TestSaltShellsStopHits(t *testing.T) {
 	r := tableRun(t, emptyFloor, nil)
 	give(t, r, "salt_charm", "crystal_cluster", "salt_pauldron", "mirror_flake")
-	r.enteredRoom(false)
+	r.enteredRoom(false, true)
 	if r.Hero().Shells != 1 {
 		t.Fatalf("entering a room with the 2-piece tier grew %d shells, want 1", r.Hero().Shells)
 	}
-	r.enteredRoom(false)
+	r.enteredRoom(false, true)
 	if r.shells != 1 {
 		t.Fatalf("shells grew past the cap to %d", r.shells)
 	}
@@ -360,7 +360,7 @@ func TestScavengeRelicsRaisePartsAndCutPrices(t *testing.T) {
 		t.Errorf("ShopDiscount() = %v, %d, want the 4-piece tier's 25%% and a shelf", d, shelves)
 	}
 	r.parts = 1000
-	r.enteredRoom(true)
+	r.enteredRoom(true, true)
 	if r.parts != 1050 {
 		t.Fatalf("entering a new zone with 1000 parts left %d, want the piggy bank's 50 at most", r.parts)
 	}

@@ -203,11 +203,12 @@ func TestClearingARoomOffersAChoiceThatHoldsTheRunUntilPicked(t *testing.T) {
 	}
 	stepUntil(t, r, Input{}, StepRate, func() bool { ch, _ := r.Choice(); return ch.Ready })
 	want := ch.Options[1].Relic
+	held := slices.Clone(r.Relics())
 	r.Step(Input{Jump: true})
 	if _, ok := r.Choice(); ok {
 		t.Fatal("a press on a ready choice took no option")
 	}
-	if !slices.Equal(r.Relics(), []*content.Relic{want}) {
+	if !slices.Equal(r.Relics(), append(held, want)) {
 		t.Fatalf("Relics() = %v, want the option under the cursor, %s", r.Relics(), want.ID)
 	}
 	if e, ok := eventOf(r.Events(), EventRelic); !ok || e.Target != want.ID {

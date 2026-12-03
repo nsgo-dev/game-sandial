@@ -7,7 +7,7 @@ import (
 	"github.com/oneo-me/game-test-02/content"
 )
 
-func TestTheFirstRunOpensWithTheTutorialRoomsInPlaceOfTheWarmUp(t *testing.T) {
+func TestTheFirstRunOpensWithTheTutorialSegmentsInPlaceOfTheWarmUp(t *testing.T) {
 	c := content.Default()
 	for seed := uint64(1); seed <= 5; seed++ {
 		warm, err := Route(c, seed)
@@ -21,18 +21,33 @@ func TestTheFirstRunOpensWithTheTutorialRoomsInPlaceOfTheWarmUp(t *testing.T) {
 		if warm[0].Kind != RoomStart || warm[0].Layout != c.Layouts[content.LayoutHub] {
 			t.Fatalf("seed %d sets out from %v, want the starting place", seed, warm[0].Kind)
 		}
-		var lessons []string
-		for _, s := range first[:len(c.Lessons)] {
-			if s.Kind != RoomTutorial || s.Zone != 0 || s.Lesson == nil {
-				t.Fatalf("seed %d opens with %+v, want the coast's tutorial rooms", seed, s)
+		if first[0].Kind != RoomLevel || first[0].Zone != 0 {
+			t.Fatalf("seed %d opens with %v, want the coast's level", seed, first[0].Kind)
+		}
+		var lessons, rest []string
+		for i, s := range first[0].Level.Segments {
+			switch {
+			case s.Lesson != nil:
+				if i != len(lessons)+1 {
+					t.Fatalf("seed %d teaches %s in segment %d, want the tutorial straight past the entrance", seed, s.Lesson.ID, i)
+				}
+				lessons = append(lessons, s.Lesson.ID)
+			default:
+				rest = append(rest, s.Chunk)
 			}
-			lessons = append(lessons, s.Lesson.ID)
 		}
 		if !slices.Equal(lessons, []string{"move", "dodge", "skill"}) {
 			t.Errorf("the tutorial teaches %v, want move, dodge and skill in turn", lessons)
 		}
-		if !slices.Equal(routeKeys(first[len(c.Lessons):]), routeKeys(warm[1:])) {
-			t.Errorf("seed %d: past the tutorial the route differs from the later runs'", seed)
+		var warmChunks []string
+		for _, s := range warm[1].Level.Segments {
+			warmChunks = append(warmChunks, s.Chunk)
+		}
+		if !slices.Equal(rest, warmChunks) || len(first[0].Level.Groups) != len(warm[1].Level.Groups) || len(first[0].Level.Places) != len(warm[1].Level.Places) {
+			t.Errorf("seed %d: past the tutorial the level differs from the later runs'", seed)
+		}
+		if !slices.Equal(routeKeys(first[1:]), routeKeys(warm[2:])) {
+			t.Errorf("seed %d: past the coast the route differs from the later runs'", seed)
 		}
 	}
 }
@@ -53,13 +68,35 @@ func TestOnlyAProfileWithoutARunPlaysTheTutorial(t *testing.T) {
 	}
 }
 
-func TestALessonOpensTheExitOnceItsGoalsAreDone(t *testing.T) {
+// walkIntoLesson stands the hero at the start of the first tutorial segment and walks it right until a lesson is under way.
+func walkIntoLesson(t *testing.T, r *Run) Lesson {
+	t.Helper()
+	s := r.Level().Segments[1]
+	r.standAt(s.X0+1, r.Content().Chunks[s.Chunk].Entry)
+	for range 10 * StepRate {
+		if l, ok := r.Lesson(); ok {
+			return l
+		}
+		r.Step(Input{MoveX: 1})
+	}
+	t.Fatal("no lesson started walking right")
+	return Lesson{}
+}
+
+func TestALessonOpensItsGateOnceItsGoalsAreDone(t *testing.T) {
 	r, err := StartWith(content.Default(), 1, Unlocks{Tutorial: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l, ok := r.Lesson(); !ok || l.ID != "move" || r.ExitOpen() {
-		t.Fatalf("the first room teaches %+v, %v with the exit open %v, want move behind a shut exit", l, ok, r.ExitOpen())
+	if l, ok := r.Lesson(); !ok || l.ID != "move" || !r.Practising() {
+		t.Fatal("the run sets out outside the move lesson, or not practising, want the first lesson shown from the entrance")
+	}
+	if l := walkIntoLesson(t, r); l.ID != "move" {
+		t.Fatalf("the first segment teaches %s, want move", l.ID)
+	}
+	gate := r.Level().Gates[0]
+	if r.GateOpen(gate.Cols[0], gate.Rows[0]) {
+		t.Fatal("the move lesson's gate is open before its goals")
 	}
 	var done []string
 	collect := func() {
@@ -77,19 +114,23 @@ func TestALessonOpensTheExitOnceItsGoalsAreDone(t *testing.T) {
 		r.Step(Input{MoveY: 1, Attack: i == 0})
 		collect()
 	}
-	if r.ExitOpen() {
-		t.Fatal("the exit opened before the bounce")
+	if r.GateOpen(gate.Cols[0], gate.Rows[0]) {
+		t.Fatal("the gate opened before the bounce")
 	}
 	aloftOver(r, bounceGap)
 	if _, ok := downUntilBounce(r); !ok {
 		t.Fatal("the down strike did not bounce")
 	}
 	collect()
-	if !slices.Equal(done, []string{content.GoalJump, content.GoalUpStrike, content.GoalBounce}) || !r.ExitOpen() {
-		t.Fatalf("practised %v with the exit open %v, want each goal once and the exit open", done, r.ExitOpen())
+	if !slices.Equal(done, []string{content.GoalJump, content.GoalUpStrike, content.GoalBounce}) || !r.GateOpen(gate.Cols[0], gate.Rows[0]) {
+		t.Fatalf("practised %v with the gate open %v, want each goal once and the gate open", done, r.GateOpen(gate.Cols[0], gate.Rows[0]))
 	}
-	if l, _ := r.Lesson(); !slices.ContainsFunc(l.Goals, LessonGoal.Done) || slices.ContainsFunc(l.Goals, func(g LessonGoal) bool { return !g.Done() }) {
-		t.Fatalf("the lesson shows %+v, want every goal done", l.Goals)
+	if r.grid.TileFlagsAt(gate.Cols[0], gate.Rows[0]) != 0 {
+		t.Fatal("the open gate still blocks the hero")
+	}
+	r.Step(Input{})
+	if l, _ := r.Lesson(); l.ID != "dodge" {
+		t.Fatalf("past the move lesson the prompts show %s, want the dodge lesson next", l.ID)
 	}
 }
 
@@ -119,15 +160,49 @@ func TestPracticeRoomsNeitherEndTheRunNorPayAndTheRunSetsOutWhole(t *testing.T) 
 	}
 }
 
-func TestAResumedTutorialRunKeepsItsRoute(t *testing.T) {
+// leaveTutorial stands the hero just past the tutorial and steps once, which ends it.
+func leaveTutorial(t *testing.T, r *Run) {
+	t.Helper()
+	l := r.Level()
+	end := 0
+	for _, s := range l.Segments {
+		if s.Lesson != nil {
+			end = s.X1 + 1
+		}
+	}
+	if end == 0 {
+		t.Fatal("the level has no tutorial")
+	}
+	r.standAt(end+1, r.Content().Chunks[l.Segments[0].Chunk].Exit)
+	r.Step(Input{})
+}
+
+func TestTheTutorialNeitherEndsTheRunNorLetsItSetOutHurt(t *testing.T) {
+	r, err := StartWith(content.Default(), 2, Unlocks{Tutorial: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.strike(Attack{Damage: 1000, Source: "test"})
+	r.Step(Input{})
+	if r.State() != Playing || r.Hero().Health != 1 {
+		t.Fatalf("a killing hit in the tutorial left the run %v at %d health, want playing at 1", r.State(), r.Hero().Health)
+	}
+	leaveTutorial(t, r)
+	if _, ok := eventOf(r.Events(), EventCheckpoint); !ok {
+		t.Fatal("leaving the tutorial saved no checkpoint")
+	}
+	if h := r.Hero(); r.Practising() || h.Health != h.MaxHealth {
+		t.Fatalf("past the tutorial the hero has %d of %d health, practising %v; want full health", h.Health, h.MaxHealth, r.Practising())
+	}
+}
+
+func TestAResumedTutorialRunResumesPastTheTutorialOnceLeft(t *testing.T) {
 	c := content.Default()
 	r, err := StartWith(c, 4, Unlocks{Tutorial: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := r.enter(1); err != nil {
-		t.Fatal(err)
-	}
+	leaveTutorial(t, r)
 	s, ok := r.Save()
 	if !ok {
 		t.Fatal("no save")
@@ -136,7 +211,12 @@ func TestAResumedTutorialRunKeepsItsRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l, ok := back.Lesson(); !ok || l.ID != "dodge" || back.ExitOpen() {
-		t.Fatalf("the resumed run is in lesson %+v, %v, want dodge from its start", l, ok)
+	if back.Practising() || back.Hero().Box != r.Hero().Box {
+		t.Fatalf("the resumed run stands at %+v practising %v, want %+v past the tutorial", back.Hero().Box, back.Practising(), r.Hero().Box)
+	}
+	for _, g := range back.Level().Gates {
+		if g.Lesson != "" && !back.GateOpen(g.Cols[0], g.Rows[0]) {
+			t.Fatalf("the resumed run shut the gate of %s again", g.Lesson)
+		}
 	}
 }

@@ -30,11 +30,11 @@ const (
 	RoomEvent
 	// RoomChallenge is a side-branch combat room with a condition (time limit or no damage), rewarding a rare relic or memories.
 	RoomChallenge
-	// RoomTutorial is a room of the first run's tutorial, whose exit opens once the player has done what its lesson asks.
-	RoomTutorial
+	// RoomLevel is a zone's level, joined from its chunks: groups of enemies asleep along a main path to the boss door, its places and side paths. Its exit, the boss door, is always open.
+	RoomLevel
 )
 
-// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event", "challenge" or "tutorial".
+// String returns "start", "combat", "elite", "shop", "camp", "boss", "chest", "event", "challenge" or "level".
 func (k RoomKind) String() string {
 	switch k {
 	case RoomElite:
@@ -53,14 +53,14 @@ func (k RoomKind) String() string {
 		return "event"
 	case RoomChallenge:
 		return "challenge"
-	case RoomTutorial:
-		return "tutorial"
+	case RoomLevel:
+		return "level"
 	}
 	return "start"
 }
 
-// practice reports whether k is a room for practising in, the starting place or a tutorial room, where no hit ends the run and no enemy drops parts.
-func practice(k RoomKind) bool { return k == RoomStart || k == RoomTutorial }
+// practice reports whether k is a room for practising in, the starting place, where no hit ends the run and no enemy drops parts.
+func practice(k RoomKind) bool { return k == RoomStart }
 
 // Stop is one room of a route.
 type Stop struct {
@@ -70,32 +70,39 @@ type Stop struct {
 	// Encounter is the waves a combat, elite or challenge room sends, and nil in other rooms.
 	Encounter *content.Encounter
 	Layout    *content.Room
-	// Lesson is what a tutorial room teaches, and nil in other rooms.
-	Lesson *content.Lesson
+	// Level is the level a level stop plays, whose room is Layout, and nil in rooms.
+	Level *Level
 	// Branch is the side room offered at the fork leaving this room, active when BranchRank is within the zone's branches plus any extra branches from relics.
 	Branch     *Stop
 	BranchRank int
 }
 
-// Route returns the rooms a run of seed crosses: the starting place it sets out from, then zone after zone, each its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
+// Route returns the rooms a run of seed crosses: the starting place it sets out from, then zone after zone, each its level and its boss, or, for a zone not built as a level yet, its main path of combat, elite and shop rooms in an order the seed draws, its camp and its boss last. Each combat and elite room draws its own encounter of the zone while they last. The route runs through every zone from the first that has encounters, so it grows as zones are built.
 func Route(c *content.Content, seed uint64) ([]Stop, error) { return RouteFor(c, seed, false) }
 
-// RouteFor returns the Route of seed, which sets out from the tutorial rooms of c.Lessons in place of the starting place when tutorial is set; the rest of the route is the same either way.
+// RouteFor returns the Route of seed, which sets out from the first zone's level opening with the tutorial segments of c.Lessons in place of the starting place when tutorial is set; the rest of the route is the same either way.
 func RouteFor(c *content.Content, seed uint64, tutorial bool) ([]Stop, error) {
 	if len(c.Zones) == 0 {
 		return nil, fmt.Errorf("sim: no zones")
+	}
+	if tutorial && !c.Zones[0].Level() {
+		return nil, fmt.Errorf("sim: zone %s, where the tutorial is taught, is not built as a level", c.Zones[0].ID)
 	}
 	root := random.New(seed)
 	rng, echo := root.Fork("route"), root.Fork("echo")
 	route := []Stop{{Kind: RoomStart, Layout: c.Layouts[content.LayoutHub]}}
 	if tutorial {
 		route = route[:0]
-		for i := range c.Lessons {
-			l := &c.Lessons[i]
-			route = append(route, Stop{Kind: RoomTutorial, Layout: c.Layouts[l.Layout], Lesson: l})
-		}
 	}
 	for zone := range c.Zones {
+		if c.Zones[zone].Level() {
+			path, err := levelPath(c, zone, rng, echo, tutorial && zone == 0)
+			if err != nil {
+				return nil, err
+			}
+			route = append(route, path...)
+			continue
+		}
 		path, err := zonePath(c, zone, rng, echo)
 		if err != nil {
 			return nil, err
@@ -171,6 +178,23 @@ func zonePath(c *content.Content, zone int, rng, echo *random.Stream) ([]Stop, e
 		Stop{Kind: RoomCamp, Zone: zone, Layout: c.Layouts[content.LayoutCamp]},
 		Stop{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[boss.Layout()]},
 	), nil
+}
+
+// levelPath returns the level of zone and its boss's room, the level opening with the tutorial segments when tutorial is set.
+func levelPath(c *content.Content, zone int, rng, echo *random.Stream, tutorial bool) ([]Stop, error) {
+	z := &c.Zones[zone]
+	boss := c.Boss(z.Boss)
+	if boss == nil {
+		return nil, fmt.Errorf("sim: zone %s has no boss %s", z.ID, z.Boss)
+	}
+	lv, err := buildLevel(c, zone, rng, echo, tutorial)
+	if err != nil {
+		return nil, err
+	}
+	return []Stop{
+		{Kind: RoomLevel, Zone: zone, Layout: lv.Room, Level: lv},
+		{Kind: RoomBoss, Zone: zone, Layout: c.Layouts[boss.Layout()]},
+	}, nil
 }
 
 // rollBranch draws one side-branch room of zone according to its event, chest and challenge weights.

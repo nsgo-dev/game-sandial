@@ -141,7 +141,7 @@ func withoutWeaponShelf(c *content.Content) *content.Content {
 
 func TestSandTrapsRootTheFirstEnemyToStepIn(t *testing.T) {
 	r, e := flea(t, "sand_trap")
-	r.enteredRoom(false)
+	r.enteredRoom(false, true)
 	if len(r.pools) != 2 {
 		t.Fatalf("entering a room buried %d traps, want 2", len(r.pools))
 	}

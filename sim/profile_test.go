@@ -255,7 +255,7 @@ func TestAVersion1SaveResumesWithTheWeaponsAndEventsItOffered(t *testing.T) {
 	if got := len(resumed.weaponPool(nil)); got != 5 {
 		t.Fatalf("a migrated save offers %d weapons, want the 5 version 1 offered", got)
 	}
-	if _, err := MigrateSave(2, migrated); err == nil {
+	if _, err := MigrateSave(SaveVersion, migrated); err == nil {
 		t.Fatal("migrated a save past the current version")
 	}
 }

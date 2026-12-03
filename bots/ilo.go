@@ -83,6 +83,10 @@ type Ilo struct {
 	// heading is the node the bot last headed for, headingLeft the fewest edges it has had left to it and headingAt the step it last got nearer.
 	heading                node
 	headingLeft, headingAt int
+	// heads is the place of the level the bot heads for, or -1, skipped the places it gave up on, and gates the gates it saw open when it planned the level, whose opening it plans again for.
+	heads   int
+	skipped map[int]bool
+	gates   int
 }
 
 // track follows one dummy or enemy in sight from step to step, so the bot can tell how it moves and when it started to threaten the hero.
@@ -119,6 +123,7 @@ func NewIlo(cfg playtest.BotConfig) (playtest.Bot, error) {
 		pick:         -1,
 		mash:         8,
 		readAt:       -1,
+		heads:        -1,
 	}
 	for name, v := range cfg.Params {
 		if name == paramUnlocks {
@@ -602,9 +607,10 @@ func (b *Ilo) fight(obs *Observation) (move, aim float32, jump, attack, skill bo
 			return 0, 0, false, false, false
 		}
 	case target == nil && obs.ExitOpen:
-		ex, _ := obs.Exit.Center()
+		to, _ := b.waypoint(obs)
+		ex, _ := to.Center()
 		dir = sign(ex - hx)
-		if h.Grounded && obs.Grid != nil && obs.Exit.Y >= h.Box.Bottom() {
+		if h.Grounded && obs.Grid != nil && to.Y >= h.Box.Bottom() {
 			// Standing on a ledge over the exit, it drops through a one-way one, or else steps off the ledge's nearer end.
 			if content.OnOneWay(obs.Grid, h.Box) {
 				jump, drop, b.through = true, true, true

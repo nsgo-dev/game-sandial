@@ -26,7 +26,7 @@ const reachSteps = 4 * StepRate
 // reachHolds are the steps a move holds the stick to one side before letting go, so jumps land at every range from straight up to a full run.
 var reachHolds = []int{0, 2, 4, 6, 9, 12, 16, 20, 25, 30, 40, 50, reachSteps}
 
-// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water, pillars and wreck trees are solid and ledges and bridges are one-way. A basket's shaft is open; the run moves the basket through it.
+// Grid returns the room's tiles as the physics grid the hero moves against: ground, crust, water, pillars, wreck trees and shut gates are solid and ledges and bridges are one-way. A basket's shaft and a hidden passage are open; the run moves the basket through the one and opens the gates.
 func (r *Room) Grid() *physics.Grid {
 	rows := r.Rows()
 	tile := float32(r.TileSize)
@@ -34,7 +34,7 @@ func (r *Room) Grid() *physics.Grid {
 	for y, row := range rows {
 		for x := 0; x < len(row); x++ {
 			switch row[x] {
-			case GlyphGround, GlyphCrust, GlyphWater, GlyphPillar, GlyphWreck:
+			case GlyphGround, GlyphCrust, GlyphWater, GlyphPillar, GlyphWreck, GlyphGate:
 				g.Set(x, y, physics.TileSolid)
 			case GlyphLedge, GlyphBridge:
 				g.Set(x, y, physics.TileOneWay)
@@ -44,9 +44,13 @@ func (r *Room) Grid() *physics.Grid {
 	return g
 }
 
-// reachGrid is Grid with a one-way floor under every row of each basket shaft: the basket passes every height of its shaft, so the hero may stand at any of them and jump off.
+// reachGrid is Grid with its gates open, as the run opens them, and a one-way floor under every row of each basket shaft: the basket passes every height of its shaft, so the hero may stand at any of them and jump off.
 func (r *Room) reachGrid() *physics.Grid {
 	g := r.Grid()
+	gx, gy := r.FindAll(GlyphGate)
+	for i := range gx {
+		g.Set(gx[i], gy[i], 0)
+	}
 	for _, s := range r.Shafts() {
 		for y := s.Row0 + 1; y <= s.Row1+1; y++ {
 			for x := s.Col0; x <= s.Col1; x++ {
@@ -232,16 +236,20 @@ func (c *Content) checkReach(l *loader) error {
 		file := LayoutsDir + "/" + name + ".yaml"
 		files, rooms[file] = append(files, file), c.Layouts[name]
 	}
-	for _, file := range files {
-		r := rooms[file]
-		reached, err := r.Reach(&c.Player, c.Player.movement())
-		if err != nil {
-			return err
-		}
+	list := make([]*Room, len(files))
+	for k, file := range files {
+		list[k] = rooms[file]
+	}
+	all, err := reachAll(&c.Player, c.Player.movement(), list)
+	if err != nil {
+		return err
+	}
+	for k, file := range files {
+		r, reached := rooms[file], all[k]
 		for y, row := range r.Rows() {
 			for x := 0; x < len(row); x++ {
 				switch row[x] {
-				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar, GlyphBridge, GlyphShaft, GlyphWreck, GlyphVine:
+				case GlyphEmpty, GlyphGround, GlyphLedge, GlyphStart, GlyphCrust, GlyphWater, GlyphPillar, GlyphBridge, GlyphShaft, GlyphWreck, GlyphVine, GlyphHidden, GlyphGate:
 					continue
 				}
 				if !reached[y][x] {

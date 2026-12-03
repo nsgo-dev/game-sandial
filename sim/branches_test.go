@@ -28,12 +28,19 @@ func TestZoneForkCountsAndSideRoomOddsFollowZonesTable(t *testing.T) {
 			}
 		}
 		for zi, z := range c.Zones {
+			if z.Level() {
+				// A level's side paths are its own; level_test.go counts them.
+				continue
+			}
 			if perZone[zi] != z.Branches {
 				t.Fatalf("seed %d zone %s: %d active forks, want %d", seed, z.ID, perZone[zi], z.Branches)
 			}
 		}
 	}
 	for _, z := range c.Zones {
+		if z.Level() {
+			continue
+		}
 		got := counts[z.ID]
 		total := float64(got[RoomEvent] + got[RoomChest] + got[RoomChallenge])
 		wTotal := z.EventWeight + z.ChestWeight + z.ChallengeWeight
@@ -117,9 +124,17 @@ func TestTreasureCompassRevealsBranchAndOldMapAddsForks(t *testing.T) {
 	}
 	r.take(c.Relic("treasure_compass"))
 	r.take(c.Relic("old_map"))
+	// The first zone built of rooms.
+	zone := 0
+	for c.Zones[zone].Level() {
+		zone++
+	}
+	for r.Location().Zone != zone {
+		leave(r)
+	}
 
 	forksInZone0 := 0
-	for r.State() == Playing && r.Location().Zone == 0 {
+	for r.State() == Playing && r.Location().Zone == zone {
 		if k := r.Location().Kind; k == RoomCombat || k == RoomElite || k == RoomBoss {
 			beatWaves(t, r)
 		}
@@ -138,9 +153,9 @@ func TestTreasureCompassRevealsBranchAndOldMapAddsForks(t *testing.T) {
 			r.pick(0)
 		}
 	}
-	want := c.Zones[0].Branches + 1
+	want := c.Zones[zone].Branches + 1
 	if forksInZone0 != want {
-		t.Fatalf("zone 0 offered %d forks with old_map, want %d", forksInZone0, want)
+		t.Fatalf("zone %d offered %d forks with old_map, want %d", zone, forksInZone0, want)
 	}
 }
 

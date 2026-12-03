@@ -111,5 +111,13 @@ func (p palettes) gradeOfRun(run *sim.Run) grade {
 	if b, ok := run.Boss(); ok && b.Behavior == content.BossSundial {
 		return sundialGrade(run.Content(), b)
 	}
-	return p.at(run.Zone().ID, dayOf(run.Route(), run.Location().Room))
+	day := dayOf(run.Route(), run.Location().Room)
+	if run.Level() != nil {
+		// A level's day passes as the hero crosses it, toward the boss's room.
+		rw, _ := run.Size()
+		x, _ := run.Hero().Box.Center()
+		next := dayOf(run.Route(), run.Location().Room+1)
+		day += (next - day) * min(max(x/rw, 0), 1)
+	}
+	return p.at(run.Zone().ID, day)
 }

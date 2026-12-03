@@ -381,7 +381,7 @@ func (r *Run) pick(i int) {
 	}
 }
 
-// take adds rel to the relics held, switches on the set tiers its tags now reach and applies what the new build changes about the hero.
+// take adds rel to the relics held, switches on the set tiers its tags now reach, applies what the new build changes about the hero and opens the side paths it adds.
 func (r *Run) take(rel *content.Relic) {
 	before := len(r.build.tiers)
 	old := r.build.tiers
@@ -396,6 +396,7 @@ func (r *Run) take(rel *content.Relic) {
 		}
 	}
 	r.applyBuild()
+	r.openGates()
 }
 
 // applyBuild sets the hero's numbers that relics change from the tables' base numbers.

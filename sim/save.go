@@ -12,11 +12,16 @@ import (
 )
 
 // SaveVersion is the version of the Save format. A change to the format raises it and adds a migration from the version before to MigrateSave, or leaves older saves to be refused.
-const SaveVersion = 2
+const SaveVersion = 3
 
 // MigrateSave returns the JSON of a Save of version from as the version after it.
 func MigrateSave(from int, data json.RawMessage) (json.RawMessage, error) {
-	if from != 1 {
+	switch from {
+	case 1:
+	case 2:
+		// Version 3 adds where in a level the run was saved; a version 2 save was made entering a room, as version 3 saves still are outside levels.
+		return data, nil
+	default:
 		return nil, fmt.Errorf("sim: no migration of a version %d save", from)
 	}
 	// Version 1 had no unlocks but a playtest's allRelics, and offered every weapon and event, which version 2 holds as the unlocks adding them.
@@ -44,7 +49,7 @@ func MigrateSave(from int, data json.RawMessage) (json.RawMessage, error) {
 	return json.Marshal(s)
 }
 
-// Save is a run between two rooms, as plain data a device keeps: what the run carries from room to room and the random streams it draws from, as it stood when the hero entered its current room. The room itself is not saved, since Resume enters it again from its start, so a run quit midway through a room resumes at the start of that room, and every reward, shop and choice the room opens on entry is drawn again as it was.
+// Save is a run between two rooms, or at a checkpoint of a level, as plain data a device keeps: what the run carries from room to room and the random streams it draws from, as it stood when the hero entered its current room or reached the checkpoint. The room itself is not saved, since Resume enters it again from its start, so a run quit midway through a room resumes at the start of that room, and every reward, shop and choice the room opens on entry is drawn again as it was. In a level it keeps what of the level is done, and resumes at the checkpoint, where the shop or camp opens again as it did.
 type Save struct {
 	Seed    uint64  `json:"seed"`
 	Unlocks Unlocks `json:"unlocks"`
@@ -68,6 +73,9 @@ type Save struct {
 	// Seen is what the run has seen for the codex, so a resumed run reports only what it sees afresh.
 	Seen Codex `json:"seen,omitzero"`
 
+	// Level is what of the level the hero is in was done by the checkpoint, and nil outside a level.
+	Level *SavedLevel `json:"level,omitempty"`
+
 	// Hero holds the hero's timers and the counters relic effects read, which run on across rooms.
 	Hero SavedHero `json:"hero"`
 	// Held and Buffered are the input of the last step and the presses buffered during hit stop.
@@ -77,6 +85,15 @@ type Save struct {
 	// Streams are the random streams by name, and Pity the reward roller's pity counters.
 	Streams map[string]random.State `json:"streams"`
 	Pity    loot.State              `json:"pity"`
+}
+
+// SavedLevel is a level as a checkpoint saved it: the tile the hero resumes standing on, or none for the level's start, the places used, the groups beaten and the gates opened by their place in the Level, and whether the tutorial is behind the hero.
+type SavedLevel struct {
+	At           []int `json:"at,omitempty"`
+	Used         []int `json:"used,omitempty"`
+	Beaten       []int `json:"beaten,omitempty"`
+	Gates        []int `json:"gates,omitempty"`
+	TutorialDone bool  `json:"tutorialDone,omitempty"`
 }
 
 // SavedHero is the part of a Save that the hero's moves and the relics held count on.
@@ -142,6 +159,7 @@ func (r *Run) snapshot(newZone bool) Save {
 	}
 	sort.Strings(s.SeenEvents)
 	s.Seen = Codex{Enemies: slices.Clone(r.seen.Enemies), BossMoves: slices.Clone(r.seen.BossMoves), Relics: slices.Clone(r.seen.Relics)}
+	s.Level = r.saveLevel()
 	for name, st := range r.streams() {
 		s.Streams[name] = st.State()
 	}
@@ -154,8 +172,8 @@ func routeKeys(route []Stop) []string {
 		switch {
 		case s.Encounter != nil:
 			return s.Kind.String() + ":" + s.Encounter.ID
-		case s.Lesson != nil:
-			return s.Kind.String() + ":" + s.Lesson.ID
+		case s.Level != nil:
+			return s.Kind.String() + ":" + s.Level.Key()
 		}
 		return s.Kind.String()
 	}
@@ -239,6 +257,9 @@ func Resume(c *content.Content, s Save) (*Run, error) {
 		r.side = route[s.Room].Branch
 	}
 	if err := r.enterStop(r.currentStop(), s.NewZone); err != nil {
+		return nil, err
+	}
+	if err := r.restoreLevel(s.Level); err != nil {
 		return nil, err
 	}
 	return r, nil

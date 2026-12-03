@@ -74,16 +74,20 @@ func drawWorld(d *core.Drawing, run *sim.Run, view physics.Box, k float32, g gra
 	}
 	drawForest(d, run)
 	drawRopes(d, run)
+	drawGates(d, run, camX, camY, vw, vh)
 	drawExit(d, run.Exit(), run.ExitOpen())
 	zone.drawStations(d, run)
-	switch run.Location().Kind {
-	case sim.RoomCamp:
-		drawCampfire(d, run)
-	case sim.RoomChest:
-		drawChestProp(d, run)
-	case sim.RoomEvent:
-		drawEventProp(d, run)
+	if x, ground, ok := roomMiddle(run); ok {
+		switch run.Location().Kind {
+		case sim.RoomCamp:
+			drawCampfire(d, x, ground, tileOf(run))
+		case sim.RoomChest:
+			drawChestProp(d, x, ground, tileOf(run))
+		case sim.RoomEvent:
+			drawEventProp(d, x, ground, tileOf(run))
+		}
 	}
+	drawPlaces(d, run)
 	drawQuicksand(d, run)
 	drawSandstorms(d, run)
 	signals := run.Signals()
@@ -173,7 +177,7 @@ func drawScenery(d *core.Drawing, run *sim.Run, view physics.Box, zone *zoneAnim
 	}
 	d.SetFillColor(colSky).FillRect(0, 0, vw, vh)
 	// In a room taller than the view the dunes sink below the view as the camera climbs, at their own depth.
-	_, rh := run.Size()
+	rh := run.Horizon()
 	climb := max(0, rh-vh) - max(0, camY)
 	drawDunes(d, vw, vh, camX*0.2, vh*0.55+climb*0.6, 260, colFar)
 	drawDunes(d, vw, vh, camX*0.5, vh*0.72+climb*0.9, 180, colNear)
@@ -253,11 +257,17 @@ func drawRoute(d *core.Drawing, run *sim.Run, vw float32) {
 		text += "  " + tr("room.event")
 	case sim.RoomChallenge:
 		text += "  " + tr("room.challenge")
-	case sim.RoomTutorial:
-		text += "  " + tr("room.tutorial")
+	case sim.RoomLevel:
+		if _, ok := run.Lesson(); ok || run.Practising() {
+			text += "  " + tr("room.tutorial")
+		}
 	}
 	if inHub(run) {
 		text = tr("room.hub")
+	}
+	if left := run.TimedDoorLeft(); left > 0 {
+		secs := left / sim.StepRate
+		text += "  " + tr("hud.timeddoor", "time", fmt.Sprintf("%d:%02d", secs/60, secs%60))
 	}
 	if w, n := run.Wave(); n > 0 {
 		text += "  " + tr("hud.wave", "wave", w, "waves", n)
@@ -290,12 +300,12 @@ func drawNotice(d *core.Drawing, run *sim.Run, vw, vh float32) {
 				name = tx(b.Name)
 			}
 			lines = []string{tr("boss.absent", "boss", name), tr("boss.absent.exit")}
-		case run.Location().Kind == sim.RoomTutorial:
+		case run.Location().Kind == sim.RoomLevel && run.Practising():
 			if l, ok := run.Lesson(); ok {
 				drawLesson(d, run, l, vw, vh)
 			}
 			return
-		case run.Location().Kind == sim.RoomCamp:
+		case run.AtCamp():
 			name := z.Boss
 			if b := run.Content().Boss(z.Boss); b != nil {
 				name = tx(b.Name)
@@ -329,7 +339,7 @@ func drawBanner(d *core.Drawing, lines []string, vw, y float32) {
 // drawLesson draws the prompts of a tutorial room's lesson in a panel across the top: its title, what it teaches and its goals, those done in the scarf color.
 func drawLesson(d *core.Drawing, run *sim.Run, l sim.Lesson, vw, vh float32) {
 	lines, done := lessonLines(run, l)
-	if run.ExitOpen() {
+	if l.Done() {
 		lines, done = append(lines, tr("lesson.done")), append(done, true)
 	}
 	const lineH = 44
@@ -371,12 +381,21 @@ func drawLesson(d *core.Drawing, run *sim.Run, l sim.Lesson, vw, vh float32) {
 	}
 }
 
-// drawCampfire draws the camp's fire in the middle of the room: crossed logs under an outlined flame.
-func drawCampfire(d *core.Drawing, run *sim.Run) {
-	t := float32(run.Room().TileSize)
+// tileOf returns the tile size of run's room.
+func tileOf(run *sim.Run) float32 { return float32(run.Room().TileSize) }
+
+// roomMiddle returns the middle of a room on the floor the hero starts on, where a room's prop stands, or false in a level, whose places stand their own.
+func roomMiddle(run *sim.Run) (x, ground float32, ok bool) {
+	if run.Level() != nil {
+		return 0, 0, false
+	}
 	rw, _ := run.Size()
 	_, row, _ := run.Room().Find(content.GlyphStart)
-	x, ground := rw/2, float32(row+1)*t
+	return rw / 2, float32(row+1) * tileOf(run), true
+}
+
+// drawCampfire draws a camp's fire standing at x on ground: crossed logs under an outlined flame.
+func drawCampfire(d *core.Drawing, x, ground, t float32) {
 	d.SetStrokeColor(colInk).SetLineWidth(outline)
 	d.SetFillColor(colWood).BeginPath().Rect(x-t*0.7, ground-t*0.25, t*1.4, t*0.25).Fill().Stroke()
 	d.SetFillColor(colHealth).BeginPath().MoveTo(x-t*0.45, ground-t*0.25).
@@ -384,24 +403,16 @@ func drawCampfire(d *core.Drawing, run *sim.Run) {
 		ClosePath().Fill().Stroke()
 }
 
-// drawChestProp draws a placeholder chest in the middle of a chest room.
-func drawChestProp(d *core.Drawing, run *sim.Run) {
-	t := float32(run.Room().TileSize)
-	rw, _ := run.Size()
-	_, row, _ := run.Room().Find(content.GlyphStart)
-	x, ground := rw/2, float32(row+1)*t
+// drawChestProp draws a placeholder chest standing at x on ground.
+func drawChestProp(d *core.Drawing, x, ground, t float32) {
 	d.SetStrokeColor(colInk).SetLineWidth(outline)
 	d.SetFillColor(colWood).BeginPath().Rect(x-t*0.75, ground-t*0.9, t*1.5, t*0.9).Fill().Stroke()
 	d.SetFillColor(colBell).BeginPath().Rect(x-t*0.8, ground-t*1.1, t*1.6, t*0.3).Fill().Stroke()
 	d.SetFillColor(colSteel).BeginPath().Rect(x-t*0.15, ground-t*0.8, t*0.3, t*0.25).Fill().Stroke()
 }
 
-// drawEventProp draws a placeholder weathered stele in the middle of an event room.
-func drawEventProp(d *core.Drawing, run *sim.Run) {
-	t := float32(run.Room().TileSize)
-	rw, _ := run.Size()
-	_, row, _ := run.Room().Find(content.GlyphStart)
-	x, ground := rw/2, float32(row+1)*t
+// drawEventProp draws a placeholder weathered stele standing at x on ground.
+func drawEventProp(d *core.Drawing, x, ground, t float32) {
 	d.SetStrokeColor(colInk).SetLineWidth(outline)
 	d.SetFillColor(colTower).BeginPath().
 		MoveTo(x-t*0.45, ground).LineTo(x-t*0.35, ground-t*2.1).
@@ -766,12 +777,12 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 
 	solid := func(c, r int) bool {
 		gl := at(c, r)
-		return gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphCrust
+		return gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphCrust || gl == content.GlyphHidden
 	}
 	d.SetFillColor(colGround)
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
-			if gl := at(c, r); gl == content.GlyphGround || gl == content.GlyphWater {
+			if gl := at(c, r); gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphHidden {
 				// Overlap neighbours by a hair so no seam shows between tiles.
 				d.FillRect(float32(c)*t, float32(r)*t, t+0.5, t+0.5)
 			}
@@ -780,7 +791,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath()
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
-			if at(c, r) != content.GlyphGround {
+			if gl := at(c, r); gl != content.GlyphGround && gl != content.GlyphHidden {
 				continue
 			}
 			x, y := float32(c)*t, float32(r)*t

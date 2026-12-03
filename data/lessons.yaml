@@ -1,11 +1,8 @@
 version: 1
 rows:
   - id: move
-    layout: tutorial_move
     goals: [jump, up_strike, bounce]
   - id: dodge
-    layout: tutorial_dodge
     goals: [dodge, dodge]
   - id: skill
-    layout: tutorial_skill
     goals: [skill]

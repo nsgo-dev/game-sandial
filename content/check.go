@@ -95,6 +95,9 @@ func (c *Content) check(l *loader) error {
 	if err := c.checkReach(l); err != nil {
 		return err
 	}
+	if err := c.checkChunks(l, zones); err != nil {
+		return err
+	}
 	if err := c.checkLessons(l); err != nil {
 		return err
 	}

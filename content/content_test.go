@@ -422,6 +422,32 @@ func TestLoadRefusesBadLayouts(t *testing.T) {
 	}
 }
 
+func TestLoadRefusesBadChunks(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, old, new, want string
+	}{
+		{"a missing camp chunk", ChunksDir + "/coast_camp.yaml", "", "", "zone coast has no camp chunk"},
+		{"an enemy standing in a chunk", ChunksDir + "/coast_shore.yaml", "g", "f", "mark a group (g) instead"},
+		{"an entry with no floor to walk in on", ChunksDir + "/coast_shore.yaml", "entry: 15", "entry: 9", "entry row 9 has no room"},
+		{"a side path with no way back up", ChunksDir + "/coast_hollow.yaml", "=====", ".....", "cannot get back up to the exit"},
+		{"a tutorial chunk of no lesson", ChunksDir + "/coast_tutorial_skill.yaml", "lesson: skill", "lesson: swim", `no lesson "swim"`},
+		{"a lesson no chunk teaches", ChunksDir + "/coast_tutorial_skill.yaml", "", "", "0 tutorial chunks teach skill"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fsys := edited(t, tc.file, tc.old, tc.new).(fstest.MapFS)
+			if tc.old == "" {
+				delete(fsys, tc.file)
+			} else {
+				b := fsys[tc.file].Data
+				fsys[tc.file].Data = bytes.ReplaceAll(b, []byte(tc.old), []byte(tc.new))
+			}
+			if _, err := Load(fsys); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Load = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestTheRoomPlacesEveryZoneOneEnemy(t *testing.T) {
 	c := Default()
 	for _, g := range EnemyGlyphs() {
@@ -476,7 +502,11 @@ func edited(t *testing.T, file, old, new string) fs.FS {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range append(files, layouts...) {
+	chunks, err := fs.Glob(data.FS, ChunksDir+"/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range append(append(files, layouts...), chunks...) {
 		b, err := fs.ReadFile(data.FS, f)
 		if err != nil {
 			t.Fatal(err)

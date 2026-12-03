@@ -46,7 +46,7 @@ const (
 	EventEnter
 	// EventWave is a combat room sending a wave; Target is its encounter.
 	EventWave
-	// EventClear is a combat room's last wave beaten, which opens its exit; Target is its encounter.
+	// EventClear is a combat room's last wave beaten, which opens its exit, or a group of a level beaten; Target is its encounter, or the lesson of a tutorial segment done.
 	EventClear
 	// EventHeal is health restored, such as by a camp; Heal is how much.
 	EventHeal
@@ -102,6 +102,14 @@ const (
 	EventStation
 	// EventHandIn is Memories carried handed in to the memory keeper, which a death no longer takes.
 	EventHandIn
+	// EventWake is a group of enemies of a level seeing the hero, which starts a fight; Target is its encounter.
+	EventWake
+	// EventPlace is the hero using a place of a level; Target is its kind, such as chest.
+	EventPlace
+	// EventCheckpoint is the run saved at a checkpoint of a level, the shop or camp Target names, or the hero leaving the tutorial.
+	EventCheckpoint
+	// EventGate is a gate of a level opening; Target is the lesson done, or empty for a side path's mouth.
+	EventGate
 )
 
 // String returns the event's name, as the playtest reports it.
@@ -191,6 +199,14 @@ func (k EventKind) String() string {
 		return "station"
 	case EventHandIn:
 		return "hand_in"
+	case EventWake:
+		return "wake"
+	case EventPlace:
+		return "place"
+	case EventCheckpoint:
+		return "checkpoint"
+	case EventGate:
+		return "gate"
 	}
 	return "unknown"
 }

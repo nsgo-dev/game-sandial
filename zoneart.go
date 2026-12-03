@@ -846,7 +846,7 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	}
 	solid := func(c, r int) bool {
 		gl := at(c, r)
-		return gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphCrust
+		return gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphCrust || gl == content.GlyphHidden
 	}
 	runEnd := func(c, r int, glyph byte) string {
 		switch l, rt := at(c-1, r) == glyph, at(c+1, r) == glyph; {
@@ -1045,8 +1045,9 @@ func (z *zoneAnim) drawBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	t := z.atlas(s.Zone, partScene)
 	props := z.atlas(s.Zone, partProps)
 	d.SetFillColor(s.sky).FillRect(0, 0, vw, vh)
-	rw, rh := run.Size()
-	// The layers stand on the room's bottom, and in a room taller than the view sink below it as the camera climbs, each at its own depth.
+	rw, _ := run.Size()
+	rh := run.Horizon()
+	// The layers stand on the room's bottom, or a level's main path, and in a room taller than the view sink below it as the camera climbs, each at its own depth.
 	bottom := rh - camY
 	climb := max(0, bottom-vh)
 	for _, l := range s.Layers {
@@ -1101,7 +1102,7 @@ func (z *zoneAnim) drawForeground(d *core.Drawing, run *sim.Run, camX, camY, vw 
 		return
 	}
 	t := z.atlas(s.Zone, partScene)
-	_, rh := run.Size()
+	rh := run.Horizon()
 	for _, l := range s.Layers {
 		if l.Front {
 			z.drawLayer(d, t, l, camX, rh-camY-sceneHeight+l.Drop/2, vw)

@@ -5,10 +5,10 @@ import (
 	"github.com/oneo-me/game-test-02/sim"
 )
 
-// practise does what the prompts of a tutorial room ask, the first goal not done yet at a time, while the room's exit stays shut: jumping, striking up, bouncing a down strike off a dummy on its floor, standing by the sparring dummy for the dodges its read windups bring, and using the skill toward a dummy. It reports false outside a tutorial room or once its exit opens.
+// practise does what the prompts of a tutorial segment ask, the first goal not done yet at a time, while its gate stays shut: jumping, striking up, bouncing a down strike off a dummy on its floor, standing by the sparring dummy for the dodges its read windups bring, and using the skill toward a dummy. It reports false outside a tutorial segment or once its lesson is done.
 func (b *Ilo) practise(obs *Observation) (move, aim float32, jump, attack, skill, ok bool) {
 	l := obs.Lesson
-	if l == nil || obs.ExitOpen {
+	if l == nil || l.Done() {
 		return 0, 0, false, false, false, false
 	}
 	h := obs.Hero

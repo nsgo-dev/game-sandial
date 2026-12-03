@@ -15,7 +15,7 @@ var savedFields = []string{
 	"content", "unlocks", "locked", "seed", "saved", "route", "at", "side", "facing", "steps", "state", "held", "buffered", "vitals",
 	"weapon", "skillAge", "skillClock", "aimThreshold", "gravity", "maxFall", "runSpeed", "killedBy", "parts", "partsExact",
 	"build", "movement", "shells", "still", "sinceSkill", "airDodges", "airLeft", "spareDodges", "passRestored", "airJump", "airDodge", "bounceSpeed", "bounceShotReach",
-	"memories", "handed", "zoneSteps", "seenEvents", "seen", "swing",
+	"memories", "handed", "zoneSteps", "seenEvents", "seen", "swing", "lvl",
 	"waveRNG", "rewards", "relicRNG", "shopRNG", "procs", "bossRNG", "branchRNG",
 }
 
@@ -26,7 +26,7 @@ var roomFields = []string{
 	"vaultBoost", "charging", "chargeDir", "slamming", "slamBoost", "stop", "freeze", "dummies", "signals", "dummyViews", "enemies",
 	"enemyViews", "choice", "shop", "roomSkills", "passed", "pools", "echoes", "boss", "slabs", "waters", "pillars", "baskets",
 	"platforms", "pulse", "roomAirShells", "storms", "trailX", "fogs", "grip", "lastMove", "hold", "challenge", "goals",
-	"airJumps", "climb", "climbFrom", "climbTo", "dropFrom", "jumped", "stations",
+	"airJumps", "climb", "climbFrom", "climbTo", "dropFrom", "jumped", "stations", "lesson",
 }
 
 // TestEveryFieldOfARunIsSavedOrBelongsToItsRoom fails on a field added to Run without deciding whether a Save carries it, which would let a resumed run drift from the one saved.

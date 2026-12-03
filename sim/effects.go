@@ -565,12 +565,11 @@ func (r *Run) landed(vy float32) {
 	}
 }
 
-// enteredRoom fires what the relics held do as the hero enters a room, and as it enters a new zone.
-func (r *Run) enteredRoom(newZone bool) {
+// enteredRoom fires what the relics held do as the hero enters a new zone, and as a fight starts when fight is set: a room's, which starts on entering it.
+func (r *Run) enteredRoom(newZone, fight bool) {
 	b := &r.build
-	r.gainShell(b.count("room_shell"))
-	for _, f := range b.all("room_sand_traps") {
-		r.layTraps(f)
+	if fight {
+		r.startFight(physics.Box{W: float32(r.cols) * r.tile, H: float32(r.rows) * r.tile})
 	}
 	if !newZone {
 		return
@@ -595,13 +594,25 @@ func (r *Run) glideSpeed() float32 {
 // slowedInterval is how much longer slowed enemies wait between attacks.
 func (r *Run) slowedInterval() float64 { return r.build.sum("slowed_attack_interval") }
 
-// layTraps buries f's sand traps on ground drawn at random, away from where the hero starts.
-func (r *Run) layTraps(f *content.Effect) {
+// startFight fires what the relics held do as a fight starts, within area: a room's on entering it, or about the hero as a level's group wakes.
+func (r *Run) startFight(area physics.Box) {
+	b := &r.build
+	r.roomSkills, r.roomAirShells = 0, 0
+	r.gainShell(b.count("room_shell"))
+	for _, f := range b.all("room_sand_traps") {
+		r.layTraps(f, area)
+	}
+}
+
+// layTraps buries f's sand traps on ground of area drawn at random, away from where the hero stands.
+func (r *Run) layTraps(f *content.Effect, area physics.Box) {
 	start := r.body.Bounds()
 	var spots []physics.Box
 	rad := float32(f.Radius)
-	for row := range r.rows - 1 {
-		for col := range r.cols {
+	c0, c1 := max(0, int(area.X/r.tile)), min(r.cols, int(area.Right()/r.tile)+1)
+	r0, r1 := max(0, int(area.Y/r.tile)), min(r.rows-1, int(area.Bottom()/r.tile)+1)
+	for row := r0; row < r1; row++ {
+		for col := c0; col < c1; col++ {
 			if r.grid.TileFlagsAt(col, row)&physics.TileSolid != 0 || r.grid.TileFlagsAt(col, row+1)&physics.TileSolid == 0 {
 				continue
 			}

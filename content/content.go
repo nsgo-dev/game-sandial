@@ -84,6 +84,8 @@ type Content struct {
 	Feedback Feedback
 	// Layouts are the rooms of data/rooms/ by name, which encounters and the other rooms of a route are played on.
 	Layouts map[string]*Room
+	// Chunks are the chunks of data/chunks/ by name, which the levels of zones built as levels are joined from.
+	Chunks map[string]*Chunk
 	// baseEnemies is how many of Enemies come from enemies.yaml.
 	baseEnemies int
 }
@@ -180,6 +182,9 @@ func Load(fsys fs.FS) (*Content, error) {
 	}
 	c.Echo = Echo{DamageTaken: 1}
 	if c.Layouts, err = l.layouts(); err != nil {
+		return nil, err
+	}
+	if c.Chunks, err = l.chunks(); err != nil {
 		return nil, err
 	}
 	if err := c.check(l); err != nil {
