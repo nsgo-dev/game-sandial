@@ -181,7 +181,7 @@ func (c *Content) checkRelics(l *loader, tags map[string]int) error {
 		}
 		for j, t := range r.Tags {
 			if _, ok := tags[t]; !ok {
-				return bad("tags", "name tags of tags.yaml", "no tag %q", t)
+				return bad("tags", "name tags of relictags.yaml", "no tag %q", t)
 			}
 			if slices.Index(r.Tags, t) != j {
 				return bad("tags", "name each tag once", "tag %q repeats", t)
@@ -228,7 +228,7 @@ func (c *Content) checkSets(l *loader, tags map[string]int) error {
 	for i, s := range c.Sets {
 		t, ok := tags[s.Tag]
 		if !ok {
-			return l.locate(SetsFile, i, cellf("tag", "name a tag of tags.yaml", "no tag %q", s.Tag))
+			return l.locate(SetsFile, i, cellf("tag", "name a tag of relictags.yaml", "no tag %q", s.Tag))
 		}
 		if !slices.Contains(designTiers, s.Pieces) || slices.Contains(tiers[t], s.Pieces) {
 			return l.locate(SetsFile, i, cellf("pieces", fmt.Sprintf("give each tag one tier at each of %v pieces", designTiers), "tag %s has a tier at %d pieces", s.Tag, s.Pieces))

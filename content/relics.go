@@ -71,7 +71,7 @@ func (r *Relic) validate() error {
 	return nil
 }
 
-// Tag is a row of data/tags.yaml: a relic tag, whose set tiers switch on as a run collects relics of it.
+// Tag is a row of data/relictags.yaml: a relic tag, whose set tiers switch on as a run collects relics of it.
 type Tag struct {
 	ID   string `table:"id"`
 	Name string `table:"name"`
@@ -102,7 +102,7 @@ type SetTier struct {
 
 func (s *SetTier) validate() error {
 	if s.Tag == "" {
-		return cellf("tag", "name a tag of tags.yaml", "tag is empty")
+		return cellf("tag", "name a tag of relictags.yaml", "tag is empty")
 	}
 	if s.Pieces <= 0 {
 		return cellf("pieces", "set it to a positive number", "pieces %d is not positive", s.Pieces)
