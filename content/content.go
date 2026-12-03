@@ -26,7 +26,7 @@ const (
 	EnemiesFile    = "enemies.yaml"
 	EnhancedFile   = "enhanced.yaml"
 	RelicsFile     = "relics.yaml"
-	TagsFile       = "tags.yaml"
+	TagsFile       = "relictags.yaml"
 	SetsFile       = "sets.yaml"
 	EconomyFile    = "economy.yaml"
 	ZonesFile      = "zones.yaml"

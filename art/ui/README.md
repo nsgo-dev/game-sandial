@@ -10,7 +10,7 @@ The HUD, touch controls, cards and screens, in [the style](../style/README.md) a
 | --- | --- | --- |
 | `relics/` | 192 | One per relic in `data/relics.yaml`, named after its id |
 | `weapons/` | 192 | One per weapon in `data/weapons.yaml`, named after its id |
-| `tags/` | 128 | One per tag in `data/tags.yaml`, named after its id |
+| `tags/` | 128 | One per tag in `data/relictags.yaml`, named after its id |
 | `icons/` | 128 | Parts, memories, health, salt shell, lock, reroll, pause, settings, codex, confirm and back |
 | `route/` | 192 | Route and fork markers: main path, unknown branch, chest, event, challenge, camp, shop, boss, and a broken goggle lens for the death review |
 | `touch/` | 128 | The action icons of the four touch buttons |
