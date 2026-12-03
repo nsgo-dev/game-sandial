@@ -70,6 +70,36 @@ scenes:
         - {name: bell-tower, kind: landmarks, biome: dwellings, pivot: [536, 408], layer: far, base: 1550}
         - {name: cliff-stair, kind: landmarks, biome: dwellings, pivot: [632, 634], layer: middle, base: 1560}
         - {name: dam, kind: landmarks, biome: waterworks, pivot: [634, 509], layer: far, base: 1550}
+  - zone: rust_forest
+    sky: '#B9F5E1'
+    layers:
+      - {name: far, scroll: 0.2}
+      - {name: middle, scroll: 0.5}
+      - {name: near, scroll: 1.3, front: true, drop: 560}
+    # Only the zone's decoration kit, from art/zones/rust_forest/decor, is wired: its stretches of sub-biome fungal-hollow draw the kit's scene and tiles, the wreck grove stays in placeholders until the zone's own art is, and both stand the kit's pieces.
+    kitOnly: true
+    decor:
+      biome: fungal-hollow
+      pieces:
+        - {name: bolts, kind: props, biome: wreck-grove, pivot: [44, 57]}
+        - {name: fern, kind: props, pivot: [62, 89]}
+        - {name: gear, kind: props, biome: wreck-grove, pivot: [64, 88]}
+        - {name: mushrooms, kind: props, biome: fungal-hollow, pivot: [56, 104]}
+        - {name: robot-head, kind: props, biome: wreck-grove, pivot: [73, 106]}
+        - {name: root-pipe, kind: props, biome: fungal-hollow, pivot: [84, 144]}
+        - {name: toadstool, kind: props, biome: fungal-hollow, pivot: [82, 172]}
+        - {name: valve, kind: props, biome: wreck-grove, pivot: [75, 129]}
+        - {name: drum, kind: breakables, biome: wreck-grove, pivot: [56, 144], broken: [88, 85]}
+        - {name: pod, kind: breakables, biome: fungal-hollow, pivot: [64, 145], broken: [80, 92]}
+        - {name: vine-crate, kind: breakables, biome: wreck-grove, pivot: [74, 131], broken: [88, 85]}
+        - {name: girder, kind: foreground, biome: wreck-grove, pivot: [122, 1270]}
+        - {name: mushroom-stalk, kind: foreground, biome: fungal-hollow, pivot: [317, 1269]}
+        - {name: root-curtain, kind: foreground, biome: fungal-hollow, pivot: [302, 5], hanging: true}
+        - {name: vine-curtain, kind: foreground, biome: wreck-grove, pivot: [113, 5], hanging: true}
+        - {name: fallen-giant, kind: landmarks, biome: wreck-grove, pivot: [730, 645], layer: middle, base: 1450}
+        - {name: mushroom-tree, kind: landmarks, biome: fungal-hollow, pivot: [581, 1030], layer: far, base: 1700}
+        - {name: root-arch, kind: landmarks, biome: fungal-hollow, pivot: [680, 748], layer: middle, base: 1450}
+        - {name: smokestack, kind: landmarks, biome: wreck-grove, pivot: [540, 1136], layer: far, base: 1700}
   - zone: hub
     sky: '#B9F5E1'
     layers:

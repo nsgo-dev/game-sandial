@@ -1,0 +1,135 @@
+{
+  "frames": {
+    "drum-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 26,
+        "w": 39,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 39,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 41,
+        "h": 23
+      }
+    },
+    "drum.png": {
+      "frame": {
+        "x": 44,
+        "y": 29,
+        "w": 26,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 26,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 38
+      }
+    },
+    "pod-broken.png": {
+      "frame": {
+        "x": 48,
+        "y": 1,
+        "w": 41,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 41,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 25
+      }
+    },
+    "pod.png": {
+      "frame": {
+        "x": 93,
+        "y": 1,
+        "w": 31,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 31,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 33,
+        "h": 38
+      }
+    },
+    "vine-crate-broken.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 43,
+        "h": 21
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 43,
+        "h": 21
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 23
+      }
+    },
+    "vine-crate.png": {
+      "frame": {
+        "x": 1,
+        "y": 53,
+        "w": 36,
+        "h": 34
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 36,
+        "h": 34
+      },
+      "sourceSize": {
+        "w": 38,
+        "h": 35
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-decor-breakables-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 125,
+      "h": 88
+    },
+    "scale": "1"
+  }
+}

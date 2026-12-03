@@ -119,8 +119,8 @@ rows:
   - id: rust_ambush_hollow
     zone: rust_forest
     layout: forest_hollow
-    wave1: [spore_cap, swarm_mech]
-    wave2: [vine_mech, swarm_mech]
+    wave1: [ambusher, spore_cap, swarm_mech]
+    wave2: [ambusher, vine_mech, swarm_mech]
     waveGap: 1s
     placeholder: true
   - id: rust_vine_tangle

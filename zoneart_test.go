@@ -857,11 +857,11 @@ func screenshotZone(t *testing.T, zone string, shots []struct {
 	}
 }
 
-// canyonLevel returns a run standing in the canyon city's level: the route cut to start there, walked out of the starting place.
-func canyonLevel(t *testing.T) *sim.Run {
+// zoneLevelRun returns a run standing in the level of zone: the route cut to start there, walked out of the starting place.
+func zoneLevelRun(t *testing.T, zone int) *sim.Run {
 	t.Helper()
 	c := *content.Default()
-	c.Zones = slices.Clone(c.Zones[2:])
+	c.Zones = slices.Clone(c.Zones[zone:])
 	run, err := sim.Start(&c, 3)
 	if err != nil {
 		t.Fatal(err)
@@ -877,7 +877,7 @@ func canyonLevel(t *testing.T) *sim.Run {
 		}
 		run.Step(in)
 	}
-	t.Fatalf("the hero never reached the canyon's level, at %+v", run.Location())
+	t.Fatalf("the hero never reached the level of zone %d, at %+v", zone, run.Location())
 	return nil
 }
 
@@ -886,7 +886,7 @@ func TestTheCanyonLevelIsDressedByTheSubBiomeOfEachStretch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := canyonLevel(t)
+	run := zoneLevelRun(t, 2)
 	s := art.scenes[canyonZone]
 	if s == nil || s.Decor == nil {
 		t.Fatal("the canyon city has no decoration kit")
@@ -908,5 +908,64 @@ func TestTheCanyonLevelIsDressedByTheSubBiomeOfEachStretch(t *testing.T) {
 		if seen[b+"/"+kindProps] == 0 || seen[b+"/"+kindBreakables] == 0 {
 			t.Errorf("the %s stretch stands %v, want props and breakables", b, seen)
 		}
+	}
+}
+
+func TestTheForestLevelStandsItsKitsPiecesByTheSubBiomeOfEachStretch(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := zoneLevelRun(t, 3)
+	s := art.scenes[run.Zone().ID]
+	if s == nil || s.Decor == nil || !s.KitOnly {
+		t.Fatal("the rust forest has no decoration kit wired alone")
+	}
+	lv := run.Level()
+	layout := layoutDecor(s.Decor, s, lv, float32(run.Room().TileSize), run.Content().Camera.Width)
+	seen := map[string]int{}
+	for _, p := range layout.pieces {
+		b := biomeAt(lv, int(p.x/60), int(p.y/60)-1)
+		if p.piece.Kind == kindLandmarks || p.piece.Kind == kindForeground {
+			b = ""
+		} else if p.piece.Biome != "" && p.piece.Biome != b {
+			t.Errorf("%s of %s stands in the %s stretch", p.piece.Name, p.piece.Biome, b)
+		}
+		seen[b+"/"+p.piece.Kind]++
+	}
+	for _, b := range []string{"wreck-grove", "fungal-hollow"} {
+		if seen[b+"/"+kindProps] == 0 || seen[b+"/"+kindBreakables] == 0 {
+			t.Errorf("the %s stretch stands %v, want props and breakables", b, seen)
+		}
+	}
+	if seen["/"+kindLandmarks] == 0 || seen["/"+kindForeground] == 0 {
+		t.Errorf("the forest's level stands %v, want landmarks and foreground pieces", seen)
+	}
+}
+
+func TestAZoneOfAKitAloneDrawsTheKitsTilesInItsStretchOverPlaceholders(t *testing.T) {
+	art, err := loadZoneArt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := zoneLevelRun(t, 3)
+	z := newZoneAnim(art)
+	lv := run.Level()
+	ts := float32(run.Room().TileSize)
+	vw, vh := run.Content().Camera.Width, run.Content().Camera.Height
+	for _, biome := range []string{"wreck-grove", "fungal-hollow"} {
+		seg := lv.Segments[slices.IndexFunc(lv.Segments, func(s sim.Segment) bool {
+			return s.Biome == biome && s.Kind == content.ChunkPath
+		})]
+		camX, camY := float32(seg.X0+2)*ts, run.Horizon()-vh
+		d := &core.Drawing{}
+		if !z.drawArtTiles(d, run, camX, camY, vw, vh) {
+			t.Fatalf("the %s stretch draws no tiles from the zone's art", biome)
+		}
+		if kit := len(z.decorSprites) > 0; kit != (biome == "fungal-hollow") {
+			t.Errorf("the %s stretch draws %d tiles of the kit", biome, len(z.decorSprites))
+		}
+		z.drawBackdrop(d, run, camX, camY, vw, vh)
+		z.drawForeground(d, run, camX, camY, vw)
 	}
 }

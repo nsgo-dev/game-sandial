@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "fallen-giant.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 363,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 363,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 365,
+        "h": 163
+      }
+    },
+    "mushroom-tree.png": {
+      "frame": {
+        "x": 1,
+        "y": 166,
+        "w": 286,
+        "h": 257
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 286,
+        "h": 257
+      },
+      "sourceSize": {
+        "w": 288,
+        "h": 259
+      }
+    },
+    "root-arch.png": {
+      "frame": {
+        "x": 368,
+        "y": 1,
+        "w": 340,
+        "h": 187
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 340,
+        "h": 187
+      },
+      "sourceSize": {
+        "w": 341,
+        "h": 189
+      }
+    },
+    "smokestack.png": {
+      "frame": {
+        "x": 712,
+        "y": 1,
+        "w": 268,
+        "h": 285
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 268,
+        "h": 285
+      },
+      "sourceSize": {
+        "w": 270,
+        "h": 286
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-decor-landmarks-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 981,
+      "h": 424
+    },
+    "scale": "1"
+  }
+}

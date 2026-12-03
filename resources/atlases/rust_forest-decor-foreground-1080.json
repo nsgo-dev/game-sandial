@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "girder.png": {
+      "frame": {
+        "x": 1,
+        "y": 639,
+        "w": 111,
+        "h": 634
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 111,
+        "h": 634
+      },
+      "sourceSize": {
+        "w": 115,
+        "h": 638
+      }
+    },
+    "mushroom-stalk.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 332,
+        "h": 634
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 332,
+        "h": 634
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 637
+      }
+    },
+    "root-curtain.png": {
+      "frame": {
+        "x": 116,
+        "y": 639,
+        "w": 192,
+        "h": 487
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 192,
+        "h": 487
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 491
+      }
+    },
+    "vine-curtain.png": {
+      "frame": {
+        "x": 1,
+        "y": 1277,
+        "w": 190,
+        "h": 488
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 190,
+        "h": 488
+      },
+      "sourceSize": {
+        "w": 193,
+        "h": 491
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "rust_forest-decor-foreground-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 334,
+      "h": 1766
+    },
+    "scale": "1"
+  }
+}

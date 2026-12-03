@@ -20,7 +20,7 @@ import (
 var sources = append(append(append(append(append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
 	{"ui/logo", "art/ui/logo/frames"},
-}, append(append(append(append(zoneSources("coast"), zoneSources("salt_flats")...), partSources("salt_flats/decor", "art/zones/salt_flats/decor", decorParts)...), zoneSources("canyon_city")...), partSources("canyon_city/decor", "art/zones/canyon_city/decor", decorParts)...)...), hubSources()...),
+}, append(append(append(append(append(zoneSources("coast"), zoneSources("salt_flats")...), partSources("salt_flats/decor", "art/zones/salt_flats/decor", decorParts)...), zoneSources("canyon_city")...), partSources("canyon_city/decor", "art/zones/canyon_city/decor", decorParts)...), partSources("rust_forest/decor", "art/zones/rust_forest/decor", decorParts)...)...), hubSources()...),
 	partSources("passages", "art/passages", passages)...),
 	partSources("common", "art/common", commonParts)...), partSources("ui", "art/ui", uiParts)...)
 
