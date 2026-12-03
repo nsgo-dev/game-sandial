@@ -10,7 +10,7 @@ import (
 // enterShop plays the route of seed in c up to its shop, which opens as the hero enters, and opens it again without the relics taken on the way.
 func enterShop(t *testing.T, c *content.Content, seed uint64) *Run {
 	t.Helper()
-	r, err := StartWith(c, seed, weaponsUnlocked(c))
+	r, err := StartWith(roomsOf(c), seed, weaponsUnlocked(c))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestClearingACombatRoomGivesPartsTimesTheZonesIncome(t *testing.T) {
 		c.Zones[i].IncomeScale = 1.5
 	}
 	c.Economy.CombatParts = 12
-	r, err := Start(&c, 3)
+	r, err := Start(roomsOf(&c), 3)
 	if err != nil {
 		t.Fatal(err)
 	}

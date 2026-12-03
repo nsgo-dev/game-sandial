@@ -118,6 +118,9 @@ func describe(route []Stop) string {
 		if st.Encounter != nil {
 			s += ":" + st.Encounter.ID
 		}
+		if st.Level != nil {
+			s += ":" + st.Level.Key()
+		}
 		s += " "
 	}
 	return s
@@ -171,7 +174,7 @@ func leave(r *Run) {
 }
 
 func TestACombatRoomSendsItsWavesInTurnAndOpensItsExitAfterTheLast(t *testing.T) {
-	c := content.Default()
+	c := roomsContent()
 	r, err := Start(c, 7)
 	if err != nil {
 		t.Fatal(err)

@@ -3,13 +3,14 @@ package sim
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/oneo-me/game-test-02/content"
 )
 
 func TestZoneForkCountsAndSideRoomOddsFollowZonesTable(t *testing.T) {
-	c := content.Default()
+	c := roomsContent()
 	const seeds = 600
 	counts := map[string]map[RoomKind]int{}
 	for _, z := range c.Zones {
@@ -61,7 +62,7 @@ func TestZoneForkCountsAndSideRoomOddsFollowZonesTable(t *testing.T) {
 }
 
 func TestForkLetsPlayerPickMainPathOrSideRoom(t *testing.T) {
-	c := content.Default()
+	c := roomsContent()
 	r, err := Start(c, 5)
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +118,7 @@ func TestForkLetsPlayerPickMainPathOrSideRoom(t *testing.T) {
 }
 
 func TestTreasureCompassRevealsBranchAndOldMapAddsForks(t *testing.T) {
-	c := content.Default()
+	c := roomsContent()
 	r, err := Start(c, 9)
 	if err != nil {
 		t.Fatal(err)
@@ -351,4 +352,17 @@ func TestSideBranchesReplayExactly(t *testing.T) {
 	if a, b := play(), play(); a != b {
 		t.Fatalf("two runs of one seed and input differ:\n%s\n%s", a, b)
 	}
+}
+
+// roomsContent returns the default content with every zone built of rooms.
+func roomsContent() *content.Content { return roomsOf(content.Default()) }
+
+// roomsOf returns a copy of c with every zone built of rooms, as a zone is before its level is, so the route's combat, shop and fork rooms still play.
+func roomsOf(c *content.Content) *content.Content {
+	out := *c
+	out.Zones = slices.Clone(c.Zones)
+	for i := range out.Zones {
+		out.Zones[i].Segments = 0
+	}
+	return &out
 }

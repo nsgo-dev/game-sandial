@@ -58,7 +58,7 @@ func TestEchoThreeTurnsACombatRoomOfEachZoneWithElitesIntoAnEliteRoom(t *testing
 }
 
 func TestEchoEightMixesTheZonesElitesIntoSomeCombatRooms(t *testing.T) {
-	c := content.Default()
+	c := roomsContent()
 	mixed, rooms := 0, 0
 	for seed := uint64(1); seed <= 10; seed++ {
 		seven, eight := routeAt(t, c, seed, 7), routeAt(t, c, seed, 8)

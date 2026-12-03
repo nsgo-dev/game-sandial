@@ -162,7 +162,7 @@ func TestTheRunOffersOnlyStartingRelicsItDoesNotHold(t *testing.T) {
 // clearForChoice plays rooms of the route of seed, beating every enemy, until a relic choice opens.
 func clearForChoice(t *testing.T, seed uint64) *Run {
 	t.Helper()
-	r, err := Start(content.Default(), seed)
+	r, err := Start(roomsContent(), seed)
 	if err != nil {
 		t.Fatal(err)
 	}
