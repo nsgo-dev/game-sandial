@@ -1,0 +1,235 @@
+{
+  "frames": {
+    "back.png": {
+      "frame": {
+        "x": 77,
+        "y": 549,
+        "w": 104,
+        "h": 81
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 23,
+        "w": 104,
+        "h": 81
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "codex.png": {
+      "frame": {
+        "x": 1,
+        "y": 331,
+        "w": 102,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 11,
+        "w": 102,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "confirm.png": {
+      "frame": {
+        "x": 79,
+        "y": 221,
+        "w": 105,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 17,
+        "w": 105,
+        "h": 94
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "health.png": {
+      "frame": {
+        "x": 102,
+        "y": 111,
+        "w": 89,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 11,
+        "w": 89,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "lock.png": {
+      "frame": {
+        "x": 110,
+        "y": 1,
+        "w": 82,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 11,
+        "w": 82,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "memories.png": {
+      "frame": {
+        "x": 1,
+        "y": 549,
+        "w": 72,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 28,
+        "y": 11,
+        "w": 72,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "parts.png": {
+      "frame": {
+        "x": 1,
+        "y": 658,
+        "w": 104,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 15,
+        "w": 104,
+        "h": 97
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "pause.png": {
+      "frame": {
+        "x": 1,
+        "y": 440,
+        "w": 78,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 11,
+        "w": 78,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "reroll.png": {
+      "frame": {
+        "x": 1,
+        "y": 111,
+        "w": 97,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 11,
+        "w": 97,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "settings.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 105,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 11,
+        "w": 105,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "shell.png": {
+      "frame": {
+        "x": 1,
+        "y": 221,
+        "w": 74,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 11,
+        "w": 74,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-icons-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 193,
+      "h": 756
+    },
+    "scale": "1"
+  }
+}

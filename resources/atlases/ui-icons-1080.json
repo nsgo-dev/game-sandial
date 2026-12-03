@@ -1,0 +1,235 @@
+{
+  "frames": {
+    "back.png": {
+      "frame": {
+        "x": 1,
+        "y": 229,
+        "w": 54,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 11,
+        "w": 54,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "codex.png": {
+      "frame": {
+        "x": 1,
+        "y": 59,
+        "w": 52,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 6,
+        "y": 5,
+        "w": 52,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "confirm.png": {
+      "frame": {
+        "x": 59,
+        "y": 1,
+        "w": 54,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 8,
+        "w": 54,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "health.png": {
+      "frame": {
+        "x": 1,
+        "y": 171,
+        "w": 46,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 5,
+        "w": 46,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "lock.png": {
+      "frame": {
+        "x": 51,
+        "y": 171,
+        "w": 42,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 11,
+        "y": 5,
+        "w": 42,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "memories.png": {
+      "frame": {
+        "x": 1,
+        "y": 333,
+        "w": 38,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 5,
+        "w": 38,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "parts.png": {
+      "frame": {
+        "x": 1,
+        "y": 117,
+        "w": 54,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 7,
+        "w": 54,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "pause.png": {
+      "frame": {
+        "x": 1,
+        "y": 275,
+        "w": 40,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 5,
+        "w": 40,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "reroll.png": {
+      "frame": {
+        "x": 57,
+        "y": 59,
+        "w": 50,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 7,
+        "y": 5,
+        "w": 50,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "settings.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 54,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 5,
+        "w": 54,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "shell.png": {
+      "frame": {
+        "x": 1,
+        "y": 391,
+        "w": 38,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 13,
+        "y": 5,
+        "w": 38,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-icons-1080.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 114,
+      "h": 446
+    },
+    "scale": "1"
+  }
+}

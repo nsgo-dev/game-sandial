@@ -246,18 +246,14 @@ func (s *unlockScreen) draw(d *core.Drawing, a *app, size core.Size, rows []int,
 	}
 
 	box := func(r rect, on, lit bool) {
-		line, fill := colInk, colCloak
-		if lit {
-			fill = colSalt
+		name := "tile"
+		switch {
+		case on:
+			name = "button-focus"
+		case lit:
+			name = "tile-owned"
 		}
-		if on {
-			line = colScarf
-		}
-		d.SetFillColor(fill).SetStrokeColor(line).SetLineWidth(outline * 1.5)
-		if on {
-			d.SetLineWidth(outline * 3)
-		}
-		d.BeginPath().RoundRect(r.x, r.y-lifted(on), r.w, r.h, 12).Fill().Stroke()
+		kit.panel(d, name, r.x, r.y-lifted(on), r.w, r.h)
 	}
 	for k, t := range tiles {
 		row := &c.Unlocks[rows[k]]
@@ -471,9 +467,9 @@ func (a *app) drawHub(d *core.Drawing, size core.Size) {
 	if pr.Carried > 0 {
 		text += "  " + tr("hub.carried", "count", pr.Carried)
 	}
-	y := float32(154)
+	y := float32(200)
 	if a.detail() {
-		y = 200
+		y = 244
 	}
 	d.SetTextAlign(core.TextAlignEnd).SetTextBaseline(core.BaselineMiddle).SetFillColor(colInk).FillText(text, vw-48, y, hudFont)
 	if a.zone.sleeping() {
@@ -485,8 +481,7 @@ func (a *app) drawHub(d *core.Drawing, size core.Size) {
 	if r, ok := a.stationPrompt(); ok {
 		s, _ := run.AtStation()
 		label := tr("hub.prompt", "key", keyOf("up"), "name", tr("station."+s.Kind))
-		d.SetFillColor(colCloak).SetStrokeColor(colScarf).SetLineWidth(outline * 2)
-		d.BeginPath().RoundRect(r.x, r.y, r.w, r.h, 16).Fill().Stroke()
+		kit.panel(d, "button-focus", r.x, r.y, r.w, r.h)
 		d.SetTextAlign(core.TextAlignCenter).SetFillColor(colInk)
 		d.FillText(label, r.x+r.w/2, r.y+r.h/2, fitFont(d, label, r.w-32, hudFont))
 		return

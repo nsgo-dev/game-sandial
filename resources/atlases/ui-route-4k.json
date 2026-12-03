@@ -1,0 +1,195 @@
+{
+  "frames": {
+    "boss.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 149,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 15,
+        "w": 149,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "branch.png": {
+      "frame": {
+        "x": 1,
+        "y": 166,
+        "w": 149,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 15,
+        "w": 149,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "camp.png": {
+      "frame": {
+        "x": 1,
+        "y": 495,
+        "w": 147,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 16,
+        "w": 147,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "challenge.png": {
+      "frame": {
+        "x": 1,
+        "y": 331,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 16,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "chest.png": {
+      "frame": {
+        "x": 152,
+        "y": 495,
+        "w": 160,
+        "h": 138
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 27,
+        "w": 160,
+        "h": 138
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "death.png": {
+      "frame": {
+        "x": 165,
+        "y": 329,
+        "w": 159,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 42,
+        "w": 159,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "event.png": {
+      "frame": {
+        "x": 154,
+        "y": 165,
+        "w": 148,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 16,
+        "w": 148,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "main-path.png": {
+      "frame": {
+        "x": 1,
+        "y": 659,
+        "w": 160,
+        "h": 147
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 22,
+        "w": 160,
+        "h": 147
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "shop.png": {
+      "frame": {
+        "x": 154,
+        "y": 1,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 16,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-route-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 325,
+      "h": 807
+    },
+    "scale": "1"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "frames": {
+    "ledger.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 1590,
+        "h": 1095
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 0,
+        "w": 1590,
+        "h": 1095
+      },
+      "sourceSize": {
+        "w": 1600,
+        "h": 1100
+      }
+    },
+    "stamp-cleared.png": {
+      "frame": {
+        "x": 1595,
+        "y": 1,
+        "w": 270,
+        "h": 270
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 5,
+        "w": 270,
+        "h": 270
+      },
+      "sourceSize": {
+        "w": 280,
+        "h": 280
+      }
+    },
+    "stamp-fallen.png": {
+      "frame": {
+        "x": 1869,
+        "y": 1,
+        "w": 270,
+        "h": 270
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 5,
+        "w": 270,
+        "h": 270
+      },
+      "sourceSize": {
+        "w": 280,
+        "h": 280
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-results-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2140,
+      "h": 1097
+    },
+    "scale": "1"
+  }
+}

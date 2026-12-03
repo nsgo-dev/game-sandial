@@ -16,10 +16,26 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, each zone's enemies, boss, tiles, props and scene, and the starting place's.
-var sources = append(append([]struct{ name, dir string }{
+// sources are the folders of 4K art that have tiers, by the folder each tier holds them in: Ilo's frames, each zone's enemies, boss, tiles, props and scene, the starting place's, and the common world art and the interface's.
+var sources = append(append(append(append([]struct{ name, dir string }{
 	{"ilo", "art/characters/ilo/frames"},
-}, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...), hubSources()...)
+}, append(append(zoneSources("coast"), zoneSources("salt_flats")...), zoneSources("canyon_city")...)...), hubSources()...),
+	partSources("common", "art/common", commonParts)...), partSources("ui", "art/ui", uiParts)...)
+
+// commonParts are the folders of art/common the game draws, and uiParts those of art/ui; the contact sheets beside them, and the logo, which the title scene draws, are not.
+var (
+	commonParts = []string{"projectiles", "effects", "rooms"}
+	uiParts     = []string{"hud", "touch", "icons", "relics", "weapons", "tags", "route", "cards", "shop", "panel", "results", "codex", "menu"}
+)
+
+// partSources returns the sources of the parts under dir, named under name.
+func partSources(name, dir string, parts []string) []struct{ name, dir string } {
+	var out []struct{ name, dir string }
+	for _, p := range parts {
+		out = append(out, struct{ name, dir string }{name + "/" + p, dir + "/" + p})
+	}
+	return out
+}
 
 // hubParts are the folders of the starting place's art the game draws, each packed into an atlas of its own.
 var hubParts = []string{"tiles", "props", "scene", "keeper", "ilo"}

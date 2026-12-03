@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"io/fs"
 	"os"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -593,17 +592,6 @@ func drawnText(d *core.Drawing) []string {
 		}
 	}
 	return out
-}
-
-func TestTheHUDShowsEachTagsProgressTowardItsNextTier(t *testing.T) {
-	setLanguage(langZh)
-	c := content.Default()
-	tags := []sim.TagProgress{{Tag: &c.Tags[0], Count: 3, Next: 4}, {Tag: &c.Tags[3], Count: 1, Next: 2}}
-	d := &core.Drawing{}
-	drawTags(d, tags, c.Sets)
-	if got := drawnText(d); !slices.Equal(got, []string{"沙 3/4", "盐 1/2"}) {
-		t.Fatalf("the HUD shows %q, want each tag's count and next tier", got)
-	}
 }
 
 func TestTheChoiceShowsEachOptionsNameKindAndEffect(t *testing.T) {

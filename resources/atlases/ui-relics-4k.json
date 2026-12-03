@@ -1,0 +1,1215 @@
+{
+  "frames": {
+    "acid_rain_can.png": {
+      "frame": {
+        "x": 2056,
+        "y": 1,
+        "w": 105,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 43,
+        "y": 16,
+        "w": 105,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "chaser_feather.png": {
+      "frame": {
+        "x": 1412,
+        "y": 156,
+        "w": 147,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 16,
+        "w": 147,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "collector_badge.png": {
+      "frame": {
+        "x": 1,
+        "y": 494,
+        "w": 125,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 33,
+        "y": 16,
+        "w": 125,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "corrosive_oil.png": {
+      "frame": {
+        "x": 130,
+        "y": 650,
+        "w": 159,
+        "h": 137
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 27,
+        "w": 159,
+        "h": 137
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "crystal_cluster.png": {
+      "frame": {
+        "x": 331,
+        "y": 166,
+        "w": 144,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 15,
+        "w": 144,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "dawn_shard.png": {
+      "frame": {
+        "x": 157,
+        "y": 321,
+        "w": 140,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 26,
+        "y": 15,
+        "w": 140,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "double_scale.png": {
+      "frame": {
+        "x": 2306,
+        "y": 1,
+        "w": 159,
+        "h": 135
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 28,
+        "w": 159,
+        "h": 135
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "dried_fruit.png": {
+      "frame": {
+        "x": 801,
+        "y": 400,
+        "w": 160,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 29,
+        "w": 160,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "dusk_sand.png": {
+      "frame": {
+        "x": 1,
+        "y": 658,
+        "w": 122,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 16,
+        "w": 122,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "dust_bag.png": {
+      "frame": {
+        "x": 569,
+        "y": 426,
+        "w": 160,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 29,
+        "w": 160,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "dust_rider.png": {
+      "frame": {
+        "x": 1716,
+        "y": 321,
+        "w": 159,
+        "h": 117
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 37,
+        "w": 159,
+        "h": 117
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "falling_stone.png": {
+      "frame": {
+        "x": 2768,
+        "y": 1,
+        "w": 112,
+        "h": 139
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 40,
+        "y": 26,
+        "w": 112,
+        "h": 139
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "feather_boots.png": {
+      "frame": {
+        "x": 733,
+        "y": 538,
+        "w": 159,
+        "h": 145
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 23,
+        "w": 159,
+        "h": 145
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "gnomon_pendant.png": {
+      "frame": {
+        "x": 807,
+        "y": 126,
+        "w": 106,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 43,
+        "y": 15,
+        "w": 106,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "haggling.png": {
+      "frame": {
+        "x": 1888,
+        "y": 289,
+        "w": 159,
+        "h": 118
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 37,
+        "w": 159,
+        "h": 118
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "hourglass_shard.png": {
+      "frame": {
+        "x": 1116,
+        "y": 457,
+        "w": 105,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 43,
+        "y": 16,
+        "w": 105,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "iron_filings.png": {
+      "frame": {
+        "x": 807,
+        "y": 1,
+        "w": 161,
+        "h": 121
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 35,
+        "w": 161,
+        "h": 121
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "kite_string.png": {
+      "frame": {
+        "x": 331,
+        "y": 1,
+        "w": 154,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 15,
+        "w": 154,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "lucky_coin.png": {
+      "frame": {
+        "x": 1892,
+        "y": 126,
+        "w": 157,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 16,
+        "w": 157,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "memory_page.png": {
+      "frame": {
+        "x": 461,
+        "y": 564,
+        "w": 144,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 16,
+        "w": 144,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "mirror_flake.png": {
+      "frame": {
+        "x": 638,
+        "y": 166,
+        "w": 161,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 50,
+        "w": 161,
+        "h": 91
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "old_gear.png": {
+      "frame": {
+        "x": 301,
+        "y": 331,
+        "w": 160,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 16,
+        "w": 160,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "old_map.png": {
+      "frame": {
+        "x": 1892,
+        "y": 1,
+        "w": 160,
+        "h": 121
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 35,
+        "w": 160,
+        "h": 121
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "old_pocket_watch.png": {
+      "frame": {
+        "x": 1,
+        "y": 164,
+        "w": 152,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 20,
+        "y": 15,
+        "w": 152,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "piggy_bank.png": {
+      "frame": {
+        "x": 1226,
+        "y": 454,
+        "w": 159,
+        "h": 147
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 22,
+        "w": 159,
+        "h": 147
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "quicksand_bell.png": {
+      "frame": {
+        "x": 2469,
+        "y": 1,
+        "w": 132,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 30,
+        "y": 16,
+        "w": 132,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "reflecting_slab.png": {
+      "frame": {
+        "x": 972,
+        "y": 121,
+        "w": 161,
+        "h": 111
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 40,
+        "w": 161,
+        "h": 111
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rewind_gear.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 161,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 16,
+        "w": 161,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rust_core.png": {
+      "frame": {
+        "x": 1563,
+        "y": 165,
+        "w": 159,
+        "h": 152
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 20,
+        "w": 159,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rust_nail.png": {
+      "frame": {
+        "x": 2165,
+        "y": 1,
+        "w": 137,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 16,
+        "w": 137,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rust_sandstorm.png": {
+      "frame": {
+        "x": 1728,
+        "y": 136,
+        "w": 156,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 16,
+        "w": 156,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rust_wing.png": {
+      "frame": {
+        "x": 166,
+        "y": 1,
+        "w": 161,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 17,
+        "w": 161,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rusted_edge.png": {
+      "frame": {
+        "x": 1062,
+        "y": 314,
+        "w": 160,
+        "h": 139
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 26,
+        "w": 160,
+        "h": 139
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "rusted_wind.png": {
+      "frame": {
+        "x": 136,
+        "y": 486,
+        "w": 157,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 17,
+        "y": 16,
+        "w": 157,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_charm.png": {
+      "frame": {
+        "x": 731,
+        "y": 261,
+        "w": 66,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 63,
+        "y": 15,
+        "w": 66,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_merchant_pact.png": {
+      "frame": {
+        "x": 297,
+        "y": 494,
+        "w": 160,
+        "h": 133
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 29,
+        "w": 160,
+        "h": 133
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_pauldron.png": {
+      "frame": {
+        "x": 166,
+        "y": 163,
+        "w": 161,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 19,
+        "w": 161,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_pillar.png": {
+      "frame": {
+        "x": 1137,
+        "y": 1,
+        "w": 112,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 40,
+        "y": 15,
+        "w": 112,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_sand_guard.png": {
+      "frame": {
+        "x": 1253,
+        "y": 1,
+        "w": 155,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 16,
+        "w": 155,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_wall.png": {
+      "frame": {
+        "x": 972,
+        "y": 1,
+        "w": 161,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 38,
+        "w": 161,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salt_wind.png": {
+      "frame": {
+        "x": 1728,
+        "y": 1,
+        "w": 160,
+        "h": 131
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 30,
+        "w": 160,
+        "h": 131
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "salvage_manual.png": {
+      "frame": {
+        "x": 917,
+        "y": 236,
+        "w": 141,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 25,
+        "y": 16,
+        "w": 141,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "sand_heart.png": {
+      "frame": {
+        "x": 2306,
+        "y": 140,
+        "w": 159,
+        "h": 132
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 30,
+        "w": 159,
+        "h": 132
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "sand_trap.png": {
+      "frame": {
+        "x": 2605,
+        "y": 1,
+        "w": 159,
+        "h": 106
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 43,
+        "w": 159,
+        "h": 106
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "sandpaper_gloves.png": {
+      "frame": {
+        "x": 489,
+        "y": 1,
+        "w": 161,
+        "h": 150
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 15,
+        "y": 21,
+        "w": 161,
+        "h": 150
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "sands_of_time.png": {
+      "frame": {
+        "x": 965,
+        "y": 457,
+        "w": 147,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 16,
+        "w": 147,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "scale_stone.png": {
+      "frame": {
+        "x": 1553,
+        "y": 321,
+        "w": 159,
+        "h": 118
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 37,
+        "w": 159,
+        "h": 118
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "scavenger_bag.png": {
+      "frame": {
+        "x": 1226,
+        "y": 314,
+        "w": 160,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 28,
+        "w": 160,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "scrap_recycling.png": {
+      "frame": {
+        "x": 1412,
+        "y": 1,
+        "w": 160,
+        "h": 151
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 20,
+        "w": 160,
+        "h": 151
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "slow_clock.png": {
+      "frame": {
+        "x": 609,
+        "y": 564,
+        "w": 116,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 38,
+        "y": 16,
+        "w": 116,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "stasis_vial.png": {
+      "frame": {
+        "x": 479,
+        "y": 320,
+        "w": 86,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 53,
+        "y": 15,
+        "w": 86,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "still_salt.png": {
+      "frame": {
+        "x": 1,
+        "y": 329,
+        "w": 131,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 30,
+        "y": 15,
+        "w": 131,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "stopped_clock.png": {
+      "frame": {
+        "x": 2165,
+        "y": 164,
+        "w": 122,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 16,
+        "w": 122,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "swift_sash.png": {
+      "frame": {
+        "x": 1390,
+        "y": 320,
+        "w": 159,
+        "h": 148
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 22,
+        "w": 159,
+        "h": 148
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "treasure_compass.png": {
+      "frame": {
+        "x": 1576,
+        "y": 1,
+        "w": 148,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 22,
+        "y": 16,
+        "w": 148,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "whirlwind_blade.png": {
+      "frame": {
+        "x": 489,
+        "y": 155,
+        "w": 145,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 23,
+        "y": 15,
+        "w": 145,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "white_salt.png": {
+      "frame": {
+        "x": 654,
+        "y": 1,
+        "w": 149,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 15,
+        "w": 149,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "wind_chime.png": {
+      "frame": {
+        "x": 638,
+        "y": 261,
+        "w": 89,
+        "h": 161
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 51,
+        "y": 15,
+        "w": 89,
+        "h": 161
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "wind_eye.png": {
+      "frame": {
+        "x": 297,
+        "y": 631,
+        "w": 159,
+        "h": 141
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 25,
+        "w": 159,
+        "h": 141
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "wind_mark.png": {
+      "frame": {
+        "x": 1137,
+        "y": 166,
+        "w": 160,
+        "h": 144
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 16,
+        "y": 24,
+        "w": 160,
+        "h": 144
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "ui-relics-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 2881,
+      "h": 818
+    },
+    "scale": "1"
+  }
+}

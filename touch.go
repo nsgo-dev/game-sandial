@@ -280,3 +280,57 @@ func (a *app) layTouch() {
 	}
 	a.touch.Resize(a.currentViewSize(), st.safe)
 }
+
+// drawTouch draws the touch controls from art/ui's touch art, at the opacity the controls fade to: the stick's base where it rests or was pressed and its knob under the thumb, each button lit while held with its action's icon, and the pause button as a small panel.
+func (a *app) drawTouch(d *core.Drawing) {
+	t := a.touch
+	if t == nil || !t.Visible() {
+		return
+	}
+	d.Save()
+	defer d.Restore()
+	d.SetAlpha(t.Alpha())
+	for _, c := range t.Controls() {
+		f := c.Frame
+		w, h := float32(f.Size.Width), float32(f.Size.Height)
+		switch c.Kind {
+		case "stick":
+			s := t.Stick(c.ID)
+			if s == nil {
+				continue
+			}
+			base, knob := s.BasePosition(), s.KnobPosition()
+			size := min(w, h)
+			drawIcon(d, icon{partTouch, "stick-base"}, float32(base.X), float32(base.Y), size)
+			drawIcon(d, icon{partTouch, "stick-knob"}, float32(knob.X), float32(knob.Y), size*stickKnob)
+		case "button":
+			b := t.Button(c.ID)
+			if b == nil {
+				continue
+			}
+			x, y := float32(f.Origin.X), float32(f.Origin.Y)
+			if c.ID == ActionPause {
+				name := "button"
+				if b.Held() {
+					name = "button-focus"
+				}
+				kit.panel(d, name, x, y, w, h)
+				drawIcon(d, icon{partIcons, "pause"}, x+w/2, y+h/2, min(w, h)*0.8)
+				continue
+			}
+			name := "button"
+			if b.Held() {
+				name = "button-pressed"
+			}
+			size := min(w, h)
+			drawIcon(d, icon{partTouch, name}, x+w/2, y+h/2, size)
+			drawIcon(d, icon{partTouch, c.ID}, x+w/2, y+h/2, size*touchIcon)
+		}
+	}
+}
+
+// stickKnob is the knob's size to the stick's base, and touchIcon an action icon's to its button, as the art draws them.
+const (
+	stickKnob = 144.0 / 440
+	touchIcon = 96.0 / 152
+)

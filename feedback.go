@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"time"
@@ -19,8 +20,11 @@ type feedback struct {
 	numbers  [maxNumbers]damageNumber
 	flashes  [maxFlashes]hitFlash
 	sparks   []spark
+	marks    [maxMarks]mark
 	// next* are where each pool adds next, over its oldest.
-	nextNumber, nextFlash, nextSpark int
+	nextNumber, nextFlash, nextSpark, nextMark int
+	// wasGrounded and wasDashing are the hero's the step before, to tell a landing and a dash starting, which kick up dust.
+	wasGrounded, wasDashing bool
 	// hurt counts the steps since a hit landed on the hero.
 	hurt int
 	// prev are the enemies standing the step before, where those beaten this step burst; fell marks those already burst.
@@ -34,7 +38,19 @@ type feedback struct {
 const (
 	maxNumbers = 32
 	maxFlashes = 12
+	maxMarks   = 16
 )
+
+// mark is a hit's spark or a puff of dust, played once from art/common's effects: dust stands on its point facing the way it was kicked.
+type mark struct {
+	x, y   float32
+	dust   bool
+	facing int
+	age    int
+}
+
+// markFrames is how many frames a spark and a puff of dust play.
+const markFrames = 3
 
 type damageNumber struct {
 	x, y float32
@@ -87,6 +103,10 @@ func (f *feedback) reset() {
 	for i := range f.sparks {
 		f.sparks[i].age = never
 	}
+	for i := range f.marks {
+		f.marks[i].age = never
+	}
+	f.wasGrounded, f.wasDashing = true, false
 	f.prev = f.prev[:0]
 	f.rng = 0x9e3779b9
 }
@@ -108,6 +128,9 @@ func (f *feedback) age() {
 	}
 	for i := range f.flashes {
 		f.flashes[i].age++
+	}
+	for i := range f.marks {
+		f.marks[i].age++
 	}
 	life := durSteps(f.cfg.BurstLife)
 	for i := range f.sparks {
@@ -144,6 +167,7 @@ func (f *feedback) observe(run *sim.Run, strength float32) (hold int) {
 			hit, crit = true, crit || e.Crit
 			if x, y, ok := f.locate(run, cur, e.Target); ok {
 				f.addNumber(x, y, e.Damage, e.Crit)
+				f.addMark(mark{x: x, y: y + sparkDrop})
 				if e.Crit {
 					f.addFlash(x, y, false)
 				}
@@ -172,8 +196,22 @@ func (f *feedback) observe(run *sim.Run, strength float32) (hold int) {
 			hold = durSteps(f.cfg.HeavyHold)
 		}
 	}
+	h := run.Hero()
+	if h.Grounded && !f.wasGrounded || h.Dashing && !f.wasDashing && h.Grounded {
+		x, _ := h.Box.Center()
+		f.addMark(mark{x: x, y: h.Box.Bottom(), dust: true, facing: -h.Facing})
+	}
+	f.wasGrounded, f.wasDashing = h.Grounded, h.Dashing
 	f.prev = append(f.prev[:0], cur...)
 	return hold
+}
+
+// sparkDrop is how far below the top of what a hit lands on its spark shows, in game points.
+const sparkDrop = 40
+
+func (f *feedback) addMark(m mark) {
+	f.marks[f.nextMark] = m
+	f.nextMark = (f.nextMark + 1) % maxMarks
 }
 
 func resetBools(b []bool, n int) []bool {
@@ -315,6 +353,23 @@ func (f *feedback) drawWorld(d *core.Drawing) {
 			d.SetLineCap(core.CapRound)
 			d.SetStrokeColor(colInk).SetLineWidth(9).Stroke()
 			d.SetStrokeColor(colFlash).SetLineWidth(4).Stroke()
+		}
+	}
+	sparkStep, dustStep := max(1, durSteps(f.cfg.SparkFrame)), max(1, durSteps(f.cfg.DustFrame))
+	for _, m := range f.marks {
+		step, name := sparkStep, "hit-spark"
+		if m.dust {
+			step, name = dustStep, "dust"
+		}
+		i := m.age / step
+		if i >= markFrames {
+			continue
+		}
+		name = fmt.Sprintf("%s-%02d", name, i+1)
+		if m.dust {
+			kit.standing(d, "common-effects", name, m.x, m.y, m.facing)
+		} else {
+			kit.centered(d, "common-effects", name, m.x, m.y, 1)
 		}
 	}
 	critLife, burstLife := durSteps(f.cfg.CritLife), durSteps(f.cfg.BurstLife)

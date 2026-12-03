@@ -14,22 +14,25 @@ func drawPlaces(d *core.Drawing, run *sim.Run) {
 	t := tileOf(run)
 	for _, p := range places {
 		x, ground := p.Box.X+p.Box.W/2, p.Box.Bottom()
-		if p.Used {
+		art := placeArt(run, p)
+		if p.Used && p.Kind != sim.PlaceChest {
 			d.SetAlpha(0.45)
 		}
-		switch p.Kind {
-		case sim.PlaceAltar:
-			drawAltar(d, x, ground, t, p.Used)
-		case sim.PlaceShop:
-			drawStall(d, x, ground, t)
-		case sim.PlaceCamp:
-			drawCampfire(d, x, ground, t)
-		case sim.PlaceChest:
-			drawChestProp(d, x, ground, t)
-		case sim.PlaceEvent:
-			drawEventProp(d, x, ground, t)
-		case sim.PlaceTimedDoor:
-			drawExit(d, p.Box, !p.Shut && !p.Used)
+		if !drawRoomProp(d, art, x, ground) {
+			switch p.Kind {
+			case sim.PlaceAltar:
+				drawAltar(d, x, ground, t, p.Used)
+			case sim.PlaceShop:
+				drawStall(d, x, ground, t)
+			case sim.PlaceCamp:
+				drawCampfire(d, x, ground, t)
+			case sim.PlaceChest:
+				drawChestProp(d, x, ground, t)
+			case sim.PlaceEvent:
+				drawEventProp(d, x, ground, t)
+			case sim.PlaceTimedDoor:
+				drawExit(d, p.Box, !p.Shut && !p.Used)
+			}
 		}
 		d.SetAlpha(1)
 		if p.Side && p.Revealed && !p.Used {
@@ -41,6 +44,29 @@ func drawPlaces(d *core.Drawing, run *sim.Run) {
 			d.FillText(label, p.Mouth.X+p.Mouth.W/2, p.Mouth.Y-t*1.6, smallFont)
 		}
 	}
+}
+
+// placeArt names the room prop of art/common a place stands as, or "" for an altar, which has none: a chest opens and a timed door's gate rises once used, and a timed door shut by its time stays barred.
+func placeArt(run *sim.Run, p sim.Place) string {
+	switch p.Kind {
+	case sim.PlaceShop:
+		return "shop"
+	case sim.PlaceCamp:
+		return "camp"
+	case sim.PlaceChest:
+		if p.Used {
+			return "chest-open"
+		}
+		return "chest"
+	case sim.PlaceEvent:
+		return placeEvent(run.Content(), p.Box.X, tileOf(run))
+	case sim.PlaceTimedDoor:
+		if !p.Shut && !p.Used {
+			return "challenge-gate-open"
+		}
+		return "challenge-gate"
+	}
+	return ""
 }
 
 // drawAltar draws a relic altar standing at x on ground: a stone plinth with a glowing relic on top until it is taken.

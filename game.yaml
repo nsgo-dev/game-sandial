@@ -554,3 +554,342 @@ assets:
       extrude: 1
       maxWidth: 2048
       maxHeight: 2048
+    - name: common-projectiles-4k
+      in: art/common/projectiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: common-projectiles-1080
+      in: art/tiers/1080/common/projectiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: common-projectiles-540
+      in: art/tiers/540/common/projectiles
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: common-effects-4k
+      in: art/common/effects
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: common-effects-1080
+      in: art/tiers/1080/common/effects
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: common-effects-540
+      in: art/tiers/540/common/effects
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: common-rooms-4k
+      in: art/common/rooms
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: common-rooms-1080
+      in: art/tiers/1080/common/rooms
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: common-rooms-540
+      in: art/tiers/540/common/rooms
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-hud-4k
+      in: art/ui/hud
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-hud-1080
+      in: art/tiers/1080/ui/hud
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-hud-540
+      in: art/tiers/540/ui/hud
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-touch-4k
+      in: art/ui/touch
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-touch-1080
+      in: art/tiers/1080/ui/touch
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-touch-540
+      in: art/tiers/540/ui/touch
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-icons-4k
+      in: art/ui/icons
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-icons-1080
+      in: art/tiers/1080/ui/icons
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-icons-540
+      in: art/tiers/540/ui/icons
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-relics-4k
+      in: art/ui/relics
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-relics-1080
+      in: art/tiers/1080/ui/relics
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-relics-540
+      in: art/tiers/540/ui/relics
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-weapons-4k
+      in: art/ui/weapons
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-weapons-1080
+      in: art/tiers/1080/ui/weapons
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-weapons-540
+      in: art/tiers/540/ui/weapons
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-tags-4k
+      in: art/ui/tags
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-tags-1080
+      in: art/tiers/1080/ui/tags
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-tags-540
+      in: art/tiers/540/ui/tags
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-route-4k
+      in: art/ui/route
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-route-1080
+      in: art/tiers/1080/ui/route
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-route-540
+      in: art/tiers/540/ui/route
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-cards-4k
+      in: art/ui/cards
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-cards-1080
+      in: art/tiers/1080/ui/cards
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-cards-540
+      in: art/tiers/540/ui/cards
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-shop-4k
+      in: art/ui/shop
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-shop-1080
+      in: art/tiers/1080/ui/shop
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-shop-540
+      in: art/tiers/540/ui/shop
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-panel-4k
+      in: art/ui/panel
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+      trim: false
+    - name: ui-panel-1080
+      in: art/tiers/1080/ui/panel
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+      trim: false
+    - name: ui-panel-540
+      in: art/tiers/540/ui/panel
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+      trim: false
+    - name: ui-results-4k
+      in: art/ui/results
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-results-1080
+      in: art/tiers/1080/ui/results
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-results-540
+      in: art/tiers/540/ui/results
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-codex-4k
+      in: art/ui/codex
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-codex-1080
+      in: art/tiers/1080/ui/codex
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-codex-540
+      in: art/tiers/540/ui/codex
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-menu-4k
+      in: art/ui/menu
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 4096
+      maxHeight: 4096
+    - name: ui-menu-1080
+      in: art/tiers/1080/ui/menu
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048
+    - name: ui-menu-540
+      in: art/tiers/540/ui/menu
+      out: resources/atlases
+      padding: 2
+      extrude: 1
+      maxWidth: 2048
+      maxHeight: 2048

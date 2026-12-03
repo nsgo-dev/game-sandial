@@ -15,4 +15,6 @@ rows:
     burstLife: 450ms
     sparks: 160
     hurtFlash: 400ms
+    sparkFrame: 50ms
+    dustFrame: 70ms
     placeholder: true
