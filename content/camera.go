@@ -18,6 +18,9 @@ type Camera struct {
 	DeadAbove   float32 `table:"deadAbove"`
 	DeadBelow   float32 `table:"deadBelow"`
 	SettleSpeed float32 `table:"settleSpeed"`
+	// TouchLift and TouchFloor bias the view while touch controls stand over the world, as shares of the view's height: the focus drops TouchLift below the hero, so the hero stands higher, and the view may pass TouchFloor below the room's bottom, so the ground stays above the controls.
+	TouchLift  float32 `table:"touchLift"`
+	TouchFloor float32 `table:"touchFloor"`
 	// Placeholder marks numbers design.md leaves open, kept until play tunes them.
 	Placeholder bool `table:"placeholder"`
 }
@@ -34,6 +37,11 @@ func (c *Camera) validate() error {
 	for _, f := range []cell{{"lead", c.Lead}, {"deadAbove", c.DeadAbove}, {"deadBelow", c.DeadBelow}} {
 		if f.v < 0 {
 			return cellf(f.field, "set it to zero or more", "%s %v is negative", f.field, f.v)
+		}
+	}
+	for _, f := range []cell{{"touchLift", c.TouchLift}, {"touchFloor", c.TouchFloor}} {
+		if f.v < 0 || f.v >= 0.5 {
+			return cellf(f.field, "set it from 0 up to under 0.5", "%s %v is not a share of the view under half", f.field, f.v)
 		}
 	}
 	if c.Lead*2 >= c.CompactWidth {

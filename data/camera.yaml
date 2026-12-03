@@ -10,4 +10,6 @@ rows:
     deadAbove: 220
     deadBelow: 40
     settleSpeed: 720
+    touchLift: 0.12
+    touchFloor: 0.3
     placeholder: true

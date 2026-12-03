@@ -26,11 +26,13 @@ type app struct {
 	run      *sim.Run
 	actions  *input.Actions
 	// devices tracks the input device the player last used, which the prompts name.
-	devices  *input.DeviceTracker
-	touch    *input.TouchControls
-	viewport screen.Viewport
-	env      *core.Env
-	viewSize core.Size
+	devices *input.DeviceTracker
+	touch   *input.TouchControls
+	// touchDevice says the device's pointer is a finger, so the stage leaves room for the touch controls.
+	touchDevice bool
+	viewport    screen.Viewport
+	env         *core.Env
+	viewSize    core.Size
 	// cleared and died count the rooms left and the deaths since launch; a death or the end of the route leads back to the starting place.
 	cleared, died int
 	// seed is the seed of the next run.
@@ -62,6 +64,9 @@ type app struct {
 	seen physics.Box
 	// tapUp pushes the stick up for the next step, as a tap on a station's prompt acts at it.
 	tapUp bool
+	// side is how wide, in canvas points, each margin beside the game stands, and lift says the touch controls stand over the world instead, as the stage last drawn had them.
+	side float32
+	lift bool
 	// codexRun and codexSeen are the run whose codex entries the profile last took and how many it had then.
 	codexRun  *sim.Run
 	codexSeen int
@@ -136,6 +141,7 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 	}
 	a.zone = newZoneAnim(zones)
 	a.fx = newFeedback(&a.content.Feedback)
+	a.touchDevice = firstDevice(cx.Env()) == input.DeviceTouch
 	a.lowDevice = quality.Classify(quality.DeviceFromEnv(cx.Env())) == quality.Low
 	if screen.CanFullScreen(cx.Env()) {
 		w, h := Project.WindowSize()
@@ -353,6 +359,9 @@ func (a *app) currentViewSize() core.Size {
 	if a.viewSize.Width > 0 && a.viewSize.Height > 0 {
 		return a.viewSize
 	}
+	if a.env == nil {
+		return core.Size{}
+	}
 	return a.env.Window()
 }
 
@@ -373,7 +382,7 @@ func (a *app) view() core.Node {
 		Focusable: func() bool { return true },
 		OnLayout: func(b core.Bounds) {
 			a.viewSize = b.Size
-			a.touch.Resize(b.Size, a.env.SafeArea())
+			a.layTouch()
 		},
 		OnPan: a.panEditor,
 		Children: []core.Node{
@@ -384,19 +393,7 @@ func (a *app) view() core.Node {
 				OnPress: a.press,
 				Draw: func(d *core.Drawing, size core.Size) {
 					_ = a.frame.Get()
-					layout := a.viewport.Layout(size)
-					scale := layout.ScaleX
-					// A game point covers zoom canvas points, so the art's tier is picked for the pixels a game point covers once zoomed.
-					a.zoom = worldZoom(&a.content.Camera, layout, size)
-					pixels := scale * a.zoom * a.env.PixelRatio()
-					a.hero.tier = a.hero.art.tier(pixels, a.low)
-					a.zone.tier, a.zone.scale = tierIndex(pixels, a.low), scale*a.zoom
-					a.uiK = uiScale(scale)
-					a.viewport.Draw(d, size, func(d *core.Drawing, virtual core.Size) {
-						a.virtual = virtual
-						a.ui = core.Size{Width: virtual.Width / core.Points(a.uiK), Height: virtual.Height / core.Points(a.uiK)}
-						a.draw(d, virtual)
-					})
+					a.paint(d, size, a.env.PixelRatio())
 					a.touch.Draw(d)
 					if t, ok := a.top().(*touchEditor); ok {
 						drawTouchEditor(d, a, t)
@@ -414,7 +411,50 @@ func (a *app) view() core.Node {
 	}
 }
 
-// draw draws the game on the virtual canvas of size: the world, shaken, then in interface points the HUD and the screen open over it.
+// paint draws the game in the box of the stage in a view of size: the canvas in the middle and the margins beside it when the touch controls stand there. The art's tier is picked for the pixels a game point covers once zoomed, at ratio pixels to a view point.
+func (a *app) paint(d *core.Drawing, size core.Size, ratio float32) {
+	a.viewSize = size
+	st := a.stage()
+	box := st.box
+	layout := a.viewport.Layout(box.Size)
+	scale := layout.ScaleX
+	a.zoom = worldZoom(&a.content.Camera, layout, box.Size)
+	pixels := scale * a.zoom * ratio
+	if a.hero != nil {
+		a.hero.tier = a.hero.art.tier(pixels, a.low)
+	}
+	if a.zone != nil {
+		a.zone.tier, a.zone.scale = tierIndex(pixels, a.low), scale*a.zoom
+	}
+	a.uiK = uiScale(scale)
+	a.side, a.lift = 0, st.lift
+	if scale > 0 {
+		a.side = float32(box.Origin.X) / scale
+	}
+	d.Save()
+	defer d.Restore()
+	d.Translate(float32(box.Origin.X), float32(box.Origin.Y))
+	a.viewport.Draw(d, box.Size, func(d *core.Drawing, virtual core.Size) {
+		a.virtual = virtual
+		a.ui = core.Size{Width: virtual.Width / core.Points(a.uiK), Height: virtual.Height / core.Points(a.uiK)}
+		a.draw(d, virtual)
+	})
+}
+
+// viewToGame converts a point of the game view to the game's canvas, ok false off the canvas, as in a margin beside it.
+func (a *app) viewToGame(p core.Point) (core.Point, bool) {
+	box := a.stage().box
+	return a.viewport.ViewToGame(box.Size, core.Point{X: p.X - box.Origin.X, Y: p.Y - box.Origin.Y})
+}
+
+// gameToView converts a point of the game's canvas to the game view.
+func (a *app) gameToView(p core.Point) core.Point {
+	box := a.stage().box
+	v := a.viewport.GameToView(box.Size, p)
+	return core.Point{X: v.X + box.Origin.X, Y: v.Y + box.Origin.Y}
+}
+
+// draw draws the game on the virtual canvas of size: the margins beside it, the world, shaken, then in interface points the HUD and the screen open over it.
 func (a *app) draw(d *core.Drawing, size core.Size) {
 	top := a.top()
 	d.Save()
@@ -430,11 +470,23 @@ func (a *app) draw(d *core.Drawing, size core.Size) {
 			a.cam = camera.New(cfg, w, h)
 		}
 		a.cam.Resize(w, h)
+		var clear float32
+		if a.lift {
+			clear = cfg.TouchFloor * h
+			a.cam.Lift(cfg.TouchLift*h, clear)
+		} else {
+			a.cam.Lift(0, 0)
+		}
 		a.cam.Follow(a.run)
 		view := a.cam.View(a.run)
 		view.X, view.Y = view.X+sx, view.Y+sy
 		a.seen = view
-		drawWorld(d, a.run, view, a.zoom, a.palettes.gradeOfRun(a.run), a.hero, a.zone)
+		g := a.palettes.gradeOfRun(a.run)
+		if a.side > 0 {
+			drawMargins(d, a.run, view, a.zoom, a.side, g, a.zone)
+			d.BeginPath().Rect(0, 0, float32(size.Width), float32(size.Height)).Clip().BeginPath()
+		}
+		drawWorld(d, a.run, view, a.zoom, g, a.hero, a.zone, clear)
 		d.Save()
 		d.Scale(a.zoom, a.zoom)
 		d.Translate(-view.X, -view.Y)
@@ -485,7 +537,7 @@ func (a *app) press(ev core.PressEvent) {
 			return
 		}
 	}
-	pt, ok := a.viewport.ViewToGame(a.currentViewSize(), ev.Position)
+	pt, ok := a.viewToGame(ev.Position)
 	if !ok {
 		return
 	}

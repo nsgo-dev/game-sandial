@@ -10,8 +10,11 @@ import (
 	"github.com/oneo-me/game-test-02/data"
 )
 
-// touchFile is the on-screen controls' layout in data/: a stick on the left, the four buttons on the right and the pause button at the top, each driving the same action as its key and controller button.
-const touchFile = "touch.yaml"
+// touchFile is the on-screen controls' layout in data/: a stick on the left, the four buttons on the right and the pause button at the top, each driving the same action as its key and controller button. wideTouchFile holds the same controls, in the same order, for the side margins of a screen wider than the game's view.
+const (
+	touchFile     = "touch.yaml"
+	wideTouchFile = "touch.wide.yaml"
+)
 
 // pauseIcon is the glyph the pause button draws: two bars.
 const pauseIcon = "pause"
@@ -27,12 +30,18 @@ func init() {
 	})
 }
 
-// baseTouch is the layout data/touch.yaml declares, before the player's edits.
-var baseTouch = loadTouchLayout()
+// baseTouch and wideTouch are the layouts data/ declares, before the player's edits.
+var (
+	baseTouch = loadTouchLayout()
+	wideTouch = loadTouchFile(wideTouchFile)
+)
 
 // loadTouchLayout parses data/touch.yaml, which the tests keep valid.
-func loadTouchLayout() input.TouchLayout {
-	raw, err := fs.ReadFile(data.FS, touchFile)
+func loadTouchLayout() input.TouchLayout { return loadTouchFile(touchFile) }
+
+// loadTouchFile parses the touch layout in data/ named name.
+func loadTouchFile(name string) input.TouchLayout {
+	raw, err := fs.ReadFile(data.FS, name)
 	if err != nil {
 		panic(err)
 	}
@@ -64,21 +73,79 @@ func (e *touchEdit) clamp() {
 	e.Scale = min(max(e.Scale, minTouchScale), maxTouchScale)
 }
 
-// editedLayout returns base with the player's edits: each control moved and sized as s says, kept on a screen of the reference size, and every control mirrored for left-handed play.
-func editedLayout(base input.TouchLayout, s settings) input.TouchLayout {
+// touchSet is a layout the controls take: its base in data/, whether it is the one for the side margins, and how far, in reference points, a control anchored to a side may reach from it.
+type touchSet struct {
+	base input.TouchLayout
+	wide bool
+	span float64
+}
+
+// overWorld is the layout of the controls over the world, which reach across the whole reference screen.
+var overWorld = touchSet{base: baseTouch, span: baseTouch.Reference.Width}
+
+// layoutReach returns how far, in reference points, the controls of l reach from their sides: how wide a margin must be to hold them.
+func layoutReach(l input.TouchLayout) float64 {
+	reach := 0.0
+	for _, c := range l.Controls {
+		reach = max(reach, c.Offset.X+c.Size.Width)
+	}
+	return reach
+}
+
+// stage is where the game and the touch controls stand in the game view.
+type stage struct {
+	// box is the part of the view the game draws in, in view points: all of it, or the middle at the game's aspect with the controls in the margins beside it.
+	box core.Bounds
+	// set is the layout the controls take, and safe the edges of the view they keep clear of.
+	set  touchSet
+	safe core.Edges
+	// lift says the controls stand over the world, so the camera lifts the ground above them.
+	lift bool
+}
+
+// stageOf returns the stage of a view of size with safe insets, for a game of aspect width to height and touch controls when touch says so. A screen wider than the game holding the side margins' layout beside a box of the game's aspect puts the controls there, keeping only the top and bottom insets, since the controls stand beside the game rather than over it; any other screen puts them over the world.
+func stageOf(size core.Size, safe core.Edges, aspect float64, touch bool) stage {
+	st := stage{box: core.Bounds{Size: size}, set: overWorld, safe: safe, lift: touch}
+	w := core.Points(float64(size.Height) * aspect)
+	if !touch || w >= size.Width {
+		return st
+	}
+	side := core.Edges{Top: safe.Top, Bottom: safe.Bottom}
+	scale := touchScale(wideTouch, size, side)
+	m := (size.Width - w) / 2
+	if scale <= 0 || float64(m)/scale < layoutReach(wideTouch) {
+		return st
+	}
+	return stage{
+		box:  core.Bounds{Origin: core.Point{X: m}, Size: core.Size{Width: w, Height: size.Height}},
+		set:  touchSet{base: wideTouch, wide: true, span: float64(m) / scale},
+		safe: side,
+	}
+}
+
+// stage returns the stage of the game view now: a touch device keeps a stage for its controls even while a keyboard or controller hides them, so the game never jumps when a tap brings them back.
+func (a *app) stage() stage {
+	return stageOf(a.currentViewSize(), a.safeArea(), float64(a.viewport.Width/a.viewport.Height), a.touchDevice)
+}
+
+// editedLayout returns set's layout with the player's edits of it in s: each control moved and sized as s says, kept within set's reach of its side and on a screen of the reference size, and every control mirrored for left-handed play.
+func editedLayout(set touchSet, s settings) input.TouchLayout {
+	base := set.base
+	edits := *s.edits(set.wide)
 	l := base
 	l.Mirrored = s.Mirrored
 	l.Controls = slices.Clone(base.Controls)
 	ref := base.Reference
 	for i := range l.Controls {
 		c := &l.Controls[i]
-		e, ok := s.Touch[c.ID]
+		e, ok := edits[c.ID]
 		if !ok {
 			continue
 		}
 		e.clamp()
-		w, h := c.Size.Width*e.Scale, c.Size.Height*e.Scale
 		hs, vs := anchorSides(c.Anchor)
+		e.Scale = set.scaleOf(*c, e.Scale)
+		w, h := c.Size.Width*e.Scale, c.Size.Height*e.Scale
 		ox, oy := c.Offset.X+e.X, c.Offset.Y+e.Y
 		// A control anchored to a side grows about its center, which a centered one does by itself.
 		if hs != 0 {
@@ -87,13 +154,29 @@ func editedLayout(base input.TouchLayout, s settings) input.TouchLayout {
 		if vs != 0 {
 			oy += (c.Size.Height - h) / 2
 		}
-		c.Offset.X, c.Offset.Y = keepOn(ox, w, ref.Width, hs), keepOn(oy, h, ref.Height, vs)
+		c.Offset.X, c.Offset.Y = keepOn(ox, w, set.spanOf(hs), hs), keepOn(oy, h, ref.Height, vs)
 		c.Size.Width, c.Size.Height = w, h
 		if c.Radius > 0 {
 			c.Radius *= e.Scale
 		}
 	}
 	return l
+}
+
+// spanOf returns the span a control at side keeps within: set's reach for one anchored to a side, and the reference width for one in the middle.
+func (set touchSet) spanOf(side int) float64 {
+	if side == 0 {
+		return set.base.Reference.Width
+	}
+	return min(set.span, set.base.Reference.Width)
+}
+
+// scaleOf returns the size a player's scale gives control c in set: a control in a margin grows only as wide as the margin.
+func (set touchSet) scaleOf(c input.TouchControlSpec, scale float64) float64 {
+	if hs, _ := anchorSides(c.Anchor); set.wide && hs != 0 {
+		return min(scale, set.span/c.Size.Width)
+	}
+	return scale
 }
 
 // keepOn keeps an offset that places a control size long inside a screen span long: from a side when side is not 0, from the middle otherwise.
@@ -181,12 +264,13 @@ func placeTouch(l input.TouchLayout, size core.Size, safe core.Edges) []core.Bou
 	return out
 }
 
-// layTouch gives the touch controls the layout the player edited, or none while a menu screen is open.
+// layTouch gives the touch controls the layout the player edited for the stage, or none while a menu screen is open.
 func (a *app) layTouch() {
 	if a.touch == nil {
 		return
 	}
-	l := editedLayout(baseTouch, a.settings)
+	st := a.stage()
+	l := editedLayout(st.set, a.settings)
 	switch {
 	case len(a.stack) > 0:
 		l.Controls = nil
@@ -194,4 +278,5 @@ func (a *app) layTouch() {
 	if !reflect.DeepEqual(l, a.touch.Layout()) {
 		_ = a.touch.SetLayout(l)
 	}
+	a.touch.Resize(a.currentViewSize(), st.safe)
 }
