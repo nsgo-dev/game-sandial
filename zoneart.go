@@ -814,7 +814,7 @@ var tileNames = []string{
 }
 
 // kitTopVariants are the extra top tiles a decoration kit draws where its zone's set draws its tuft, one to a kit.
-var kitTopVariants = []string{"ground-top-crystals", "ground-top-moss", "ground-top-mushrooms"}
+var kitTopVariants = []string{"ground-top-crystals", "ground-top-moss", "ground-top-mushrooms", "ground-top-gear"}
 
 // Variants that join in any order, the plain one weighted to show most.
 var (
@@ -879,8 +879,8 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		if kit == nil {
 			return false
 		}
-		// A zone of a kit alone stands the kit's tiles over the placeholder ground.
-		drawTiles(d, run, camX, camY, vw, vh)
+		// A zone of a kit alone stands the kit's tiles where the placeholder ground leaves them room.
+		drawTiles(d, run, camX, camY, vw, vh, func(c, r int) bool { return kitTile(run, lv, biome, c, r) })
 	}
 	room := run.Room()
 	rows := room.Rows()

@@ -100,6 +100,36 @@ scenes:
         - {name: mushroom-tree, kind: landmarks, biome: fungal-hollow, pivot: [581, 1030], layer: far, base: 1700}
         - {name: root-arch, kind: landmarks, biome: fungal-hollow, pivot: [680, 748], layer: middle, base: 1450}
         - {name: smokestack, kind: landmarks, biome: wreck-grove, pivot: [540, 1136], layer: far, base: 1700}
+  - zone: center
+    sky: '#B9F5E1'
+    layers:
+      - {name: far, scroll: 0.2}
+      - {name: middle, scroll: 0.5}
+      - {name: near, scroll: 1.3, front: true, drop: 560}
+    # Only the zone's decoration kit, from art/zones/center/decor, is wired: its stretches of sub-biome gear-halls draw the kit's scene and tiles, the ring ruins stay in placeholders until the zone's own art is, and both stand the kit's pieces.
+    kitOnly: true
+    decor:
+      biome: gear-halls
+      pieces:
+        - {name: bench, kind: props, biome: ring-ruins, pivot: [88, 104]}
+        - {name: column-drum, kind: props, biome: ring-ruins, pivot: [73, 120]}
+        - {name: gear-stack, kind: props, biome: gear-halls, pivot: [72, 103]}
+        - {name: hourglass, kind: props, biome: gear-halls, pivot: [47, 144]}
+        - {name: lamp, kind: props, biome: gear-halls, pivot: [50, 172]}
+        - {name: pendulum-weight, kind: props, biome: gear-halls, pivot: [38, 124]}
+        - {name: statue-head, kind: props, biome: ring-ruins, pivot: [56, 114]}
+        - {name: sun-disc, kind: props, biome: ring-ruins, pivot: [64, 124]}
+        - {name: clock-case, kind: breakables, biome: gear-halls, pivot: [38, 196], broken: [76, 76]}
+        - {name: pedestal, kind: breakables, biome: gear-halls, pivot: [43, 157], broken: [65, 63]}
+        - {name: urn, kind: breakables, biome: ring-ruins, pivot: [44, 146], broken: [68, 64]}
+        - {name: arch-fragment, kind: foreground, biome: ring-ruins, pivot: [198, 1072]}
+        - {name: column, kind: foreground, biome: ring-ruins, pivot: [166, 1270]}
+        - {name: great-gear, kind: foreground, biome: gear-halls, pivot: [578, 656]}
+        - {name: pendulum, kind: foreground, biome: gear-halls, pivot: [129, 5], hanging: true}
+        - {name: clock-tower, kind: landmarks, biome: ring-ruins, pivot: [578, 1037], layer: far, base: 1540}
+        - {name: gear-wall, kind: landmarks, biome: gear-halls, pivot: [678, 622], layer: far, base: 1540}
+        - {name: obelisk, kind: landmarks, biome: ring-ruins, pivot: [532, 839], layer: middle, base: 1560}
+        - {name: orrery, kind: landmarks, biome: gear-halls, pivot: [580, 772], layer: middle, base: 1560}
   - zone: hub
     sky: '#B9F5E1'
     layers:

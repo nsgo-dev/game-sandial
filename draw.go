@@ -211,7 +211,7 @@ func drawPlaceholderBackdrop(d *core.Drawing, run *sim.Run, camX, camY, vw, vh f
 // drawGround draws the tiles of run's room in view, in the room's game points; past the room's edges the ground goes on solid.
 func drawGround(d *core.Drawing, run *sim.Run, view physics.Box, zone *zoneAnim) {
 	if !zone.drawArtTiles(d, run, view.X, view.Y, view.W, view.H) {
-		drawTiles(d, run, view.X, view.Y, view.W, view.H)
+		drawTiles(d, run, view.X, view.Y, view.W, view.H, nil)
 	}
 }
 
@@ -783,8 +783,11 @@ func mod(a, b float32) float32 {
 	return r
 }
 
-// drawTiles draws the room's tiles in view: ground and the ground under water filled, with an outline only along the edges open to the air, and ledges as outlined planks. Salt crust and the water's surface are drawn over them by drawTerrain.
-func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
+// drawTiles draws the room's tiles in view, but those skip reports drawn otherwise: ground and the ground under water filled, with an outline only along the edges open to the air, and ledges as outlined planks. Salt crust and the water's surface are drawn over them by drawTerrain.
+func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32, skip func(c, r int) bool) {
+	if skip == nil {
+		skip = func(int, int) bool { return false }
+	}
 	room := run.Room()
 	rows := room.Rows()
 	t := float32(room.TileSize)
@@ -805,7 +808,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	d.SetFillColor(colGround)
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
-			if gl := at(c, r); gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphHidden {
+			if gl := at(c, r); (gl == content.GlyphGround || gl == content.GlyphWater || gl == content.GlyphHidden) && !skip(c, r) {
 				// Overlap neighbours by a hair so no seam shows between tiles.
 				d.FillRect(float32(c)*t, float32(r)*t, t+0.5, t+0.5)
 			}
@@ -814,7 +817,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	d.SetStrokeColor(colInk).SetLineWidth(outline).BeginPath()
 	for r := r0; r <= r1; r++ {
 		for c := c0; c <= c1; c++ {
-			if gl := at(c, r); gl != content.GlyphGround && gl != content.GlyphHidden {
+			if gl := at(c, r); gl != content.GlyphGround && gl != content.GlyphHidden || skip(c, r) {
 				continue
 			}
 			x, y := float32(c)*t, float32(r)*t
@@ -837,7 +840,7 @@ func drawTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, vh float32) {
 	// Each run of ledge tiles is one plank; a ledge a boss broke is gone from the grid until it grows back.
 	grid := run.Grid()
 	ledge := func(c, r int) bool {
-		return at(c, r) == content.GlyphLedge && grid.TileFlagsAt(c, r)&physics.TileOneWay != 0
+		return at(c, r) == content.GlyphLedge && grid.TileFlagsAt(c, r)&physics.TileOneWay != 0 && !skip(c, r)
 	}
 	d.SetFillColor(colLedge)
 	for r := r0; r <= r1; r++ {

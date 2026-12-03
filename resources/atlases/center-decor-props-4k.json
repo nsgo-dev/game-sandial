@@ -1,0 +1,175 @@
+{
+  "frames": {
+    "bench.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 174,
+        "h": 105
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 174,
+        "h": 105
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 109
+      }
+    },
+    "column-drum.png": {
+      "frame": {
+        "x": 1,
+        "y": 438,
+        "w": 144,
+        "h": 121
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 144,
+        "h": 121
+      },
+      "sourceSize": {
+        "w": 148,
+        "h": 125
+      }
+    },
+    "gear-stack.png": {
+      "frame": {
+        "x": 101,
+        "y": 110,
+        "w": 136,
+        "h": 104
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 136,
+        "h": 104
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 108
+      }
+    },
+    "hourglass.png": {
+      "frame": {
+        "x": 1,
+        "y": 288,
+        "w": 91,
+        "h": 146
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 91,
+        "h": 146
+      },
+      "sourceSize": {
+        "w": 95,
+        "h": 150
+      }
+    },
+    "lamp.png": {
+      "frame": {
+        "x": 1,
+        "y": 110,
+        "w": 96,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 96,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 100,
+        "h": 178
+      }
+    },
+    "pendulum-weight.png": {
+      "frame": {
+        "x": 1,
+        "y": 563,
+        "w": 119,
+        "h": 126
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 119,
+        "h": 126
+      },
+      "sourceSize": {
+        "w": 123,
+        "h": 130
+      }
+    },
+    "statue-head.png": {
+      "frame": {
+        "x": 96,
+        "y": 288,
+        "w": 136,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 136,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 120
+      }
+    },
+    "sun-disc.png": {
+      "frame": {
+        "x": 1,
+        "y": 693,
+        "w": 113,
+        "h": 126
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 113,
+        "h": 126
+      },
+      "sourceSize": {
+        "w": 117,
+        "h": 130
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-decor-props-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 238,
+      "h": 820
+    },
+    "scale": "1"
+  }
+}

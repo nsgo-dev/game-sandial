@@ -192,6 +192,10 @@ func levelPath(c *content.Content, zone int, rng, echo *random.Stream, tutorial 
 	if boss == nil {
 		return nil, fmt.Errorf("sim: zone %s has no boss %s", z.ID, z.Boss)
 	}
+	if len(c.ZoneEncounters(z.ID)) == 0 {
+		// A zone without encounters to play ends the route before it, as one of rooms does.
+		return nil, nil
+	}
 	lv, err := buildLevel(c, zone, rng, echo, tutorial)
 	if err != nil {
 		return nil, err

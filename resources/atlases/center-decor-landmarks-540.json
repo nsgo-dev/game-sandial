@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "clock-tower.png": {
+      "frame": {
+        "x": 344,
+        "y": 1,
+        "w": 288,
+        "h": 261
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 288,
+        "h": 261
+      },
+      "sourceSize": {
+        "w": 289,
+        "h": 261
+      }
+    },
+    "gear-wall.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 339,
+        "h": 156
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 1,
+        "w": 339,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 340,
+        "h": 157
+      }
+    },
+    "obelisk.png": {
+      "frame": {
+        "x": 636,
+        "y": 1,
+        "w": 264,
+        "h": 210
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 1,
+        "w": 264,
+        "h": 210
+      },
+      "sourceSize": {
+        "w": 266,
+        "h": 211
+      }
+    },
+    "orrery.png": {
+      "frame": {
+        "x": 1,
+        "y": 161,
+        "w": 288,
+        "h": 195
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 288,
+        "h": 195
+      },
+      "sourceSize": {
+        "w": 290,
+        "h": 195
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-decor-landmarks-540.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 901,
+      "h": 357
+    },
+    "scale": "1"
+  }
+}

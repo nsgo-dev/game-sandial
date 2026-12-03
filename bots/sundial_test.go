@@ -19,7 +19,8 @@ func sundialArena(t *testing.T, seed uint64, edit func(*content.Boss)) *sim.Run 
 		edit(c.Boss("giant_sundial"))
 	}
 	c.Zones = slices.Clone(c.Zones[4:])
-	c.Zones[0].CombatRooms, c.Zones[0].EliteRooms, c.Zones[0].ShopRooms = 0, 0, 0
+	// The center is played as rooms, none of them before the camp.
+	c.Zones[0].CombatRooms, c.Zones[0].EliteRooms, c.Zones[0].ShopRooms, c.Zones[0].Segments = 0, 0, 0, 0
 	run, err := sim.Start(&c, seed)
 	if err != nil {
 		t.Fatal(err)

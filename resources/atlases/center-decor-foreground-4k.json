@@ -1,0 +1,95 @@
+{
+  "frames": {
+    "arch-fragment.png": {
+      "frame": {
+        "x": 588,
+        "y": 1,
+        "w": 460,
+        "h": 1074
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 460,
+        "h": 1074
+      },
+      "sourceSize": {
+        "w": 464,
+        "h": 1078
+      }
+    },
+    "column.png": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 330,
+        "h": 1272
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 330,
+        "h": 1272
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 1276
+      }
+    },
+    "great-gear.png": {
+      "frame": {
+        "x": 1,
+        "y": 1277,
+        "w": 1154,
+        "h": 657
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 1154,
+        "h": 657
+      },
+      "sourceSize": {
+        "w": 1158,
+        "h": 661
+      }
+    },
+    "pendulum.png": {
+      "frame": {
+        "x": 335,
+        "y": 1,
+        "w": 249,
+        "h": 1078
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 2,
+        "y": 2,
+        "w": 249,
+        "h": 1078
+      },
+      "sourceSize": {
+        "w": 253,
+        "h": 1082
+      }
+    }
+  },
+  "meta": {
+    "app": "game pack",
+    "version": "1",
+    "image": "center-decor-foreground-4k.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1156,
+      "h": 1935
+    },
+    "scale": "1"
+  }
+}

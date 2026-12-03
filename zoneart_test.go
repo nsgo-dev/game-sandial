@@ -773,6 +773,10 @@ func screenshotZone(t *testing.T, zone string, shots []struct {
 	}
 	// Long enough for the bot to reach the salt flats' boss.
 	cfg.Runs.Count, cfg.Runs.MaxDuration = 1, 20*time.Minute
+	if zone == centerZone {
+		// Long enough to reach the last zone.
+		cfg.Runs.MaxDuration = 45 * time.Minute
+	}
 	res, err := playtest.Run(cfg, bots.NewSim, playtest.RunOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -913,14 +917,23 @@ func TestTheCanyonLevelIsDressedByTheSubBiomeOfEachStretch(t *testing.T) {
 }
 
 func TestTheForestLevelStandsItsKitsPiecesByTheSubBiomeOfEachStretch(t *testing.T) {
+	testKitOnlyLevel(t, 3, "wreck-grove", "fungal-hollow")
+}
+
+func TestTheCenterLevelStandsItsKitsPiecesByTheSubBiomeOfEachStretch(t *testing.T) {
+	testKitOnlyLevel(t, 4, "ring-ruins", "gear-halls")
+}
+
+// testKitOnlyLevel checks that the level of zone, numbered from 0, whose kit is wired alone stands the kit's props and breakables by the sub-biome of each stretch of biomes, and landmarks and foreground pieces.
+func testKitOnlyLevel(t *testing.T, zone int, biomes ...string) {
 	art, err := loadZoneArt()
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := zoneLevelRun(t, 3)
+	run := zoneLevelRun(t, zone)
 	s := art.scenes[run.Zone().ID]
 	if s == nil || s.Decor == nil || !s.KitOnly {
-		t.Fatal("the rust forest has no decoration kit wired alone")
+		t.Fatalf("%s has no decoration kit wired alone", run.Zone().ID)
 	}
 	lv := run.Level()
 	layout := layoutDecor(s.Decor, s, lv, float32(run.Room().TileSize), run.Content().Camera.Width)
@@ -934,13 +947,13 @@ func TestTheForestLevelStandsItsKitsPiecesByTheSubBiomeOfEachStretch(t *testing.
 		}
 		seen[b+"/"+p.piece.Kind]++
 	}
-	for _, b := range []string{"wreck-grove", "fungal-hollow"} {
+	for _, b := range biomes {
 		if seen[b+"/"+kindProps] == 0 || seen[b+"/"+kindBreakables] == 0 {
 			t.Errorf("the %s stretch stands %v, want props and breakables", b, seen)
 		}
 	}
 	if seen["/"+kindLandmarks] == 0 || seen["/"+kindForeground] == 0 {
-		t.Errorf("the forest's level stands %v, want landmarks and foreground pieces", seen)
+		t.Errorf("the level of %s stands %v, want landmarks and foreground pieces", run.Zone().ID, seen)
 	}
 }
 
@@ -949,24 +962,76 @@ func TestAZoneOfAKitAloneDrawsTheKitsTilesInItsStretchOverPlaceholders(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := zoneLevelRun(t, 3)
-	z := newZoneAnim(art)
-	lv := run.Level()
-	ts := float32(run.Room().TileSize)
-	vw, vh := run.Content().Camera.Width, run.Content().Camera.Height
-	for _, biome := range []string{"wreck-grove", "fungal-hollow"} {
-		seg := lv.Segments[slices.IndexFunc(lv.Segments, func(s sim.Segment) bool {
-			return s.Biome == biome && s.Kind == content.ChunkPath
-		})]
-		camX, camY := float32(seg.X0+2)*ts, run.Horizon()-vh
-		d := &core.Drawing{}
-		if !z.drawArtTiles(d, run, camX, camY, vw, vh) {
-			t.Fatalf("the %s stretch draws no tiles from the zone's art", biome)
+	for _, zc := range []struct {
+		zone        int
+		plain, kits string
+	}{{3, "wreck-grove", "fungal-hollow"}, {4, "ring-ruins", "gear-halls"}} {
+		run := zoneLevelRun(t, zc.zone)
+		z := newZoneAnim(art)
+		lv := run.Level()
+		ts := float32(run.Room().TileSize)
+		vw, vh := run.Content().Camera.Width, run.Content().Camera.Height
+		for _, biome := range []string{zc.plain, zc.kits} {
+			seg := lv.Segments[slices.IndexFunc(lv.Segments, func(s sim.Segment) bool {
+				return s.Biome == biome && s.Kind == content.ChunkPath
+			})]
+			camX, camY := float32(seg.X0+2)*ts, run.Horizon()-vh
+			d := &core.Drawing{}
+			if !z.drawArtTiles(d, run, camX, camY, vw, vh) {
+				t.Fatalf("the %s stretch draws no tiles from the zone's art", biome)
+			}
+			if kit := len(z.decorSprites) > 0; kit != (biome == zc.kits) {
+				t.Errorf("the %s stretch draws %d tiles of the kit", biome, len(z.decorSprites))
+			}
+			// Every tile the placeholders leave to the kit, the kit draws.
+			c0, c1 := int(camX/ts), int((camX+vw)/ts)
+			r0, r1 := int(camY/ts), int((camY+vh)/ts)
+			left := 0
+			for r := r0; r <= r1; r++ {
+				for c := c0; c <= c1; c++ {
+					if kitTile(run, lv, zc.kits, c, r) {
+						left++
+					}
+				}
+			}
+			if biome == zc.kits && len(z.decorSprites) < left {
+				t.Errorf("the %s stretch leaves %d tiles to the kit, which draws %d", biome, left, len(z.decorSprites))
+			}
+			z.drawBackdrop(d, run, camX, camY, vw, vh)
+			z.drawForeground(d, run, camX, camY, vw)
 		}
-		if kit := len(z.decorSprites) > 0; kit != (biome == "fungal-hollow") {
-			t.Errorf("the %s stretch draws %d tiles of the kit", biome, len(z.decorSprites))
-		}
-		z.drawBackdrop(d, run, camX, camY, vw, vh)
-		z.drawForeground(d, run, camX, camY, vw)
 	}
 }
+
+// centerZone is the continent center.
+const centerZone = "center"
+
+// centerShots are the moments TestScreenshotsOfTheCenter looks for in a bot's run, each the first step it is seen.
+var centerShots = []struct {
+	name string
+	at   func(run *sim.Run, z *zoneAnim) bool
+}{
+	{"ring-ruins", func(run *sim.Run, z *zoneAnim) bool {
+		return heroIn(run, "ring-ruins") && run.Location().ZoneSteps > 300 && run.Location().ZoneSteps%300 == 0
+	}},
+	{"gear-halls", func(run *sim.Run, z *zoneAnim) bool {
+		return heroIn(run, "gear-halls") && run.Location().ZoneSteps > 300 && run.Location().ZoneSteps%300 == 0
+	}},
+	{"sub-biomes-blend", func(run *sim.Run, z *zoneAnim) bool {
+		k := biomeShare(run, "gear-halls", run.Hero().Box.X-640, 1280)
+		return k > 0.4 && k < 0.6
+	}},
+	{"time-stalled-figure", func(run *sim.Run, z *zoneAnim) bool {
+		return run.Level() != nil && slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool {
+			return e.Behavior == content.BehaviorStalled && abs(e.Box.X-run.Hero().Box.X) < 400
+		})
+	}},
+	{"gatekeeper", func(run *sim.Run, z *zoneAnim) bool {
+		return slices.ContainsFunc(run.Enemies(), func(e sim.Enemy) bool {
+			return e.Behavior == content.BehaviorCopy && abs(e.Box.X-run.Hero().Box.X) < 400
+		})
+	}},
+	{"breakable-broken", func(run *sim.Run, z *zoneAnim) bool { return z.decor != nil && slices.Contains(z.decor.broken, true) }},
+}
+
+func TestScreenshotsOfTheCenter(t *testing.T) { screenshotZone(t, centerZone, centerShots) }
