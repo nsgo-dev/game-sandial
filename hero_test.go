@@ -234,11 +234,80 @@ func TestTheWeaponSkillsPlayTheirAnimations(t *testing.T) {
 	}
 }
 
-func TestAWeaponWithoutFramesMovesAsIlo(t *testing.T) {
-	run, a := heroRun(t, "hammer")
-	got := played(run, a, 40, func(i int) sim.Input { return sim.Input{Attack: i == 0} })
-	if !slices.Equal(got, []string{"idle"}) {
-		t.Errorf("the hammer's attack plays %v, want Ilo idle under the placeholder hammer", got)
+func TestTheLastWeaponsPlayTheirFrames(t *testing.T) {
+	for _, tc := range []struct{ weapon, skill, attack string }{
+		{"hammer", "hammer-slam", "hammer-attack"},
+		{"chain", "chain-hook", "chain-attack"},
+		{"gnomon_blade", "gnomon-echo", "gnomon-attack1"},
+	} {
+		run, a := heroRun(t, tc.weapon)
+		if got := played(run, a, 150, func(i int) sim.Input { return sim.Input{Skill: i == 0} }); !slices.Contains(got, tc.skill) {
+			t.Errorf("the %s's skill plays %v, want %s", tc.weapon, got, tc.skill)
+		}
+		played(run, a, 90, func(int) sim.Input { return sim.Input{} })
+		if got := played(run, a, 60, func(i int) sim.Input { return sim.Input{Attack: i == 0} }); len(got) == 0 || got[0] != tc.attack {
+			t.Errorf("the %s's attack plays %v, want %s first", tc.weapon, got, tc.attack)
+		}
+	}
+}
+
+func TestTheGnomonComboFinishesOnItsThirdSwing(t *testing.T) {
+	var got []string
+	for hit := 1; hit <= 4; hit++ {
+		got = append(got, swingClip("gnomon", sim.Hero{Hit: hit}))
+	}
+	if want := []string{"gnomon-attack1", "gnomon-attack2", "gnomon-attack1", "gnomon-attack3"}; !slices.Equal(got, want) {
+		t.Errorf("the gnomon combo plays %v, want %v", got, want)
+	}
+}
+
+func TestADownStrikeThatLandsBounces(t *testing.T) {
+	for _, weapon := range []string{"hammer", "chain", "gnomon_blade"} {
+		c := *content.Default()
+		c.Player.StartWeapon = weapon
+		c.Room = &content.Room{Version: 1, Name: "Dummy", TileSize: 60, Tiles: "" +
+			"#..............................#\n" +
+			"#..............................#\n" +
+			"#..............................#\n" +
+			"#..............................#\n" +
+			"#..............................#\n" +
+			"#.P..D.......................E.#\n" +
+			"################################\n"}
+		run, err := sim.New(&c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		art, err := loadIlo()
+		if err != nil {
+			t.Fatal(err)
+		}
+		a := newHeroAnim(art)
+		played(run, a, 30, func(int) sim.Input { return sim.Input{} })
+		dx, _ := run.Dummies()[0].Box.Center()
+		bounced := false
+		for i := range 4 * sim.StepRate {
+			h := run.Hero()
+			hx, _ := h.Box.Center()
+			in := sim.Input{Jump: h.Grounded && i%30 == 0}
+			switch {
+			case hx < dx-8:
+				in.MoveX = 1
+			case hx > dx+8:
+				in.MoveX = -1
+			}
+			if !h.Grounded && h.VY > 0 {
+				in.MoveY, in.Attack = -1, i%4 == 0
+			}
+			run.Step(in)
+			a.step(run)
+			if c, _, _ := a.pose(); c.Name == art.weapons[weapon]+"-bounce" {
+				bounced = true
+				break
+			}
+		}
+		if !bounced {
+			t.Errorf("the %s's down strike on the dummy never played its bounce", weapon)
+		}
 	}
 }
 

@@ -42,7 +42,7 @@ animations:
   - {name: gnomon-bounce, canvas: [127, 173], pivot: [62, 85], ms: [80, 0], hips: true}
   - {name: gnomon-echo, canvas: [110, 172], pivot: [55, 164], ms: [100, 200, 150]}
 # weapons names the prefix of each weapon's attack and skill animations; a weapon left out has no frames yet and draws as a placeholder over the movement animations.
-weapons: {dagger: knife, pole: pole, longbow: bow}
+weapons: {dagger: knife, pole: pole, longbow: bow, hammer: hammer, chain: chain, gnomon_blade: gnomon}
 # enemies are the framed enemies' animations, from their zone's README, in the zone's enemies atlas under dir: move, windup, attack, hurt and death, and for a shelled enemy the shell- look of each but death, played while its shell holds. anchor back pins the pivot to the back of the hurtbox instead of its middle, and anchor wall to the face of the wall a worm hides in; fall drops a body to the ground as its death plays; a captain's summon plays as it calls; still plays the move loop standing, for an enemy that never moves; cues name what lets go of each hold in turn: level, a dive levelling out; recover, the attack ending; land, a falling body reaching the ground.
 enemies:
   - id: sand_flea

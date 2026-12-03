@@ -204,6 +204,8 @@ type heroAnim struct {
 	// The hero as it was the step before, to tell when things start.
 	wasGrounded, wasDashing, wasCharging, inSwing bool
 	lastSwingAge                                  int
+	// bouncing reports the rebound of a down strike playing, held while she rises.
+	bouncing bool
 }
 
 func newHeroAnim(art *iloArt) *heroAnim {
@@ -242,6 +244,12 @@ func weaponClip(prefix, skill string) string {
 		return prefix + "-vault"
 	case content.SkillPiercingArrow:
 		return prefix + "-release"
+	case content.SkillGroundSlam:
+		return prefix + "-slam"
+	case content.SkillFlyingHook:
+		return prefix + "-hook"
+	case content.SkillEcho:
+		return prefix + "-echo"
 	}
 	return ""
 }
@@ -254,8 +262,12 @@ func swingClip(prefix string, h sim.Hero) string {
 	case sim.AimDown:
 		return prefix + "-down"
 	}
-	if prefix == "knife" {
+	switch prefix {
+	case "knife":
 		return fmt.Sprintf("knife-attack%d", min(max(h.Hit, 1), 3))
+	case "gnomon":
+		// The four-hit combo plays attack1, attack2, attack1, then attack3 as the finisher.
+		return fmt.Sprintf("gnomon-attack%d", [...]int{1, 1, 2, 1, 3}[min(max(h.Hit, 1), 4)])
 	}
 	return prefix + "-attack"
 }
@@ -280,9 +292,11 @@ func (a *heroAnim) step(run *sim.Run) {
 		a.age++
 		return
 	}
-	hurt, skill, airJump := false, false, false
+	hurt, skill, airJump, bounce := false, false, false, false
 	for _, e := range run.Events() {
 		switch {
+		case e.Kind == sim.EventBounce && e.Source == w.ID:
+			bounce = true
 		case e.Kind == sim.EventHurt:
 			hurt = true
 		case e.Kind == sim.EventAirJump:
@@ -295,6 +309,19 @@ func (a *heroAnim) step(run *sim.Run) {
 		a.play("hurt", h.Facing, true)
 		return
 	}
+	if bounceClip := a.art.clips[prefix+"-bounce"]; framed && bounceClip != nil {
+		switch {
+		case bounce:
+			a.play(bounceClip.Name, h.Facing, true)
+			a.bouncing = true
+			return
+		case a.bouncing && a.clip == bounceClip && !h.Grounded && h.VY < 0 && !hurt && !h.Dashing:
+			// The rebound holds its last frame while she rises, over the rest of the swing.
+			a.age++
+			return
+		}
+	}
+	a.bouncing = false
 	if framed && h.Phase != sim.PhaseNone {
 		name := swingClip(prefix, h)
 		if !a.inSwing || h.SwingAge < a.lastSwingAge || a.clip.Name != name {
@@ -325,6 +352,8 @@ func (a *heroAnim) step(run *sim.Run) {
 		case a.clip == a.art.clips[prefix+"-charge"] && !h.Charging:
 			a.action = false
 		case a.released < 0 && landed && (a.clip.Name == prefix+"-boomerang" || a.clip.Name == prefix+"-vault"):
+			a.released = a.age
+		case a.released < 0 && a.clip.Name == prefix+"-hook" && !h.Hooking && !ownHook(run):
 			a.released = a.age
 		}
 		if a.action {
@@ -367,6 +396,16 @@ func (a *heroAnim) step(run *sim.Run) {
 	default:
 		a.keep("idle", h.Facing)
 	}
+}
+
+// ownHook reports whether the hero's own flying hook, not an afterimage's, is out.
+func ownHook(run *sim.Run) bool {
+	for _, hk := range run.Hooks() {
+		if !hk.Echo {
+			return true
+		}
+	}
+	return false
 }
 
 // pose returns the animation and frame to draw and the way she faces.
