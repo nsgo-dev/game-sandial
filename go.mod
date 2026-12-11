@@ -1,6 +1,6 @@
 module github.com/oneo-me/game-test-02
 
-go 1.27.4
+go 1.27.5
 
 tool (
 	github.com/nsgo-dev/game/cmd/game
@@ -8,19 +8,20 @@ tool (
 )
 
 require (
-	github.com/nsgo-dev/game v0.3.1-0.20261203140831-7d477eec3762
-	github.com/nsgo-dev/nsgo v0.4.1-nightly.20261202
+	github.com/nsgo-dev/game v0.5.4
+	github.com/nsgo-dev/nsgo v0.6.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/image v0.48.0
 )
 
 require (
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
+	github.com/MoeForge/moego v0.1.0-alpha.3 // indirect
+	github.com/MoeForge/moejs v0.1.1 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
-	github.com/dlclark/regexp2/v2 v2.14.0 // indirect
 	github.com/dunglas/httpsfv v1.1.1 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/evanw/esbuild v0.28.2 // indirect
@@ -31,10 +32,12 @@ require (
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/licenseclassifier/v2 v2.0.0 // indirect
 	github.com/google/pprof v0.0.0-20261118010117-084b33a85f63 // indirect
+	github.com/hschendel/stl v1.0.5 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/makiuchi-d/gozxing v0.1.1 // indirect
 	github.com/modelcontextprotocol/go-sdk v1.9.0 // indirect
-	github.com/nsgo-dev/goja v0.1.0-nsgo.2.0.20261122032045-fee2b34506fc // indirect
+	github.com/nsgo-dev/game/pkg/launcher/launcherassets v0.0.0-20261209232507-3ba4ed21c954 // indirect
+	github.com/nsgo-dev/nsgo-tsx v0.0.0-20261209112431-ae58df1c4950 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.66.0 // indirect
 	github.com/quic-go/webtransport-go v0.13.0 // indirect
@@ -44,14 +47,15 @@ require (
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/sergi/go-diff v1.4.5 // indirect
 	github.com/tiendc/go-deepcopy v1.7.2 // indirect
+	github.com/udhos/gwob v1.1.0 // indirect
 	github.com/xuri/efp v0.0.3-0.20260924042702-217b81952dec // indirect
 	github.com/xuri/excelize/v2 v2.11.1 // indirect
 	github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	github.com/yuin/goldmark v1.8.7 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect

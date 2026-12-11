@@ -387,11 +387,9 @@ type zoneAnim struct {
 	drift float32
 	// decor is where the decoration kit's pieces stand in the level drawn.
 	decor *decorLayout
-	// sprites and rects are reused to batch the tiles into one draw, and decorSprites and decorRects those of the kit's tiles into another.
-	sprites      []core.RSXform
-	rects        []core.Bounds
-	decorSprites []core.RSXform
-	decorRects   []core.Bounds
+	// sprites is reused to batch the tiles into one draw, and decorSprites those of the kit's tiles into another.
+	sprites      []core.AtlasSprite
+	decorSprites []core.AtlasSprite
 }
 
 func newZoneAnim(art *zoneArt) *zoneAnim {
@@ -1115,13 +1113,13 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 	c0, c1 := int(math.Floor(float64(camX/ts)))-1, int((camX+vw)/ts)+1
 	r0, r1 := max(int(camY/ts)-1, 0), int((camY+vh)/ts)+1
 	// A tile drawn for 4K covers its 60 points at two pixels a point; k makes up for a tier's rounding.
-	z.sprites, z.rects = z.sprites[:0], z.rects[:0]
-	z.decorSprites, z.decorRects = z.decorSprites[:0], z.decorRects[:0]
+	z.sprites = z.sprites[:0]
+	z.decorSprites = z.decorSprites[:0]
 	// over are the frames laid over the tiles, the crust's cracks and its fall, drawn after them.
 	var over [][3]int
 	overNames := []string{"crust-crack-1", "crust-crack-2", "crust-fall-01", "crust-fall-02", "crust-fall-03"}
 	add := func(name string, c, r int) bool {
-		at, rects, sprites := t, &z.rects, &z.sprites
+		at, sprites := t, &z.sprites
 		fr, ok := sprite.Frame{}, false
 		if kit != nil && biomeAt(lv, c, r) == biome {
 			kns := []string{name}
@@ -1133,7 +1131,7 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 			}
 			for _, kn := range kns {
 				if fr, ok = kit.atlas.Frames[kn+".png"]; ok {
-					at, rects, sprites = kit, &z.decorRects, &z.decorSprites
+					at, sprites = kit, &z.decorSprites
 					break
 				}
 			}
@@ -1152,14 +1150,17 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		}
 		g := 1 / at.density
 		k := ts / (fr.Width * g)
-		*rects = append(*rects, core.Bounds{
-			Origin: core.Point{X: core.Points(fr.X), Y: core.Points(fr.Y)},
-			Size:   core.Size{Width: core.Points(fr.W), Height: core.Points(fr.H)},
-		})
-		*sprites = append(*sprites, core.RSXform{
-			SCos: g * k,
-			TX:   float32(c)*ts + fr.OffsetX*g*k,
-			TY:   float32(r)*ts + fr.OffsetY*g*k,
+		*sprites = append(*sprites, core.AtlasSprite{
+			Rect: core.Bounds{
+				Origin: core.Point{X: core.Points(fr.X), Y: core.Points(fr.Y)},
+				Size:   core.Size{Width: core.Points(fr.W), Height: core.Points(fr.H)},
+			},
+			Transform: core.AtlasTransform{
+				A:  g * k,
+				D:  g * k,
+				TX: float32(c)*ts + fr.OffsetX*g*k,
+				TY: float32(r)*ts + fr.OffsetY*g*k,
+			},
 		})
 		return true
 	}
@@ -1229,10 +1230,10 @@ func (z *zoneAnim) drawArtTiles(d *core.Drawing, run *sim.Run, camX, camY, vw, v
 		add(overNames[o[0]], o[1], o[2])
 	}
 	if t != nil {
-		d.DrawAtlas(t.atlas.Image, z.rects, z.sprites, nil)
+		d.DrawAtlas(t.atlas.Image, z.sprites)
 	}
 	if len(z.decorSprites) > 0 {
-		d.DrawAtlas(kit.atlas.Image, z.decorRects, z.decorSprites, nil)
+		d.DrawAtlas(kit.atlas.Image, z.decorSprites)
 	}
 	return true
 }
