@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/nsgo-dev/game"
+	"github.com/nsgo-dev/game/pkg/gameloop"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/quality"
@@ -106,7 +106,7 @@ const ReplayEnv = "GAME_REPLAY"
 // replayPause is how many steps the end of a watched recording stays on screen before it plays again.
 const replayPause = 2 * sim.StepRate
 
-// Root is the game's root NSGo component: the run drawn on a full-window Canvas by a fixed-step game.Loop, with the touch controls over it.
+// Root is the game's root NSGo component: the run drawn on a full-window Canvas by a fixed-step gameloop.Loop, with the touch controls over it.
 func Root(cx *core.Scope) core.Node {
 	return newRoot(cx, nil)
 }
@@ -188,7 +188,7 @@ func newRoot(cx *core.Scope, hook func(*app)) core.Node {
 		}
 	})
 
-	loop := &game.Loop{
+	loop := &gameloop.Loop{
 		Rate:   sim.StepRate,
 		Update: a.update,
 		Draw:   func(float64) { a.frame.Update(func(n uint64) uint64 { return n + 1 }) },
