@@ -11,7 +11,8 @@ A side-scrolling action roguelike built with NSGo Game. Read [ARCHITECTURE.md](A
 - Keep the keyboard, controller and touch bindings one to one: an action added to `game.yaml` gets a touch control in `data/touch.yaml`.
 - After editing `game.yaml`, run `go tool game project fmt` and `go tool game project sync` so `nsgo.yaml` agrees with it.
 - Use code-drawn placeholder art until real art arrives; follow [docs/art-assets.md](docs/art-assets.md) for asset specs.
-- After changing art the game draws, run `go run ./tools/arttiers` and `go tool game assets` and commit the tiers and atlases they write; new animations go in `data/animations.yaml` and a zone's scene in `data/scenes.yaml`; a new zone's art adds its parts to `tools/arttiers` and `game.yaml`.
+- After changing art the game draws, run `go run ./tools/arttiers` and `go tool game assets` and commit the tiers and atlases they write.
+- Put new animations in `data/animations.yaml` and a zone's scene in `data/scenes.yaml`; a new zone's art adds its parts to `tools/arttiers` and `game.yaml`.
 
 ## Working with the user
 
@@ -29,9 +30,10 @@ A side-scrolling action roguelike built with NSGo Game. Read [ARCHITECTURE.md](A
 - Avoid secondary labels and descriptions that restate a heading or value; let the layout explain.
 - Write only what code and comments cannot show: purpose, boundaries and reasons, not names, fields, defaults or step-by-step behavior.
 - Keep each document within its budget; check its size after editing it and trim it before handing off when it is over.
-- Record completed user-visible outcomes as one-clause bullets crediting each pull request's author, such as `(#12 by @alice)`, in a fragment under `changelog.d/`, never directly in `CHANGELOG.md`.
-- At release time, fold `changelog.d/` into `CHANGELOG.md`; remove the published section once its GitHub Release is live.
+- Record completed user-visible outcomes as one-sentence bullets of at most 120 characters, plain player impact with no internals, crediting each pull request's author, such as `(#12 by @alice)`, in a fragment under `changelog.d/`, never directly in `CHANGELOG.md`.
+- Group related pull requests into one fragment per capability instead of adding one per pull request.
+- At release time, rewrite `CHANGELOG.md` from `changelog.d/` as one flat, scannable section for that release and delete the fragments.
 - Do not write or maintain roadmap files in the repository; track planned work and gaps in GitHub Issues.
 - Repair documents you touch instead of only appending to them.
-- Keep `README.md` and `README.zh-CN.md` equivalent; everything else, including code comments, is English.
+- Keep `README.md` at the root and its translation `docs/readme/README.zh-CN.md` equivalent; everything else, including code comments, is English.
 - Keep documentation on the code branch and reconcile it during merges.
