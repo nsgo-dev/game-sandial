@@ -18,8 +18,8 @@ var allowedImports = []string{
 	"github.com/nsgo-dev/game/pkg/physics",
 	"github.com/nsgo-dev/game/pkg/platformer",
 	"github.com/nsgo-dev/game/pkg/random",
-	"github.com/oneo-me/game-test-02/content",
-	"github.com/oneo-me/game-test-02/data",
+	"github.com/nsgo-dev/game-sandial/content",
+	"github.com/nsgo-dev/game-sandial/data",
 	"go.yaml.in/yaml/v3",
 }
 

@@ -10,6 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/bots"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/data"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/screen"
@@ -17,10 +21,6 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/game-test-02/bots"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/data"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // TestMain gives the platform the main thread under nsgo test -target.

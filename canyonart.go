@@ -5,9 +5,9 @@ import (
 	"hash/fnv"
 	"slices"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The canyon city's terrain is drawn from art/zones/canyon_city as its README lays it out: the rope bridges, the basket shafts and the ledges' fall and regrowth among the tiles, the baskets and the cliff dwellings as props.

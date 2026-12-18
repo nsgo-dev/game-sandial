@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 func TestZoneFiveIsALevelOfEnhancedGroupsTimeStalledFiguresAndTwoGatekeepers(t *testing.T) {

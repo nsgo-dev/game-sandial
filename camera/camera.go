@@ -2,9 +2,9 @@
 package camera
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // Zoom returns how many canvas points a game point covers on a canvas of w by h points, from content's camera: the view shows at least its width and height of the world, or the compact ones on a compact screen.

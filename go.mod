@@ -1,4 +1,4 @@
-module github.com/oneo-me/game-test-02
+module github.com/nsgo-dev/game-sandial
 
 go 1.27.5
 

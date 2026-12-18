@@ -3,9 +3,9 @@ package main
 import (
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // gateLeaf reports whether a hazard of source is one of the floodgate's closing gates.

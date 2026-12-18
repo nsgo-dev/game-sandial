@@ -1,8 +1,8 @@
 package sim
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // SourceCrust names the fall of salt crust, as its hit on the hero reports it.

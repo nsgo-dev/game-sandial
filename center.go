@@ -1,9 +1,9 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The placeholder colors of the continent center: the stone of its time-stalled figures, the gatekeeper's armor and the violet of the stopped dusk that marks enhanced enemies.

@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // lone is a test room of one enemy, the hero standing well clear of it with room to run left, and with packs of one.

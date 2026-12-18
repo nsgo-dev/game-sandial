@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // forestFloor is a wide floor with a spawn point well away from the hero.

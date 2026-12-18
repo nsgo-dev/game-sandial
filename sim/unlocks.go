@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // Unlocks is what progress outside runs adds to a run: the unlocks of unlocks.yaml held, whose weapons, relics and events join the pools, and the start options picked for the run.

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // The relics unlocks add to the pools: the last three of each tag, the cross-tag relics and the merge relics.

@@ -3,8 +3,8 @@ package bots
 import (
 	"slices"
 
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 )
 
 // ledger is the profile a playtest file's runs build up in seed order, spending what each brings back on the cheapest unlock for sale, as a player saving for nothing in particular would. Each run still plays with the unlocks its file sets, so its replay stays exact; the ledger measures how many runs of that skill unlock everything. Once a profile holds every unlock the next run starts a fresh one, so a file's runs measure many profiles and their mean holds steady across seed sets, where a single profile's count moves by several runs.

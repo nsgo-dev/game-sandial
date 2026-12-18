@@ -3,7 +3,7 @@ package sim
 import (
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // standAt puts the hero of r on the floor at the station of kind.

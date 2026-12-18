@@ -3,9 +3,9 @@ package sim
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // Boss is what presentation and bots may see of the room's boss.

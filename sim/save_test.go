@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // savedFields are the fields of Run that a Save holds or Resume rebuilds from it: what a run carries from room to room.

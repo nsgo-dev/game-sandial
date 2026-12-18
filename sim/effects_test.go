@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // flea returns a run of one sand flea, holding the relics of ids, and the flea.

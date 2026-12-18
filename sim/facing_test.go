@@ -3,7 +3,7 @@ package sim
 import (
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // The test rooms of up and down strikes: the hero under a dummy on a ledge, and a dummy on the floor for the hero to drop on.

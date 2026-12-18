@@ -3,8 +3,8 @@ package sim
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // Phase is where a hit of the basic combo stands.

@@ -3,8 +3,8 @@ package main
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The HUD and the screens are laid out in interface points, which game points scale up on small screens so text stays readable and every target stays at least input.MinTouchTarget view points across: a phone's interface is about 1540 by 860 points, a desktop's the full 1920 by 1080 canvas.

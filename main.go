@@ -1,4 +1,4 @@
-// Command game-test-02 is a side-scrolling action roguelike built with NSGo Game.
+// Command game-sandial is a side-scrolling action roguelike built with NSGo Game.
 package main
 
 import "github.com/nsgo-dev/nsgo"

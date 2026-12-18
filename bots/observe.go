@@ -1,10 +1,10 @@
 package bots
 
 import (
+	"github.com/nsgo-dev/game-sandial/camera"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/camera"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // Observation is what a player sees on screen during one step, and all a bot may decide from: the room's tiles and exit, the hero, and the dummies, enemies, attack signals and boss hazards inside the view. It holds no future spawns, rolls or timers a player cannot see.

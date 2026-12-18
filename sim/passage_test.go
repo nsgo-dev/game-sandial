@@ -3,7 +3,7 @@ package sim
 import (
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // leaveBoss leaves the beaten boss's room of r into the rest passage and walks on through it into the next zone.

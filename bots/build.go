@@ -4,10 +4,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The builds a playtest file's build param sets: buildFocus follows the tag it holds most relics of, as a player chasing a set does, and buildRandom takes whatever relic comes, as a player ignoring sets does.

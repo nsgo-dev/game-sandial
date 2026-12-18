@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // sundialArena returns a run on the route cut to the center's camp and the sundial, edit changing the sundial's row.

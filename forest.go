@@ -1,9 +1,9 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The placeholder colors of the rust forest: the wreck its trees stand of, the vines over them, the spore caps and their fog.

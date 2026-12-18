@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // feedback, which may be nil to show nothing, shows how the hits of a run land, from its events alone: the screen's shake, damage numbers, crit flashes, the bursts of beaten enemies and the flash of the screen's edge when the hero is hurt. Its pools are fixed in size, so a crowded fight draws no more than they hold and allocates nothing.

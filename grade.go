@@ -1,9 +1,9 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // grade is the time-of-day palette of art/style/README.md: it takes a neutral color c to (l + (c − l) × sat) × mul + add, with l its luminance.

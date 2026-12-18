@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://nsgo.games/schemas/playtest.v1.json
 version: 1
 scope:
-  project: game-test-02
+  project: game-sandial
   scene: coast
   template: platformer2d
 runs:

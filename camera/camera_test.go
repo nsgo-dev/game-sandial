@@ -3,8 +3,8 @@ package camera
 import (
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 )
 
 func newRun(t *testing.T) *sim.Run {

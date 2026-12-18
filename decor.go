@@ -5,10 +5,10 @@ import (
 	"hash/fnv"
 	"slices"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // A zone's decoration kit is packed into one atlas per part, each named <zone>-decor-<part>: the second sub-biome's tiles and scene, and the pieces of each kind.

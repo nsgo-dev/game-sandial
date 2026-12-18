@@ -6,9 +6,9 @@ import (
 	"slices"
 	"sort"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/loot"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // SaveVersion is the version of the Save format. A change to the format raises it and adds a migration from the version before to MigrateSave, or leaves older saves to be refused.

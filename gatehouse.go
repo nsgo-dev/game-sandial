@@ -3,10 +3,10 @@ package main
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/sprite"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The Floodgate is assembled from the parts in art/zones/canyon_city/boss as its README lays them out, in frame.png's 4K pixels; the head and the fists stand on their boxes in sim/.

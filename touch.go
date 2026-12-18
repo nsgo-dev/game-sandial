@@ -5,9 +5,9 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/nsgo-dev/game-sandial/data"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/data"
 )
 
 // touchFile is the on-screen controls' layout in data/: a stick on the left, the four buttons on the right and the pause button at the top, each driving the same action as its key and controller button. wideTouchFile holds the same controls, in the same order, for the side margins of a screen wider than the game's view.

@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/replay"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The playtest files at the repository root, where go tool game playtest reads them: the skilled bot by default, and with -config the skilled bot's quick check, the novice, the skilled bot taking relics at random and the skilled bot with everything unlocked.

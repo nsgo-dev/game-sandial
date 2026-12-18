@@ -5,7 +5,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // TestMain bounds the tests, which play many runs or rooms at once, to half the cores, so a test run leaves the machine usable.

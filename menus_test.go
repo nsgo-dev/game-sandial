@@ -8,15 +8,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/data"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/gamepad"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/data"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // tapItem taps the item of the open screen whose label is label, failing when it shows none.

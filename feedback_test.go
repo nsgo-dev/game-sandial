@@ -3,9 +3,9 @@ package main
 import (
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // fleaRun starts a run of one flat room with the hero holding weapon and a swarm of sand fleas just ahead of her.

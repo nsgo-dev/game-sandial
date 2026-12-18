@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // sundialRun starts a run of the sundial's arena alone, the sundial repeating pattern at dawn soon after the hero settles, its shadow kept from draining unless shade is set.

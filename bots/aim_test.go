@@ -3,10 +3,10 @@ package bots
 import (
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // fightOne returns the bot's first input against one sand flea at foe, the hero standing at hero facing facing with the dagger.

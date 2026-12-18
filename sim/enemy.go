@@ -4,8 +4,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // EnemyPhase is where an enemy stands in its attack cycle.

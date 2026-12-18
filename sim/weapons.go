@@ -3,8 +3,8 @@ package sim
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // Shockwave is what presentation may see of a ground slam's shockwave running along the floor.

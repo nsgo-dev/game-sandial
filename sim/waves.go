@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // Location is where on its route a run stands.
