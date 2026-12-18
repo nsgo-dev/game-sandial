@@ -1,20 +1,18 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/banner/zh-dark.webp">
-    <img alt="沙晷" src=".github/banner/zh-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/banner/zh-dark.webp">
+    <img alt="沙晷" src="../../.github/banner/zh-light.webp">
   </picture>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
+  <a href="../../README.md">English</a> |
   <strong>简体中文</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oneo-me"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-oneo--me-181717?logo=github&logoColor=white"></a>
-  <a href="https://oneo.me"><img alt="博客" src="https://img.shields.io/badge/%E5%8D%9A%E5%AE%A2-oneo.me-0969da"></a>
-  <a href="https://x.com/oneo666"><img alt="X" src="https://img.shields.io/badge/X-%40oneo666-000000?logo=x&logoColor=white"></a>
-  <a href="https://github.com/sponsors/oneo-me"><img alt="GitHub 赞助" src="https://img.shields.io/badge/GitHub%20%E8%B5%9E%E5%8A%A9-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+  <a href="https://nsgo.dev"><img alt="官网" src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-nsgo.dev-0969da"></a>
+  <a href="https://nsgo.dev/sponsors/"><img alt="赞助" src="https://img.shields.io/badge/%E8%B5%9E%E5%8A%A9-nsgo.dev-ea4aaa?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -27,7 +25,7 @@
 - 6 把武器，各带专属技能，同时只拿一把。
 - 60 个遗物分属 6 个标签，凑齐 2、4、6 件激活套装效果。
 - 5 个区域从清晨走到黄昏，每区尽头一个 Boss，一局 35 到 40 分钟。
-- 局外只解锁内容、不加数值；首次通关后开放 10 档回响难度。
+- 局外只解锁内容、不加数值；首次通关后开放 9 档回响难度。
 - 支持键盘、手柄和触屏，随时能退出、从最近的检查点续玩，随时能暂停，触屏按键的位置和大小可调。
 - 中文和英文。
 
@@ -69,8 +67,8 @@ go tool game playtest -config playtest.echo.yaml -out playtest.echo.report.yaml 
 GAME_REPLAY=playtest-recordings/run_001_seed_1.replay.yaml go tool nsgo dev  # watch a recorded run
 ```
 
-游戏设计见 [design.md](design.md)，代码结构见 [ARCHITECTURE.md](ARCHITECTURE.md)，美术清单见 [docs/art-assets.md](docs/art-assets.md)。
+游戏设计见 [design.md](../../design.md)，代码结构见 [ARCHITECTURE.md](../../ARCHITECTURE.md)，美术清单见 [docs/art-assets.md](../../docs/art-assets.md)。
 
 ## 许可证
 
-采用 [Apache License 2.0](LICENSE) 许可。
+采用 [Apache License 2.0](../../LICENSE) 许可。

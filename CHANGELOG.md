@@ -1,3 +1,3 @@
 # Changelog
 
-Release history is on [GitHub Releases](https://github.com/oneo-me/game-test-02/releases).
+Release history is on [GitHub Releases](https://github.com/nsgo-dev/game-sandial/releases).
