@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // PlaceKind is what a place of a level holds.

@@ -3,7 +3,7 @@ package sim
 import (
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // testRun starts a run of tiles with the embedded hero and movement tables and lets the hero settle onto the ground.

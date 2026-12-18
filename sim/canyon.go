@@ -3,8 +3,8 @@ package sim
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // Basket is what presentation and bots may see of a hanging basket: its floor, and the shaft it rides.

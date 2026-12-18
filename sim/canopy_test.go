@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // canopyRun starts a run of the canopy's arena alone, the canopy repeating pattern soon after the hero settles.

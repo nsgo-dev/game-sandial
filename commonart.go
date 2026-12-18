@@ -5,10 +5,10 @@ import (
 	"math"
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The world's parts of art/common.

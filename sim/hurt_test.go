@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // bounceGap is how far over the dummy aloftOver lifts the hero for a down strike or a down shot from close above.

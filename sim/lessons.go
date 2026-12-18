@@ -3,7 +3,7 @@ package sim
 import (
 	"slices"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // Lesson is what can be seen of a tutorial segment's lesson: its goals in the order the prompts list them, each with how often it is asked and still to do.

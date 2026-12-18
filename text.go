@@ -7,11 +7,11 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/data"
 	"github.com/nsgo-dev/game/pkg/l10n"
 	"github.com/nsgo-dev/game/pkg/loaderr"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/data"
 )
 
 // The languages the game is written in. The content tables are written in Chinese, so English reads their text through content.en.yaml, which is keyed by the Chinese text itself.

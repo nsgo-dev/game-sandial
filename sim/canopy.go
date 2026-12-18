@@ -1,8 +1,8 @@
 package sim
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // sway advances the canopy's moves by a step: the sweep marks the ground both ways from the trunk, then lashes a branch along it toward each wall and droops the crown open to hits; the roots and the scatter mark the spots they will strike with shadows. At its share of health it splits, and in the split its trunk walks after the hero between moves.

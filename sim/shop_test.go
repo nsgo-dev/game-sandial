@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // enterShop plays the route of seed in c up to its shop, which opens as the hero enters, and opens it again without the relics taken on the way.

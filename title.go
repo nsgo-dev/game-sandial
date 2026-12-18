@@ -3,10 +3,10 @@ package main
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/sprite"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // titleScreen is the screen the game opens on, over the starting place at dawn where Ilo sleeps against her pack: the logo, and any key or tap begins. Without a saved run that leads straight into the starting place; with one, it offers to continue it or start afresh, beside the settings and on a desktop quitting.

@@ -4,9 +4,9 @@ import (
 	"math"
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The Tide Bell is assembled from the parts in art/zones/coast/boss as its README lays them out, in tower.png's 4K pixels.

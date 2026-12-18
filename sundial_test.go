@@ -4,11 +4,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // sundialArena returns a run standing in the sundial's arena: the route cut to the center's camp and boss, walked through.

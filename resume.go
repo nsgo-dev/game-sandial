@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // runSlot is the save slot of the run in progress, which a run writes on entering each room and at each checkpoint of a level, and deletes when it ends.

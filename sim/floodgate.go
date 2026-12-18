@@ -1,8 +1,8 @@
 package sim
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // fallen is a ledge tile a slam broke, which grows back once left counts down and nothing stands where it was.

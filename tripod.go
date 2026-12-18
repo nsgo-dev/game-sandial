@@ -3,9 +3,9 @@ package main
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The Surveyor is assembled from the parts in art/zones/salt_flats/boss as its README lays them out, in 4K pixels from the middle of its frame's foot, y up.

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // floodgateRun starts a run of the floodgate's arena alone, the floodgate repeating pattern soon after the hero settles.

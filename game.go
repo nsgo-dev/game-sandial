@@ -6,6 +6,9 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/camera"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/gameloop"
 	"github.com/nsgo-dev/game/pkg/input"
 	"github.com/nsgo-dev/game/pkg/physics"
@@ -14,9 +17,6 @@ import (
 	"github.com/nsgo-dev/game/pkg/save"
 	"github.com/nsgo-dev/game/pkg/screen"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/camera"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // app is the running game: the current run, the input it is played with, the on-screen controls and the canvas it is drawn on.

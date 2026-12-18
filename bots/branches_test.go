@@ -3,9 +3,9 @@ package bots
 import (
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 func TestIloBranchDecisionRule(t *testing.T) {

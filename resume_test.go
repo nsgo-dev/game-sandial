@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // storageOf returns what app keeps in its storage, to launch the game again with it.

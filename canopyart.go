@@ -1,10 +1,10 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The Canopy is assembled from the parts in art/zones/rust_forest/boss as its README lays them out, each standing on the middle of its bottom at a height in 4K pixels above the ground under the trunk's middle; the crown and the claws stand on their boxes in sim/.

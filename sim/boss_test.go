@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // bossRun starts a run of zone 1's boss room alone, with the boss's row edited, and lets the hero settle onto the ground.

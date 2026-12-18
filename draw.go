@@ -5,11 +5,11 @@ import (
 	"math"
 	"slices"
 
+	"github.com/nsgo-dev/game-sandial/camera"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/camera"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The placeholder art is drawn by code in the clean-line style docs/art-assets.md sets: neutral flat fills inside one outline width, so the time-of-day palette can tint it later.

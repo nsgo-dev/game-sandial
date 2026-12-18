@@ -1,8 +1,8 @@
 package sim
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // plant sets the surveyor's stomping foot down under the middle of its tripod, or the canopy's roots at the foot of its trunk; the other bosses have none.

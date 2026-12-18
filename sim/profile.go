@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // ProfileVersion is the version of the Profile format, which a device keeps as it does a Save: a change to the format raises it and adds a migration.

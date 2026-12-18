@@ -4,10 +4,10 @@ import (
 	"math"
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The continent center draws from art/zones/center as its README lays it out: the parts enhanced enemies wear over their own frames, the stalled figures' blinks, the gatekeeper's disc, and the still fountain and fluted columns among its tiles.

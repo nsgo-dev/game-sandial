@@ -4,9 +4,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // How Ilo fights a boss: it waits standoff points from the boss's body for an opening, jumps the shockwaves running along the ground, runs out from under the shadows of falling strikes, dodging when it cannot, runs past the pillar a scan will stop at to hide behind it, and climbs to a ledge above gates closing along the ground.

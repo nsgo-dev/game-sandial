@@ -4,10 +4,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // How Ilo fights the sundial: it keeps out of the shadow while the heart is hidden, walking to the nearest lit ground, but stands in it to strike the open heart; it dodges as stopped time's signal runs out, and dodges a bullet of the marks about to hit.

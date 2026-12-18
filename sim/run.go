@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/loot"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/game/pkg/platformer"
 	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // StepRate is how many fixed steps a run plays per second, the rate content checks the hero's reach at.

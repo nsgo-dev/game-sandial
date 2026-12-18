@@ -8,7 +8,7 @@ dist/
 playtest.report.yaml
 playtest-recordings/
 playtest.*.report.yaml
-/game-test-02
+/game-sandial
 ._*
 Thumbs.db
 desktop.ini

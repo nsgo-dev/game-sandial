@@ -10,11 +10,11 @@ import (
 	"path"
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/data"
 	"github.com/nsgo-dev/game/pkg/datatable"
 	"github.com/nsgo-dev/game/pkg/loaderr"
 	"github.com/nsgo-dev/game/pkg/loot"
 	"github.com/nsgo-dev/game/pkg/platformer"
-	"github.com/oneo-me/game-test-02/data"
 	"go.yaml.in/yaml/v3"
 )
 

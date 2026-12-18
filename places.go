@@ -1,8 +1,8 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // drawPlaces draws the places of run's level in code-drawn placeholders: each altar, shop, camp and side path's end standing on its floor, dimmed once used, and over each side path's mouth what lies at its end once a relic reveals it.

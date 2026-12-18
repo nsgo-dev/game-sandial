@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // advanceTo plays a run of seed, beating every room's waves and boss, until the hero stands in a room of zone and kind.

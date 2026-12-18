@@ -1,8 +1,8 @@
 package bots
 
 import (
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 )
 
 // practise does what the prompts of a tutorial segment ask, the first goal not done yet at a time, while its gate stays shut: jumping, striking up, bouncing a down strike off a dummy on its floor, standing by the sparring dummy for the dodges its read windups bring, and using the skill toward a dummy. It reports false outside a tutorial segment or once its lesson is done.

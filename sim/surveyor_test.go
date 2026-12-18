@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // surveyorRun starts a run of the surveyor's arena alone, the surveyor repeating pattern soon after the hero settles, with the hero moved to x.

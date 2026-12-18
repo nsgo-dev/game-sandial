@@ -1,10 +1,10 @@
 package main
 
 import (
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The rust forest's terrain is drawn from art/zones/rust_forest as its README lays it out: the wreck trees' trunks, the joints that carry their branches and the vines hanging from them among the tiles, and the spore fog among the props.

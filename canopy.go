@@ -3,9 +3,9 @@ package main
 import (
 	"strings"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // canopyClaw is the id of the canopy's claws, drawn as claws of wreck rather than as the swoop they fly by.

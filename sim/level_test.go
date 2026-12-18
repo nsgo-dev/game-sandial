@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/oneo-me/game-test-02/content"
+	"github.com/nsgo-dev/game-sandial/content"
 )
 
 // coastLevel returns the coast's level of seed, opening with the tutorial when tutorial is set.

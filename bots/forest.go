@@ -3,10 +3,10 @@ package bots
 import (
 	"time"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/random"
 	"github.com/nsgo-dev/game/pkg/tooling/playtest"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // How Ilo fights in the rust forest: it mashes dodge to struggle out of a vine mech's hold, walks out of spore fog rather than stand in it, and goes for a brood mother before the swarm it keeps calling.

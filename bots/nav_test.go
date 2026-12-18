@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // tallRoom returns the grid and baskets of a canyon layout as a bot sees them, each basket waiting at the bottom of its shaft.

@@ -10,9 +10,9 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/nsgo-dev/game-sandial/data"
 	"github.com/nsgo-dev/game/pkg/datatable"
 	"github.com/nsgo-dev/game/pkg/loaderr"
-	"github.com/oneo-me/game-test-02/data"
 )
 
 func TestDefaultContentLoads(t *testing.T) {

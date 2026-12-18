@@ -3,10 +3,10 @@ package main
 import (
 	"slices"
 
+	"github.com/nsgo-dev/game-sandial/content"
+	"github.com/nsgo-dev/game-sandial/sim"
 	"github.com/nsgo-dev/game/pkg/physics"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/game-test-02/content"
-	"github.com/oneo-me/game-test-02/sim"
 )
 
 // The salt flats' terrain is drawn from art/zones/salt_flats as its README lays it out: the crust and the water among the tiles, the pillars as props.

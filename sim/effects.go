@@ -3,8 +3,8 @@ package sim
 import (
 	"math"
 
+	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/oneo-me/game-test-02/content"
 )
 
 // effectKinds are the effect kinds sim has the logic of: those of every relic and set tier. A test keeps it in step with the tables.
