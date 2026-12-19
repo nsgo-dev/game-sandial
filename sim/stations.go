@@ -2,7 +2,7 @@ package sim
 
 import (
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // The stations of the starting place, each what pressing up at it opens: the memory keeper, who also waits in each rest passage, takes the memories carried and spends them on unlocks; the campfire, where the codex is read; the sundial, which sets the echo tier; and the pack, which holds the start options.

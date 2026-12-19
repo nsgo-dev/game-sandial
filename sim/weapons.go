@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Shockwave is what presentation may see of a ground slam's shockwave running along the floor.

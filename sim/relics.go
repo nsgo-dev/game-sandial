@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/nsgo-game/pkg/random"
 )
 
 // leanPieces is how many relics of a tag the player must hold before relic choices lean toward it, as design.md's reward rhythm sets.

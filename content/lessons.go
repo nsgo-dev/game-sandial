@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/nsgo-game/pkg/loaderr"
 )
 
 // LessonsFile holds the lessons of the tutorial segments a player's first run opens with, in the order it plays them.

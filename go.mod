@@ -3,13 +3,13 @@ module github.com/nsgo-dev/game-sandial
 go 1.27.5
 
 tool (
-	github.com/nsgo-dev/game/cmd/game
+	github.com/nsgo-dev/nsgo-game/cmd/game
 	github.com/nsgo-dev/nsgo/cmd/nsgo
 )
 
 require (
-	github.com/nsgo-dev/game v0.6.0
 	github.com/nsgo-dev/nsgo v0.7.0
+	github.com/nsgo-dev/nsgo-game v0.7.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/image v0.49.0
 )
@@ -36,7 +36,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/makiuchi-d/gozxing v0.1.1 // indirect
 	github.com/modelcontextprotocol/go-sdk v1.9.1 // indirect
-	github.com/nsgo-dev/game/pkg/launcher/launcherassets v0.0.0-20261218105858-08d8bc883839 // indirect
+	github.com/nsgo-dev/nsgo-game/pkg/launcher/launcherassets v0.0.0-20261218182545-5541870b0c3f // indirect
 	github.com/nsgo-dev/nsgo-tsx v0.2.0 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.66.0 // indirect

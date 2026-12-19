@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Hour is an hour of the sundial's fight, which replays the day that was stopped.

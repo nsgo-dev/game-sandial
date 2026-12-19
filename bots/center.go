@@ -2,7 +2,7 @@ package bots
 
 import (
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // How Ilo reaches what stands above it: what stands still on a ledge above the hero, such as a time-stalled figure of the continent center, never comes down to it, nor what walks a ledge it cannot step off toward the hero, so it climbs to them by the room's layout as it climbs a tall room.

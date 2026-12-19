@@ -6,7 +6,7 @@ import (
 
 	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game-sandial/sim"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // A room taller than the view is climbed rather than walked: the bot plans a path over the tiles it can stand on, from the room's layout it has seen, to what it is after on another level, to the exit, or around the room to look for what is left.

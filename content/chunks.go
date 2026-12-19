@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nsgo-dev/game/pkg/loaderr"
-	"github.com/nsgo-dev/game/pkg/platformer"
+	"github.com/nsgo-dev/nsgo-game/pkg/loaderr"
+	"github.com/nsgo-dev/nsgo-game/pkg/platformer"
 )
 
 // chunkVersion is the chunk table schema version this game reads.

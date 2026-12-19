@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Basket is what presentation and bots may see of a hanging basket: its floor, and the shaft it rides.

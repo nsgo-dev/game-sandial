@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Place is what presentation and bots may see of a place of the level: where it stands, whether it has been used, a side path's place shut away until a relic opens its mouth, and a timed door shut once the zone has run past its time. Mouth is the opening of the fork a side path's place is entered from, and Revealed reports the place's kind known from afar, as the relic revealing side paths shows it.
