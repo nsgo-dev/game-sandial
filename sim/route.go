@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/nsgo-game/pkg/random"
 )
 
 // RoomKind is what a room of the route holds.

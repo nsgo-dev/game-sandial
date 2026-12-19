@@ -1,7 +1,7 @@
 package sim
 
 import (
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Afterimage is what presentation may see of a gnomon blade's afterimage, posed as the hero would be in the hit it repeats.

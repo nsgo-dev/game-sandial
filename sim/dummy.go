@@ -2,7 +2,7 @@ package sim
 
 import (
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Dummy is what presentation and bots may see of a dummy.

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/random"
+	"github.com/nsgo-dev/nsgo-game/pkg/random"
 )
 
 // relics returns the relics of ids in c.

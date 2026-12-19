@@ -3,7 +3,7 @@ package content
 import (
 	"fmt"
 
-	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/nsgo-game/pkg/loaderr"
 )
 
 // PassagesFile holds the rest passage after each zone's boss but the last: the story fragment it plays.

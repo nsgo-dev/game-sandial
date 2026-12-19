@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/nsgo-dev/game-sandial/sim"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 func TestAnAttackOffScreenIsMarkedAtTheEdge(t *testing.T) {

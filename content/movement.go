@@ -3,7 +3,7 @@ package content
 import (
 	"math"
 
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // The moves the platformer controller lacks, which the run and the reach check share so that what the check finds reachable the hero can reach.

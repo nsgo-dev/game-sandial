@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nsgo-dev/game/pkg/loaderr"
-	"github.com/nsgo-dev/game/pkg/loot"
+	"github.com/nsgo-dev/nsgo-game/pkg/loaderr"
+	"github.com/nsgo-dev/nsgo-game/pkg/loot"
 )
 
 // The design's relic rules: per tag, six commons and two rares with only that tag, and set tiers at two, four and six relics.

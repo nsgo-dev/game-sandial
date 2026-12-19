@@ -8,7 +8,7 @@ import (
 
 	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game-sandial/sim"
-	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/nsgo-dev/nsgo-game/pkg/tooling/playtest"
 )
 
 // TestResumingAtEveryRoomPlaysOnIdentically plays a bot run, saving it on entering every room, then resumes each save from JSON and plays the recorded input on from there: every step must show what the unbroken run showed, up to the next room's save, which must match the one the unbroken run made, and the last save must end the run the same way.

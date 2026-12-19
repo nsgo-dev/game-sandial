@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/nsgo-game/pkg/loaderr"
 )
 
 // MovesFile names and explains every move that can hit the hero, for the death review and the codex.

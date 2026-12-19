@@ -2,7 +2,7 @@ package sim
 
 import (
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // The moves a gatekeeper copies from the hero, which hits on the hero report after its id: a strike ahead, an up strike, a down strike, a dodge and a skill.

@@ -11,8 +11,8 @@ import (
 	"testing/fstest"
 
 	"github.com/nsgo-dev/game-sandial/data"
-	"github.com/nsgo-dev/game/pkg/datatable"
-	"github.com/nsgo-dev/game/pkg/loaderr"
+	"github.com/nsgo-dev/nsgo-game/pkg/datatable"
+	"github.com/nsgo-dev/nsgo-game/pkg/loaderr"
 )
 
 func TestDefaultContentLoads(t *testing.T) {

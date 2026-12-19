@@ -8,9 +8,9 @@ import (
 
 	"github.com/nsgo-dev/game-sandial/content"
 	"github.com/nsgo-dev/game-sandial/sim"
-	"github.com/nsgo-dev/game/pkg/physics"
-	"github.com/nsgo-dev/game/pkg/random"
-	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/random"
+	"github.com/nsgo-dev/nsgo-game/pkg/tooling/playtest"
 )
 
 // Profile is the bot profile playtest files name to play as Ilo: run and jump through the room, fight what stands in sight, dodge the attacks whose signals it reads, and build from the relics offered and on the shelves.

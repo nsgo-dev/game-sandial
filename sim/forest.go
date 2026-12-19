@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/nsgo-dev/game-sandial/content"
-	"github.com/nsgo-dev/game/pkg/physics"
+	"github.com/nsgo-dev/nsgo-game/pkg/physics"
 )
 
 // Fog is what presentation and bots may see of the fog a spore cap leaves where it falls: its box and how many steps it still hangs.

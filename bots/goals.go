@@ -3,7 +3,7 @@ package bots
 import (
 	"fmt"
 
-	"github.com/nsgo-dev/game/pkg/tooling/playtest"
+	"github.com/nsgo-dev/nsgo-game/pkg/tooling/playtest"
 )
 
 // The reward goals of design.md the adapter judges each run against. Its numbers are drafts the bots verify, so a missed goal is flagged in the report and never fails the playtest, which a playtest file's goals would.
