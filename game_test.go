@@ -594,7 +594,7 @@ func drawnText(d *core.Drawing) []string {
 	var out []string
 	for _, op := range d.Ops {
 		if op.Kind == core.DrawFillText {
-			out = append(out, op.Text)
+			out = append(out, d.OpText(&op))
 		}
 	}
 	return out

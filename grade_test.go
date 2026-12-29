@@ -46,7 +46,7 @@ func TestTheGradesBlendsFollowTheCards(t *testing.T) {
 				// The blend's luminance and a saturation above 1 move a channel by at most a few levels.
 				for i := range 3 {
 					if d := got[i] - want[i]; d > 0.035 || d < -0.035 {
-						t.Errorf("%s turns %08x into %v by the blends, want the card's %v", s.ID, uint32(col), got, want)
+						t.Errorf("%s turns %08x into %v by the blends, want the card's %v", s.ID, col, got, want)
 						break
 					}
 				}
@@ -60,7 +60,7 @@ func TestTheGradeDrawsOnlyTheBlendsItNeeds(t *testing.T) {
 	neutral.apply(d, 1920, 1080)
 	for _, op := range d.Ops {
 		if op.Kind == core.DrawFillColor {
-			t.Fatalf("the neutral grade fills %08x, want nothing drawn", uint32(op.Color))
+			t.Fatalf("the neutral grade fills %08x, want nothing drawn", op.Color)
 		}
 	}
 	d = &core.Drawing{}
@@ -136,15 +136,15 @@ func TestTheGradeTintsTheWorldButNotTheHUD(t *testing.T) {
 		case op.Kind == core.DrawFillColor && first == 0:
 			first = op.Color
 		case op.Kind == core.DrawComposite && i < end:
-			if op.Composite == core.CompositeMultiply || op.Composite == core.CompositeLighter {
-				t.Fatalf("the world blends with %v before the grade", op.Composite)
+			if op.Composite() == core.CompositeMultiply || op.Composite() == core.CompositeLighter {
+				t.Fatalf("the world blends with %v before the grade", op.Composite())
 			}
 		case op.Kind == core.DrawComposite:
 			blends++
 		}
 	}
 	if first != colSky {
-		t.Fatalf("the sky is filled with %08x, want the neutral %08x", uint32(first), uint32(colSky))
+		t.Fatalf("the sky is filled with %08x, want the neutral %08x", first, colSky)
 	}
 	if blends == 0 {
 		t.Fatal("no blend grades the world")
@@ -167,7 +167,7 @@ func TestTheGradeTintsTheWorldButNotTheHUD(t *testing.T) {
 	for _, op := range d.Ops[last+hud:] {
 		if op.Kind == core.DrawImage || op.Kind == core.DrawFillColor {
 			if op.Kind != core.DrawImage {
-				t.Fatalf("the HUD starts by filling %08x, want the health bar's frame", uint32(op.Color))
+				t.Fatalf("the HUD starts by filling %08x, want the health bar's frame", op.Color)
 			}
 			break
 		}

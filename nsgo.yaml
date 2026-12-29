@@ -17,3 +17,6 @@ build:
   open: false
   # Targets every host can build; game release builds all game.yaml presets (including macOS and iOS on a Mac).
   targets: [windows_x64, linux_x64, linux_arm64, android_arm64, web]
+sign:
+  # Ad hoc signs the macOS packages, which nsgo build leaves unsigned without an identity.
+  identity: "-"
