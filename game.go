@@ -427,6 +427,8 @@ func (a *app) view() core.Node {
 	a.actions.Attach(&gameView)
 	a.touch.Attach(&gameView)
 	a.devices.Attach(&gameView)
+	// TouchControls.Attach claims the fingers on its controls to hold scroll views around the view still, and NSGo cancels every press under a claim, such as a tap on a station's prompt while a thumb holds the stick. No scroll view lies around this one, so it drops the claim; this can go once NSGo lets a claim keep the press.
+	gameView.Responder = nil
 	return core.View{
 		Style:    core.Style{FlexGrow: 1, Background: core.RGB(0x10162b)},
 		Children: []core.Node{gameView},
