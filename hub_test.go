@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -261,6 +262,71 @@ func TestATapOnAStationsPromptActsAtIt(t *testing.T) {
 	app.Advance(2 * frame)
 	if _, ok := a.top().(*codexScreen); !ok {
 		t.Fatalf("a tap on the fire's prompt opened %T, want the codex", a.top())
+	}
+}
+
+// promptAt returns the middle of the prompt of the station Ilo stands at, in points of the game view.
+func promptAt(t *testing.T, a *app) core.Point {
+	t.Helper()
+	r, ok := a.stationPrompt()
+	if !ok {
+		t.Fatal("the station shows no prompt")
+	}
+	k := core.Points(a.uiK)
+	return a.gameToView(core.Point{X: core.Points(r.x+r.w/2) * k, Y: core.Points(r.y+r.h/2) * k})
+}
+
+func TestAFingerTapsWhileAnotherHoldsTheStick(t *testing.T) {
+	// The controls stand beside the game on the first screen and over it on the second.
+	for _, size := range []core.Size{{Width: 844, Height: 390}, {Width: 667, Height: 375}} {
+		t.Run(fmt.Sprintf("%vx%v", size.Width, size.Height), func(t *testing.T) {
+			app, a := startGame(t, nsgotest.Size(size.Width, size.Height), nsgotest.Environment(core.Environment{
+				OS: core.OSIOS, Idiom: core.IdiomPhone, Pointer: core.PointerCoarse, Locale: "zh-Hans-CN", Lifecycle: core.LifecycleActive,
+			}))
+			endOneRoomRun(t, app, a)
+			wake(t, app, a)
+			walkTo(t, app, a, sim.StationFire)
+			f := frameOf(a, "move")
+			thumb := app.Touch("game-canvas", core.Point{X: f.Origin.X + f.Size.Width/2, Y: f.Origin.Y + f.Size.Height/2})
+			app.Advance(2 * frame)
+			if !a.touch.Stick("move").Active() {
+				t.Fatal("the finger does not hold the stick")
+			}
+			app.Touch("game-canvas", promptAt(t, a)).Lift()
+			app.Advance(4 * frame)
+			if _, ok := a.top().(*codexScreen); !ok {
+				t.Fatalf("a tap on the fire's prompt opened %T, want the codex", a.top())
+			}
+			// The thumb is still down as the menu takes the controls away.
+			a.openScreen(&confirmScreen{})
+			app.Advance(2 * frame)
+			p := tileCenter(a, 0)
+			k := core.Points(a.uiK)
+			app.Touch("game-canvas", a.gameToView(core.Point{X: p.X * k, Y: p.Y * k})).Lift()
+			app.Advance(2 * frame)
+			if _, ok := a.top().(*codexScreen); !ok {
+				t.Fatalf("a tap on cancel left %T open, want the codex under it", a.top())
+			}
+			thumb.Lift()
+		})
+	}
+}
+
+func TestAClickOnAPromptInTheHiddenSticksZoneActsAtTheStation(t *testing.T) {
+	app, a := startGame(t, nsgotest.Size(1280, 720), nsgotest.Environment(core.Environment{
+		OS: core.OSMacOS, Idiom: core.IdiomDesktop, Pointer: core.PointerFine, Locale: "zh-Hans-CN", Lifecycle: core.LifecycleActive,
+	}))
+	endOneRoomRun(t, app, a)
+	wake(t, app, a)
+	walkTo(t, app, a, sim.StationPack)
+	at := promptAt(t, a)
+	if f := frameOf(a, "move"); !f.Contains(at) {
+		t.Fatalf("the pack's prompt at %+v stands outside the stick's zone %+v", at, f)
+	}
+	app.PressAt("game-canvas", at)
+	app.Advance(4 * frame)
+	if s, ok := a.top().(*unlockScreen); !ok || s.station != sim.StationPack {
+		t.Fatalf("a click on the pack's prompt opened %T, want the pack", a.top())
 	}
 }
 
