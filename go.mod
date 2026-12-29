@@ -9,7 +9,7 @@ tool (
 
 require (
 	github.com/nsgo-dev/nsgo v0.8.0
-	github.com/nsgo-dev/nsgo-game v0.7.1-0.20261229070912-622f525b0fa8
+	github.com/nsgo-dev/nsgo-game v0.7.1-0.20261229110722-4c1c08229c47
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/image v0.49.0
 )
@@ -34,6 +34,7 @@ require (
 	github.com/google/pprof v0.0.0-20261118010117-084b33a85f63 // indirect
 	github.com/hschendel/stl v1.0.5 // indirect
 	github.com/icza/bitio v1.1.0 // indirect
+	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/makiuchi-d/gozxing v0.1.1 // indirect
 	github.com/mewkiz/flac v1.0.14 // indirect
